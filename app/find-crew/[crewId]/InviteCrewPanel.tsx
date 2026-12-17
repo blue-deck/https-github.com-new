@@ -371,6 +371,7 @@ export function InviteCrewPanel({
   const [sessionToken, setSessionToken] = useState("");
   const [authorized, setAuthorized] = useState(false);
   const [hasOwnedYachts, setHasOwnedYachts] = useState(false);
+  const [accessRequestYacht, setAccessRequestYacht] = useState("");
   const [yachts, setYachts] = useState<YachtOption[]>([]);
   const [selectedYacht, setSelectedYacht] = useState("");
   const [position, setPosition] = useState(
@@ -402,6 +403,7 @@ export function InviteCrewPanel({
       setAccessLoadError(false);
       setAuthorized(false);
       setHasOwnedYachts(false);
+      setAccessRequestYacht("");
       setYachts([]);
       setSelectedYacht("");
 
@@ -465,6 +467,9 @@ export function InviteCrewPanel({
           .filter((yacht) => yacht.id && yacht.name);
 
         setHasOwnedYachts(ownedYachts.length > 0);
+        setAccessRequestYacht(
+          (ownedYachts.find((yacht) => !yacht.access) || ownedYachts[0])?.id || "",
+        );
         setAuthorized(nextYachts.length > 0);
         setYachts(nextYachts);
         setSelectedYacht(nextYachts[0]?.id || "");
@@ -652,7 +657,7 @@ export function InviteCrewPanel({
               {c.verificationRequired}
             </p>
             <Link
-              href="/hiring"
+              href={`/yachts/${encodeURIComponent(accessRequestYacht)}/crew`}
               className="bd-focus bd-primary-action mt-3 flex min-h-12 items-center justify-center rounded-xl px-4 text-sm font-black text-white transition"
             >
               {c.requestHiringAccess}
