@@ -124,12 +124,19 @@ function mockClients({ existing = null, writeError = null, authFailure = false, 
     from(table) {
       calls.push(["table",table]);
       let writing=false;
+      let inserting=false;
       let row = existing;
       const query = {
-        select(){return query},eq(key,value){calls.push(["filter",key,value]);return query},
+        // Mirrors production RLS: INSERT ... RETURNING is rejected because the
+        // SELECT policy cannot see the row that is still being inserted.
+        select(){if(inserting)writeError=writeError||{code:"42501"};return query},eq(key,value){calls.push(["filter",key,value]);return query},
         order(){return query},async limit(){return {data:listing,error:null}},
         is(key,value){calls.push(["filter",key,value]);return query},
-        insert(fields){writing=true;row=fields;calls.push(["insert",fields]);return query},
+        insert(fields){
+          writing=true;inserting=true;row=fields;calls.push(["insert",fields]);
+          query.then=(resolve,reject)=>Promise.resolve({data:null,error:writeError}).then(resolve,reject);
+          return query;
+        },
         update(fields){writing=true;row={...existing,...fields};calls.push(["update",fields]);return query},
         async maybeSingle(){return writing ? {data:writeError?null:row,error:writeError} : {data:existing,error:null}},
         async single(){return {data:writeError?null:row,error:writeError}},
@@ -172,6 +179,21 @@ test("save fails closed for invalid sessions and inaccessible yachts before uplo
   assert.equal((await server.saveYachtWorkspace(formRequest(validDetails,validPhoto),yachtId)).status,404);
   assert.ok(calls.some(call=>call[0]==="filter"&&call[1]==="owner_id"&&call[2]===userId));
   assert.equal(calls.some(call=>call[0]==="upload"),false);
+});
+
+test("create saves the yacht without INSERT RETURNING and keeps its uploaded photo", async () => {
+  const calls=mockClients();
+  const response=await server.saveYachtWorkspace(formRequest(validDetails,validPhoto));
+  assert.equal(response.status,201);
+  const {yacht}=await response.json();
+  const inserted=calls.find(call=>call[0]==="insert")[1];
+  assert.equal(inserted.owner_id,userId);
+  assert.equal(inserted.photo_path,calls.find(call=>call[0]==="upload")[1]);
+  assert.equal(yacht.id,inserted.id);
+  assert.equal(yacht.name,inserted.name);
+  assert.equal(yacht.crewSize,8);
+  assert.equal(yacht.photoUrl,"https://signed.example/photo");
+  assert.equal(calls.some(call=>call[0]==="remove"),false);
 });
 
 test("failed database create cleans uploaded photo and respects the durable yacht quota", async () => {

@@ -92,8 +92,12 @@ export async function saveYachtWorkspace(request: Request, yachtId?: string) {
         : query.eq("photo_path", existing.photo_path);
       result = await query.select(yachtColumns).maybeSingle();
     } else {
-      result = await auth.client.from("yachts").insert({ ...fields, id, owner_id: auth.userId })
-        .select(yachtColumns).single();
+      // Do not chain .select(): INSERT ... RETURNING also applies the SELECT
+      // policy, whose STABLE access check cannot see the row being inserted, so
+      // Postgres rejects the whole insert with 42501. Every column is set here.
+      const row = { ...fields, id, owner_id: auth.userId };
+      const { error } = await auth.client.from("yachts").insert(row);
+      result = { data: error ? null : row, error };
     }
     if (result.error) return databaseFailure(result.error);
     if (!result.data) return failure("This yacht was updated elsewhere. Reload it and try again.", 409, "yacht_changed");
