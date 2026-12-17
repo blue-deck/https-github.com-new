@@ -14,6 +14,7 @@ import studioStyles from "./contractStudio.module.css";
 import ContractPdfPreview from "../../../components/ContractPdfPreview";
 import CaptainContractArchive from "../../../components/CaptainContractArchive";
 import { AccessibleImageLightbox } from "../../../components/AccessibleImageLightbox";
+import HiringAccessGate from "../../../components/HiringAccessGate";
 import { YachtWorkspaceBackLink } from "../../../components/YachtWorkspaceBackLink";
 import { supabase } from "../../../lib/supabase";
 import {
@@ -2264,6 +2265,7 @@ export default function CrewPage({
                     </div>
                   </div>
 
+                  <HiringAccessGate yachtId={yachtId}>
                   <form
                     className="mt-6 rounded-[26px] border border-slate-200 bg-slate-50/70 p-4 sm:p-6"
                     onSubmit={(event) => {
@@ -2330,6 +2332,7 @@ export default function CrewPage({
                       </button>
                     </div>
                   </form>
+                  </HiringAccessGate>
 
                   {inviteNotice && (
                     <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 sm:flex-row sm:items-center sm:justify-between">
