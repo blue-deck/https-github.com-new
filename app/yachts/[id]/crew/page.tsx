@@ -3588,7 +3588,7 @@ export default function CrewPage({
                       </p>
                     </div>
                     <span className="rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-xs font-black uppercase tracking-[0.12em] text-cyan-900">
-                      {manualTasks.length} task{manualTasks.length === 1 ? "" : "s"}
+                      {`${manualTasks.length} task${manualTasks.length === 1 ? "" : "s"}`}
                     </span>
                   </div>
                   <div className="relative">

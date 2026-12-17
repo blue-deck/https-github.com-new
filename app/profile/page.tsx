@@ -1896,7 +1896,7 @@ function DocumentCreator({
               {documentCatalog.map((group) => (
                 <optgroup key={group.category} label={group.category}>
                   {group.items.map((item) => (
-                    <option key={item}>{item}</option>
+                    <option key={item} value={item}>{item}</option>
                   ))}
                 </optgroup>
               ))}
@@ -4051,7 +4051,7 @@ function LanguagePicker({ value, onChange }: { value: LanguageEntry[]; onChange:
               className="h-12 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-950 outline-none transition focus:border-cyan-400 focus:ring-4 focus:ring-cyan-100"
             >
               {languageLevels.map((level) => (
-                <option key={level}>{level}</option>
+                <option key={level} value={level}>{level}</option>
               ))}
             </select>
             <button
@@ -4091,7 +4091,7 @@ function LanguagePicker({ value, onChange }: { value: LanguageEntry[]; onChange:
               className="h-11 rounded-xl border border-slate-200 bg-[#fbfaf7] px-3 text-sm font-semibold text-slate-950 outline-none transition focus:border-cyan-400"
             >
               {languageLevels.map((level) => (
-                <option key={level}>{level}</option>
+                <option key={level} value={level}>{level}</option>
               ))}
             </select>
             <button
@@ -4724,7 +4724,7 @@ function UnlinkedReferencesPanel({
     <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5">
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-800">Needs attention</p>
-        <h3 className="mt-1 text-sm font-semibold text-slate-950">Link older references to a {targetLabel}</h3>
+        <h3 className="mt-1 text-sm font-semibold text-slate-950">{`Link older references to a ${targetLabel}`}</h3>
         <p className="mt-1 text-xs leading-5 text-slate-600">
           These references predate experience-level linking. Choose the exact experience once; future edits and deletion will stay isolated to it.
         </p>
@@ -4763,7 +4763,7 @@ function UnlinkedReferencesPanel({
                   onChange={(event) => setTargets((current) => ({ ...current, [referenceKey]: event.target.value }))}
                   className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 disabled:bg-slate-100 disabled:text-slate-500"
                 >
-                  <option value="">Choose {targetLabel}</option>
+                  <option value="">{`Choose ${targetLabel}`}</option>
                   {experiences.map((experience) => (
                     <option key={experience.id} value={experience.id}>
                       {[displayExperienceTitle(experience), experience.position, formatDateRange(experience.start_date, experience.end_date)]
@@ -4783,7 +4783,7 @@ function UnlinkedReferencesPanel({
                 </button>
               </div>
               {experiences.length === 0 && (
-                <p className="mt-2 text-xs font-semibold text-amber-800">Save a {targetLabel} before linking this reference.</p>
+                <p className="mt-2 text-xs font-semibold text-amber-800">{`Save a ${targetLabel} before linking this reference.`}</p>
               )}
             </div>
           );
@@ -5519,7 +5519,7 @@ function SelectField({ label, value, options, onChange }: { label: string; value
       <div className="relative">
         <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className={`${profileFieldControlClassName} cursor-pointer appearance-none py-0 pr-10`}>
           <option value="">Select</option>
-          {options.map((option) => <option key={option}>{option}</option>)}
+          {options.map((option) => <option key={option} value={option}>{option}</option>)}
         </select>
         <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
       </div>

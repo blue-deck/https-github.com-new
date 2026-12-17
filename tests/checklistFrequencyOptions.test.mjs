@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 
 const source = readFileSync(new URL("../app/yachts/[id]/crew/page.tsx", import.meta.url), "utf8");
 const parsed = ts.createSourceFile("page.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
-function elements(root, tagName) {
+function elements(root, tagName, sourceFile = parsed) {
   const found = [];
   (function visit(node) {
-    if (ts.isJsxElement(node) && node.openingElement.tagName.getText(parsed) === tagName) found.push(node);
+    if (ts.isJsxElement(node) && node.openingElement.tagName.getText(sourceFile) === tagName) found.push(node);
     ts.forEachChild(node, visit);
   })(root);
   return found;
@@ -34,10 +34,18 @@ test("checklist frequency options submit canonical values in every language", ()
   }
 });
 
-test("no option on the crew operations page relies on its translatable text as a value", () => {
-  const options = elements(parsed, "option");
-  assert.ok(options.length > 0);
-  for (const option of options) {
-    assert.ok(attribute(option, "value") !== undefined, option.getText(parsed));
+test("no select option in the app relies on its translatable text as a value", () => {
+  const root = new URL("../", import.meta.url).pathname;
+  let checked = 0;
+  for (const path of globSync("app/**/*.tsx", { cwd: root })) {
+    const file = ts.createSourceFile(path, readFileSync(root + path, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    for (const option of elements(file, "option", file)) {
+      checked += 1;
+      const hasValue = option.openingElement.attributes.properties.some(
+        (property) => ts.isJsxAttribute(property) && property.name.getText(file) === "value",
+      );
+      assert.ok(hasValue, `${path}: ${option.getText(file)}`);
+    }
   }
+  assert.ok(checked > 20);
 });

@@ -1,4 +1,5 @@
 import { generatedPhraseTranslations } from "./phraseTranslations.generated";
+import { reviewedTurkishPhrases } from "./phraseTranslations.reviewed";
 
 export const languages = [
   { code: "en", label: "EN", flag: "🇬🇧", name: "English" },
@@ -1039,7 +1040,6 @@ const manualPhraseTranslations: Record<string, Partial<Record<Language, string>>
   "No documents uploaded yet.": { tr: "Henüz belge yüklenmedi." },
   "Selected file:": { tr: "Seçilen dosya:" },
   "Selected file": { tr: "Seçilen dosya" },
-  "Open": { tr: "Aç" },
   "Delete": { tr: "Sil" },
   "Generating...": { tr: "Oluşturuluyor..." },
   "Total": { tr: "Toplam" },
@@ -1072,6 +1072,9 @@ Object.assign(
   phraseTranslations,
   generatedPhraseTranslations,
   manualPhraseTranslations,
+  Object.fromEntries(
+    Object.entries(reviewedTurkishPhrases).map(([phrase, tr]) => [phrase, { tr }]),
+  ),
 );
 
 function normalizeTranslationPhrase(phrase: string) {
@@ -1101,6 +1104,35 @@ function translateDynamicPhrase(phrase: string, language: Language) {
     };
     return `${count} ${labels[label.toLocaleLowerCase("en-US")]}`;
   }
+
+  const summaryMatch = phrase.match(/^(\d+) open · (\d+) completed$/i);
+  if (summaryMatch) return `${summaryMatch[1]} açık · ${summaryMatch[2]} tamamlandı`;
+
+  const recordMatch = phrase.match(/^(\d+) (open|waiting|crew|records|recorded events|tasks?|contracts?)$/i);
+  if (recordMatch) {
+    const labels: Record<string, string> = {
+      open: "açık",
+      waiting: "bekliyor",
+      crew: "mürettebat",
+      records: "kayıt",
+      "recorded events": "kayıtlı hareket",
+      task: "görev",
+      tasks: "görev",
+      contract: "sözleşme",
+      contracts: "sözleşme",
+    };
+    return `${recordMatch[1]} ${labels[recordMatch[2].toLocaleLowerCase("en-US")]}`;
+  }
+
+  const taskMatch = phrase.match(/^(Checklist task|Before photo for task) (\d+)$/i);
+  if (taskMatch) {
+    return taskMatch[1].toLocaleLowerCase("en-US") === "checklist task"
+      ? `Kontrol listesi görevi ${taskMatch[2]}`
+      : `Görev ${taskMatch[2]} için önceki fotoğraf`;
+  }
+
+  const completionMatch = phrase.match(/^CV completion (\d+)%$/i);
+  if (completionMatch) return `CV tamamlanma oranı %${completionMatch[1]}`;
 
   const alertMatch = phrase.match(/^(\d+)\s+(alert|alerts)$/i);
   if (alertMatch) return `${alertMatch[1]} uyarı`;

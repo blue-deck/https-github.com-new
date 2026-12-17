@@ -28,6 +28,10 @@ import {
 import { languages } from "../lib/i18n";
 import { canUseCrewWorkspace } from "../lib/marketplaceCapabilities";
 import { supabase } from "../lib/supabase";
+import {
+  pendingEmployerRequestsLabel,
+  usePendingEmployerRequests,
+} from "../lib/usePendingEmployerRequests";
 import { endWebBrowserSession } from "../lib/webBrowserSession";
 import { useLanguage } from "./LanguageProvider";
 
@@ -50,6 +54,10 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
   const [identityLoading, setIdentityLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [failedPhotoUrl, setFailedPhotoUrl] = useState("");
+  const pendingRequests = usePendingEmployerRequests(
+    identity?.isAdmin === true,
+    `${pathname}:${menuOpen}`,
+  );
   const menuId = useId();
   const menuHeadingId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -255,7 +263,11 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
       <button
         ref={menuButtonRef}
         type="button"
-        aria-label={menuOpen ? t("topbar.closeMenu") : t("topbar.openMenu")}
+        aria-label={`${menuOpen ? t("topbar.closeMenu") : t("topbar.openMenu")}${
+          pendingRequests
+            ? ` (${pendingEmployerRequestsLabel(pendingRequests, language)})`
+            : ""
+        }`}
         aria-haspopup="dialog"
         aria-expanded={menuOpen}
         aria-controls={menuOpen ? menuId : undefined}
@@ -263,9 +275,18 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
           onOpen();
           setMenuOpen((current) => !current);
         }}
-        className="bd-focus bd-site-account-trigger"
+        className="bd-focus bd-site-account-trigger relative"
       >
         <Menu className="bd-site-account-menu-icon" aria-hidden />
+        {pendingRequests ? (
+          <span
+            data-i18n-ignore
+            aria-hidden
+            className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[11px] font-black leading-none text-[#071f3c]"
+          >
+            {pendingRequests > 99 ? "99+" : pendingRequests}
+          </span>
+        ) : null}
         <span className="bd-site-account-avatar" aria-hidden>
           {showPhoto ? (
             <Image
@@ -414,6 +435,14 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
                           >
                             {item.label}
                           </span>
+                          {item.href === "/admin/employer-access" && pendingRequests ? (
+                            <span
+                              data-i18n-ignore
+                              className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-black text-amber-900"
+                            >
+                              {pendingEmployerRequestsLabel(pendingRequests, language)}
+                            </span>
+                          ) : null}
                         </Link>
                       );
                     })}

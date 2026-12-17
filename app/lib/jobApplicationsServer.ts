@@ -14,6 +14,7 @@ import {
   isPremiumCrewProfile,
   type CompletionExperience,
 } from "./crewProfileCompletion";
+import { snapshotExperienceYears } from "./crewExperience";
 import {
   maskedPersonName,
   personInitials,
@@ -516,10 +517,9 @@ export async function loadApplicationCandidateDetails(
             ? candidate.document_count
             : null,
         ),
-        experienceYears: safeCandidateCount(
-          typeof candidate.experience_years === "number"
-            ? candidate.experience_years
-            : null,
+        experienceYears: snapshotExperienceYears(
+          candidate.experience_years,
+          experiences,
         ),
         publicCrewId: publicOverlay?.crewId || "",
         portalAvailable: Boolean(publicOverlay?.crewId),
