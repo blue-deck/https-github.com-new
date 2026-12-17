@@ -41,6 +41,10 @@ import {
   signCrewPortfolioReferences,
 } from "../lib/crewPortfolioStorage";
 import { supabase } from "../lib/supabase";
+import {
+  pendingEmployerRequestsLabel,
+  usePendingEmployerRequests,
+} from "../lib/usePendingEmployerRequests";
 import { resolveSupabaseUrl } from "../lib/supabaseConfig";
 import TeamCouplePanel from "./TeamCouplePanel";
 import styles from "./dashboard.module.css";
@@ -278,17 +282,19 @@ function DashboardEntry({
   title,
   description,
   icon: Icon,
+  badge,
 }: {
   href: string;
   title: string;
   description: string;
   icon: LucideIcon;
+  badge?: string;
 }) {
   return (
-    <Link href={href} className={styles.entry} aria-label={title}>
+    <Link href={href} className={styles.entry} aria-label={badge ? `${title} (${badge})` : title}>
       <span className={styles.entryIcon}><Icon aria-hidden /></span>
       <div className={styles.entryCopy}>
-        <h2>{title}</h2>
+        <h2>{title}{badge ? <span className={styles.entryBadge}>{badge}</span> : null}</h2>
         <p>{description}</p>
       </div>
       <span className={styles.entryArrow}><ArrowRight aria-hidden /></span>
@@ -302,6 +308,7 @@ export default function DashboardPage() {
   const [profile, setProfile] = useState<DashboardProfile | null>(null);
   const [accountCapabilities, setAccountCapabilities] =
     useState<AccountCapabilities | null>(null);
+  const pendingRequests = usePendingEmployerRequests(profile?.is_admin === true);
   const [loading, setLoading] = useState(true);
   const [photoUploading, setPhotoUploading] = useState(false);
   const [photoError, setPhotoError] = useState("");
@@ -876,11 +883,18 @@ export default function DashboardPage() {
               <h2 className="mt-5 text-3xl font-semibold text-slate-950">
                 {t("topbar.myDeck")}
               </h2>
-              <p data-i18n-ignore className="mt-3 leading-7 text-slate-600">
-                {myDecks[0].yacht_name === "BlueDeck yacht"
-                  ? copy.blueDeckYacht
-                  : myDecks[0].yacht_name}
-                {myDecks[0].position ? ` · ${myDecks[0].position}` : ""}
+              <p className="mt-3 leading-7 text-slate-600">
+                <span data-i18n-ignore>
+                  {myDecks[0].yacht_name === "BlueDeck yacht"
+                    ? copy.blueDeckYacht
+                    : myDecks[0].yacht_name}
+                </span>
+                {myDecks[0].position ? (
+                  <>
+                    {" · "}
+                    <span>{myDecks[0].position}</span>
+                  </>
+                ) : null}
               </p>
               {myDecks.length > 1 && (
                 <p className="mt-3 inline-flex rounded-full bg-cyan-50 px-3 py-1 text-xs font-black uppercase tracking-[0.14em] text-cyan-800">
@@ -970,6 +984,7 @@ export default function DashboardPage() {
               title={t("dashboard.employerApprovals")}
               description={t("dashboard.employerApprovalsText")}
               icon={ShieldCheck}
+              badge={pendingRequests ? pendingEmployerRequestsLabel(pendingRequests, language) : undefined}
             />
           </div>
         ) : null}

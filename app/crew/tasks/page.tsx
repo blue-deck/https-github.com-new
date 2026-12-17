@@ -783,7 +783,7 @@ export default function CrewTasksPage() {
                       <div className="flex min-w-0 items-start justify-between gap-3">
                         <div className="min-w-0">
                           <h3 data-i18n-ignore className="break-words font-black">{list.title}</h3>
-                          <p data-i18n-ignore className="mt-1 text-xs text-slate-500">
+                          <p className="mt-1 text-xs text-slate-500">
                             {list.department} · {list.checklist_type}
                           </p>
                           <p className="mt-2 text-xs font-semibold text-slate-500">
@@ -874,7 +874,7 @@ export default function CrewTasksPage() {
                 })}
                 {checklistGroups[checklistView].length === 0 && (
                   <div className="rounded-2xl border border-dashed border-slate-200 bg-white/60 p-8 text-center text-slate-500">
-                    No {checklistView} checklist records.
+                    {checklistView === "open" ? "No open checklist records." : checklistView === "completed" ? "No completed checklist records." : "No archived checklist records."}
                   </div>
                 )}
               </div>
@@ -1090,7 +1090,7 @@ export default function CrewTasksPage() {
             <div className="bd-glass-card-strong min-w-0 rounded-[40px] p-5 sm:p-8">
               <div className="flex flex-col justify-between gap-5 border-b border-slate-200 pb-6 md:flex-row md:items-center">
                 <div className="min-w-0">
-                  <p data-i18n-ignore className="text-cyan-700">
+                  <p className="text-cyan-700">
                     {activeChecklist.department} · {activeChecklist.checklist_type}
                   </p>
                   <h2 data-i18n-ignore className="mt-2 break-words text-3xl font-black sm:text-4xl">

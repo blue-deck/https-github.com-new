@@ -135,3 +135,25 @@ function utcDay(value: unknown) {
 function cleanText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
+
+/**
+ * Application snapshots are immutable, and the stored year count is never below
+ * one even for candidates without any dated yacht experience. Only trust it
+ * when the snapshot itself contains dated yacht work.
+ */
+export function snapshotExperienceYears(
+  storedYears: unknown,
+  experiences: ReadonlyArray<{ yacht_type?: unknown; start_date?: unknown }>,
+) {
+  const hasYachtExperience = experiences.some(
+    (experience) =>
+      experience.yacht_type !== otherWorkExperienceMarker &&
+      typeof experience.start_date === "string" &&
+      experience.start_date.trim() !== "",
+  );
+  return hasYachtExperience &&
+    typeof storedYears === "number" &&
+    Number.isFinite(storedYears)
+    ? Math.max(0, Math.floor(storedYears))
+    : 0;
+}

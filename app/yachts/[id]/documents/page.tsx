@@ -569,7 +569,7 @@ export default function DocumentsPage() {
                                 className="h-4 w-4"
                                 aria-hidden
                               />
-                              Open
+                              Open file
                             </a>
                           ) : null}
 
