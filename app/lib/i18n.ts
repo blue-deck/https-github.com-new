@@ -875,9 +875,6 @@ const manualPhraseTranslations: Record<string, Partial<Record<Language, string>>
   "CV PDF could not be generated. Please try again.": { tr: "CV PDF dosyası oluşturulamadı. Lütfen tekrar deneyin." },
   "BlueDeck Profile": { tr: "BlueDeck Profili" },
   "Professional Crew Profile": { tr: "Profesyonel Mürettebat Profili" },
-  "Build a clean yachting CV from verified profile data, documents, work preferences, skills, references and photo gallery.": {
-    tr: "Doğrulanmış profil verileri, belgeler, çalışma tercihleri, beceriler, referanslar ve fotoğraf galerisinden temiz bir yatçılık CV'si oluştur.",
-  },
   "Experience": { tr: "Deneyim" },
   "No experience added yet.": { tr: "Henüz deneyim eklenmedi." },
   "Saved experiences": { tr: "Kayıtlı deneyimler" },
@@ -912,11 +909,6 @@ const manualPhraseTranslations: Record<string, Partial<Record<Language, string>>
   "Mobile number": { tr: "Telefon numarası" },
   "Name and surname": { tr: "İsim ve soyisim" },
   "CV docs": { tr: "CV belgeleri" },
-  "Verified Crew Profile": { tr: "Doğrulanmış Mürettebat Profili" },
-  "BlueDeck Verified CV": { tr: "BlueDeck Doğrulanmış CV" },
-  "Verified crew profile prepared by BlueDeck.app": {
-    tr: "BlueDeck.app tarafından hazırlanmış doğrulanmış mürettebat profili",
-  },
   "Crew profile / Yacht recruitment": { tr: "Mürettebat profili / Yat işe alımı" },
   "About Me": { tr: "Hakkımda" },
   "Yacht name": { tr: "Yat adı" },

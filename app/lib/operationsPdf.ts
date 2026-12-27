@@ -284,7 +284,7 @@ export async function downloadYachtLogPdfDocument(
     doc.setFont(pdfFontFamily, "bold");
     doc.setFontSize(8);
     doc.setTextColor(151, 224, 239);
-    doc.text("VERIFIED CREW ACTIVITY", pageWidth - margin, 45, { align: "right" });
+    doc.text("CREW ACTIVITY", pageWidth - margin, 45, { align: "right" });
     y = 112;
   };
 

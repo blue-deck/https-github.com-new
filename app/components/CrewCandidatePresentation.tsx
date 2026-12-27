@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { formatCrewExperienceDuration } from "../lib/crewExperience";
+import type { CrewPersonalDetails } from "../lib/crewPersonalDetails";
 import type { EmployerJobApplicationDetails } from "../lib/jobApplications";
 import { AccessibleImageLightbox } from "./AccessibleImageLightbox";
 import cardStyles from "./CrewCandidateCard.module.css";
@@ -103,12 +104,6 @@ type CrewCandidateProfileDetails = Pick<
   | "experienceYears"
   | "referenceCount"
   | "documentCount"
-  | "gender"
-  | "maritalStatus"
-  | "heightCm"
-  | "weightKg"
-  | "smoker"
-  | "visibleTattoos"
   | "nationality"
   | "location"
   | "professionalSummary"
@@ -120,6 +115,8 @@ type CrewCandidateProfileDetails = Pick<
   | "preferredLocations"
   | "languages"
 > & {
+  // Left out when the viewer may not see them.
+  personal?: CrewPersonalDetails | null;
   hasTeamCouple?: boolean;
   yachtExperienceYears?: number;
   otherExperienceYears?: number;
@@ -711,10 +708,13 @@ export function CrewCandidateProfileBody({
   variant = "default",
   sectionHeadingLevel = "h3",
   experienceLanguage = "en",
+  personalDetailsNote,
 }: {
   candidate: CrewCandidateProfileDetails;
   copy: CrewCandidateProfileCopy;
   children?: ReactNode;
+  /** Explains missing personal details to a viewer who may not see them. */
+  personalDetailsNote?: ReactNode;
   variant?: "default" | "employer" | "public";
   sectionHeadingLevel?: "h2" | "h3";
   experienceLanguage?: "en" | "tr";
@@ -725,6 +725,7 @@ export function CrewCandidateProfileBody({
     index: number;
   } | null>(null);
 
+  const personal = candidate.personal;
   const compactVariant = variant !== "default";
   const tagGroupHeadingLevel = sectionHeadingLevel === "h2" ? "h3" : "h4";
   const sectionClassName = compactVariant
@@ -789,44 +790,52 @@ export function CrewCandidateProfileBody({
         compact={compactVariant}
       />
       <dl
-        className={`${compactVariant ? "mt-4 grid-cols-2 sm:grid-cols-4" : "mt-5 sm:grid-cols-2"} grid gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200`}
+        className={`${compactVariant ? `mt-4 grid-cols-2 ${personal ? "sm:grid-cols-4" : ""}` : "mt-5 sm:grid-cols-2"} grid gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200`}
       >
-        <DetailFact
-          label={copy.gender}
-          value={candidate.gender}
-          fallback={copy.notProvided}
-          compact={compactVariant}
-        />
-        <DetailFact
-          label={copy.maritalStatus}
-          value={candidate.maritalStatus}
-          fallback={copy.notProvided}
-          compact={compactVariant}
-        />
-        <DetailFact
-          label={copy.height}
-          value={candidate.heightCm ? `${candidate.heightCm} cm` : ""}
-          fallback={copy.notProvided}
-          compact={compactVariant}
-        />
-        <DetailFact
-          label={copy.weight}
-          value={candidate.weightKg ? `${candidate.weightKg} kg` : ""}
-          fallback={copy.notProvided}
-          compact={compactVariant}
-        />
-        <DetailFact
-          label={copy.smoker}
-          value={candidate.smoker}
-          fallback={copy.notProvided}
-          compact={compactVariant}
-        />
-        <DetailFact
-          label={copy.visibleTattoos}
-          value={candidate.visibleTattoos}
-          fallback={copy.notProvided}
-          compact={compactVariant}
-        />
+        {personal ? (
+          <>
+            <DetailFact
+              label={copy.gender}
+              value={personal.gender}
+              choice
+              fallback={copy.notProvided}
+              compact={compactVariant}
+            />
+            <DetailFact
+              label={copy.maritalStatus}
+              value={personal.maritalStatus}
+              choice
+              fallback={copy.notProvided}
+              compact={compactVariant}
+            />
+            <DetailFact
+              label={copy.height}
+              value={personal.heightCm ? `${personal.heightCm} cm` : ""}
+              fallback={copy.notProvided}
+              compact={compactVariant}
+            />
+            <DetailFact
+              label={copy.weight}
+              value={personal.weightKg ? `${personal.weightKg} kg` : ""}
+              fallback={copy.notProvided}
+              compact={compactVariant}
+            />
+            <DetailFact
+              label={copy.smoker}
+              value={personal.smoker}
+              choice
+              fallback={copy.notProvided}
+              compact={compactVariant}
+            />
+            <DetailFact
+              label={copy.visibleTattoos}
+              value={personal.visibleTattoos}
+              choice
+              fallback={copy.notProvided}
+              compact={compactVariant}
+            />
+          </>
+        ) : null}
         <DetailFact
           label={copy.nationality}
           value={candidate.nationality}
@@ -840,6 +849,7 @@ export function CrewCandidateProfileBody({
           compact={compactVariant}
         />
       </dl>
+      {personalDetailsNote}
       {candidate.hasTeamCouple &&
       copy.teamCouple &&
       copy.teamCoupleConnected &&
@@ -1343,11 +1353,14 @@ function DetailFact({
   value,
   fallback,
   compact = false,
+  choice = false,
 }: {
   label: string;
   value: string;
   fallback: string;
   compact?: boolean;
+  /** Picked from a fixed list, so it is shown in the reader's language. */
+  choice?: boolean;
 }) {
   return (
     <div className={`min-w-0 bg-white ${compact ? "p-3" : "p-4"}`}>
@@ -1355,7 +1368,7 @@ function DetailFact({
         {label}
       </dt>
       <dd
-        data-i18n-ignore
+        data-i18n-ignore={choice ? undefined : true}
         className={`${compact ? "mt-1 text-sm font-semibold" : "mt-1.5 font-black"} break-words text-[#071631]`}
       >
         {value || fallback}

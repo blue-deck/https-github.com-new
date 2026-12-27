@@ -23,7 +23,7 @@ export async function downloadCvPages({ pages, fileName, title, author, signal, 
 
   pdf.setProperties({
     title,
-    subject: "BlueDeck verified crew CV",
+    subject: "BlueDeck crew CV",
     author,
     creator: "BlueDeck Yacht Management Platform",
   });

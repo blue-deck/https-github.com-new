@@ -69,6 +69,7 @@ export function fakeDatabase(tables, { onRpc, fail = {} } = {}) {
     let change = null;
     let single = null;
     let limit = Infinity;
+    let skip = 0;
 
     const run = () => {
       if (fail[table]) return { data: null, error: { code: fail[table] } };
@@ -91,7 +92,7 @@ export function fakeDatabase(tables, { onRpc, fail = {} } = {}) {
         );
         writes.push({ table, kind: "delete", rows });
       }
-      return finish(rows.slice(0, limit));
+      return finish(rows.slice(skip, skip + limit));
     };
     const finish = (rows) => {
       if (!single) return { data: rows, error: null, count: rows.length };
@@ -106,6 +107,7 @@ export function fakeDatabase(tables, { onRpc, fail = {} } = {}) {
       order: () => builder,
       or: () => builder,
       limit: (count) => ((limit = count), builder),
+      range: (from, to) => ((limit = to - from + 1), (skip = from), builder),
       eq: (key, value) => (filters.push((row) => row[key] === value), builder),
       neq: (key, value) => (filters.push((row) => row[key] !== value), builder),
       is: (key, value) => (

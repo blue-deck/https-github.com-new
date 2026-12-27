@@ -592,9 +592,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   "Budgeting": {
     "tr": "Bütçeleme",
   },
-  "Build a clean yachting CV from verified profile data, documents, work preferences, skills, references and portfolio.": {
-    "tr": "Doğrulanmış profil verileri, belgeler, iş tercihleri, beceriler, referanslar ve portföyden temiz bir yatçılık CV'si oluşturun.",
-  },
   "Build Captain": {
     "tr": "Yeni İnşa Kaptanı",
   },

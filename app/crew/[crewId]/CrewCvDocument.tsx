@@ -64,9 +64,7 @@ export function CrewCvDocument({
     (experience) => publicExperienceKind(experience) === "other",
   );
   const experienceBreakdown = publicExperienceBreakdown(experiences);
-  const professionalSummary =
-    text(profile, "bio") ||
-    `I am a ${position.toLowerCase()} looking for a professional yacht opportunity. I am reliable, guest-focused and ready to contribute to a well-run crew.`;
+  const professionalSummary = text(profile, "bio");
 
   return (
     <main className="bd-cv-public-page min-h-screen bg-[#eef3f4] px-4 py-6 text-slate-950 sm:px-6 lg:px-8 print:p-0">
@@ -101,7 +99,7 @@ export function CrewCvDocument({
             </div>
             <div className="min-w-0">
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8ed8e6]">
-                Verified Crew Profile
+                BlueDeck Crew Profile
               </p>
               <h1
                 id="bd-cv-mobile-name"
@@ -218,7 +216,7 @@ export function CrewCvDocument({
             <header className="bd-cv-header relative bg-transparent pb-3 pt-8 text-white print:py-9">
               <div className="bd-cv-name-band mr-10 -ml-10 flex min-h-[150px] items-center rounded-r-full bg-[#20242a] px-8 py-5 pl-28 shadow-lg shadow-slate-950/10">
                 <div className="min-w-0 max-w-full">
-                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#8ed8e6]">Verified Crew Profile</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#8ed8e6]">BlueDeck Crew Profile</p>
                   <h1 className="bd-cv-crew-name mt-3 block max-w-full break-words whitespace-normal font-black uppercase leading-tight text-white" style={crewNameStyle(name)}>{name}</h1>
                   <p className="mt-3 break-words text-lg font-semibold tracking-[0.26em] text-white/82">{position}</p>
                 </div>
@@ -226,11 +224,13 @@ export function CrewCvDocument({
             </header>
 
             <div className="bd-cv-main p-8 print:p-7">
-              <CvSection title="About Me" className="mt-0">
-                <p className="rounded-2xl border border-[#d8e2e6] bg-[#f6f8f8] p-4 text-[14px] leading-7 text-[#3d454c]">
-                  {professionalSummary}
-                </p>
-              </CvSection>
+              {professionalSummary ? (
+                <CvSection title="About Me" className="mt-0">
+                  <p data-i18n-ignore className="rounded-2xl border border-[#d8e2e6] bg-[#f6f8f8] p-4 text-[14px] leading-7 text-[#3d454c]">
+                    {professionalSummary}
+                  </p>
+                </CvSection>
+              ) : null}
 
               {yachtExperiences.length > 0 && (
                 <PublicExperienceSection

@@ -49,7 +49,6 @@ export type CrewSearchFacets = {
   availabilities: string[];
   employmentTypes: string[];
   nationalities: string[];
-  maritalStatuses: string[];
   skills: string[];
   characteristics: string[];
   workPreferences: string[];
@@ -65,7 +64,6 @@ export const emptyCrewSearchFacets: CrewSearchFacets = {
   availabilities: [],
   employmentTypes: [],
   nationalities: [],
-  maritalStatuses: [],
   skills: [],
   characteristics: [],
   workPreferences: [],
@@ -87,6 +85,30 @@ export const defaultCrewSearchFilters: CrewSearchFilters = {
   hasGallery: false,
   hasTeamCouple: false,
 };
+
+/** Filters on details that only accounts with hiring access may see. */
+export const personalCrewFilterKeys = [
+  "maritalStatus",
+  "gender",
+  "smoker",
+  "visibleTattoos",
+] as const satisfies readonly (keyof CrewSearchFilters)[];
+
+export function hasPersonalCrewFilters(filters: CrewSearchFilters) {
+  return personalCrewFilterKeys.some((key) => Boolean(filters[key]));
+}
+
+export function withoutPersonalCrewFilters(
+  filters: CrewSearchFilters,
+): CrewSearchFilters {
+  return {
+    ...filters,
+    maritalStatus: "",
+    gender: "",
+    smoker: "",
+    visibleTattoos: "",
+  };
+}
 
 export const crewSearchParamKeys = new Set([
   "q",

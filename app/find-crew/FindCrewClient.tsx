@@ -21,6 +21,7 @@ import {
 } from "../components/CrewSearchFields";
 import { PublicFooter } from "../components/PublicSiteChrome";
 import { useLanguage } from "../components/LanguageProvider";
+import { useAccountAccess } from "../lib/accountAccess";
 import { crewDirectoryAvailabilityStatuses } from "../lib/crewDiscovery";
 import type { DiscoverableCrewPreview } from "../lib/findCrewData";
 import {
@@ -35,7 +36,9 @@ import {
   crewSearchParams,
   crewYesNoOptions,
   defaultCrewSearchFilters,
+  hasPersonalCrewFilters,
   normalizeCrewSearchFilters,
+  withoutPersonalCrewFilters,
   type CrewExperienceType,
   type CrewSearchFacets,
   type CrewSearchFilters,
@@ -99,11 +102,23 @@ export function FindCrewClient({
   const [refreshVersion, setRefreshVersion] = useState(0);
   const requestSequence = useRef(0);
   const loadMoreController = useRef<AbortController | null>(null);
-  const initialFingerprint = crewSearchParams(initialFilters).toString();
+  // Personal filters work only for accounts that can hire; everyone else gets
+  // the same search without them, and the server refuses them as well.
+  const account = useAccountAccess();
+  const personalFiltersAllowed =
+    account.capabilities?.canSeeCrewPersonalDetails === true;
+  const appliedFilters = personalFiltersAllowed
+    ? filters
+    : withoutPersonalCrewFilters(filters);
+  const personalFiltersApplied = hasPersonalCrewFilters(appliedFilters);
+  const initialFingerprint = crewSearchParams(
+    withoutPersonalCrewFilters(initialFilters),
+  ).toString();
   const loadedFingerprint = useRef(initialFingerprint);
-  const filterFingerprint = crewSearchParams(filters).toString();
+  const filterFingerprint = crewSearchParams(appliedFilters).toString();
+  const addressFingerprint = crewSearchParams(filters).toString();
   const currentFilterFingerprint = useRef(filterFingerprint);
-  const activeFilterCount = crewSearchFilterCount(filters);
+  const activeFilterCount = crewSearchFilterCount(appliedFilters);
   const hasFilters = activeFilterCount > 0;
 
   useEffect(() => {
@@ -130,14 +145,17 @@ export function FindCrewClient({
   );
 
   useEffect(() => {
+    const nextUrl = addressFingerprint
+      ? `${window.location.pathname}?${addressFingerprint}${window.location.hash}`
+      : `${window.location.pathname}${window.location.hash}`;
+    window.history.replaceState(window.history.state, "", nextUrl);
+  }, [addressFingerprint]);
+
+  useEffect(() => {
     currentFilterFingerprint.current = filterFingerprint;
     loadMoreController.current?.abort();
     loadMoreController.current = null;
     setLoadingMore(false);
-    const nextUrl = filterFingerprint
-      ? `${window.location.pathname}?${filterFingerprint}${window.location.hash}`
-      : `${window.location.pathname}${window.location.hash}`;
-    window.history.replaceState(window.history.state, "", nextUrl);
 
     if (
       filterFingerprint === loadedFingerprint.current &&
@@ -157,7 +175,7 @@ export function FindCrewClient({
         const response = await fetch(
           `/api/find-crew${filterFingerprint ? `?${filterFingerprint}` : ""}`,
           {
-            headers: { Accept: "application/json" },
+            headers: await crewSearchHeaders(personalFiltersApplied),
             cache: "no-store",
             signal: controller.signal,
           },
@@ -198,7 +216,7 @@ export function FindCrewClient({
       controller.abort();
       loadMoreController.current?.abort();
     };
-  }, [filterFingerprint, refreshVersion]);
+  }, [filterFingerprint, personalFiltersApplied, refreshVersion]);
 
   function setDraftFilter<Key extends keyof CrewSearchFilters>(
     key: Key,
@@ -240,7 +258,7 @@ export function FindCrewClient({
       const params = new URLSearchParams(filterFingerprint);
       params.set("cursor", requestedCursor);
       const response = await fetch(`/api/find-crew?${params.toString()}`, {
-        headers: { Accept: "application/json" },
+        headers: await crewSearchHeaders(personalFiltersApplied),
         cache: "no-store",
         signal: controller.signal,
       });
@@ -429,42 +447,46 @@ export function FindCrewClient({
                   </div>
 
                   <div className="mt-5 grid grid-cols-2 items-end gap-x-2 gap-y-3 sm:gap-3">
-                    <FilterSelect
-                      label={c.maritalStatus}
-                      emptyOptionLabel={c.any}
-                      value={draftFilters.maritalStatus}
-                      onChange={(value) =>
-                        setDraftFilter("maritalStatus", value)
-                      }
-                      options={crewMaritalStatuses}
-                      language={language}
-                    />
-                    <FilterSelect
-                      label={c.gender}
-                      emptyOptionLabel={c.any}
-                      value={draftFilters.gender}
-                      onChange={(value) => setDraftFilter("gender", value)}
-                      options={crewGenderOptions}
-                      language={language}
-                    />
-                    <FilterSelect
-                      label={c.smoker}
-                      emptyOptionLabel={c.any}
-                      value={draftFilters.smoker}
-                      onChange={(value) => setDraftFilter("smoker", value)}
-                      options={crewYesNoOptions}
-                      language={language}
-                    />
-                    <FilterSelect
-                      label={c.visibleTattoos}
-                      emptyOptionLabel={c.any}
-                      value={draftFilters.visibleTattoos}
-                      onChange={(value) =>
-                        setDraftFilter("visibleTattoos", value)
-                      }
-                      options={crewYesNoOptions}
-                      language={language}
-                    />
+                    {personalFiltersAllowed ? (
+                      <>
+                        <FilterSelect
+                          label={c.maritalStatus}
+                          emptyOptionLabel={c.any}
+                          value={draftFilters.maritalStatus}
+                          onChange={(value) =>
+                            setDraftFilter("maritalStatus", value)
+                          }
+                          options={crewMaritalStatuses}
+                          language={language}
+                        />
+                        <FilterSelect
+                          label={c.gender}
+                          emptyOptionLabel={c.any}
+                          value={draftFilters.gender}
+                          onChange={(value) => setDraftFilter("gender", value)}
+                          options={crewGenderOptions}
+                          language={language}
+                        />
+                        <FilterSelect
+                          label={c.smoker}
+                          emptyOptionLabel={c.any}
+                          value={draftFilters.smoker}
+                          onChange={(value) => setDraftFilter("smoker", value)}
+                          options={crewYesNoOptions}
+                          language={language}
+                        />
+                        <FilterSelect
+                          label={c.visibleTattoos}
+                          emptyOptionLabel={c.any}
+                          value={draftFilters.visibleTattoos}
+                          onChange={(value) =>
+                            setDraftFilter("visibleTattoos", value)
+                          }
+                          options={crewYesNoOptions}
+                          language={language}
+                        />
+                      </>
+                    ) : null}
                     <ExperienceTypeFilterSelect
                       label={c.experienceType}
                       value={draftFilters.experienceType}
@@ -483,13 +505,34 @@ export function FindCrewClient({
                       language={language}
                     />
                   </div>
-                  <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-slate-500">
-                    <ShieldCheck
-                      className="mt-0.5 h-4 w-4 shrink-0 text-cyan-700"
-                      aria-hidden
-                    />
-                    {c.fairHiringNote}
-                  </p>
+                  {account.status === "checking" ? null : (
+                    <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-slate-600">
+                      <ShieldCheck
+                        className="mt-0.5 h-4 w-4 shrink-0 text-cyan-700"
+                        aria-hidden
+                      />
+                      <span>
+                        {personalFiltersAllowed
+                          ? c.fairHiringNote
+                          : c.personalFiltersNote}
+                        {account.status === "signed-out" ? (
+                          <>
+                            {" "}
+                            <Link
+                              href={`/login?next=${encodeURIComponent(
+                                addressFingerprint
+                                  ? `/find-crew?${addressFingerprint}`
+                                  : "/find-crew",
+                              )}`}
+                              className="bd-focus font-black text-cyan-800 underline underline-offset-4"
+                            >
+                              {c.logIn}
+                            </Link>
+                          </>
+                        ) : null}
+                      </span>
+                    </p>
+                  )}
                   <div className="mt-5 flex items-center justify-end gap-4 border-t border-slate-200 pt-5">
                     <CrewFilterClearAction
                       label={c.clear}
@@ -642,6 +685,18 @@ export function FindCrewClient({
       <PublicFooter />
     </div>
   );
+}
+
+async function crewSearchHeaders(
+  personalFilters: boolean,
+): Promise<Record<string, string>> {
+  if (!personalFilters) return { Accept: "application/json" };
+  const { supabase } = await import("../lib/supabase");
+  const { data } = await supabase.auth.getSession();
+  return {
+    Accept: "application/json",
+    Authorization: `Bearer ${data.session?.access_token || ""}`,
+  };
 }
 
 function CrewFilterSearchButton({
@@ -935,7 +990,6 @@ function isCrewSearchFacets(value: unknown): value is CrewSearchFacets {
     "availabilities",
     "employmentTypes",
     "nationalities",
-    "maritalStatuses",
     "skills",
     "characteristics",
     "workPreferences",
@@ -1024,6 +1078,9 @@ const copy = {
     hasTeamCouple: "Team/Couple",
     fairHiringNote:
       "Use all personal filters responsibly and only where relevant and lawful.",
+    personalFiltersNote:
+      "Gender, marital status, smoking and tattoo filters are for captain and yacht accounts.",
+    logIn: "Log in",
     results: "Matching crew",
     profiles: "crew profiles",
     searching: "Searching crew",
@@ -1076,6 +1133,9 @@ const copy = {
     hasTeamCouple: "Team/Couple",
     fairHiringNote:
       "Kişisel filtreleri yalnızca ilgili ve hukuka uygun olduğunda sorumlu biçimde kullanın.",
+    personalFiltersNote:
+      "Cinsiyet, medeni durum, sigara ve dövme filtreleri kaptan ve yat hesapları içindir.",
+    logIn: "Giriş yap",
     results: "Eşleşen crew",
     profiles: "crew profili",
     searching: "Crew aranıyor",

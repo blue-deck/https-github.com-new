@@ -394,8 +394,9 @@ begin
     or jsonb_array_length(dashboard -> 'outgoingInvites') <> 1
     or (dashboard #>> '{outgoingInvites,0,isAvailable}')::boolean is not false
     or (dashboard #>> '{outgoingInvites,0,version}')::integer <> 1
-    or char_length(dashboard #>> '{outgoingInvites,0,fullName}') <> 120
-    or char_length(dashboard #>> '{outgoingInvites,0,currentPosition}') <> 120
+    or dashboard #>> '{outgoingInvites,0,fullName}'
+      <> 'Crew ID ' || upper(crew_id_c)
+    or dashboard #>> '{outgoingInvites,0,currentPosition}' <> ''
   then
     raise exception 'Accepted and pending Team/Couple state was not isolated.';
   end if;

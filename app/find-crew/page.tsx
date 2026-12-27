@@ -5,6 +5,7 @@ import { listDiscoverableCrewPage } from "../lib/findCrewData";
 import {
   crewSearchFingerprintInput,
   crewSearchParams,
+  withoutPersonalCrewFilters,
 } from "../lib/crewSearch";
 import { parseCrewSearchRequest } from "../lib/crewSearchRequest";
 
@@ -34,8 +35,13 @@ export default async function FindCrewPage({
     redirect(normalized ? `/find-crew?${normalized}` : "/find-crew");
   }
 
+  // The page is prepared before anyone knows who is asking. Personal filters
+  // are applied by the browser once it has a hiring account's session.
   const filters = parsed.filters;
-  const page = await listDiscoverableCrewPage("", filters);
+  const page = await listDiscoverableCrewPage(
+    "",
+    withoutPersonalCrewFilters(filters),
+  );
   return (
     <FindCrewClient
       key={crewSearchFingerprintInput(filters)}

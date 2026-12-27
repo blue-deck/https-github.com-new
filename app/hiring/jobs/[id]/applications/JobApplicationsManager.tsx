@@ -887,7 +887,7 @@ function CandidateProfileModal({
             </button>
           </div>
         ) : (
-          <CrewCandidateProfileBody candidate={candidate} copy={c} variant="employer">
+          <CrewCandidateProfileBody candidate={{ ...candidate, personal: candidate }} copy={c} variant="employer">
             {application.coverNote ? (
               <section className="rounded-[26px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                 <SectionHeading

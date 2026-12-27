@@ -26,6 +26,10 @@ const copy = {
     loadHelp: "Check your connection and try again.", retry: "Try again",
     emptyTitle: "Your yacht workspace starts here",
     emptyHelp: "Add your yacht, then open its workspace to manage your crew, documents and daily operations.",
+    crewTitle: "Captain Workspace is for yacht accounts",
+    crewHelp: "Captains, owners and management companies add their yachts here. When a captain adds you to a yacht, your tasks appear in My Deck.",
+    openMyDeck: "Open My Deck",
+    yachtAccountRequired: "Only captain, owner and management accounts can add a yacht.",
     formHelp: "Add the details that help you and your crew identify your yacht.",
     editHelp: "Keep your yacht details and photo up to date.",
     selectType: "Select yacht type", selectFlag: "Search country or flag", clearFlag: "Clear flag", noCountries: "No countries found",
@@ -52,6 +56,10 @@ const copy = {
     loadHelp: "Bağlantınızı kontrol edip tekrar deneyin.", retry: "Tekrar dene",
     emptyTitle: "Yatınızın çalışma alanı burada başlıyor",
     emptyHelp: "Yatınızı ekleyin; mürettebatı, belgeleri ve günlük işleri yönetmek için çalışma alanını açın.",
+    crewTitle: "Kaptan Çalışma Alanı yat hesapları içindir",
+    crewHelp: "Kaptanlar, yat sahipleri ve yönetim şirketleri yatlarını buraya ekler. Bir kaptan sizi yata eklediğinde görevleriniz My Deck sayfasında görünür.",
+    openMyDeck: "My Deck’i aç",
+    yachtAccountRequired: "Yalnızca kaptan, yat sahibi ve yönetim hesapları yat ekleyebilir.",
     formHelp: "Yatınızı tanımlamak için temel bilgileri ekleyin.",
     editHelp: "Yatınızın bilgilerini ve fotoğrafını güncelleyin.",
     selectType: "Yat türü seçin", selectFlag: "Ülke veya bayrak ara", clearFlag: "Bayrağı temizle", noCountries: "Ülke bulunamadı",
@@ -100,6 +108,7 @@ export default function YachtsPage() {
   const { language } = useLanguage();
   const c = copy[language];
   const [yachts, setYachts] = useState<Yacht[]>([]);
+  const [canAddYacht, setCanAddYacht] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [editor, setEditor] = useState<Yacht | "new" | null>(null);
@@ -113,6 +122,7 @@ export default function YachtsPage() {
     try {
       const result = await yachtRequest("/api/yachts");
       setYachts(result.yachts);
+      setCanAddYacht(result.canAddYacht === true);
     } catch {
       setLoadError(true);
     } finally {
@@ -148,9 +158,11 @@ export default function YachtsPage() {
         </Link>
         <header className={styles.header}>
           <h1>{c.title}</h1>
-          <button type="button" className={styles.addButton} disabled={loading} onClick={(event) => openEditor("new", event.currentTarget)}>
-            <Plus size={18} aria-hidden />{c.add}
-          </button>
+          {canAddYacht ? (
+            <button type="button" className={styles.addButton} onClick={(event) => openEditor("new", event.currentTarget)}>
+              <Plus size={18} aria-hidden />{c.add}
+            </button>
+          ) : null}
         </header>
 
         {notice ? <p className={styles.notice} role="status"><Check size={17} aria-hidden />{c[notice]}</p> : null}
@@ -166,6 +178,12 @@ export default function YachtsPage() {
           <div className={styles.yachtList}>
             {yachts.map((yacht) => <YachtCard key={yacht.id} yacht={yacht} language={language} onEdit={(opener) => openEditor(yacht, opener)} />)}
           </div>
+        ) : !canAddYacht ? (
+          <section className={styles.empty}>
+            <span className={styles.emptyIcon}><Ship size={34} strokeWidth={1.4} aria-hidden /></span>
+            <h2>{c.crewTitle}</h2><p>{c.crewHelp}</p>
+            <Link href="/crew/tasks" className={styles.primaryButton}>{c.openMyDeck}<ArrowRight size={18} aria-hidden /></Link>
+          </section>
         ) : (
           <section className={styles.empty}>
             <span className={styles.emptyIcon}><Ship size={34} strokeWidth={1.4} aria-hidden /></span>
@@ -243,7 +261,7 @@ function YachtForm({ yacht, language, onClose, onSaved }: { yacht: Yacht | null;
   const [preview, setPreview] = useState<string | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<"formError" | "invalidFlag" | "invalidPhoto" | "invalidDetails" | "invalidPhotoData" | "yachtLimit" | "yachtChanged" | "rateLimited" | null>(null);
+  const [error, setError] = useState<"formError" | "invalidFlag" | "invalidPhoto" | "invalidDetails" | "invalidPhotoData" | "yachtLimit" | "yachtChanged" | "yachtAccountRequired" | "rateLimited" | null>(null);
   const currentPhoto = preview || (!removePhoto ? yacht?.photoUrl : null);
   const legacyFlag = Boolean(flag && !countryOptionFromCode(flag) && flag === yacht?.flag);
 
@@ -301,6 +319,7 @@ function YachtForm({ yacht, language, onClose, onSaved }: { yacht: Yacht | null;
         : code === "invalid_flag" ? "invalidFlag"
         : code === "yacht_limit" ? "yachtLimit"
         : code === "yacht_changed" ? "yachtChanged"
+        : code === "yacht_account_required" ? "yachtAccountRequired"
         : code === "rate_limited" ? "rateLimited" : "formError");
     } finally {
       setSaving(false);

@@ -14,6 +14,8 @@ export type AccountCapabilities = {
   canPostJobs: boolean;
   canApplyToJobs: boolean;
   canUseCrewWorkspace: boolean;
+  /** Height, weight, marital status and similar details in Find Crew. */
+  canSeeCrewPersonalDetails: boolean;
 };
 
 export async function loadAccountCapabilities(
@@ -40,6 +42,7 @@ export async function loadAccountCapabilities(
     canPostJobs: value.canPostJobs,
     canApplyToJobs: value.canApplyToJobs,
     canUseCrewWorkspace: value.canUseCrewWorkspace,
+    canSeeCrewPersonalDetails: value.canSeeCrewPersonalDetails === true,
   };
 }
 

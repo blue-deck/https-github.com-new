@@ -13,6 +13,7 @@ import {
   loadCrewRecordMediaSource,
 } from "../../../../lib/findCrewData";
 import { safePublicMediaUrl } from "../../../../lib/publicCrewSafety";
+import { withoutHiddenPhotoDetails } from "../../../../lib/imageMetadataServer";
 import {
   hasExpectedRasterSignature,
   safeRasterImageContentTypes,
@@ -225,12 +226,16 @@ async function proxyMedia(
     if (!hasExpectedRasterSignature(sourceBytes, contentType)) {
       throw new MediaFormatError();
     }
-    return new Response(sourceBytes, {
+    const photoBytes = await withoutHiddenPhotoDetails(sourceBytes).catch(() => {
+      throw new MediaFormatError();
+    });
+
+    return new Response(photoBytes, {
       status: 200,
       headers: {
         ...safeResponseHeaders,
         "Cache-Control": "private, no-store, max-age=0",
-        "Content-Length": String(sourceBytes.byteLength),
+        "Content-Length": String(photoBytes.byteLength),
         "Content-Type": contentType,
         Vary: "Accept",
       },

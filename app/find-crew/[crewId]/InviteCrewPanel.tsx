@@ -27,6 +27,11 @@ import {
 } from "../../components/CrewCandidatePresentation";
 import { CrewPortalAccessLink } from "../../components/CrewPortalAccessLink";
 import { useLanguage } from "../../components/LanguageProvider";
+import { useAccountAccess } from "../../lib/accountAccess";
+import {
+  isCrewPersonalDetails,
+  type CrewPersonalDetails,
+} from "../../lib/crewPersonalDetails";
 import type { DiscoverableCrewProfile } from "../../lib/findCrewData";
 import { translatePhrase, type Language } from "../../lib/i18n";
 import { supabase } from "../../lib/supabase";
@@ -260,6 +265,55 @@ export function CrewProfileContent({
   );
 }
 
+/** Loads the details the server releases only to accounts that can hire. */
+function useCrewPersonalDetails(crewId: string) {
+  const account = useAccountAccess();
+  const allowed = account.capabilities?.canSeeCrewPersonalDetails === true;
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    details: CrewPersonalDetails;
+  } | null>(null);
+  const key = allowed ? `${account.userId}:${crewId}` : "";
+
+  useEffect(() => {
+    if (!key) return;
+    const controller = new AbortController();
+
+    async function loadDetails() {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token || controller.signal.aborted) return;
+      const response = await fetch(
+        `/api/find-crew/${encodeURIComponent(crewId)}/details`,
+        {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+          cache: "no-store",
+          signal: controller.signal,
+        },
+      );
+      const payload = (await response.json().catch(() => null)) as {
+        details?: unknown;
+      } | null;
+      if (response.ok && isCrewPersonalDetails(payload?.details)) {
+        setLoaded({ key, details: payload.details });
+      }
+    }
+
+    // The rest of the profile stays readable when these details do not load.
+    loadDetails().catch(() => undefined);
+    return () => controller.abort();
+  }, [crewId, key]);
+
+  return {
+    details: key && loaded?.key === key ? loaded.details : null,
+    hidden:
+      account.status === "signed-out" ||
+      (account.status === "ready" && !allowed),
+    signedOut: account.status === "signed-out",
+  };
+}
+
 export function PublicCrewProfileContent({
   profile,
 }: {
@@ -268,6 +322,7 @@ export function PublicCrewProfileContent({
   const { language } = useLanguage();
   const c = copy[language];
   const p = publicProfileCopy[language];
+  const personal = useCrewPersonalDetails(profile.crewId);
 
   return (
     <section
@@ -301,11 +356,29 @@ export function PublicCrewProfileContent({
           />
 
           <CrewCandidateProfileBody
-            candidate={profile}
+            candidate={{ ...profile, personal: personal.details }}
             copy={p}
             variant="public"
             sectionHeadingLevel="h2"
             experienceLanguage={language}
+            personalDetailsNote={
+              personal.hidden ? (
+                <p className="mt-3 text-xs leading-5 text-slate-600">
+                  {p.personalDetailsHidden}
+                  {personal.signedOut ? (
+                    <>
+                      {" "}
+                      <Link
+                        href={`/login?next=${encodeURIComponent(`/find-crew/${profile.crewId}`)}`}
+                        className="bd-focus font-black text-cyan-800 underline underline-offset-4"
+                      >
+                        {p.logIn}
+                      </Link>
+                    </>
+                  ) : null}
+                </p>
+              ) : null
+            }
           >
             <section className="rounded-[26px] border border-cyan-100 bg-[linear-gradient(135deg,#ffffff,#edf9fc)] p-5 shadow-sm sm:p-6">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
@@ -929,6 +1002,9 @@ const publicProfileCopy = {
     nationality: "Nationality",
     location: "Location",
     notProvided: "Not provided",
+    personalDetailsHidden:
+      "Height, weight, marital status and similar details are shown only to captain and yacht accounts.",
+    logIn: "Log in",
     professionalSummary: "Professional summary",
     noProfessionalSummary: "No professional summary has been added yet.",
     skillsCharacteristics: "Skills & characteristics",
@@ -983,6 +1059,9 @@ const publicProfileCopy = {
     nationality: "Uyruk",
     location: "Konum",
     notProvided: "Belirtilmedi",
+    personalDetailsHidden:
+      "Boy, kilo, medeni durum ve benzeri bilgiler yalnızca kaptan ve yat hesaplarına gösterilir.",
+    logIn: "Giriş yap",
     professionalSummary: "Profesyonel özet",
     noProfessionalSummary: "Henüz profesyonel özet eklenmemiş.",
     skillsCharacteristics: "Beceriler ve özellikler",

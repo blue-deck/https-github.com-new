@@ -11,6 +11,7 @@ const mocks = {
   "./activeBearerServer": `export async function authenticateActiveBearer(){return globalThis.__yachtWorkspaceTest.auth}`,
   "next/server": `export const NextResponse={json:(data,init)=>Response.json(data,init)}`,
   "./requestRateLimitServer": `export function consumeRequestRateLimit(){return {allowed:true}}`,
+  "./marketplaceEntitlementsServer": `export async function loadOrEnsureMarketplaceEntitlement(){return globalThis.__yachtWorkspaceTest.entitlement}`,
 };
 const asModule = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 
@@ -109,7 +110,7 @@ test("photo validation decodes images, normalizes to webp, rejects forged signat
   await assert.rejects(server.readYachtPhoto(new File(["<svg/>"],"boat.svg",{type:"image/svg+xml"})),error=>error.status===415);
 });
 
-function mockClients({ existing = null, writeError = null, authFailure = false, listing = [] } = {}) {
+function mockClients({ existing = null, writeError = null, authFailure = false, listing = [], role = "captain" } = {}) {
   process.env.NEXT_PUBLIC_SUPABASE_URL="https://example.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY="anon";
   process.env.SUPABASE_SERVICE_ROLE_KEY="service";
@@ -146,6 +147,7 @@ function mockClients({ existing = null, writeError = null, authFailure = false, 
   };
   globalThis.__yachtWorkspaceTest = {
     client:()=>client,
+    entitlement:role?{ok:true,entitlement:{role}}:{ok:false,error:{code:"timeout"}},
     auth:authFailure?{ok:false,error:"Invalid session",status:401,reason:"invalid_session"}:{ok:true,user:{id:userId}},
   };
   return calls;
@@ -220,4 +222,37 @@ test("failed edit retains existing photo; successful replacement removes only ol
   assert.deepEqual(calls.find(call=>call[0]==="remove"),["remove",oldPath]);
   assert.equal("owner_id" in calls.find(call=>call[0]==="update")[1],false);
   assert.equal("mmsi" in calls.find(call=>call[0]==="update")[1],false);
+});
+
+test("only captain, owner and management accounts can add a yacht", async () => {
+  const add=()=>server.saveYachtWorkspace(formRequest(validDetails,validPhoto));
+  const listing=[{id:yachtId,owner_id:userId,name:"Aurora",model:null,flag:null,yacht_type:null,crew_size:null,photo_path:null}];
+  const read=async()=>(await server.getYachtWorkspace(new Request("https://example.test/api/yachts",{headers:{Authorization:"Bearer test"}}))).json();
+
+  for (const role of ["captain","owner","management"]) {
+    mockClients({role});
+    assert.equal((await add()).status,201,role);
+    assert.equal((await read()).canAddYacht,true,role);
+  }
+
+  let calls=mockClients({role:"crew",listing});
+  const refused=await add();
+  assert.equal(refused.status,403);
+  assert.equal((await refused.json()).code,"yacht_account_required");
+  assert.equal(calls.some(call=>["upload","insert"].includes(call[0])),false);
+  // Yachts added before stay visible to the account that owns them.
+  const result=await read();
+  assert.equal(result.canAddYacht,false);
+  assert.equal(result.yachts.length,1);
+
+  calls=mockClients({role:null});
+  assert.equal((await add()).status,503);
+  assert.equal(calls.some(call=>["upload","insert"].includes(call[0])),false);
+  assert.equal((await read()).canAddYacht,true);
+});
+
+test("an account that owns a yacht can edit it whatever its type is", async () => {
+  const existing={id:yachtId,owner_id:userId,name:"Old yacht",model:null,flag:"GB",yacht_type:null,crew_size:null,photo_path:null};
+  mockClients({existing,role:"crew"});
+  assert.equal((await server.saveYachtWorkspace(formRequest(),yachtId)).status,200);
 });
