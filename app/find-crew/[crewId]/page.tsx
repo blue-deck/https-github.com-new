@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PublicFooter } from "../../components/PublicSiteChrome";
 import { getDiscoverableCrew } from "../../lib/findCrewData";
 import { absoluteSiteUrl } from "../../lib/site";
-import { PublicCrewProfileContent } from "./InviteCrewPanel";
+import { PublicCrewProfile } from "./PublicCrewProfile";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +48,7 @@ export default async function FindCrewProfilePage({ params }: PageProps) {
     <div className="bd-site-shell min-h-screen text-[#071f3c]">
 
       <main id="main-content">
-        <PublicCrewProfileContent profile={profile} />
+        <PublicCrewProfile profile={profile} />
       </main>
 
       <PublicFooter />

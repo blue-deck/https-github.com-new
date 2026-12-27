@@ -11,6 +11,7 @@ import {
   type CrewCvRow as Row,
   type CrewPortalGalleryData,
 } from "./crewCvFormat";
+import { cvCertificates } from "./crewCertificates";
 import type { EligiblePublicCrewContext } from "./findCrewData";
 import { cleanCvContactText, projectPublicCrewCvProfile } from "./publicCrewCv";
 import {
@@ -77,7 +78,7 @@ export async function loadCrewCvDocument(
         ? crewCvMediaUrl(cleanCrewId, "avatar")
         : "",
     },
-    documents: (documentRes.data || []).map((document) => ({
+    documents: cvCertificates(documentRes.data || []).map((document) => ({
       id: text(document as Row, "id"),
       document_type: redactPublicContactDetails(document.document_type, 160),
       category: redactPublicContactDetails(document.category, 120),

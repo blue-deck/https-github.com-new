@@ -1,0 +1,50 @@
+import type { ChecklistRecord } from "./checklists";
+import type { YachtDocument } from "./yachtDocuments";
+
+/** What a crew member finds in My Deck. */
+
+export type CrewInvitation = {
+  token: string;
+  yachtName: string;
+  captainName: string;
+  position: string;
+  department: string;
+  expiresAt: string;
+};
+
+export type CrewYacht = {
+  yachtId: string;
+  name: string;
+  photoUrl: string | null;
+  captainName: string;
+  position: string;
+  department: string;
+  /** The day this stay began, YYYY-MM-DD. */
+  since: string | null;
+  sharedDocuments: number;
+};
+
+export type CrewPastYacht = {
+  yachtId: string;
+  name: string;
+  position: string;
+  since: string | null;
+  until: string | null;
+};
+
+export type CrewWorkspace = {
+  /** Null until the member has a crew profile. */
+  crewId: string | null;
+  name: string;
+  invitations: CrewInvitation[];
+  yachts: CrewYacht[];
+  pastYachts: CrewPastYacht[];
+  /** What is still to be done. */
+  checklists: ChecklistRecord[];
+  /** How many are finished; they are loaded when somebody looks at them. */
+  finishedChecklists: number;
+};
+
+export type CrewYachtDetail = CrewYacht & {
+  documents: YachtDocument[];
+};

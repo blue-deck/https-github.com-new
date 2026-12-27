@@ -81,6 +81,18 @@ const nextConfig: NextConfig = {
         destination: "/yachts/:id",
         permanent: false,
       },
+      // Yachts no longer wait for an approval.
+      {
+        source: "/admin/employer-access",
+        destination: "/admin/yachts",
+        permanent: false,
+      },
+      // Expiry reminders moved to the documents they belong to.
+      {
+        source: "/yachts/:id/alerts",
+        destination: "/yachts/:id/documents",
+        permanent: false,
+      },
       {
         source: "/:path*",
         has: [{ type: "host", value: "bluedeck.app" }],

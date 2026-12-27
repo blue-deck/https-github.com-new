@@ -34,12 +34,6 @@ export type ImoCrewListDraft = {
   crew: ImoCrewRow[];
 };
 
-export type ImoCrewListIssue = {
-  field: string;
-  rowId?: string;
-  kind: "missing" | "invalid" | "expired";
-};
-
 const rowFields = [
   "fullName",
   "rank",
@@ -139,6 +133,12 @@ function newRowId(): string {
     `crew-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
+/** Ties a row to the person on board, so the list can follow the crew. */
+export function imoCrewRowId(crewProfileId: unknown) {
+  const id = sourceText(crewProfileId).toLowerCase();
+  return /^[0-9a-f-]{36}$/.test(id) ? `crew-${id}` : "";
+}
+
 export function createEmptyImoCrewRow(): ImoCrewRow {
   return {
     id: newRowId(),
@@ -172,17 +172,17 @@ export function createImoCrewListDraft(
 
   const rows = activeCrew.map((member) => {
     const profile = record(member.crew_profiles) ?? {};
-    const documentNumber = sourceText(profile.passport_number);
     const documentExpiry = sourceDate(profile.passport_expiry);
+    const row = createEmptyImoCrewRow();
     return {
-      ...createEmptyImoCrewRow(),
+      ...row,
+      id: imoCrewRowId(member.crew_profile_id) || row.id,
       fullName: sourceName(profile.full_name),
       rank: sourceText(member.position) || sourceText(profile.current_position),
       nationality: sourceText(profile.nationality),
       dateOfBirth: sourceDate(profile.date_of_birth),
       gender: normalizeImoGender(sourceText(profile.gender)),
-      documentType: documentNumber || documentExpiry ? "Passport" : "",
-      documentNumber,
+      documentType: documentExpiry ? "Passport" : "",
       documentExpiry,
     };
   });
@@ -211,6 +211,62 @@ export function createImoCrewListDraft(
     },
     crew: rows,
   };
+}
+
+/** Names and places start with a capital letter, as on the printed form. */
+export function presentImoCrewListDraft(draft: ImoCrewListDraft): ImoCrewListDraft {
+  const voyage = { ...draft.voyage };
+  for (const field of voyageFields) {
+    if (!dateFields.has(field)) voyage[field] = capitalizeImoField(voyage[field]);
+  }
+  const crew = draft.crew.map((source) => {
+    const row = { ...source, gender: normalizeImoGender(source.gender) };
+    for (const field of rowFields) {
+      if (field !== "gender" && !dateFields.has(field)) {
+        row[field] = capitalizeImoField(row[field]);
+      }
+    }
+    return row;
+  });
+  return { ...draft, voyage, crew };
+}
+
+/** People who are on board but not on the list. */
+export function imoRowsToAdd(draft: ImoCrewListDraft, onBoard: ImoCrewListDraft) {
+  const listed = new Set(draft.crew.map((row) => row.id));
+  return onBoard.crew.filter((row) => !listed.has(row.id));
+}
+
+/** What the crew profile says differently today; null when there is nothing. */
+export function newerImoDetails(
+  row: ImoCrewRow,
+  onBoard: ImoCrewListDraft,
+): Partial<ImoCrewRow> | null {
+  const profile = onBoard.crew.find((member) => member.id === row.id);
+  if (!profile) return null;
+  const newer: Partial<ImoCrewRow> = {};
+  for (const field of rowFields) {
+    if (profile[field] && profile[field] !== row[field]) newer[field] = profile[field];
+  }
+  return Object.keys(newer).length ? newer : null;
+}
+
+/** Fills in what is still blank; what somebody typed stays. */
+export function fillImoBlanks(
+  row: ImoCrewRow,
+  onBoard: ImoCrewListDraft,
+): ImoCrewRow {
+  const newer = newerImoDetails(row, onBoard);
+  if (!newer) return row;
+  const blanks = Object.entries(newer).filter(
+    ([field]) => !row[field as keyof ImoCrewRow],
+  );
+  return blanks.length ? { ...row, ...Object.fromEntries(blanks) } : row;
+}
+
+/** Text from another program can bring characters nobody can see. */
+export function cleanImoField(value: string): string {
+  return capitalizeImoField(value.replace(unsafeCharactersGlobal, " "));
 }
 
 export function parseImoCrewListDraft(text: string, yachtId: string): ImoCrewListDraft {
@@ -278,88 +334,16 @@ export function parseImoCrewListDraft(text: string, yachtId: string): ImoCrewLis
   return { version: 1, yachtId: importedYachtId, voyage, crew };
 }
 
-export function serializeImoCrewListDraft(draft: ImoCrewListDraft): string {
-  return JSON.stringify(parseImoCrewListDraft(JSON.stringify(draft), draft.yachtId), null, 2);
-}
-
-export function getImoCrewListFilename(
-  draft: ImoCrewListDraft,
-  extension: "pdf" | "json",
-  workspaceYachtName?: string,
-): string {
-  if (extension === "pdf") {
-    const shipName = Array.from((workspaceYachtName ?? draft.voyage.shipName)
-      .normalize("NFC")
-      .replace(unsafeCharactersGlobal, " ")
-      .replace(/[\\/:*?"<>|]+/g, "-")
-      .replace(/\s+/g, " ")
-      .replace(/^[\s.-]+|[\s.]+$/g, ""))
-      .slice(0, 48)
-      .join("")
-      .replace(/[\s.]+$/g, "") || "Yacht";
-    return `${shipName} IMO Crew List - Created by bluedeck.app.pdf`;
-  }
-  const shipSlug = draft.voyage.shipName
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/ı/g, "i")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 60)
-    .replace(/-$/, "") || "yacht";
-  const date = isDate(draft.voyage.arrivalDepartureDate)
-    ? draft.voyage.arrivalDepartureDate
-    : "undated";
-  return `imo-crew-list-${shipSlug}-${draft.voyage.movement}-${date}.${extension}`;
-}
-
-export function getImoCrewListIssues(draft: ImoCrewListDraft): ImoCrewListIssue[] {
-  const issues: ImoCrewListIssue[] = [];
-  const today = new Date().toISOString().slice(0, 10);
-  const voyageDate = isDate(draft.voyage.arrivalDepartureDate)
-    ? draft.voyage.arrivalDepartureDate
-    : today;
-
-  // IMO number, call sign and voyage number are conditional identifiers: an
-  // unassigned identifier should be left blank for the captain to review.
-  const requiredVoyageFields = [
-    "shipName", "portOfArrivalDeparture", "arrivalDepartureDate", "flagState",
-    "lastPort", "masterName", "declarationDate",
-  ] as const;
-  for (const field of requiredVoyageFields) {
-    if (!draft.voyage[field].trim()) issues.push({ field, kind: "missing" });
-  }
-  for (const field of ["arrivalDepartureDate", "declarationDate"] as const) {
-    if (draft.voyage[field] && !isDate(draft.voyage[field])) {
-      issues.push({ field, kind: "invalid" });
-    }
-  }
-  const imoNumber = draft.voyage.imoNumber.trim().replace(/^IMO\s*/i, "");
-  if (imoNumber) {
-    const checksum = Array.from(imoNumber.slice(0, 6))
-      .reduce((total, digit, index) => total + Number(digit) * (7 - index), 0) % 10;
-    if (!/^\d{7}$/.test(imoNumber) || checksum !== Number(imoNumber[6])) {
-      issues.push({ field: "imoNumber", kind: "invalid" });
-    }
-  }
-  if (draft.crew.length === 0) issues.push({ field: "crew", kind: "missing" });
-  for (const row of draft.crew) {
-    for (const field of rowFields) {
-      if (!row[field].trim()) {
-        issues.push({ rowId: row.id, field, kind: "missing" });
-      }
-    }
-    if (row.dateOfBirth && (!isDate(row.dateOfBirth) || row.dateOfBirth > voyageDate)) {
-      issues.push({ rowId: row.id, field: "dateOfBirth", kind: "invalid" });
-    }
-    if (row.documentExpiry) {
-      if (!isDate(row.documentExpiry)) {
-        issues.push({ rowId: row.id, field: "documentExpiry", kind: "invalid" });
-      } else if (row.documentExpiry < voyageDate) {
-        issues.push({ rowId: row.id, field: "documentExpiry", kind: "expired" });
-      }
-    }
-  }
-  return issues;
+/** Named after the yacht, without characters a file system refuses. */
+export function getImoCrewListFilename(yachtName: string): string {
+  const shipName = Array.from(yachtName
+    .normalize("NFC")
+    .replace(unsafeCharactersGlobal, " ")
+    .replace(/[\\/:*?"<>|]+/g, "-")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s.-]+|[\s.]+$/g, ""))
+    .slice(0, 48)
+    .join("")
+    .replace(/[\s.]+$/g, "") || "Yacht";
+  return `${shipName} IMO Crew List - Created by bluedeck.app.pdf`;
 }

@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { createPrivatePageMetadata } from "../../lib/privatePageMetadata";
 
 export const metadata = createPrivatePageMetadata(
-  "Crew Tasks | BlueDeck",
-  "Manage assigned yacht tasks, checklists and operational responsibilities.",
+  "My Deck | BlueDeck",
+  "Your yacht invitations, checklists and shared documents.",
 );
 
 export default function CrewTasksLayout({ children }: { children: ReactNode }) {

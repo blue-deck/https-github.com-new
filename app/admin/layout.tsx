@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { createPrivatePageMetadata } from "../lib/privatePageMetadata";
 
 export const metadata = createPrivatePageMetadata(
-  "Employer Access Administration | BlueDeck",
-  "Review and manage employer access inside the private BlueDeck administration workspace.",
+  "Administration | BlueDeck",
+  "The administration pages of BlueDeck.",
 );
 
 export default function AdminLayout({ children }: { children: ReactNode }) {

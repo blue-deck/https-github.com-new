@@ -5,13 +5,16 @@ import {
   IMO_CREW_LIST_MAX_FILE_BYTES,
   IMO_CREW_LIST_MAX_ROWS,
   capitalizeImoField,
+  cleanImoField,
   createEmptyImoCrewRow,
   createImoCrewListDraft,
+  fillImoBlanks,
   getImoCrewListFilename,
-  getImoCrewListIssues,
+  imoCrewRowId,
+  imoRowsToAdd,
+  newerImoDetails,
   normalizeImoGender,
   parseImoCrewListDraft,
-  serializeImoCrewListDraft,
 } from "../app/lib/imoCrewList.ts";
 
 const yachtId = "yacht-01";
@@ -26,7 +29,6 @@ function member(overrides = {}) {
       nationality: "United Kingdom",
       date_of_birth: "1990-12-10",
       gender: "Female",
-      passport_number: "123456789",
       passport_expiry: "2032-01-31",
     },
     ...overrides,
@@ -47,6 +49,7 @@ function completeDraft() {
   });
   Object.assign(draft.crew[0], {
     placeOfBirth: "London",
+    documentNumber: "123456789",
   });
   return draft;
 }
@@ -75,7 +78,7 @@ test("starts from the active authorized roster in source order and keeps absent 
     ["Grace Hopper", "Captain"],
   ]);
   assert.equal(draft.crew[0].documentType, "Passport");
-  assert.equal(draft.crew[0].documentNumber, "123456789");
+  assert.equal(draft.crew[0].documentNumber, "", "only the captain enters the number");
   assert.equal(draft.crew[0].documentExpiry, "2032-01-31");
   assert.equal(draft.crew[0].dateOfBirth, "1990-12-10");
   assert.equal(draft.crew[0].gender, "F");
@@ -136,14 +139,11 @@ test("capitalizes only the first non-whitespace character while preserving the r
   assert.equal(capitalizeImoField(""), "");
 });
 
-test("round-trips drafts without extra API fields and does not mutate the draft during advice", () => {
+test("a stored draft comes back unchanged and carries no account details", () => {
   const draft = completeDraft();
-  const serialized = serializeImoCrewListDraft(draft);
-  const restored = parseImoCrewListDraft(serialized, yachtId);
-  assert.deepEqual(restored, draft);
-  assert.doesNotMatch(serialized, /crew_profiles|invited_email|user_id|familyName|givenNames|issuingState/);
-  assert.deepEqual(getImoCrewListIssues(draft), []);
-  assert.equal(serializeImoCrewListDraft(draft), serialized);
+  const stored = JSON.stringify(draft);
+  assert.deepEqual(parseImoCrewListDraft(stored, yachtId), draft);
+  assert.doesNotMatch(stored, /crew_profiles|invited_email|user_id|familyName|givenNames|issuingState/);
 });
 
 test("rejects malformed, unsupported, and wrong-yacht imports", () => {
@@ -223,47 +223,49 @@ test("imports only allowlisted properties and restores safe unique row identifie
   assert.ok(imported.crew.every((row) => /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,119}$/.test(row.id)));
 });
 
-test("advises on missing data, IMO checksum, birth dates and expiry at the voyage date", () => {
-  const draft = completeDraft();
-  draft.voyage.imoNumber = "IMO 9074729";
-  assert.deepEqual(getImoCrewListIssues(draft), []);
-  draft.voyage.imoNumber = "9074720";
-  draft.crew[0].documentExpiry = "2027-04-19";
-  draft.crew[0].dateOfBirth = "2027-04-21";
-  draft.crew[0].fullName = "";
-  assert.deepEqual(getImoCrewListIssues(draft), [
-    { field: "imoNumber", kind: "invalid" },
-    { field: "fullName", rowId: draft.crew[0].id, kind: "missing" },
-    { field: "dateOfBirth", rowId: draft.crew[0].id, kind: "invalid" },
-    { field: "documentExpiry", rowId: draft.crew[0].id, kind: "expired" },
+test("names the PDF after the yacht without characters a file system refuses", () => {
+  assert.equal(getImoCrewListFilename("../../ M/Y Ége Işığı "), "M-Y Ége Işığı IMO Crew List - Created by bluedeck.app.pdf");
+  assert.equal(getImoCrewListFilename(" .../\\\\:*?\"<>|\u202e\n "), "Yacht IMO Crew List - Created by bluedeck.app.pdf");
+  assert.equal(getImoCrewListFilename(""), "Yacht IMO Crew List - Created by bluedeck.app.pdf");
+  assert.ok(new TextEncoder().encode(getImoCrewListFilename("⛵".repeat(120))).byteLength < 255);
+});
+
+test("a saved list follows the people on board without touching what was typed", () => {
+  const ada = "0b9f4d0e-5c1b-4d0a-9f5e-2c1d3e4f5a6b";
+  const grace = "1c0a5e1f-6d2c-4e1b-8a6f-3d2e4f5a6b7c";
+  const onBoard = createImoCrewListDraft(yachtId, {}, [
+    member({ crew_profile_id: ada }),
+    member({ crew_profile_id: grace, crew_profiles: { full_name: "Grace Hopper" }, position: "Chief Officer" }),
   ]);
-  draft.crew[0].documentExpiry = "2027-04-20";
-  assert.ok(!getImoCrewListIssues(draft).some((issue) => issue.kind === "expired"));
-  draft.crew = [];
-  assert.ok(getImoCrewListIssues(draft).some((issue) => issue.field === "crew" && issue.kind === "missing"));
+  const saved = createImoCrewListDraft(yachtId, {}, [member({ crew_profile_id: ada })]);
+  saved.crew[0].placeOfBirth = "London";
+  saved.crew.push({ ...createEmptyImoCrewRow(), fullName: "A guest" });
+
+  assert.equal(saved.crew[0].id, imoCrewRowId(ada));
+  assert.deepEqual(imoRowsToAdd(saved, onBoard).map((row) => row.fullName), ["Grace Hopper"]);
+  assert.equal(newerImoDetails(saved.crew[0], onBoard), null, "a field the profile does not know is no news");
+  assert.equal(newerImoDetails(saved.crew[1], onBoard), null, "somebody who is not on board stays as typed");
+
+  saved.crew[0].documentNumber = "123456789";
+  saved.crew[0].documentExpiry = "2026-01-31";
+  assert.deepEqual(newerImoDetails(saved.crew[0], onBoard), { documentExpiry: "2032-01-31" });
+
+  assert.equal(fillImoBlanks(saved.crew[0], onBoard), saved.crew[0], "nothing is blank");
+  const blank = { ...saved.crew[0], dateOfBirth: "", rank: "Relief Captain" };
+  assert.deepEqual(
+    fillImoBlanks(blank, onBoard),
+    { ...blank, dateOfBirth: "1990-12-10" },
+    "only the blank field changes",
+  );
 });
 
-test("creates bounded download filenames without path separators or sensitive crew data", () => {
-  const draft = completeDraft();
-  draft.voyage.shipName = "../../ M/Y Ége Işığı ";
-  assert.equal(getImoCrewListFilename(draft, "pdf"), "M-Y Ége Işığı IMO Crew List - Created by bluedeck.app.pdf");
-  draft.voyage.shipName = "船";
-  draft.voyage.arrivalDepartureDate = "";
-  draft.voyage.movement = "departure";
-  assert.equal(getImoCrewListFilename(draft, "json"), "imo-crew-list-yacht-departure-undated.json");
-  const unicodeFilename = getImoCrewListFilename(draft, "pdf", "⛵".repeat(120));
-  assert.ok(new TextEncoder().encode(unicodeFilename).byteLength < 255);
-  assert.equal(getImoCrewListFilename(draft, "pdf", " .../\\\\:*?\"<>|\u202e\n "), "Yacht IMO Crew List - Created by bluedeck.app.pdf");
-  assert.doesNotMatch(getImoCrewListFilename(draft, "pdf"), /[\\/:*?"<>|\u0000-\u001f\u202e]/);
+test("a row is tied to a crew member only by a real identifier", () => {
+  assert.equal(imoCrewRowId("not an id"), "");
+  assert.equal(imoCrewRowId(null), "");
 });
 
-test("uses the workspace yacht identity for PDF names even when the editable ship field changes", () => {
-  const draft = completeDraft();
-  const workspaceName = draft.voyage.shipName;
-  draft.voyage.shipName = "A locally edited ship name";
-  assert.equal(getImoCrewListFilename(draft, "pdf", workspaceName), "M-Y Blue Sea IMO Crew List - Created by bluedeck.app.pdf");
-  assert.equal(getImoCrewListFilename(draft, "pdf"), "A locally edited ship name IMO Crew List - Created by bluedeck.app.pdf");
-  assert.equal(getImoCrewListFilename(draft, "pdf", ""), "Yacht IMO Crew List - Created by bluedeck.app.pdf");
+test("pasted text loses characters nobody can see", () => {
+  assert.equal(cleanImoField("ada\u202elovelace"), "Ada lovelace");
 });
 
 test("normalizes supported gender labels without assigning an unknown value", () => {

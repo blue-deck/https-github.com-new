@@ -35,6 +35,7 @@ import {
 import { AccessibleImageLightbox } from "../components/AccessibleImageLightbox";
 import { loadAccountCapabilities } from "../lib/accountCapabilities";
 import { signCrewPortfolioReference } from "../lib/crewPortfolioStorage";
+import { confirmAction } from "../lib/feedback";
 import {
   createSafeStoragePath,
   maximumImageUploadBytes,
@@ -398,6 +399,13 @@ export default function MyBluePage() {
 
   async function deletePhoto(id?: string) {
     if (!id || !profile?.id || saving) return;
+    const confirmed = await confirmAction({
+      title: "Delete this photo?",
+      message: "It is removed from your gallery and your public profile. This cannot be undone.",
+      confirmLabel: "Delete",
+      cancelLabel: "Keep",
+    });
+    if (!confirmed) return;
     setSaving(true);
     setErrorMessage("");
 

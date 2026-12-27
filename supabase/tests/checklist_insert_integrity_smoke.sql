@@ -1372,6 +1372,19 @@ $manager$;
 
 reset role;
 
+-- The captain adds the task that the assigned crew member works on below.
+select set_config(
+  'bluedeck_checklist.crew_item_id',
+  gen_random_uuid()::text,
+  true
+);
+insert into public.yacht_checklist_items (id, checklist_id, task_text)
+values (
+  current_setting('bluedeck_checklist.crew_item_id')::uuid,
+  current_setting('bluedeck_checklist.open_id')::uuid,
+  'Task for the assigned crew'
+);
+
 set local role authenticated;
 select set_config(
   'request.jwt.claim.sub',
@@ -1392,12 +1405,15 @@ select set_config(
 
 do $assigned_crew$
 declare
-  safe_item_id uuid := gen_random_uuid();
+  safe_item_id uuid :=
+    current_setting('bluedeck_checklist.crew_item_id')::uuid;
   crew_object_id uuid := gen_random_uuid();
   affected integer;
   visible_checklists integer;
   visible_items integer;
   visible_objects integer;
+  rejected_own_checklist boolean := false;
+  rejected_own_insert boolean := false;
   rejected_other_insert boolean := false;
   rejected_archived_insert boolean := false;
   rejected_archived_storage_insert boolean := false;
@@ -1439,32 +1455,37 @@ begin
       visible_items;
   end if;
 
-  insert into public.yacht_checklist_items (
-    id,
-    checklist_id,
-    task_text,
-    completed,
-    completed_at,
-    completed_by
-  )
-  values (
-    safe_item_id,
-    current_setting('bluedeck_checklist.open_id')::uuid,
-    'Assigned crew safe insert',
-    true,
-    '2199-01-01 00:00:00+00'::timestamptz,
-    'forged@example.invalid'
-  );
+  -- Only the captain hands out work.
+  begin
+    insert into public.yacht_checklists (
+      yacht_id, title, assigned_to, status, items
+    )
+    select
+      checklist.yacht_id,
+      'Crew-made checklist',
+      checklist.assigned_to,
+      'open',
+      checklist.items
+    from public.yacht_checklists as checklist
+    where checklist.id = current_setting('bluedeck_checklist.open_id')::uuid;
+  exception
+    when insufficient_privilege then
+      rejected_own_checklist := true;
+  end;
 
-  if not exists (
-    select 1
-    from public.yacht_checklist_items
-    where id = safe_item_id
-      and completed is false
-      and completed_at is null
-      and completed_by is null
-  ) then
-    raise exception 'Assigned crew forged completion fields on INSERT.';
+  begin
+    insert into public.yacht_checklist_items (checklist_id, task_text)
+    values (
+      current_setting('bluedeck_checklist.open_id')::uuid,
+      'Crew-made task'
+    );
+  exception
+    when insufficient_privilege then
+      rejected_own_insert := true;
+  end;
+
+  if not rejected_own_checklist or not rejected_own_insert then
+    raise exception 'Assigned crew added work to a yacht.';
   end if;
 
   update public.yacht_checklist_items

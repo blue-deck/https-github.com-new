@@ -6,37 +6,9 @@ import {
   type User,
 } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
-import {
-  employerAccessNoteLimit,
-  isEmployerAccessStatus,
-  isEmployerRole,
-  isPlatformAdmin,
-  type EmployerAccessEntry,
-} from "./employerAccess";
+import { isPlatformAdmin } from "./employerAccess";
 import { authenticateActiveBearer } from "./activeBearerServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
-
-export const employerAccessSelect =
-  "id,user_id,yacht_id,requested_role,status,can_post_jobs,request_note,review_note,reviewed_by,requested_at,reviewed_at,created_at,updated_at";
-export const employerAccessWithYachtSelect =
-  `${employerAccessSelect},yacht:yachts(name,model)`;
-
-export type EmployerAccessDatabaseRow = {
-  id: string;
-  user_id: string;
-  yacht_id: string;
-  requested_role: string;
-  status: string;
-  can_post_jobs: boolean;
-  request_note: string | null;
-  review_note: string | null;
-  reviewed_by: string | null;
-  requested_at: string;
-  reviewed_at: string | null;
-  created_at: string;
-  updated_at: string;
-  yacht?: unknown;
-};
 
 type EmployerClients = {
   user: User;
@@ -156,80 +128,7 @@ export async function adminEmployerClients(
   }
 }
 
-export function employerAccessEntryFromRow(
-  value: unknown,
-  yachtFallback?: { name?: string | null; model?: string | null },
-): EmployerAccessEntry | null {
-  if (!isRecord(value)) return null;
-
-  const requestId = cleanText(value.id);
-  const yachtId = cleanText(value.yacht_id);
-  const role = value.requested_role;
-  const status = value.status;
-  const requestedAt = timestamp(value.requested_at);
-  const updatedAt = timestamp(value.updated_at);
-
-  if (
-    !isUuid(requestId) ||
-    !isUuid(yachtId) ||
-    !isEmployerRole(role) ||
-    !isEmployerAccessStatus(status) ||
-    typeof value.can_post_jobs !== "boolean" ||
-    value.can_post_jobs !== (status === "verified") ||
-    !requestedAt ||
-    !updatedAt
-  ) {
-    return null;
-  }
-
-  const joinedYacht = joinedYachtFrom(value.yacht);
-
-  return {
-    requestId,
-    yachtId,
-    yachtName:
-      cleanText(joinedYacht?.name) ||
-      cleanText(yachtFallback?.name) ||
-      "BlueDeck yacht",
-    yachtModel:
-      cleanText(joinedYacht?.model) || cleanText(yachtFallback?.model),
-    role,
-    status,
-    applicantNote: cleanText(value.request_note).slice(
-      0,
-      employerAccessNoteLimit,
-    ),
-    requestedAt,
-    updatedAt,
-    reviewedAt: timestamp(value.reviewed_at),
-    reviewedBy: isUuid(cleanText(value.reviewed_by))
-      ? cleanText(value.reviewed_by)
-      : "",
-    reviewNote: cleanText(value.review_note).slice(
-      0,
-      employerAccessNoteLimit,
-    ),
-  };
-}
-
-export function cleanEmployerAccessNote(value: unknown) {
-  if (value === undefined || value === null) {
-    return { ok: true as const, value: "" };
-  }
-
-  if (typeof value !== "string") {
-    return { ok: false as const };
-  }
-
-  const note = value.trim();
-  if (note.length > employerAccessNoteLimit) {
-    return { ok: false as const };
-  }
-
-  return { ok: true as const, value: note };
-}
-
-export function logEmployerAccessError(
+function logEmployerAccessError(
   event: string,
   error?: unknown,
   context: Record<string, string | number | boolean | null | undefined> = {},
@@ -261,17 +160,6 @@ function bearerToken(request: NextRequest) {
 
   const match = authorization.match(/^Bearer\s+(\S+)$/i);
   return match?.[1] || "";
-}
-
-function timestamp(value: unknown) {
-  const candidate = cleanText(value);
-  if (!candidate || Number.isNaN(Date.parse(candidate))) return "";
-  return candidate;
-}
-
-function joinedYachtFrom(value: unknown) {
-  const candidate = Array.isArray(value) ? value[0] : value;
-  return isRecord(candidate) ? candidate : null;
 }
 
 function safeError(error: unknown) {

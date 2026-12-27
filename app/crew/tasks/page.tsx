@@ -1,1072 +1,332 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { supabase } from "../../lib/supabase";
-import { notify } from "../../lib/feedback";
-import { signChecklistTaskPhotoUrls } from "../../lib/privateStorageUrls";
-import { saveCrewTaskCompletion } from "../../lib/crewTaskCompletion";
-import { saveCrewChecklistCompletion } from "../../lib/crewChecklistCompletion";
-import { TaskCompletionControl } from "./TaskCompletionControl";
 import {
-  createSafeStoragePath,
-  maximumImageUploadBytes,
-  safeImageUploadMimeTypes,
-  validateStorageUpload,
-} from "../../lib/storage";
-import {
-  heicOpenFailedMessage,
-  photoInputAccept,
-  preparePhotoUpload,
-} from "../../lib/photoUpload";
-import { resolveSupabaseUrl } from "../../lib/supabaseConfig";
-import {
-  ChevronDown,
-  ChevronRight,
-  Download,
-  History,
-  ListChecks,
-  Loader2,
-  Upload,
+  BookOpen,
+  ClipboardCheck,
+  Copy,
+  IdCard,
+  Ship,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import { AccessibleImageLightbox } from "../../components/AccessibleImageLightbox";
+import { useSearchParams } from "next/navigation";
+import { DuePill } from "../../components/checklists/ChecklistParts";
+import { DoneChecklists } from "../../components/checklists/DoneChecklists";
+import { InvitationOffer } from "../../components/invitations/InvitationOffer";
 import { useLanguage } from "../../components/LanguageProvider";
-import { loadAccountCapabilities } from "../../lib/accountCapabilities";
-import { isCanonicalUuid } from "../../lib/activeBearerClaims";
+import { Button, ButtonLink } from "../../components/ui/Button";
 import {
-  downloadChecklistPdfDocument,
-  downloadYachtLogPdfDocument,
-  type ChecklistPdfRecord,
-} from "../../lib/operationsPdf";
+  Card,
+  CardFooter,
+  Pill,
+  Row,
+  Rows,
+} from "../../components/ui/Card";
+import { Segments } from "../../components/ui/Form";
+import { Page, PageHeader, Stack } from "../../components/ui/Page";
+import { EmptyState, ErrorState, Loading } from "../../components/ui/State";
+import { useCopy } from "../../components/ui/useCopy";
+import { useShowMore } from "../../components/ui/useShowMore";
+import {
+  checklistDueState,
+  checklistProgress,
+  sortChecklists,
+  type ChecklistRecord,
+} from "../../lib/checklists";
+import type { CrewWorkspace } from "../../lib/crewWorkspace";
+import { formatDay } from "../../lib/dates";
+import { useMemberData } from "../../lib/memberApi";
+import { positionLabel } from "../../lib/yachtLabels";
 
-const configuredSupabaseUrl = resolveSupabaseUrl(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-);
-
-const checklistCompletionCopy = {
+const copy = {
   en: {
-    incomplete: "Complete every task before finishing this checklist.",
-    failed: "Couldn’t complete this checklist. Your tasks are still saved. Please try again.",
-    saving: "Completing...",
-    complete: "Complete Checklist",
+    title: "My Deck",
+    dashboard: "Dashboard",
+    checklists: "My checklists",
+    filter: "Show",
+    open: "To do",
+    done: "Done",
+    progress: (done: number, total: number) => `${done} of ${total} done`,
+    again: "Sent back",
+    openEmpty: "Nothing to do right now",
+    openEmptyText: "New checklists from your captain appear here.",
+    doneEmpty: "Nothing completed yet",
+    doneEmptyText: "What you complete stays here for 6 months.",
+    yachts: "My yachts",
+    documents: (count: number) =>
+      count === 1 ? "1 document" : `${count} documents`,
+    log: "Yacht log",
+    logText: "Your yachts and finished work in the order of time",
+    noYachtTitle: "You are not on a yacht yet",
+    noYachtText:
+      "Give your captain your Crew ID. The invitation then appears here.",
+    copyId: "Copy Crew ID",
+    copied: "Copied",
+    findJobs: "Find a job",
+    noProfileTitle: "Create your crew profile first",
+    noProfileText:
+      "Captains need it to add you to their yacht. It takes a few minutes.",
+    toProfile: "Create profile",
   },
   tr: {
-    incomplete: "Kontrol listesini tamamlamadan önce tüm görevleri işaretleyin.",
-    failed: "Kontrol listesi tamamlanamadı. Görevleriniz kayıtlı duruyor. Lütfen tekrar deneyin.",
-    saving: "Tamamlanıyor...",
-    complete: "Kontrol Listesini Tamamla",
+    title: "My Deck",
+    dashboard: "Panel",
+    checklists: "Kontrol listelerim",
+    filter: "Göster",
+    open: "Yapılacak",
+    done: "Biten",
+    progress: (done: number, total: number) => `${done}/${total} yapıldı`,
+    again: "Geri gönderildi",
+    openEmpty: "Şu anda yapılacak iş yok",
+    openEmptyText: "Kaptanınızın vereceği yeni listeler burada görünür.",
+    doneEmpty: "Henüz tamamlanan liste yok",
+    doneEmptyText: "Tamamladıklarınız 6 ay burada kalır.",
+    yachts: "Yatlarım",
+    documents: (count: number) => `${count} belge`,
+    log: "Yat günlüğü",
+    logText: "Çalıştığınız yatlar ve bitirdiğiniz işler, tarih sırasıyla",
+    noYachtTitle: "Henüz bir yatta değilsiniz",
+    noYachtText:
+      "Kaptanınıza Crew ID’nizi verin. Daveti gönderdiğinde burada görünür.",
+    copyId: "Crew ID’yi kopyala",
+    copied: "Kopyalandı",
+    findJobs: "İş ara",
+    noProfileTitle: "Önce mürettebat profilinizi oluşturun",
+    noProfileText:
+      "Kaptanlar sizi yata bununla ekler. Birkaç dakika sürer.",
+    toProfile: "Profil oluştur",
   },
-};
+} as const;
 
-export default function CrewTasksPage() {
+const base = "/crew/tasks";
+type View = "open" | "done";
+
+export default function MyDeckPage() {
   const { language } = useLanguage();
-  const completionText = checklistCompletionCopy[language];
-  const [account, setAccount] = useState<{ id: string; email: string } | null>(null);
-  const [profile, setProfile] = useState<any>(null);
-  const [checklists, setChecklists] = useState<any[]>([]);
-  const [invitations, setInvitations] = useState<any[]>([]);
-  const [invitationHistory, setInvitationHistory] = useState<any[]>([]);
-  const [memberships, setMemberships] = useState<any[]>([]);
-  const [yachts, setYachts] = useState<Record<string, any>>({});
-  const [activeChecklist, setActiveChecklist] = useState<any>(null);
-  const [portalView, setPortalView] = useState<"home" | "checklists" | "log">("home");
-  const [checklistView, setChecklistView] = useState<"open" | "completed" | "archive">("open");
-  const [loading, setLoading] = useState(true);
-  const [acceptingInviteId, setAcceptingInviteId] = useState("");
-  const [updatingTaskIds, setUpdatingTaskIds] = useState<Set<string>>(() => new Set());
-  const pendingTaskIds = useRef(new Set<string>());
-  const [taskErrors, setTaskErrors] = useState<Record<string, boolean>>({});
-  const [uploadingPhoto, setUploadingPhoto] = useState("");
-  const [completingChecklistIds, setCompletingChecklistIds] = useState<Set<string>>(() => new Set());
-  const pendingChecklistIds = useRef(new Set<string>());
-  const [completionErrors, setCompletionErrors] = useState<Record<string, "incomplete" | "failed" | undefined>>({});
-  const [completionReturn, setCompletionReturn] = useState<{ moveFocus: boolean } | null>(null);
-  const firstChecklistAction = useRef<HTMLButtonElement>(null);
-  const checklistHeading = useRef<HTMLHeadingElement>(null);
-  const [pdfAction, setPdfAction] = useState("");
-  const [photoPreview, setPhotoPreview] = useState<{ label: string; url: string } | null>(null);
+  const c = copy[language];
+  const { data, error, reload } = useMemberData<{ workspace: CrewWorkspace }>(
+    "/api/crew/workspace",
+    { refreshSeconds: 60 },
+  );
+  const header = (
+    <PageHeader
+      title={c.title}
+      back={{ href: "/dashboard", label: c.dashboard }}
+    />
+  );
 
-  useEffect(() => {
-    if (!completionReturn) return;
-
-    const destination = firstChecklistAction.current || checklistHeading.current;
-    if (!destination) return;
-    if (completionReturn.moveFocus) destination.focus({ preventScroll: true });
-    destination.scrollIntoView({
-      block: "start",
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-    });
-  }, [completionReturn]);
-
-  const checklistGroups = useMemo(() => {
-    const now = Date.now();
-    const archiveCutoff = now - 6 * 30 * 24 * 60 * 60 * 1000;
-    const activeCompletedCutoff = now - 24 * 60 * 60 * 1000;
-    const open: any[] = [];
-    const completed: any[] = [];
-    const archive: any[] = [];
-
-    checklists.forEach((checklist) => {
-      if (checklist.status !== "completed") {
-        open.push(checklist);
-        return;
-      }
-
-      const completedTime = Date.parse(checklist.completed_at || checklist.updated_at || "");
-      if (!Number.isNaN(completedTime) && completedTime >= activeCompletedCutoff) {
-        completed.push(checklist);
-      } else if (Number.isNaN(completedTime) || completedTime >= archiveCutoff) {
-        archive.push(checklist);
-      }
-    });
-
-    return { open, completed, archive };
-  }, [checklists]);
-
-  const yachtLog = useMemo(() => {
-    const events = [
-      ...invitationHistory.map((invite) => ({
-        id: `invite-${invite.id}`,
-        date: invite.accepted_at || invite.created_at,
-        title: invite.status === "accepted" ? "Yacht invitation accepted" : "Yacht invitation received",
-        detail: `${yachts[invite.yacht_id]?.name || "BlueDeck yacht"} · ${invite.position || "Crew"}`,
-        type: "Invitation",
-      })),
-      ...memberships.map((membership) => ({
-        id: `membership-${membership.id}`,
-        date: membership.created_at,
-        title: "Crew access activated",
-        detail: `${yachts[membership.yacht_id]?.name || "BlueDeck yacht"} · ${membership.position || "Crew"}`,
-        type: "My Deck",
-      })),
-      ...checklists.map((checklist) => ({
-        id: `checklist-${checklist.id}`,
-        date: checklist.completed_at || checklist.created_at,
-        title: checklist.status === "completed" ? "Checklist completed" : "Checklist assigned",
-        detail: checklist.title,
-        type: "Checklist",
-      })),
-    ];
-
-    return events
-      .filter((event) => event.date)
-      .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
-  }, [checklists, invitationHistory, memberships, yachts]);
-
-  async function loadTasks(currentAccount = account) {
-    if (!currentAccount) {
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-
-    // The profile belongs to the account. The CV e-mail can be changed freely
-    // and must not decide whose checklists are opened.
-    const { data: crewProfile, error: profileError } = await supabase
-      .from("crew_profiles")
-      .select("*")
-      .eq("user_id", currentAccount.id)
-      .limit(1)
-      .maybeSingle();
-
-    if (profileError || !crewProfile) {
-      notify.error("Crew profile not found.");
-      setProfile(null);
-      setInvitations([]);
-      setChecklists([]);
-      setActiveChecklist(null);
-      setLoading(false);
-      return;
-    }
-
-    setProfile(crewProfile);
-
-    const [emailInvites, profileInvites, allProfileInvites, membershipResponse] = await Promise.all([
-      supabase
-        .from("crew_invitations")
-        .select("*")
-        .eq("status", "pending")
-        .eq("invited_email", currentAccount.email)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("crew_invitations")
-        .select("*")
-        .eq("status", "pending")
-        .eq("crew_profile_id", crewProfile.id)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("crew_invitations")
-        .select("*")
-        .eq("crew_profile_id", crewProfile.id)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("yacht_crew_memberships")
-        .select("*")
-        .eq("crew_profile_id", crewProfile.id)
-        .order("created_at", { ascending: false }),
-    ]);
-
-    const invitesError = emailInvites.error || profileInvites.error;
-    if (invitesError) {
-      notify.error(invitesError.message);
-      setLoading(false);
-      return;
-    }
-
-    const mergedInvites = [
-      ...(emailInvites.data || []),
-      ...(profileInvites.data || []),
-    ].filter(
-      (invite, index, items) =>
-        items.findIndex((candidate) => candidate.id === invite.id) === index
-    );
-
-    setInvitations(mergedInvites);
-    setInvitationHistory(allProfileInvites.data || []);
-    setMemberships(membershipResponse.data || []);
-
-    const yachtIds = Array.from(new Set([
-      ...(allProfileInvites.data || []).map((item: any) => item.yacht_id),
-      ...(membershipResponse.data || []).map((item: any) => item.yacht_id),
-    ].filter(Boolean)));
-
-    let operatorByYacht: Record<string, string> = {};
-    if (yachtIds.length) {
-      const { data: yachtRows } = await supabase
-        .from("yachts")
-        .select("id, name, owner_id")
-        .in("id", yachtIds);
-      setYachts(Object.fromEntries((yachtRows || []).map((yacht: any) => [yacht.id, yacht])));
-
-      const ownerIds = Array.from(new Set((yachtRows || []).map((yacht: any) => yacht.owner_id).filter(Boolean)));
-      if (ownerIds.length) {
-        const { data: operatorRows } = await supabase
-          .from("profiles")
-          .select("id, full_name, email, role")
-          .in("id", ownerIds);
-        const operators = Object.fromEntries((operatorRows || []).map((operator: any) => [operator.id, operator]));
-        operatorByYacht = Object.fromEntries((yachtRows || []).map((yacht: any) => {
-          const operator = operators[yacht.owner_id];
-          const role = operator?.role ? `${operator.role.charAt(0).toUpperCase()}${operator.role.slice(1)}` : "Captain";
-          return [yacht.id, `${role}: ${operator?.full_name || operator?.email || "BlueDeck yacht representative"}`];
-        }));
-      }
-    } else {
-      setYachts({});
-    }
-
-    const { data: lists, error: listError } = await supabase
-      .from("yacht_checklists")
-      .select(`
-        *,
-        yacht_checklist_items (*)
-      `)
-      .eq("assigned_to", crewProfile.id)
-      .order("created_at", { ascending: false });
-
-    if (listError) {
-      notify.error(listError.message);
-      setLoading(false);
-      return;
-    }
-
-    const nextLists = await signChecklistTaskPhotoUrls(
-      supabase,
-      (lists || []).map((list: any) => ({
-        ...list,
-        assigned_by_name:
-          operatorByYacht[list.yacht_id] || getChecklistSender(list),
-      })),
-      configuredSupabaseUrl,
-      { preserveRawReferences: true },
-    );
-
-    setChecklists(nextLists);
-    setActiveChecklist((current: any) =>
-      nextLists.find((list) => list.id === current?.id) || null
-    );
-    setLoading(false);
-  }
-
-  async function acceptInvitation(invitation: any) {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      notify.error("Please login first, then open My YACHT-OS again.");
-      window.location.href = "/login";
-      return;
-    }
-
-    if (typeof invitation?.token !== "string" || !invitation.token) {
-      notify.error("This invitation link is incomplete. Ask the sender to create a new invitation.");
-      return;
-    }
-
-    setAcceptingInviteId(invitation.id);
-    try {
-      const response = await fetch(
-        `/api/crew-invitations/${encodeURIComponent(invitation.token)}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        },
-      );
-      const payload: unknown = await response.json();
-      const error =
-        payload && typeof payload === "object"
-          ? (payload as Record<string, unknown>).error
-          : null;
-
-      if (!response.ok) {
-        notify.error(
-          typeof error === "string"
-            ? error
-            : "Invitation could not be accepted.",
-        );
-        return;
-      }
-
-      await loadTasks();
-    } catch {
-      notify.error("Invitation could not be accepted.");
-    } finally {
-      setAcceptingInviteId("");
-    }
-  }
-
-  async function toggleTask(task: any, checklist: any) {
-    if (pendingTaskIds.current.has(task.id) || checklist.status === "completed" || pendingChecklistIds.current.has(checklist.id)) return;
-
-    pendingTaskIds.current.add(task.id);
-    setUpdatingTaskIds(new Set(pendingTaskIds.current));
-    setTaskErrors((current) => ({ ...current, [task.id]: false }));
-
-    try {
-      const savedTask = await saveCrewTaskCompletion(supabase, task.id, !task.completed, account?.id || "");
-      const updateChecklist = (current: any) => current?.id !== checklist.id ? current : {
-        ...current,
-        yacht_checklist_items: (current.yacht_checklist_items || []).map((item: any) =>
-          item.id === savedTask.id ? { ...item, ...savedTask } : item,
-        ),
-      };
-      setChecklists((current) => current.map(updateChecklist));
-      setActiveChecklist(updateChecklist);
-      setCompletionErrors((current) => current[checklist.id] === "incomplete" ? { ...current, [checklist.id]: undefined } : current);
-    } catch {
-      setTaskErrors((current) => ({ ...current, [task.id]: true }));
-    } finally {
-      pendingTaskIds.current.delete(task.id);
-      setUpdatingTaskIds(new Set(pendingTaskIds.current));
-    }
-  }
-
-  async function uploadTaskPhoto(task: any, chosen: File, type: "before" | "after") {
-    setUploadingPhoto(`${type}-${task.id}`);
-    let file: File;
-    try {
-      file = await preparePhotoUpload(chosen);
-    } catch {
-      setUploadingPhoto("");
-      notify.error(heicOpenFailedMessage);
-      return;
-    }
-
-    const validationError = validateStorageUpload(
-      file,
-      safeImageUploadMimeTypes,
-      maximumImageUploadBytes,
-    );
-    if (validationError) {
-      setUploadingPhoto("");
-      notify.error(validationError);
-      return;
-    }
-
-    const filePath = createSafeStoragePath(`${activeChecklist.yacht_id}/${task.id}`, file, type);
-
-    const upload = await uploadTaskFile(filePath, file);
-
-    if (upload.error || !upload.publicUrl) {
-      setUploadingPhoto("");
-      notify.error(upload.error || "Photo could not be uploaded.");
-      return;
-    }
-
-    const note = {
-      ...parseTaskNote(task),
-      [`${type}_photo_url`]: upload.publicUrl,
-    };
-
-    const { error: updateError } = await supabase
-      .from("yacht_checklist_items")
-      .update({ note: JSON.stringify(note) })
-      .eq("id", task.id);
-
-    if (updateError) {
-      if (upload.bucket && upload.path) {
-        await supabase.storage.from(upload.bucket).remove([upload.path]);
-      }
-      setUploadingPhoto("");
-      notify.error(updateError.message);
-      return;
-    }
-
-    await loadTasks();
-    setUploadingPhoto("");
-  }
-
-  async function uploadTaskFile(filePath: string, file: File) {
-    const bucket = "task-photos";
-    const { error } = await supabase.storage
-      .from(bucket)
-      .upload(filePath, file);
-
-    if (!error) {
-      return {
-        publicUrl: filePath,
-        bucket,
-        path: filePath,
-        error: "",
-      };
-    }
-
-    return {
-      publicUrl: "",
-      bucket: "",
-      path: "",
-      error: error.message,
-    };
-  }
-
-  useEffect(() => {
-    async function openLoggedInPortal() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user?.email) {
-        window.location.replace("/login");
-        return;
-      }
-
-      const capabilities = await loadAccountCapabilities().catch(() => null);
-      if (capabilities?.canUseCrewWorkspace !== true) {
-        window.location.replace("/dashboard");
-        return;
-      }
-
-      const currentAccount = {
-        id: user.id,
-        email: user.email.trim().toLowerCase(),
-      };
-      setAccount(currentAccount);
-      await loadTasks(currentAccount);
-    }
-
-    openLoggedInPortal();
-  }, []);
-
-  async function completeChecklist(checklist: any, trigger?: HTMLButtonElement) {
-    if (checklist?.status === "completed" || pendingChecklistIds.current.has(checklist.id)) return;
-
-    const items = checklist.yacht_checklist_items || [];
-    if (items.some((item: any) => pendingTaskIds.current.has(item.id))) return;
-    const allCompleted = items.length > 0 && items.every((item: any) => item.completed);
-
-    if (!allCompleted) {
-      setCompletionErrors((current) => ({ ...current, [checklist.id]: "incomplete" }));
-      return;
-    }
-
-    pendingChecklistIds.current.add(checklist.id);
-    setCompletingChecklistIds(new Set(pendingChecklistIds.current));
-    setCompletionErrors((current) => ({ ...current, [checklist.id]: undefined }));
-
-    try {
-      const savedChecklist = await saveCrewChecklistCompletion(supabase, checklist.id);
-      // A removed trigger means the user already opened another list or section.
-      setCompletionReturn(trigger?.isConnected
-        ? { moveFocus: document.activeElement === trigger }
-        : null);
-      setChecklists((current) => current.map((list) => list.id === savedChecklist.id ? { ...list, ...savedChecklist } : list));
-      setActiveChecklist((current: any) => current?.id === savedChecklist.id ? null : current);
-      notify.success("Checklist completed. The captain can see it now.");
-    } catch {
-      setCompletionErrors((current) => ({ ...current, [checklist.id]: "failed" }));
-    } finally {
-      pendingChecklistIds.current.delete(checklist.id);
-      setCompletingChecklistIds(new Set(pendingChecklistIds.current));
-    }
-  }
-
-  function canEditChecklist(checklist: any) {
-    if (checklist?.status !== "completed") return true;
-    const completedTime = Date.parse(checklist.completed_at || "");
-    return !Number.isNaN(completedTime) && Date.now() - completedTime < 24 * 60 * 60 * 1000;
-  }
-
-  const crewName = profile?.full_name || account?.email || "Crew member";
-
-  // completed_by holds an account id; older records may hold readable text.
-  function completedByName(value?: string | null) {
-    if (!value) return undefined;
-    if (value === account?.id) return crewName;
-    return isCanonicalUuid(value) ? undefined : value;
-  }
-
-  function toChecklistPdfRecord(checklist: any): ChecklistPdfRecord {
-    return {
-      title: checklist.title || "Checklist",
-      assignedCrew: crewName,
-      sender: getChecklistSender(checklist),
-      department: checklist.department,
-      checklistType: checklist.checklist_type,
-      frequency: getChecklistFrequency(checklist),
-      status: checklist.status === "completed" ? "Completed" : "Open",
-      createdAt: checklist.created_at,
-      completedAt: checklist.completed_at,
-      dueDate: checklist.due_date,
-      captainNote: getCaptainNote(checklist),
-      tasks: (checklist.yacht_checklist_items || []).map((task: any) => ({
-        title: task.task_text || "Task",
-        completed: Boolean(task.completed),
-        completedBy: completedByName(task.completed_by),
-        completedAt: task.completed_at,
-        beforePhoto: getTaskPhoto(task, "before"),
-        afterPhoto: getTaskPhoto(task, "after"),
-      })),
-    };
-  }
-
-  async function downloadArchivedChecklistPdf(checklist: any) {
-    const action = `checklist-${checklist.id}`;
-    setPdfAction(action);
-    try {
-      await downloadChecklistPdfDocument([toChecklistPdfRecord(checklist)], {
-        fileName: `${safeFileName(checklist.title || "checklist")}-BlueDeck.pdf`,
-        title: "BlueDeck Checklist Record",
-        subtitle: "Detailed archived checklist and proof record",
-        retentionNote: "BlueDeck crew checklist record retained in the six-month archive.",
-      });
-    } finally {
-      setPdfAction("");
-    }
-  }
-
-  async function downloadCrewArchivePdf() {
-    if (checklistGroups.archive.length === 0) return;
-    setPdfAction("archive");
-    try {
-      await downloadChecklistPdfDocument(
-        checklistGroups.archive.map(toChecklistPdfRecord),
-        {
-          fileName: `BlueDeck-crew-checklist-archive-${new Date().toISOString().slice(0, 10)}.pdf`,
-          title: "BlueDeck Crew Checklist Archive",
-          subtitle: "Complete operational history for the last six months",
-          retentionNote: "BlueDeck checklist archive - records are retained for six months.",
-        }
-      );
-    } finally {
-      setPdfAction("");
-    }
-  }
-
-  async function downloadYachtLogPdf() {
-    if (yachtLog.length === 0) return;
-    setPdfAction("yacht-log");
-    try {
-      await downloadYachtLogPdfDocument(yachtLog, {
-        fileName: `BlueDeck-my-yacht-log-${new Date().toISOString().slice(0, 10)}.pdf`,
-        crewName,
-        yachtName: memberships.length === 1
-          ? yachts[memberships[0]?.yacht_id]?.name
-          : undefined,
-      });
-    } finally {
-      setPdfAction("");
-    }
-  }
-
-  if (loading) {
+  if (!data) {
     return (
-      <main
-        className="bd-app-page bd-ocean-shell min-h-screen px-5 py-12 text-slate-900 sm:px-8 lg:px-10"
-        aria-busy="true"
-      >
-        <div
-          className="bd-ocean-content mx-auto max-w-7xl rounded-[28px] border border-slate-200 bg-white p-7 shadow-sm"
-          role="status"
-          aria-live="polite"
-        >
-          <p className="bd-kicker">BlueDeck Crew Workspace</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-[#071f3c] sm:text-4xl">
-            Opening My Deck...
-          </h1>
-        </div>
-      </main>
+      <Page width="narrow" busy={!error}>
+        {header}
+        {error ? <ErrorState onRetry={() => void reload()} /> : <Loading />}
+      </Page>
     );
   }
 
+  const { workspace } = data;
+  const { invitations, yachts, pastYachts } = workspace;
+  const known = yachts.length + pastYachts.length > 0;
   return (
-    <main className="bd-app-page bd-ocean-shell min-h-screen min-w-0 overflow-x-hidden text-slate-900">
-      <div className="bd-ocean-content bd-crew-task-content bd-page-frame bd-page-gutter mx-auto w-full min-w-0 max-w-7xl px-4 py-5 sm:px-6 sm:py-8">
-        <h1 className="bd-kicker mb-5">BlueDeck Crew Workspace</h1>
-        {portalView === "home" && (
-          <section className="space-y-5">
-          <div className="grid gap-5 md:grid-cols-2">
-            <PortalCard
-              icon={ListChecks}
-              title="Checklists"
-              description="Open duties, completed work and your six-month checklist archive."
-              meta={`${checklistGroups.open.length} open · ${checklistGroups.completed.length} completed`}
-              onClick={() => setPortalView("checklists")}
-            />
-            <PortalCard
-              icon={History}
-              title="My Yacht Log"
-              description="A dated record of invitations, access and checklist activity."
-              meta={`${yachtLog.length} recorded events`}
-              onClick={() => setPortalView("log")}
-            />
-          </div>
-          {invitations.length > 0 && (
-            <div className="bd-glass-card-strong rounded-[30px] p-6">
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.16em] text-cyan-700">Pending invitation</p>
-                  <h2 className="mt-2 text-2xl font-black text-slate-950">Yacht crew access</h2>
-                  <p className="mt-2 text-sm text-slate-600">{invitations[0].position || "Crew"} · Sent {formatPortalDate(invitations[0].created_at)}</p>
-                </div>
-                <button type="button" onClick={() => acceptInvitation(invitations[0])} disabled={acceptingInviteId === invitations[0].id} className="bd-primary-action rounded-xl bg-[#071631] px-5 py-3 text-sm font-black text-white disabled:opacity-60">
-                  {acceptingInviteId === invitations[0].id ? "Accepting..." : "Accept Invitation"}
-                </button>
-              </div>
-            </div>
-          )}
-          </section>
+    <Page width="narrow">
+      {header}
+      <Stack>
+        {invitations.map((invitation) => (
+          <InvitationOffer key={invitation.token} invitation={invitation} />
+        ))}
+        {yachts.length ? (
+          <Checklists
+            open={workspace.checklists}
+            finished={workspace.finishedChecklists}
+            showYacht={yachts.length > 1}
+          />
+        ) : invitations.length ? null : (
+          <NoYacht crewId={workspace.crewId} />
         )}
-
-        {portalView !== "home" && (
-          <button
-            type="button"
-            onClick={() => setPortalView("home")}
-            className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-black text-slate-700 transition hover:border-cyan-300"
-          >
-            <ChevronRight className="h-4 w-4 rotate-180" />
-            My Deck
-          </button>
-        )}
-
-        {portalView === "checklists" && (
-        <aside className="min-w-0 space-y-6">
-          <div className="bd-glass-card-strong rounded-[30px] p-3">
-            <div className="grid gap-2 sm:grid-cols-3">
-              {(["open", "completed", "archive"] as const).map((view) => (
-                <button
-                  key={view}
-                  type="button"
-                  onClick={() => {
-                    setChecklistView(view);
-                    setActiveChecklist(null);
-                  }}
-                  className={`flex items-center justify-between rounded-2xl border px-5 py-4 text-left transition ${
-                    checklistView === view
-                      ? "border-cyan-500 bg-cyan-50 text-cyan-900"
-                      : "border-slate-200 bg-white text-slate-700 hover:border-cyan-200"
-                  }`}
-                >
-                  <span className="font-black capitalize">{view}</span>
-                  <span className="rounded-full bg-white px-3 py-1 text-xs font-black">
-                    {checklistGroups[view].length}
-                  </span>
-                </button>
+        {known ? (
+          <Card title={c.yachts}>
+            <Rows>
+              {yachts.map((yacht) => (
+                <Row
+                  key={yacht.yachtId}
+                  href={`${base}/yachts/${yacht.yachtId}`}
+                  icon={Ship}
+                  title={yacht.name}
+                  detail={[
+                    positionLabel(yacht.position, language),
+                    yacht.captainName,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  trailing={
+                    yacht.sharedDocuments ? (
+                      <Pill>{c.documents(yacht.sharedDocuments)}</Pill>
+                    ) : null
+                  }
+                />
               ))}
-            </div>
-          </div>
-
-          {checklists.length > 0 && (
-            <div className="bd-glass-card rounded-[34px] p-4">
-              <div className="flex flex-col gap-3 px-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
-                <h2 ref={checklistHeading} tabIndex={-1} className="scroll-mt-4 text-sm font-black uppercase tracking-[0.14em] text-cyan-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-700">
-                  {checklistView === "open" ? "Open Checklists" : checklistView === "completed" ? "Completed Checklists" : "Archive"}
-                </h2>
-                {checklistView === "archive" && checklistGroups.archive.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={downloadCrewArchivePdf}
-                    disabled={pdfAction === "archive"}
-                    className="bd-primary-action inline-flex items-center justify-center gap-2 rounded-xl bg-[#071631] px-4 py-3 text-sm font-black text-white transition hover:bg-cyan-800 disabled:opacity-60"
-                  >
-                    {pdfAction === "archive" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                    Download Archive PDF
-                  </button>
-                )}
-              </div>
-
-              <div className={`space-y-3 ${checklistView === "archive" ? "max-h-[640px] overflow-y-auto pr-2" : ""}`}>
-                {checklistGroups[checklistView].map((list, index) => {
-                  const items = list.yacht_checklist_items || [];
-                  const done = items.filter((item: any) => item.completed).length;
-                  const percent = items.length ? Math.round((done / items.length) * 100) : 0;
-                  const active = activeChecklist?.id === list.id;
-
-                  return (
-                    <article
-                      key={list.id}
-                      className={`overflow-hidden rounded-2xl border transition ${
-                        active
-                          ? "border-cyan-300 bg-cyan-600/10"
-                          : "border-slate-200 bg-white/70 hover:border-white/20"
-                      }`}
-                    >
-                      <button
-                        ref={index === 0 ? firstChecklistAction : undefined}
-                        type="button"
-                        onClick={() => setActiveChecklist(active ? null : list)}
-                        className="w-full scroll-mt-4 p-5 text-left"
-                      >
-                      <div className="flex min-w-0 items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <h3 data-i18n-ignore className="break-words font-black">{list.title}</h3>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {list.department} · {list.checklist_type}
-                          </p>
-                          <p className="mt-2 text-xs font-semibold text-slate-500">
-                            From: <span data-i18n-ignore>{getChecklistSender(list)}</span> · Received {formatPortalDate(list.created_at)}
-                          </p>
-                        </div>
-
-                        <ChevronDown className={`h-5 w-5 shrink-0 text-slate-500 transition ${active ? "rotate-180" : ""}`} />
-                      </div>
-
-                      <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
-                        <div
-                          className="h-full rounded-full bg-cyan-600"
-                          style={{ width: `${percent}%` }}
-                        />
-                      </div>
-                      </button>
-
-                      {active && (
-                        <div className="border-t border-cyan-200/70 p-3 sm:p-6">
-                          {getCaptainNote(list) && (
-                            <p className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-slate-700">
-                              Captain note: <span data-i18n-ignore>{getCaptainNote(list)}</span>
-                            </p>
-                          )}
-
-                          <div className="space-y-3">
-                            {items.map((task: any) => (
-                              <div key={task.id} className={`rounded-2xl border p-3 sm:p-4 ${task.completed ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-white"}`}>
-                                <TaskCompletionControl
-                                  task={task}
-                                  onToggle={() => toggleTask(task, list)}
-                                  pending={updatingTaskIds.has(task.id)}
-                                  error={Boolean(taskErrors[task.id])}
-                                  disabled={
-                                    list.status === "completed"
-                                    || !canEditChecklist(list)
-                                    || completingChecklistIds.has(list.id)
-                                  }
-                                />
-                                {checklistView === "archive" || checklistView === "completed" ? (
-                                  (getTaskPhoto(task, "before") || getTaskPhoto(task, "after")) && (
-                                    <div className="mt-4 flex flex-wrap gap-2">
-                                      <ProofThumbnail label="Before" url={getTaskPhoto(task, "before")} onOpen={setPhotoPreview} />
-                                      <ProofThumbnail label="After" url={getTaskPhoto(task, "after")} onOpen={setPhotoPreview} />
-                                    </div>
-                                  )
-                                ) : (
-                                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                                    <PhotoBox label="Before photo" url={getTaskPhoto(task, "before")} uploading={uploadingPhoto === `before-${task.id}`} onUpload={(file) => uploadTaskPhoto(task, file, "before")} disabled={!canEditChecklist(list)} readOnly={Boolean(getTaskPhoto(task, "before"))} />
-                                    <PhotoBox label="After photo" url={getTaskPhoto(task, "after")} uploading={uploadingPhoto === `after-${task.id}`} onUpload={(file) => uploadTaskPhoto(task, file, "after")} disabled={!canEditChecklist(list)} />
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-
-                          {completionErrors[list.id] && (
-                            <p data-i18n-ignore id={`checklist-error-${list.id}`} role="alert" className="mt-4 text-sm font-medium text-red-700">
-                              {completionErrors[list.id] === "incomplete" ? completionText.incomplete : completionText.failed}
-                            </p>
-                          )}
-                          <div className="mt-5 flex flex-wrap justify-end gap-3">
-                            {checklistView === "archive" && (
-                              <button
-                                type="button"
-                                onClick={() => downloadArchivedChecklistPdf(list)}
-                                disabled={pdfAction === `checklist-${list.id}`}
-                                className="inline-flex items-center gap-2 rounded-xl border border-cyan-200 bg-white px-4 py-3 text-sm font-black text-cyan-800 disabled:opacity-60"
-                              >
-                                {pdfAction === `checklist-${list.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} PDF
-                              </button>
-                            )}
-                            {list.status !== "completed" && (
-                              <button type="button" data-i18n-ignore onClick={(event) => completeChecklist(list, event.currentTarget)} aria-busy={completingChecklistIds.has(list.id)} aria-disabled={completingChecklistIds.has(list.id) || items.some((item: any) => updatingTaskIds.has(item.id))} aria-describedby={completionErrors[list.id] ? `checklist-error-${list.id}` : undefined} disabled={items.some((item: any) => updatingTaskIds.has(item.id))} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-60">
-                                {completingChecklistIds.has(list.id) && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}
-                                {completingChecklistIds.has(list.id) ? completionText.saving : completionText.complete}
-                              </button>
-                            )}
-                            {list.status === "completed" && canEditChecklist(list) && (
-                              <span className="rounded-xl bg-emerald-50 px-4 py-3 text-xs font-black text-emerald-800">Proof editable for 24 hours</span>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-                {checklistGroups[checklistView].length === 0 && (
-                  <div className="rounded-2xl border border-dashed border-slate-200 bg-white/60 p-8 text-center text-slate-500">
-                    {checklistView === "open" ? "No open checklist records." : checklistView === "completed" ? "No completed checklist records." : "No archived checklist records."}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </aside>
-        )}
-
-        {portalView === "log" && (
-          <section className="space-y-4">
-            <div className="bd-glass-card-strong rounded-[32px] p-6 sm:p-8">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="text-sm font-black uppercase tracking-[0.16em] text-cyan-700">My Yacht Log</p>
-                  <h2 className="mt-2 text-3xl font-black text-slate-950">Crew activity record</h2>
-                  <p className="mt-3 text-slate-600">A chronological account of your BlueDeck yacht access and operational activity.</p>
-                </div>
-                {yachtLog.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={downloadYachtLogPdf}
-                    disabled={pdfAction === "yacht-log"}
-                    className="bd-primary-action inline-flex items-center justify-center gap-2 rounded-xl bg-[#071631] px-4 py-3 text-sm font-black text-white transition hover:bg-cyan-800 disabled:opacity-60"
-                  >
-                    {pdfAction === "yacht-log" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                    Download PDF
-                  </button>
-                )}
-              </div>
-            </div>
-            <div className="bd-glass-card rounded-[30px] p-5 sm:p-7">
-              <div className="max-h-[560px] space-y-2 overflow-y-auto pr-2">
-                {yachtLog.map((event, index) => (
-                  <div key={event.id} className="relative grid grid-cols-[18px_minmax(0,1fr)] gap-4 pb-5 last:pb-0">
-                    <div className="relative flex justify-center">
-                      <span className="mt-2 h-2.5 w-2.5 rounded-full bg-cyan-600" />
-                      {index < yachtLog.length - 1 && <span className="absolute top-5 h-[calc(100%-8px)] w-px bg-cyan-100" />}
-                    </div>
-                    <div className="rounded-2xl border border-slate-200 bg-white/75 p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="font-black text-slate-950">{event.title}</h3>
-                        <span className="text-xs font-bold text-slate-400">{formatPortalDate(event.date)}</span>
-                      </div>
-                      <p className="mt-1 text-sm text-slate-600" data-i18n-ignore>{event.detail}</p>
-                      <p className="mt-2 text-[10px] font-black uppercase tracking-[0.16em] text-cyan-700">{event.type}</p>
-                    </div>
-                  </div>
-                ))}
-                {yachtLog.length === 0 && <EmptyPortalState icon={History} text="Your yacht activity will appear here after the first invitation or assignment." />}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {photoPreview ? (
-          <AccessibleImageLightbox
-            source={photoPreview.url}
-            imageAlt={`${photoPreview.label} proof`}
-            dialogLabel={`Proof photo: ${photoPreview.label}`}
-            closeLabel="Close photo preview"
-            onClose={() => setPhotoPreview(null)}
-          />
+              {pastYachts.map((yacht) => (
+                <Row
+                  key={`${yacht.yachtId}-${yacht.since}`}
+                  icon={Ship}
+                  tone="neutral"
+                  title={yacht.name}
+                  detail={[
+                    positionLabel(yacht.position, language),
+                    [yacht.since, yacht.until]
+                      .map((day) => formatDay(day, language))
+                      .filter(Boolean)
+                      .join(" – "),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+              ))}
+              <Row
+                href={`${base}/log`}
+                icon={BookOpen}
+                title={c.log}
+                detail={c.logText}
+              />
+            </Rows>
+          </Card>
         ) : null}
-      </div>
-    </main>
+      </Stack>
+    </Page>
   );
 }
 
-function PortalCard({
-  icon: Icon,
-  title,
-  description,
-  meta,
-  onClick,
+function Checklists({
+  open,
+  finished,
+  showYacht,
 }: {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  meta: string;
-  onClick: () => void;
+  open: ChecklistRecord[];
+  finished: number;
+  showYacht: boolean;
 }) {
-  return (
-    <button type="button" onClick={onClick} className="bd-glass-card bd-focus group min-h-56 rounded-[30px] p-6 text-left transition hover:-translate-y-1 hover:border-cyan-300 sm:p-7">
-      <div className="flex items-start justify-between gap-4">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#071631] text-white"><Icon className="h-6 w-6" /></span>
-        <ChevronRight className="h-5 w-5 text-slate-400 transition group-hover:translate-x-1 group-hover:text-cyan-700" />
-      </div>
-      <h2 className="mt-6 text-2xl font-black text-slate-950">{title}</h2>
-      <p className="mt-2 leading-6 text-slate-600">{description}</p>
-      <p className="mt-5 text-xs font-black uppercase tracking-[0.14em] text-cyan-700">{meta}</p>
-    </button>
-  );
-}
+  const { language } = useLanguage();
+  const c = copy[language];
+  const view: View =
+    useSearchParams().get("show") === "done" ? "done" : "open";
+  const counts: Record<View, number> = { open: open.length, done: finished };
+  const { shown, more } = useShowMore(sortChecklists(open));
 
-function EmptyPortalState({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-slate-200 bg-white/60 p-8 text-center text-slate-500">
-      <Icon className="mx-auto h-8 w-8 text-cyan-700" />
-      <p className="mt-3">{text}</p>
-    </div>
-  );
-}
-
-function PhotoBox({
-  label,
-  url,
-  uploading,
-  onUpload,
-  disabled = false,
-  readOnly = false,
-}: {
-  label: string;
-  url?: string;
-  uploading: boolean;
-  onUpload: (file: File) => void;
-  disabled?: boolean;
-  readOnly?: boolean;
-}) {
-  return (
-    <div className="bd-crew-proof-card min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white/70 p-3 sm:p-4">
-      <p className="font-semibold text-slate-700">{label}</p>
-      {url && (
-        <div className="mt-3 aspect-[4/3] overflow-hidden rounded-xl bg-slate-100">
-          <img
-            src={url}
-            alt={label}
-            className="h-full w-full object-contain"
-          />
-        </div>
-      )}
-      {readOnly ? (
-        <div className="mt-3 rounded-xl border border-cyan-200 bg-cyan-50 px-3 py-3 text-sm font-bold text-cyan-900">
-          Before photo provided with this task
-        </div>
+    <Card title={c.checklists}>
+      <Segments
+        label={c.filter}
+        value={view}
+        options={(["open", "done"] as const).map((value) => ({
+          value,
+          label: c[value],
+          count: counts[value],
+        }))}
+        onChange={(value) =>
+          window.history.replaceState(
+            null,
+            "",
+            value === "open" ? base : `${base}?show=${value}`,
+          )
+        }
+      />
+      {counts[view] && view === "done" ? (
+        <DoneChecklists
+          address="/api/crew/checklists"
+          base={base}
+          detail={(checklist) => (showYacht ? checklist.yachtName : "")}
+        />
+      ) : counts[view] ? (
+        <>
+          <Rows>
+            {shown.map((checklist) => (
+              <ChecklistRow
+                key={checklist.id}
+                checklist={checklist}
+                showYacht={showYacht}
+              />
+            ))}
+          </Rows>
+          {more ? <CardFooter>{more}</CardFooter> : null}
+        </>
       ) : (
-        <label className={`mt-3 flex min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-bold text-slate-700 transition ${disabled ? "cursor-default opacity-60" : "cursor-pointer hover:border-cyan-300 hover:text-cyan-800"}`}>
-          {uploading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Upload className="h-4 w-4 shrink-0" />}
-          <span className="truncate">{uploading ? "Uploading..." : url ? "Replace photo" : "Add photo"}</span>
-          <input
-            type="file"
-            accept={photoInputAccept}
-            disabled={uploading || disabled}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) onUpload(file);
-              event.currentTarget.value = "";
-            }}
-            className="sr-only"
-          />
-        </label>
+        <EmptyState
+          icon={ClipboardCheck}
+          title={view === "open" ? c.openEmpty : c.doneEmpty}
+        >
+          {view === "open" ? c.openEmptyText : c.doneEmptyText}
+        </EmptyState>
       )}
-    </div>
+    </Card>
   );
 }
 
-function ProofThumbnail({
-  label,
-  url,
-  onOpen,
+function ChecklistRow({
+  checklist,
+  showYacht,
 }: {
-  label: string;
-  url?: string;
-  onOpen: (photo: { label: string; url: string }) => void;
+  checklist: ChecklistRecord;
+  showYacht: boolean;
 }) {
-  if (!url) return null;
-
+  const { language } = useLanguage();
+  const c = copy[language];
+  const { done, total } = checklistProgress(checklist);
+  const late = checklistDueState(checklist) === "late";
   return (
-    <button
-      type="button"
-      onClick={() => onOpen({ label, url })}
-      className="group relative h-24 w-24 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 transition hover:border-cyan-300 hover:shadow-lg"
-      title={`Open ${label.toLowerCase()} proof photo`}
+    <Row
+      href={`${base}/${checklist.id}`}
+      icon={ClipboardCheck}
+      tone={late ? "danger" : undefined}
+      title={checklist.title}
+      detail={[showYacht ? checklist.yachtName : "", c.progress(done, total)]
+        .filter(Boolean)
+        .join(" · ")}
+      trailing={
+        checklist.returnedAt ? (
+          <Pill tone="warning">{c.again}</Pill>
+        ) : (
+          <DuePill checklist={checklist} />
+        )
+      }
+    />
+  );
+}
+
+function NoYacht({ crewId }: { crewId: string | null }) {
+  const { language } = useLanguage();
+  const c = copy[language];
+  const { copied, copy: copyText } = useCopy();
+  if (!crewId) {
+    return (
+      <EmptyState
+        icon={IdCard}
+        title={c.noProfileTitle}
+        action={
+          <ButtonLink tone="primary" href="/profile">
+            {c.toProfile}
+          </ButtonLink>
+        }
+      >
+        {c.noProfileText}
+      </EmptyState>
+    );
+  }
+  return (
+    <EmptyState
+      icon={Ship}
+      title={c.noYachtTitle}
+      action={
+        <>
+          <Button
+            tone="primary"
+            icon={Copy}
+            onClick={() => void copyText(crewId)}
+          >
+            {copied ? c.copied : `${c.copyId}: ${crewId}`}
+          </Button>
+          <ButtonLink href="/jobs">{c.findJobs}</ButtonLink>
+        </>
+      }
     >
-      <img src={url} alt={`${label} proof`} className="h-full w-full object-contain p-1 transition group-hover:scale-[1.02]" />
-      <span className="absolute bottom-1.5 left-1.5 rounded-md bg-[#071631]/90 px-2 py-1 text-[9px] font-black uppercase tracking-[0.12em] text-white">
-        {label}
-      </span>
-    </button>
-  );
-}
-
-function formatPortalDate(value?: string) {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function getChecklistSender(checklist: any) {
-  return (
-    checklist?.assigned_by_name ||
-    checklist?.captain_name ||
-    checklist?.created_by_name ||
-    checklist?.items?.assigned_by_name ||
-    checklist?.items?.captain_name ||
-    "Captain / Yacht Operations"
-  );
-}
-
-function safeFileName(value: string) {
-  return value
-    .normalize("NFKD")
-    .replace(/[^a-zA-Z0-9-_ ]/g, "")
-    .trim()
-    .replace(/\s+/g, "-") || "checklist";
-}
-
-function getCaptainNote(checklist: any) {
-  return checklist?.captain_note || checklist?.items?.captain_note || "";
-}
-
-function getChecklistFrequency(checklist: any) {
-  return checklist?.frequency || checklist?.items?.frequency || "";
-}
-
-function parseTaskNote(task: any) {
-  if (!task?.note) return {};
-  if (typeof task.note === "object") return task.note;
-
-  try {
-    return JSON.parse(task.note);
-  } catch {
-    return {};
-  }
-}
-
-function getTaskPhoto(task: any, type: "before" | "after") {
-  if (task?.__bluedeck_signed_photos) {
-    return task.__bluedeck_signed_photos[type] || "";
-  }
-
-  const note = parseTaskNote(task);
-  return (
-    task?.[`${type}_photo_url`] ||
-    note?.[`${type}_photo_url`] ||
-    note?.photos?.[type] ||
-    ""
+      {c.noYachtText}
+    </EmptyState>
   );
 }

@@ -9,26 +9,19 @@ async function source(path) {
 }
 
 test("public crew profiles reuse the responsive application overview", async () => {
-  const profile = await source("app/find-crew/[crewId]/InviteCrewPanel.tsx");
-  const publicProfile = profile.slice(
-    profile.indexOf("export function PublicCrewProfileContent"),
-    profile.indexOf("export function InviteCrewPanel"),
-  );
+  const profile = await source("app/find-crew/[crewId]/PublicCrewProfile.tsx");
 
   assert.match(profile, /<CrewCandidateEmployerProfileOverview/);
   assert.match(profile, /headingLevel="h1"/);
   assert.match(profile, /reserveTrailingActionSpace=\{false\}/);
-  assert.match(publicProfile, /appearance="horizon-sweep"/);
+  assert.match(profile, /appearance="horizon-sweep"/);
   assert.match(
     profile,
     /<CrewCandidateProfileBody[\s\S]*?variant="public"[\s\S]*?sectionHeadingLevel="h2"/,
   );
-  assert.match(publicProfile, /<CrewCandidateProfileBody/);
   assert.doesNotMatch(profile, /My Blue gallery|My Blue galerisi/);
   assert.match(profile, /gallery: "Blue Gallery"/);
   assert.match(profile, /experiences: "Experience"/);
-  assert.doesNotMatch(publicProfile, /<InviteCrewPanel/);
-  assert.doesNotMatch(publicProfile, /hiring-actions-heading/);
 });
 
 test("shared overview preserves public heading semantics and compact section order", async () => {
@@ -55,7 +48,7 @@ test("shared overview preserves public heading semantics and compact section ord
 
 test("public personal details identify Team/Couple status without exposing peers", async () => {
   const [profile, presentation, dataSource] = await Promise.all([
-    source("app/find-crew/[crewId]/InviteCrewPanel.tsx"),
+    source("app/find-crew/[crewId]/PublicCrewProfile.tsx"),
     source("app/components/CrewCandidatePresentation.tsx"),
     source("app/lib/findCrewData.ts"),
   ]);

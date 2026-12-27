@@ -1,0 +1,320 @@
+.tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tasks > li {
+  padding: 16px 22px;
+}
+.tasks > li + li {
+  border-top: 1px solid var(--bluedeck-hairline);
+}
+
+.task {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.mark {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 2px solid #c5d3de;
+  border-radius: 8px;
+  color: transparent;
+}
+.mark[data-done="true"] {
+  border-color: #0b7f73;
+  background: #0b7f73;
+  color: #fff;
+}
+
+.taskBody {
+  min-width: 0;
+  flex: 1;
+}
+.taskText {
+  overflow-wrap: anywhere;
+  color: var(--bluedeck-ink);
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.taskMeta {
+  margin-top: 3px;
+  color: var(--bluedeck-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.taskProof {
+  margin-top: 9px;
+}
+.taskProblem {
+  margin-top: 5px;
+  color: var(--bluedeck-danger-ink);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 11px;
+}
+.photo {
+  position: relative;
+  width: 116px;
+  height: 92px;
+  overflow: hidden;
+  border: 1px solid #dbe5ed;
+  border-radius: 10px;
+  background: #ecf3f6;
+  cursor: zoom-in;
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 14px 8px 5px;
+  background: linear-gradient(transparent, rgba(4, 22, 43, 0.78));
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+}
+
+/* Writing a checklist ------------------------------------------------------ */
+
+.tasksLabel {
+  display: block;
+  color: #40566f;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.tasksHint {
+  margin-top: 8px;
+  color: var(--bluedeck-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.tasksError {
+  margin-top: 7px;
+  color: var(--bluedeck-danger-ink);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.55;
+}
+
+.addTask {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 8px;
+}
+.addTask input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  flex: 1;
+  padding: 11px 13px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.suggestion {
+  max-width: 100%;
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid #cfe0e8;
+  border-radius: 19px;
+  background: #f6fbfd;
+  color: #17465a;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.suggestion:hover {
+  border-color: var(--bluedeck-outline);
+  background: var(--bluedeck-outline-tint);
+}
+
+.draftTasks {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.draftTask {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 6px 5px 14px;
+  border: 1px solid #dfe8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+.draftTask:focus-within {
+  border-color: var(--bluedeck-outline);
+}
+.draftNumber {
+  min-width: 18px;
+  color: var(--bluedeck-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.draftTask textarea {
+  min-width: 0;
+  min-height: 0 !important;
+  flex: 1;
+  margin: 0 !important;
+  padding: 9px 6px !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  field-sizing: content;
+  font-size: 15px;
+  line-height: 1.45;
+  resize: none;
+}
+
+.iconButton {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  color: var(--bluedeck-muted);
+  cursor: pointer;
+}
+.iconButton:hover:not(:disabled) {
+  background: #f0f5f8;
+  color: var(--bluedeck-ink);
+}
+.iconButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.iconButton[aria-busy="true"] {
+  cursor: progress;
+  opacity: 1;
+}
+.preparing {
+  animation: preparing 900ms linear infinite;
+}
+@keyframes preparing {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preparing {
+    animation: none;
+  }
+}
+.draftPhoto {
+  position: relative;
+  display: block;
+  width: 38px;
+  height: 38px;
+}
+.draftPhoto img {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.draftPhoto svg {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 17px;
+  height: 17px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--bluedeck-primary);
+  color: #fff;
+}
+
+.redoTask {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.redoTask + .redoTask {
+  border-top: 1px solid var(--bluedeck-hairline);
+}
+.redoTask input {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: #0b7f73;
+}
+.redoTask span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.progressRow {
+  display: grid;
+  gap: 9px;
+}
+.progressRow > span {
+  color: var(--bluedeck-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+@media (max-width: 767px) {
+  .tasks > li {
+    padding: 15px 18px;
+  }
+}
+
+@media (max-width: 560px) {
+  .draftTask textarea,
+  .addTask input {
+    font-size: 16px;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

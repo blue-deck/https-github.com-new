@@ -31,6 +31,7 @@ import { BlueDeckMark } from "../components/BlueDeckLogo";
 import { CvScaleFrame } from "../components/CvScaleFrame";
 import { LocationSearchField } from "../components/LocationSearchField";
 import { useLanguage } from "../components/LanguageProvider";
+import { CertificatesPanel } from "./CertificatesPanel";
 import { NationalitySearchField } from "../components/NationalitySearchField";
 import { PhoneInput } from "../components/PhoneInput";
 import { loadAccountCapabilities } from "../lib/accountCapabilities";
@@ -54,7 +55,15 @@ import {
   crewExperienceBreakdown,
   isPremiumCrewProfile,
 } from "../lib/crewProfileCompletion";
+import {
+  cvCertificates,
+  sortCertificates,
+  type CrewCertificate,
+} from "../lib/crewCertificates";
 import { formatCrewExperienceDuration } from "../lib/crewExperience";
+import { formatDay } from "../lib/dates";
+import { expiryState } from "../lib/expiryAlerts";
+import { translatePhrase } from "../lib/i18n";
 import {
   referencesForExperience,
   unlinkedExperienceReferences,
@@ -71,17 +80,14 @@ import {
 import { absoluteSiteUrl } from "../lib/site";
 import {
   createSafeStoragePath,
-  maximumCrewDocumentUploadBytes,
   maximumImageUploadBytes,
-  safeDocumentUploadMimeTypes,
   safePortfolioUploadMimeTypes,
   validateStorageUpload,
 } from "../lib/storage";
 import { supabase } from "../lib/supabase";
-import { notify } from "../lib/feedback";
+import { confirmAction, notify } from "../lib/feedback";
 import {
   heicOpenFailedMessage,
-  isHeicFile,
   photoInputAccept,
   preparePhotoUpload,
 } from "../lib/photoUpload";
@@ -125,20 +131,6 @@ type LanguageEntry = {
   level: string;
 };
 
-type CrewDocument = {
-  id?: string;
-  created_at?: string;
-  document_type: string;
-  category: string;
-  issuer: string;
-  issue_date: string;
-  expiry_date: string;
-  no_expiry: boolean;
-  show_on_cv: boolean;
-  file_url: string;
-  notes: string;
-};
-
 type Experience = {
   id?: string;
   created_at?: string;
@@ -177,7 +169,6 @@ type ReferenceEntry = {
 };
 
 type RelatedKind = "document" | "experience" | "reference" | "portfolio";
-type UploadBucket = "crew-documents" | "crew-portfolio";
 type CvPreferenceGroup = {
   label: string;
   items: string[];
@@ -296,203 +287,6 @@ const yachtProgramOptions = [
   "Race / Regatta",
 ];
 
-const documentCatalog = [
-  {
-    category: "Identity & Travel",
-    items: [
-      "Passport",
-      "National ID",
-      "Seaman's Book",
-      "Seafarer Discharge Book",
-      "Discharge Certificate",
-      "Certificate of Equivalent Competency",
-      "Schengen Visa",
-      "US B1/B2 Visa",
-      "UK Visa",
-      "Australian Maritime Crew Visa",
-      "Australian Maritime Crew Visa 988",
-      "Residence Permit",
-      "Work Permit",
-      "Vaccination Record",
-      "Yellow Fever Certificate",
-    ],
-  },
-  {
-    category: "STCW & Safety",
-    items: [
-      "STCW Basic Safety Training",
-      "STCW Elementary First Aid",
-      "STCW Personal Survival Techniques",
-      "STCW Fire Prevention and Fire Fighting",
-      "STCW Personal Safety and Social Responsibility",
-      "STCW Security Awareness",
-      "Designated Security Duties",
-      "Proficiency in Survival Craft",
-      "Advanced Fire Fighting",
-      "Medical First Aid",
-      "Medical Care On Board",
-      "PDSD",
-      "Crowd Management",
-      "Crisis Management",
-      "Passenger Ship Safety",
-      "Ship Security Officer",
-      "Helicopter Underwater Escape Training",
-      "MCA Security Awareness",
-      "MCA Designated Security Duties",
-    ],
-  },
-  {
-    category: "Deck & Captain",
-    items: [
-      "Certificate of Competency",
-      "MCA Master 200GT",
-      "MCA Master 500GT",
-      "MCA Master 3000GT",
-      "MCA OOW Yachts",
-      "MCA Chief Mate Yachts",
-      "RYA Day Skipper",
-      "RYA Coastal Skipper",
-      "RYA Yachtmaster Coastal",
-      "RYA Yachtmaster Offshore",
-      "RYA Yachtmaster Ocean",
-      "RYA/MCA Yachtmaster Coastal Commercial Endorsement",
-      "RYA/MCA Yachtmaster Offshore Commercial Endorsement",
-      "RYA/MCA Yachtmaster Ocean Commercial Endorsement",
-      "IYT International Bareboat Skipper",
-      "IYT Master of Yachts Coastal",
-      "IYT Master of Yachts Limited",
-      "IYT Master of Yachts Unlimited",
-      "IYT Superyacht Deck Crew",
-      "AMSA Master <24m",
-      "AMSA Master <35m",
-      "AMSA Master <45m",
-      "AMSA Mate <80m",
-      "Master 200GT",
-      "Master 500GT",
-      "Master 3000GT",
-      "OOW",
-      "OOW Yachts",
-      "Chief Mate Yachts",
-      "GMDSS GOC",
-      "GMDSS ROC",
-      "Radar / ARPA",
-      "ECDIS",
-      "Electronic Navigation Systems",
-      "Efficient Deckhand",
-      "Bridge Resource Management",
-      "MCA HELM Operational",
-      "MCA HELM Management",
-      "Celestial Navigation",
-      "Ocean Passage Making",
-      "Boatmaster Licence",
-    ],
-  },
-  {
-    category: "Powerboat, RIB & PWC",
-    items: [
-      "RYA Powerboat Level 2",
-      "RYA Intermediate Powerboat",
-      "RYA Advanced Powerboat",
-      "RYA Tender Operator",
-      "RYA Personal Watercraft",
-      "RYA PWC Proficiency",
-      "RYA PWC Instructor",
-      "IYT Small Powerboat & RIB Master",
-      "IYT Rib Master",
-      "IYT Tender Operator",
-      "IYT Personal Watercraft Operator",
-      "Jet Ski Licence",
-      "PWC / Jet Ski Instructor",
-      "VHF Short Range Certificate",
-    ],
-  },
-  {
-    category: "Engineering",
-    items: [
-      "AEC 1",
-      "AEC 2",
-      "Approved Engine Course",
-      "MEOL",
-      "MCA Marine Engine Operator Licence",
-      "Small Vessel Second Engineer",
-      "Small Vessel Chief Engineer",
-      "MCA SV Second Engineer",
-      "MCA SV Chief Engineer",
-      "AMSA Marine Engine Driver Grade 3",
-      "AMSA Marine Engine Driver Grade 2",
-      "AMSA Marine Engine Driver Grade 1",
-      "AMSA Engineer Class 3",
-      "Y4 Engineer",
-      "Y3 Engineer",
-      "Y2 Engineer",
-      "Y1 Engineer",
-      "High Voltage Operational",
-      "High Voltage Management",
-      "Refrigeration",
-      "Hydraulics",
-      "Watermaker Training",
-      "Engine Manufacturer Training",
-    ],
-  },
-  {
-    category: "Interior & Galley",
-    items: [
-      "Food Hygiene Level 2",
-      "Food Hygiene Level 3",
-      "Food Safety Level 2",
-      "Food Safety Level 3",
-      "HACCP",
-      "Allergen Awareness",
-      "Ship's Cook Certificate",
-      "Chef Diploma",
-      "Culinary Arts Certificate",
-      "Galley Management",
-      "Wine Service",
-      "WSET Level 1",
-      "WSET Level 2",
-      "Silver Service",
-      "Barista",
-      "Mixology",
-      "Housekeeping",
-      "Laundry",
-      "Floristry",
-      "Spa / Massage Certificate",
-    ],
-  },
-  {
-    category: "Medical",
-    items: [
-      "ENG1 Medical",
-      "ML5 Medical",
-      "Medical Fitness Certificate",
-      "Seafarer Medical Certificate",
-      "COVID Vaccination",
-    ],
-  },
-  {
-    category: "Driving",
-    items: [
-      "Driving License",
-      "International Driving Permit",
-      "Commercial Driver Licence",
-    ],
-  },
-  {
-    category: "Diving",
-    items: [
-      "Diving Certificate",
-      "PADI Open Water",
-      "PADI Advanced Open Water",
-      "PADI Rescue Diver",
-      "PADI Divemaster",
-      "PADI Instructor",
-      "SSI Open Water",
-      "SSI Advanced Adventurer",
-      "SSI Diving Certificate",
-    ],
-  },
-];
-
 const emptyExperience: Experience = {
   yacht_name: "",
   yacht_type: "",
@@ -510,7 +304,6 @@ const otherWorkExperienceMarker = "__BLUDECK_OTHER_WORK__";
 const referenceUponRequestText = "References available upon request.";
 const referenceUponRequestCvText = "REFERENCES AVAILABLE UPON REQUEST";
 const referenceUponRequestMarker = "__BLUDECK_REFERENCE_ON_REQUEST__";
-const maxCvDocuments = 15;
 const maxCareerPreferenceSelections = 4;
 const profileFieldLabelClassName = "mb-1.5 block select-text text-xs font-semibold leading-4 text-slate-700";
 const profileFieldControlClassName = "h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base font-medium text-slate-950 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 sm:text-sm";
@@ -536,11 +329,10 @@ const emptyReference: ReferenceEntry = {
 export default function ProfilePage() {
   const { language } = useLanguage();
   const [profile, setProfile] = useState<CrewProfile>({});
-  const [documents, setDocuments] = useState<CrewDocument[]>([]);
+  const [documents, setDocuments] = useState<CrewCertificate[]>([]);
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [references, setReferences] = useState<ReferenceEntry[]>([]);
   const [portfolio, setPortfolio] = useState<PortfolioPhoto[]>([]);
-  const [documentDraft, setDocumentDraft] = useState<CrewDocument>(newDocumentDraft());
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -551,7 +343,6 @@ export default function ProfilePage() {
   const [uploadError, setUploadError] = useState("");
   const [activeStudioTab, setActiveStudioTab] = useState<CvStudioTab>("personal");
   const [openSkillsGroup, setOpenSkillsGroup] = useState<string | null>(null);
-  const [newDocumentOpen, setNewDocumentOpen] = useState(true);
   const [newYachtExperienceOpen, setNewYachtExperienceOpen] = useState<boolean | null>(null);
   const [newYachtDraftRevision, setNewYachtDraftRevision] = useState(0);
   const [newYachtExperienceDirty, setNewYachtExperienceDirty] = useState(false);
@@ -562,17 +353,16 @@ export default function ProfilePage() {
   const pdfDownloadInFlight = useRef(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [pdfPageProgress, setPdfPageProgress] = useState<{ page: number; total: number } | null>(null);
-  const newDocumentFormId = useId();
   const newYachtExperienceFormId = useId();
   const newOtherWorkExperienceFormId = useId();
   const uploadRunRef = useRef(0);
   const profileSaveQueueRef = useRef<Promise<boolean>>(Promise.resolve(true));
   const profileSaveSequenceRef = useRef(0);
 
-  const sortedDocuments = useMemo(() => sortCrewDocuments(documents), [documents]);
-  const cvDocuments = sortedDocuments.filter((item) => item.show_on_cv).slice(0, maxCvDocuments);
+  const sortedDocuments = useMemo(() => sortCertificates(documents), [documents]);
+  const cvDocuments = cvCertificates(documents.filter((item) => item.show_on_cv));
   const cvReferences = references.filter((item) => item.show_on_cv);
-  const expiryAlerts = documents.filter((item) => !item.no_expiry && isWithin90Days(item.expiry_date));
+  const expiryAlerts = documents.filter((item) => !item.no_expiry && expiryState(item.expiry_date) !== "none");
   const profileDirty = !saveStateEquals(profileSaveState(profile), profileSaveState(savedProfile));
   const currentPositionValue = getProfileCurrentPosition(profile);
   const discoverySettings = parseCrewDiscoverySettings(profile.notes);
@@ -606,8 +396,6 @@ export default function ProfilePage() {
   // Empty sections start ready to edit; explicit toggles and successful saves take precedence.
   const showNewYachtExperienceForm = newYachtExperienceOpen ?? editableYachtExperiences.length === 0;
   const showNewOtherWorkExperienceForm = newOtherWorkExperienceOpen ?? editableOtherWorkExperiences.length === 0;
-  const showNewDocumentForm = newDocumentOpen;
-  const newDocumentDirty = !saveStateEquals(documentSaveState(documentDraft), documentSaveState(newDocumentDraft()));
   const experienceBreakdown = useMemo(
     () => crewExperienceBreakdown(sortedExperiences),
     [sortedExperiences],
@@ -783,7 +571,7 @@ export default function ProfilePage() {
     const result = (await response.json().catch(() => null)) as {
       ok?: boolean;
       error?: string;
-      documents?: CrewDocument[];
+      documents?: CrewCertificate[];
       experiences?: Experience[];
       references?: ReferenceEntry[];
       portfolio?: PortfolioPhoto[];
@@ -794,7 +582,7 @@ export default function ProfilePage() {
       return;
     }
 
-    setDocuments(sortCrewDocuments(result.documents || []));
+    setDocuments(result.documents || []);
     setExperiences((result.experiences || []).map(normalizeExperienceRecord));
     setReferences(result.references || []);
     setPortfolio(sortPortfolioPhotos((result.portfolio || []).map(normalizePortfolioRecord)));
@@ -932,61 +720,6 @@ export default function ProfilePage() {
     return true;
   }
 
-  async function saveDocument(nextDraft: CrewDocument = documentDraft) {
-    if (documents.length >= maxCvDocuments) {
-      notify.error(`You can add up to ${maxCvDocuments} documents and certificates to your BlueDeck CV.`);
-      return false;
-    }
-
-    const hasDocumentDetail = [
-      nextDraft.document_type,
-      nextDraft.category,
-      nextDraft.expiry_date,
-      nextDraft.file_url,
-      nextDraft.notes,
-    ].some((value) => typeof value === "string" && value.trim().length > 0);
-
-    if (!profile.id || !hasDocumentDetail) {
-      notify.error("Add a document type or expiry date before saving.");
-      return false;
-    }
-
-    const documentType = cleanSaveText(nextDraft.document_type) || "Document";
-    const category = cleanSaveText(nextDraft.category) || "General";
-    const response = await saveRelatedRecord("document", documentPayloadForSave({
-      ...nextDraft,
-      document_type: documentType,
-      category,
-    }));
-
-    if (!response.ok) {
-      notify.error(response.error);
-      return false;
-    }
-
-    setDocumentDraft(newDocumentDraft());
-    await loadRelated(profile.id);
-    return true;
-  }
-
-  async function updateDocument(document: CrewDocument) {
-    if (!profile.id || !document.id) return false;
-    const response = await saveRelatedRecord("document", documentPayloadForSave(document), document.id);
-    if (!response.ok) {
-      notify.error(response.error);
-      return false;
-    }
-    await loadRelated(profile.id);
-    return true;
-  }
-
-  async function deleteDocument(id?: string) {
-    if (!profile.id || !id) return;
-    const response = await deleteRelatedRecord("document", id);
-    if (!response.ok) notify.error(response.error);
-    await loadRelated(profile.id);
-  }
-
   async function saveExperience(item: Experience) {
     if (!profile.id) return false;
     const response = await saveRelatedRecord("experience", { ...item, ...experienceSaveState(item) }, item.id);
@@ -1000,6 +733,13 @@ export default function ProfilePage() {
 
   async function deleteExperience(id?: string) {
     if (!profile.id || !id) return;
+    const confirmed = await confirmAction({
+      title: "Delete this experience?",
+      message: "It is removed from your CV together with its photo and references. This cannot be undone.",
+      confirmLabel: "Delete",
+      cancelLabel: "Keep",
+    });
+    if (!confirmed) return;
     const response = await deleteRelatedRecord("experience", id);
     if (!response.ok) notify.error(response.error);
     await loadRelated(profile.id);
@@ -1041,6 +781,13 @@ export default function ProfilePage() {
 
   async function deleteReference(id?: string) {
     if (!profile.id || !id) return;
+    const confirmed = await confirmAction({
+      title: "Delete this reference?",
+      message: "It is removed from your CV. This cannot be undone.",
+      confirmLabel: "Delete",
+      cancelLabel: "Keep",
+    });
+    if (!confirmed) return;
     const response = await deleteRelatedRecord("reference", id);
     if (!response.ok) notify.error(response.error);
     await loadRelated(profile.id);
@@ -1052,7 +799,7 @@ export default function ProfilePage() {
     setUploadError("");
   }
 
-  async function uploadFile(chosen: File, bucket: UploadBucket, slot: string = bucket) {
+  async function uploadPhoto(chosen: File, slot: string) {
     if (!profile.id) return "";
     const uploadRun = uploadRunRef.current + 1;
     uploadRunRef.current = uploadRun;
@@ -1061,9 +808,7 @@ export default function ProfilePage() {
 
     let file = chosen;
     try {
-      if (bucket === "crew-portfolio" || isHeicFile(chosen)) {
-        file = await preparePhotoUpload(chosen);
-      }
+      file = await preparePhotoUpload(chosen);
     } catch {
       if (uploadRun !== uploadRunRef.current) return "";
       setUploading("");
@@ -1074,12 +819,8 @@ export default function ProfilePage() {
 
     const validationError = validateStorageUpload(
       file,
-      bucket === "crew-portfolio"
-        ? safePortfolioUploadMimeTypes
-        : safeDocumentUploadMimeTypes,
-      bucket === "crew-portfolio"
-        ? maximumImageUploadBytes
-        : maximumCrewDocumentUploadBytes,
+      safePortfolioUploadMimeTypes,
+      maximumImageUploadBytes,
     );
     if (validationError) {
       setUploading("");
@@ -1089,10 +830,10 @@ export default function ProfilePage() {
     const path = createSafeStoragePath(profile.id, file);
 
     try {
-      const { error } = await supabase.storage.from(bucket).upload(path, file);
+      const { error } = await supabase.storage.from("crew-portfolio").upload(path, file);
 
       if (uploadRun !== uploadRunRef.current) {
-        if (!error) await supabase.storage.from(bucket).remove([path]);
+        if (!error) await supabase.storage.from("crew-portfolio").remove([path]);
         return "";
       }
 
@@ -1101,17 +842,12 @@ export default function ProfilePage() {
         return "";
       }
 
-      if (bucket === "crew-portfolio") {
-        return signCrewPortfolioReference(
-          supabase,
-          path,
-          [profile.id],
-          resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL),
-        );
-      }
-
-      const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-      return data.publicUrl;
+      return signCrewPortfolioReference(
+        supabase,
+        path,
+        [profile.id],
+        resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL),
+      );
     } finally {
       if (uploadRun === uploadRunRef.current) {
         setUploading((current) => (current === slot ? "" : current));
@@ -1306,9 +1042,9 @@ export default function ProfilePage() {
             <div className="flex gap-3">
               <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-700" />
               <div>
-                <h2 className="font-semibold text-amber-950">Documents expiring within 3 months</h2>
-                <p className="mt-1 text-sm text-amber-900/80">
-                  {expiryAlerts.map((item) => `${item.document_type}: ${item.expiry_date}`).join(" · ")}
+                <h2 className="font-semibold text-amber-950">Documents to renew</h2>
+                <p data-i18n-ignore className="mt-1 text-sm text-amber-900/80">
+                  {expiryAlerts.map((item) => `${translatePhrase(item.document_type, language)}: ${formatDay(item.expiry_date, language)}`).join(" · ")}
                 </p>
               </div>
             </div>
@@ -1365,7 +1101,7 @@ export default function ProfilePage() {
                     onCancelUpload={cancelUpload}
                     onRemove={() => setProfile((current) => ({ ...current, profile_photo_url: "" }))}
                     onUpload={async (file) => {
-                      const url = await uploadFile(file, "crew-portfolio", "profile-photo");
+                      const url = await uploadPhoto(file, "profile-photo");
                       if (url) setProfile((current) => ({ ...current, profile_photo_url: url }));
                     }}
                   />
@@ -1516,7 +1252,7 @@ export default function ProfilePage() {
                       onDelete={deleteExperience}
                       onSaveReference={saveReference}
                       onDeleteReference={deleteReference}
-                      onUpload={async (file) => uploadFile(file, "crew-portfolio", "experience-photo-new-yacht")}
+                      onUpload={async (file) => uploadPhoto(file, "experience-photo-new-yacht")}
                       onCancelUpload={cancelUpload}
                       uploading={uploading === "experience-photo-new-yacht"}
                     />
@@ -1540,7 +1276,7 @@ export default function ProfilePage() {
                             onDelete={deleteExperience}
                             onSaveReference={saveReference}
                             onDeleteReference={deleteReference}
-                            onUpload={async (file) => uploadFile(file, "crew-portfolio", uploadSlot)}
+                            onUpload={async (file) => uploadPhoto(file, uploadSlot)}
                             onCancelUpload={cancelUpload}
                             uploading={uploading === uploadSlot}
                           />
@@ -1632,63 +1368,13 @@ export default function ProfilePage() {
             </ExperiencePanel>
 
             <Panel active={activeStudioTab === "documents"} title="Documents & Certificates">
-              <div className="space-y-4">
-                <section className="overflow-hidden rounded-2xl border border-cyan-100 bg-white">
-                  <button
-                    type="button"
-                    onClick={() => setNewDocumentOpen(!showNewDocumentForm)}
-                    aria-expanded={showNewDocumentForm}
-                    aria-controls={newDocumentFormId}
-                    className={`bd-focus grid min-h-16 w-full grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 bg-cyan-50/70 px-4 py-3.5 text-left transition hover:bg-cyan-50 sm:px-5 ${showNewDocumentForm ? "border-b border-cyan-100" : ""}`}
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-cyan-700 shadow-sm ring-1 ring-cyan-100">
-                      <Plus className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="text-base font-semibold text-slate-950">Add document</h3>
-                    </div>
-                    <span className="flex shrink-0 items-center gap-2">
-                      {newDocumentDirty && <span className="rounded-full bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-800">Unsaved</span>}
-                      <ChevronDown className={`h-5 w-5 shrink-0 text-cyan-800 transition ${showNewDocumentForm ? "rotate-180" : ""}`} />
-                    </span>
-                  </button>
-                  <div id={newDocumentFormId} hidden={!showNewDocumentForm} className="p-4 sm:p-5">
-                    <DocumentCreator
-                      key={`new-document-${documents.length}`}
-                      draft={documentDraft}
-                      setDraft={setDocumentDraft}
-                      onSave={async (nextDraft) => {
-                        const saved = await saveDocument(nextDraft);
-                        if (saved) setNewDocumentOpen(false);
-                        return saved;
-                      }}
-                      documentCount={documents.length}
-                      maxDocuments={maxCvDocuments}
-                    />
-                  </div>
-                </section>
-
-                {sortedDocuments.length > 0 && (
-                  <section className="pt-2">
-                    <div className="mb-3 flex items-center justify-between gap-3">
-                      <h3 className="text-sm font-semibold text-slate-800">Saved</h3>
-                      <span data-i18n-ignore className="inline-flex min-w-7 items-center justify-center rounded-full bg-slate-100 px-2 py-1 text-xs font-semibold tabular-nums text-slate-600">
-                        {sortedDocuments.length}
-                      </span>
-                    </div>
-                    <div className="space-y-2">
-                      {sortedDocuments.map((document) => (
-                        <DocumentCard
-                          key={document.id}
-                          document={document}
-                          onChange={updateDocument}
-                          onDelete={deleteDocument}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                )}
-              </div>
+              {profile.id ? (
+                <CertificatesPanel
+                  profileId={profile.id}
+                  certificates={sortedDocuments}
+                  onChanged={() => void loadRelated(profile.id || "")}
+                />
+              ) : null}
             </Panel>
 
             <Panel active={activeStudioTab === "languages"} title="Languages">
@@ -1872,119 +1558,6 @@ export default function ProfilePage() {
   );
 }
 
-function DocumentCreator({
-  draft,
-  setDraft,
-  onSave,
-  documentCount,
-  maxDocuments,
-}: {
-  draft: CrewDocument;
-  setDraft: (draft: CrewDocument) => void;
-  onSave: (draft: CrewDocument) => Promise<boolean>;
-  documentCount: number;
-  maxDocuments: number;
-}) {
-  const selectedCategory = documentCatalog.find((group) => group.items.includes(draft.document_type))?.category || "";
-  const customDocumentName = draft.document_type && !selectedCategory ? draft.document_type : "";
-  const documentLimitReached = documentCount >= maxDocuments;
-  const [saving, setSaving] = useState(false);
-  const formLocked = saving || documentLimitReached;
-
-  async function handleSave() {
-    if (formLocked) return;
-    setSaving(true);
-    try {
-      await onSave(draft);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
-        <div>
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold text-slate-700">Document type</span>
-            <select
-              aria-label="Document type"
-              value={selectedCategory ? draft.document_type : ""}
-              disabled={formLocked}
-              onChange={(event) => {
-                const category = documentCatalog.find((group) => group.items.includes(event.target.value))?.category || "";
-                setDraft({ ...draft, document_type: event.target.value, category });
-              }}
-              className="min-h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-base font-medium text-slate-800 outline-none transition focus:border-cyan-600 focus:ring-2 focus:ring-cyan-600/15 disabled:cursor-not-allowed disabled:opacity-40 sm:text-sm"
-            >
-              <option value="">Select document</option>
-              {documentCatalog.map((group) => (
-                <optgroup key={group.category} label={group.category}>
-                  {group.items.map((item) => (
-                    <option key={item} value={item}>{item}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-
-          <div className="mt-3">
-            <Field
-              label="Other document name"
-              value={customDocumentName}
-              placeholder="Other"
-              disabled={formLocked}
-              mobileFriendly
-              onChange={(value) =>
-                setDraft({
-                  ...draft,
-                  document_type: capitalizeFirstCharacter(value),
-                  category: value.trim() ? "Other" : "",
-                })
-              }
-            />
-          </div>
-        </div>
-
-        <div>
-          <DateField
-            label="Expiry date"
-            value={draft.expiry_date}
-            onChange={(value) => setDraft({ ...draft, expiry_date: value })}
-            disabled={draft.no_expiry || formLocked}
-            mobileFriendly
-          />
-          <div className="mt-2 flex min-h-11 items-center rounded-xl border border-slate-200 bg-slate-50/70 px-3 [&>label]:min-h-11 [&>label]:w-full">
-            <Checkbox
-              label="No expiry / unlimited"
-              checked={draft.no_expiry}
-              disabled={formLocked}
-              onChange={(checked) => setDraft({ ...draft, no_expiry: checked, expiry_date: checked ? "" : draft.expiry_date })}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="flex justify-end">
-        <button
-          type="button"
-          disabled={formLocked}
-          onClick={handleSave}
-          className="bd-primary-action min-h-11 w-full rounded-xl bg-cyan-400 px-5 py-2 text-sm font-semibold text-[#020817] shadow-sm shadow-cyan-950/10 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 sm:w-auto sm:min-w-[180px]"
-        >
-          {saving ? "Saving..." : "Add document"}
-        </button>
-      </div>
-
-      {documentLimitReached && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
-          Maximum {maxDocuments} documents and certificates can be added to this CV.
-        </p>
-      )}
-    </div>
-  );
-}
-
 function languageLevelWidth(level: string) {
   const widths: Record<string, string> = {
     Basic: "30%",
@@ -2046,59 +1619,6 @@ function cleanSaveText(value?: string | null) {
   return (value || "").trim();
 }
 
-function normalizeDocumentText(value?: string | null) {
-  return cleanSaveText(value)
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
-
-function catalogCategoryForDocumentType(documentType?: string | null) {
-  const cleanType = cleanSaveText(documentType);
-  if (!cleanType) return "";
-  return documentCatalog.find((group) => group.items.includes(cleanType))?.category || "";
-}
-
-function documentDisplayCategory(document: CrewDocument) {
-  return cleanSaveText(document.category) || catalogCategoryForDocumentType(document.document_type);
-}
-
-function documentPriorityRank(document: CrewDocument) {
-  const type = normalizeDocumentText(document.document_type);
-  const category = normalizeDocumentText(documentDisplayCategory(document));
-  const combined = `${type} ${category}`;
-
-  if (/\bpassport\b/.test(combined)) return 0;
-  if (/\bschengen\b/.test(combined)) return 1;
-  if (/\b(seaman|seafarer|discharge)\b/.test(combined)) return 2;
-  if (
-    category.includes("deck & captain") ||
-    /\b(master|captain|chief mate|oow|coc|certificate of competency|yachtmaster|helm|gmdss)\b|\d+\s*gt\b|\bgt\b/.test(combined)
-  ) {
-    return 3;
-  }
-
-  return 10;
-}
-
-function documentExpiryTime(document: CrewDocument) {
-  if (document.no_expiry || !document.expiry_date) return Number.POSITIVE_INFINITY;
-  const time = Date.parse(document.expiry_date);
-  return Number.isFinite(time) ? time : Number.POSITIVE_INFINITY - 1;
-}
-
-function sortCrewDocuments(documents: CrewDocument[]) {
-  return [...documents].sort((first, second) => {
-    const priorityDifference = documentPriorityRank(first) - documentPriorityRank(second);
-    if (priorityDifference !== 0) return priorityDifference;
-
-    const expiryDifference = documentExpiryTime(first) - documentExpiryTime(second);
-    if (expiryDifference !== 0) return expiryDifference;
-
-    return cleanSaveText(first.document_type).localeCompare(cleanSaveText(second.document_type), "en", { sensitivity: "base" });
-  });
-}
-
 function cleanLimitedText(value: string | null | undefined, maxLength: number) {
   return cleanSaveText(value).slice(0, maxLength);
 }
@@ -2157,7 +1677,7 @@ function cvPdfFileName(profile: CrewProfile) {
 
 type CvPdfPayload = {
   profile: CrewProfile;
-  documents: CrewDocument[];
+  documents: CrewCertificate[];
   experiences: Experience[];
   references: ReferenceEntry[];
   professionalSummary: string;
@@ -2555,7 +2075,7 @@ function calculateCvCompletion({
   otherWorkExperiences,
 }: {
   profile: CrewProfile;
-  documents: CrewDocument[];
+  documents: CrewCertificate[];
   yachtExperiences: Experience[];
   otherWorkExperiences: Experience[];
   references: ReferenceEntry[];
@@ -2637,6 +2157,12 @@ function experienceSaveState(experience: Experience) {
   };
 }
 
+/** The same photo gets another private link each time it is loaded. */
+function experienceEditState(experience: Experience) {
+  const state = experienceSaveState(experience);
+  return { ...state, photo_url: state.photo_url.split("?")[0] };
+}
+
 function referenceSaveState(reference: ReferenceEntry) {
   return {
     name: cleanSaveText(reference.name || reference.company),
@@ -2644,17 +2170,6 @@ function referenceSaveState(reference: ReferenceEntry) {
     phone: cleanSaveText(reference.phone),
     email: cleanSaveText(reference.email),
     notes: cleanSaveText(reference.notes),
-  };
-}
-
-function documentSaveState(document: CrewDocument) {
-  return {
-    document_type: cleanSaveText(document.document_type),
-    category: cleanSaveText(document.category),
-    expiry_date: cleanSaveText(document.expiry_date),
-    no_expiry: Boolean(document.no_expiry),
-    show_on_cv: Boolean(document.show_on_cv),
-    file_url: cleanSaveText(document.file_url),
   };
 }
 
@@ -2704,14 +2219,6 @@ function referenceContactText(reference: ReferenceEntry) {
   return [reference.email, reference.phone].filter(Boolean).join(" / ");
 }
 
-function documentPayloadForSave(document: CrewDocument) {
-  return {
-    ...document,
-    issue_date: cleanSaveText(document.issue_date) || null,
-    expiry_date: document.no_expiry ? null : cleanSaveText(document.expiry_date) || null,
-  };
-}
-
 function SeazoneStyleCvPreview({
   profile,
   documents,
@@ -2724,7 +2231,7 @@ function SeazoneStyleCvPreview({
   onDownload,
 }: {
   profile: CrewProfile;
-  documents: CrewDocument[];
+  documents: CrewCertificate[];
   experiences: Experience[];
   references: ReferenceEntry[];
   yachtExperienceDuration: string;
@@ -2861,7 +2368,7 @@ function SeazoneStyleCvPreview({
                 <SeazoneSideSection title="Documents & Certificates" className="bd-cv-documents-section">
                   <div className="space-y-2">
                     {documents.length === 0 && <p className="text-sm text-[#6b747a]">No CV documents selected.</p>}
-                    {documents.slice(0, maxCvDocuments).map((doc) => (
+                    {documents.map((doc) => (
                       <SeazoneDocumentRow key={doc.id || doc.document_type} document={doc} />
                     ))}
                   </div>
@@ -3088,7 +2595,7 @@ function PrintableCvPages({
   preferenceGroups,
 }: {
   profile: CrewProfile;
-  documents: CrewDocument[];
+  documents: CrewCertificate[];
   experiences: Experience[];
   references: ReferenceEntry[];
   professionalSummary: string;
@@ -3199,7 +2706,7 @@ function PrintablePrimarySidebar({
   preferenceGroups,
 }: {
   profile: CrewProfile;
-  documents: CrewDocument[];
+  documents: CrewCertificate[];
   visibleSkills: string[];
   preferenceGroups: CvPreferenceGroup[];
 }) {
@@ -3267,11 +2774,11 @@ function PrintablePrimarySidebar({
   );
 }
 
-function PrintableDocumentSidebar({ profile, documents }: { profile: CrewProfile; documents: CrewDocument[] }) {
+function PrintableDocumentSidebar({ profile, documents }: { profile: CrewProfile; documents: CrewCertificate[] }) {
   return (
     <div className="bd-print-sidebar-stack bd-print-document-sidebar-stack">
       <PrintableSideSection title="Documents & Certificates">
-        {documents.slice(0, maxCvDocuments).map((document) => (
+        {documents.map((document) => (
           <PrintableDocumentRow key={document.id || document.document_type} document={document} />
         ))}
       </PrintableSideSection>
@@ -3406,8 +2913,8 @@ function PrintableExperienceCard({ experience, references }: { experience: Exper
   );
 }
 
-function PrintableDocumentRow({ document }: { document: CrewDocument }) {
-  const expiring = !document.no_expiry && isWithin90Days(document.expiry_date);
+function PrintableDocumentRow({ document }: { document: CrewCertificate }) {
+  const expiring = !document.no_expiry && expiryState(document.expiry_date) !== "none";
   return (
     <div className={`bd-print-document-row ${expiring ? "bd-print-document-row-expiring" : ""}`}>
       <b>{document.document_type || "Document"}</b>
@@ -3561,8 +3068,8 @@ function SeazoneExperienceReferences({ references }: { references: ReferenceEntr
   );
 }
 
-function SeazoneDocumentRow({ document }: { document: CrewDocument }) {
-  const expiring = !document.no_expiry && isWithin90Days(document.expiry_date);
+function SeazoneDocumentRow({ document }: { document: CrewCertificate }) {
+  const expiring = !document.no_expiry && expiryState(document.expiry_date) !== "none";
   return (
     <div className={`bd-cv-document-row rounded-lg border px-2.5 py-1.5 ${expiring ? "border-[#d8b4a0] bg-[#fff7f3]" : "border-[#c7d2d6] bg-[#f6f8f8]"}`}>
       <div className="flex items-start justify-between gap-2">
@@ -4141,119 +3648,6 @@ function LanguagePicker({ value, onChange }: { value: LanguageEntry[]; onChange:
   );
 }
 
-function DocumentCard({ document, onChange, onDelete }: { document: CrewDocument; onChange: (document: CrewDocument) => Promise<boolean>; onDelete: (id?: string) => void }) {
-  const [draft, setDraft] = useState(document);
-  const [savedDocument, setSavedDocument] = useState(document);
-  const [saving, setSaving] = useState(false);
-  const [editorOpen, setEditorOpen] = useState(false);
-  const editorContentId = useId();
-  const alert = !draft.no_expiry && isWithin90Days(draft.expiry_date);
-  const dirty = !saveStateEquals(documentSaveState(draft), documentSaveState(savedDocument));
-  const saved = !dirty;
-  const catalogDocument = documentCatalog.some((group) => group.items.includes(draft.document_type));
-  const summaryExpiry = draft.no_expiry ? "No expiry" : draft.expiry_date ? formatCvDate(draft.expiry_date) : "Expiry not set";
-
-  async function handleSave() {
-    if (saved || saving) return;
-    setSaving(true);
-    try {
-      const ok = await onChange(draft);
-      if (ok) setSavedDocument(draft);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <article className={`min-w-0 overflow-hidden rounded-xl border bg-white shadow-sm shadow-slate-900/5 ${alert ? "border-amber-300" : "border-slate-200"}`}>
-      <button
-        type="button"
-        onClick={() => setEditorOpen((open) => !open)}
-        aria-expanded={editorOpen}
-        aria-controls={editorContentId}
-        className={`bd-focus grid min-h-16 w-full grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 text-left transition sm:px-4 ${alert ? "bg-amber-50/70 hover:bg-amber-50" : "hover:bg-slate-50"}`}
-      >
-        <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${alert ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-cyan-800"}`}>
-          <IdCard className="h-5 w-5" />
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate text-[15px] font-semibold text-slate-950">
-            {draft.document_type ? (catalogDocument ? draft.document_type : <span data-i18n-ignore>{draft.document_type}</span>) : "Document"}
-          </span>
-          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-xs text-slate-500">
-            {draft.issuer ? <span data-i18n-ignore className="truncate">{draft.issuer}</span> : <span className="truncate">{draft.category || "General"}</span>}
-            <span aria-hidden>·</span>
-            {draft.expiry_date ? <span data-i18n-ignore className="shrink-0">{summaryExpiry}</span> : <span className="shrink-0">{summaryExpiry}</span>}
-            {draft.show_on_cv && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-800">
-                <Check className="h-3 w-3" aria-hidden />
-                <span data-i18n-ignore aria-hidden>CV</span>
-                <span className="sr-only">Show on CV</span>
-              </span>
-            )}
-          </span>
-        </span>
-        <span className="flex items-center gap-2 text-cyan-800">
-          {alert && (
-            <span className="text-amber-700">
-              <AlertTriangle className="h-4 w-4" aria-hidden />
-              <span className="sr-only">Expiry alert: update this document soon.</span>
-            </span>
-          )}
-          {dirty && <span className="rounded-full bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-800">Unsaved</span>}
-          <span className="sr-only">{editorOpen ? "Hide details" : "View details"}</span>
-          <span aria-hidden className="hidden text-xs font-semibold sm:inline">{editorOpen ? "Hide details" : "View details"}</span>
-          <ChevronDown className={`h-5 w-5 shrink-0 transition ${editorOpen ? "rotate-180" : ""}`} />
-        </span>
-      </button>
-
-      <div id={editorContentId} hidden={!editorOpen} className="border-t border-slate-200 p-4 sm:p-5">
-        <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
-          <DateField label="Expiry" value={draft.expiry_date} disabled={draft.no_expiry || saving} mobileFriendly onChange={(value) => setDraft({ ...draft, expiry_date: value })} />
-          <div className="flex min-h-11 items-center rounded-xl border border-slate-200 bg-slate-50/70 px-3 [&>label]:min-h-11 [&>label]:w-full">
-            <Checkbox label="No expiry" checked={draft.no_expiry} disabled={saving} onChange={(checked) => setDraft({ ...draft, no_expiry: checked, expiry_date: checked ? "" : draft.expiry_date })} />
-          </div>
-          <div className="flex min-h-11 items-center rounded-xl border border-slate-200 bg-slate-50/70 px-3 [&>label]:min-h-11 [&>label]:w-full">
-            <Checkbox label="Show on CV" checked={draft.show_on_cv} disabled={saving} onChange={(checked) => setDraft({ ...draft, show_on_cv: checked })} />
-          </div>
-        </div>
-
-        {alert && (
-          <p className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-800">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            Expiry alert: update this document soon.
-          </p>
-        )}
-
-        <div className="mt-5 flex flex-col gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            disabled={saving || saved}
-            onClick={handleSave}
-            className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-default sm:w-auto ${
-              saved
-                ? "border border-emerald-200 bg-emerald-50 text-emerald-800"
-                : "bd-primary-action cursor-pointer bg-cyan-400 text-[#020817] hover:bg-cyan-300 disabled:cursor-wait disabled:opacity-60"
-            }`}
-          >
-            {saving ? <Plus className="h-4 w-4" /> : saved ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-            <span aria-live="polite">{saving ? "Saving" : saved ? "Saved" : "Save"}</span>
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => onDelete(draft.id)}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-          >
-            <Trash2 className="h-4 w-4" aria-hidden />
-            Delete
-          </button>
-        </div>
-      </div>
-    </article>
-  );
-}
-
 function ExperienceEditor({
   item,
   isNew,
@@ -4288,7 +3682,7 @@ function ExperienceEditor({
   const referencesId = useId();
   const dutiesId = useId();
   const photoInputId = useId();
-  const dirty = !saveStateEquals(experienceSaveState(draft), experienceSaveState(item));
+  const dirty = !saveStateEquals(experienceEditState(draft), experienceEditState(item));
   const dutiesValue = (draft.description || "").slice(0, yachtDutiesMaxLength);
   const dutiesLength = dutiesValue.length;
   const summaryDate = [
@@ -5600,15 +4994,6 @@ function TextArea({
   );
 }
 
-function Checkbox({ label, checked, onChange, disabled = false }: { label: string; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
-  return (
-    <label className={`inline-flex items-center gap-2 text-sm text-slate-700 ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}>
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} className="h-4 w-4 accent-cyan-400" />
-      {label}
-    </label>
-  );
-}
-
 function Snapshot({ label, value, tone = "cyan" }: { label: string; value: string; tone?: "navy" | "cyan" | "gold" | "rose" }) {
   const tones = {
     navy: "border-slate-900/10 bg-slate-950 text-white",
@@ -5680,10 +5065,6 @@ function normalizeProfile(profile: CrewProfile) {
   };
 }
 
-function newDocumentDraft(): CrewDocument {
-  return { document_type: "", category: "", issuer: "", issue_date: "", expiry_date: "", no_expiry: false, show_on_cv: true, file_url: "", notes: "" };
-}
-
 function formatUploadError(message: string) {
   if (message === "Bucket not found") {
     return "File storage is not ready yet. Please create the required BlueDeck storage bucket in Supabase.";
@@ -5694,14 +5075,6 @@ function formatUploadError(message: string) {
   }
 
   return message;
-}
-
-function isWithin90Days(dateString?: string) {
-  if (!dateString) return false;
-  const today = new Date();
-  const expiry = new Date(dateString);
-  const days = (expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24);
-  return days >= 0 && days <= 90;
 }
 
 function formatDateTyping(value: string) {

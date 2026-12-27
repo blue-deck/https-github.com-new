@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
-import { checklistFrequencies, yachtPositionTitles } from "../app/lib/yachtOperations.ts";
+import { yachtPositionTitles } from "../app/lib/yachtOperations.ts";
 
 const asModule = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const compile = (path) => ts.transpileModule(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"), {
@@ -25,8 +25,8 @@ test("reviewed phrases override the generated dictionary", () => {
   assert.equal(translatePhrase("Crew heads cleaned", "tr"), "Mürettebat tuvaletleri temizlendi");
 });
 
-test("every position and frequency has a sensible Turkish label", () => {
-  for (const title of [...yachtPositionTitles, ...checklistFrequencies]) {
+test("every position has a sensible Turkish label", () => {
+  for (const title of yachtPositionTitles) {
     const label = translatePhrase(title, "tr");
     assert.doesNotMatch(label, /Güveç|Bozun|İlk Dost|Subay|Komiser|Kadırga|Takipçi|^İzle$/, title);
     if (!["Staff Captain", "Purser"].includes(title)) assert.notEqual(label, title);
@@ -39,10 +39,6 @@ test("every message has its own Turkish text", () => {
     assert.equal(translatePhrase(message, "tr"), turkish);
     assert.notEqual(turkish, message);
   }
-  assert.equal(
-    translatePhrase("Engineering is outside your checklist authority.", "tr"),
-    "Mühendislik bölümü için kontrol listesi oluşturma yetkiniz yok.",
-  );
 });
 
 test("counters are translated without touching other text", () => {

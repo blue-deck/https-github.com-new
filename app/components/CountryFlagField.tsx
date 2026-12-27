@@ -2,9 +2,13 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
+  countryNameForLanguage,
   countryOptionFromCode,
-  nationalityOptions,
+  searchNationalityOptions,
 } from "../lib/countries";
+import { useLanguage } from "./LanguageProvider";
+
+const maximumShownCountries = 80;
 
 export function CountryFlagField({
   label,
@@ -23,6 +27,7 @@ export function CountryFlagField({
   disabled?: boolean;
   onChange: (value: string) => void;
 }) {
+  const { language } = useLanguage();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const generatedId = useId();
   const inputId = `${generatedId}-country-input`;
@@ -32,17 +37,10 @@ export function CountryFlagField({
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
   const selectedCountry = countryOptionFromCode(value);
-  const filteredCountries = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase("en-US");
-    if (!normalized) return nationalityOptions.slice(0, 80);
-    return nationalityOptions
-      .filter((country) =>
-        `${country.country} ${country.nationality} ${country.code}`
-          .toLocaleLowerCase("en-US")
-          .includes(normalized),
-      )
-      .slice(0, 80);
-  }, [query]);
+  const filteredCountries = useMemo(
+    () => searchNationalityOptions(query, language).slice(0, maximumShownCountries),
+    [language, query],
+  );
 
   useEffect(() => {
     function closeOnOutsideClick(event: MouseEvent) {
@@ -74,8 +72,8 @@ export function CountryFlagField({
   }
 
   function openPicker() {
-    const selectedIndex = nationalityOptions
-      .slice(0, 80)
+    const selectedIndex = searchNationalityOptions("", language)
+      .slice(0, maximumShownCountries)
       .findIndex((country) => country.code === selectedCountry?.code);
     setOpen(true);
     setQuery("");
@@ -156,7 +154,13 @@ export function CountryFlagField({
           aria-describedby={open && !filteredCountries.length ? statusId : undefined}
           aria-autocomplete="list"
           autoComplete="off"
-          value={open ? query : selectedCountry?.country || ""}
+          value={
+            open
+              ? query
+              : selectedCountry
+                ? countryNameForLanguage(selectedCountry, language)
+                : ""
+          }
           onFocus={() => {
             if (!disabled) openPicker();
           }}
@@ -206,7 +210,9 @@ export function CountryFlagField({
                   }`}
                 >
                   <span className="text-lg" aria-hidden>{country.flag}</span>
-                  <span className="min-w-0 flex-1 truncate">{country.country}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {countryNameForLanguage(country, language)}
+                  </span>
                   <span className="shrink-0 text-[10px] font-black tracking-[0.12em] text-slate-400">
                     {country.code}
                   </span>

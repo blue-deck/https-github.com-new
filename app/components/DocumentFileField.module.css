@@ -1,0 +1,39 @@
+.file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.chosen {
+  display: flex;
+  min-width: 0;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 9px;
+  color: var(--bluedeck-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.chosen span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chosen svg {
+  flex-shrink: 0;
+  color: #14708a;
+}
+.hint {
+  flex-basis: 100%;
+  color: var(--bluedeck-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 560px) {
+  .file > a {
+    flex: 1 1 100%;
+  }
+  .file > button {
+    flex: 1 1 auto;
+  }
+}

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-const signedUrlLifetimeSeconds = 5 * 60;
+// Long enough to read a page or open a document without reloading it.
+const signedUrlLifetimeSeconds = 60 * 60;
 const signedUrlBatchSize = 100;
 const maxStorageReferenceLength = 4_096;
 const maxStoragePathLength = 1_024;
@@ -22,10 +23,6 @@ export type ParsedPrivateStorageReference = {
   bucket: string;
   path: string;
   usePublicUrl: boolean;
-};
-
-type ChecklistPhotoSigningOptions = {
-  preserveRawReferences?: boolean;
 };
 
 export async function resolvePrivateStorageUrls(
@@ -95,107 +92,16 @@ export async function resolvePrivateStorageUrls(
   return results;
 }
 
+/**
+ * Adds temporary links to the photos of every task and leaves what is stored
+ * untouched, so a page can still tell which file it is about to replace.
+ */
 export async function signChecklistTaskPhotoUrls<
   T extends Record<string, unknown>,
 >(
   client: SupabaseClient,
   checklists: readonly T[],
   configuredSupabaseUrl: string,
-  options: ChecklistPhotoSigningOptions = {},
-) {
-  if (options.preserveRawReferences) {
-    return signChecklistPhotosWithoutReplacingReferences(
-      client,
-      checklists,
-      configuredSupabaseUrl,
-    );
-  }
-
-  const references: PrivateStorageReference[] = [];
-  const assignments: Array<(url: string) => void> = [];
-  const noteFinalizers: Array<() => void> = [];
-
-  const signedChecklists = checklists.map((checklist) => {
-    const yachtId = text(checklist.yacht_id);
-    const rawItems = Array.isArray(checklist.yacht_checklist_items)
-      ? checklist.yacht_checklist_items
-      : [];
-    const items = rawItems.map((rawItem) => {
-      if (!isPlainRecord(rawItem)) return rawItem;
-
-      const item: Record<string, unknown> = { ...rawItem };
-      addPhotoReference(item, "before_photo_url", yachtId);
-      addPhotoReference(item, "after_photo_url", yachtId);
-
-      const parsedNote = parseTaskNote(item.note);
-      if (parsedNote) {
-        const note = { ...parsedNote.value };
-        const photos = isPlainRecord(note.photos)
-          ? { ...note.photos }
-          : null;
-
-        addPhotoReference(note, "before_photo_url", yachtId);
-        addPhotoReference(note, "after_photo_url", yachtId);
-        if (photos) {
-          addPhotoReference(photos, "before", yachtId);
-          addPhotoReference(photos, "after", yachtId);
-          note.photos = photos;
-        }
-
-        noteFinalizers.push(() => {
-          item.note = parsedNote.wasString ? JSON.stringify(note) : note;
-        });
-      }
-
-      return item;
-    });
-
-    return {
-      ...checklist,
-      yacht_checklist_items: items,
-    };
-  });
-
-  const urls = await resolvePrivateStorageUrls(
-    client,
-    references,
-    configuredSupabaseUrl,
-  );
-  urls.forEach((url, index) => assignments[index]?.(url));
-  noteFinalizers.forEach((finalize) => finalize());
-
-  return signedChecklists;
-
-  function addPhotoReference(
-    target: Record<string, unknown>,
-    key: string,
-    yachtId: string,
-  ) {
-    const value = target[key];
-    if (typeof value !== "string" || !value.trim()) return;
-    if (!yachtId) {
-      target[key] = "";
-      return;
-    }
-
-    references.push({
-      value,
-      defaultBucket: "task-photos",
-      allowedBuckets: ["task-photos"],
-      expectedPathOwner: yachtId,
-    });
-    assignments.push((url) => {
-      target[key] = url;
-    });
-  }
-}
-
-async function signChecklistPhotosWithoutReplacingReferences<
-  T extends Record<string, unknown>,
->(
-  client: SupabaseClient,
-  checklists: readonly T[],
-  configuredSupabaseUrl: string,
 ) {
   const references: PrivateStorageReference[] = [];
   const assignments: Array<(url: string) => void> = [];
@@ -208,7 +114,7 @@ async function signChecklistPhotosWithoutReplacingReferences<
     const items = rawItems.map((rawItem) => {
       if (!isPlainRecord(rawItem)) return rawItem;
 
-      const parsedNote = parseTaskNote(rawItem.note)?.value;
+      const parsedNote = parseTaskNote(rawItem.note);
       const notePhotos = isPlainRecord(parsedNote?.photos)
         ? parsedNote.photos
         : null;
@@ -340,14 +246,11 @@ function firstNonEmptyString(...values: unknown[]) {
 }
 
 function parseTaskNote(value: unknown) {
-  if (isPlainRecord(value)) return { value, wasString: false };
+  if (isPlainRecord(value)) return value;
   if (typeof value !== "string" || !value.trim()) return null;
-
   try {
     const parsed: unknown = JSON.parse(value);
-    return isPlainRecord(parsed)
-      ? { value: parsed, wasString: true }
-      : null;
+    return isPlainRecord(parsed) ? parsed : null;
   } catch {
     return null;
   }
