@@ -282,14 +282,14 @@ test("homepage main search transfers all active filters while keyword action tra
 
   home.select(1);
   home.propsFor(home.crew.CrewKeywordSearchField).onChange("  Silver   service ");
-  home.propsFor(home.crew.CrewPositionSearchField).onChange(["Chief Stewardess", "Deckhand"]);
+  home.propsFor(home.crew.CrewPositionSearchField).onChange(["Chief Steward/ess", "Deckhand"]);
   home.propsFor(home.crew.CrewNationalitySearchField).onChange("Turkish");
   home.render();
   home.searchAll();
   const crew = new URL(home.navigations.at(-1), "https://bluedeck.test");
   assert.equal(crew.pathname, "/find-crew");
   assert.deepEqual([...crew.searchParams], [
-    ["q", "Silver service"], ["position", "Chief Stewardess"], ["position", "Deckhand"], ["nationality", "Turkey"],
+    ["q", "Silver service"], ["position", "Chief Steward/ess"], ["position", "Deckhand"], ["nationality", "Turkey"],
   ]);
   home.propsFor(home.crew.CrewKeywordSearchField).onKeywordSearch();
   const crewKeyword = new URL(home.navigations.at(-1), "https://bluedeck.test");

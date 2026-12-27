@@ -450,6 +450,70 @@ test("a certificate only takes a file from the crew member's own folder", async 
   ]);
 });
 
+test("the photo of an experience goes only when nothing shows it any more", async () => {
+  const oldPhoto = `${profileId}/old.jpg`;
+  const newPhoto = `${profileId}/new.jpg`;
+  const save = async (payload, profile = {}) => {
+    const database = fakeDatabase({
+      crew_profiles: [{ id: profileId, user_id: crew, ...profile }],
+      crew_experiences: [
+        {
+          id: recordId,
+          crew_profile_id: profileId,
+          yacht_name: "M/Y Test",
+          photo_url: oldPhoto,
+        },
+      ],
+      crew_portfolio_photos: [],
+    });
+    const response = await route(
+      "app/api/crew-profile/related/route.ts",
+      database,
+      {
+        "app/lib/marketplaceEntitlementsServer.ts": {
+          loadMarketplaceEntitlement: async () => ({
+            ok: true,
+            entitlement: { canUseCrewWorkspace: true },
+          }),
+        },
+        "app/lib/turnstileServer.ts": { getClientIp: () => "127.0.0.1" },
+      },
+    ).POST(
+      memberRequest("POST", {
+        userId: crew,
+        body: {
+          action: "save",
+          kind: "experience",
+          profileId,
+          id: recordId,
+          payload,
+        },
+      }),
+    );
+    assert.equal(response.status, 200);
+    return { body: await response.json(), database };
+  };
+
+  const replaced = await save({ photo_url: newPhoto });
+  assert.deepEqual(replaced.database.removedFiles, [
+    `crew-portfolio/${oldPhoto}`,
+  ]);
+
+  const alsoProfilePhoto = await save(
+    { photo_url: newPhoto },
+    { profile_photo_url: oldPhoto },
+  );
+  assert.deepEqual(alsoProfilePhoto.database.removedFiles, []);
+
+  // The form leaves an unchanged photo out.
+  const renamed = await save({ yacht_name: "M/Y Other" });
+  assert.deepEqual(renamed.database.removedFiles, []);
+  assert.equal(
+    renamed.body.data.photo_url,
+    `https://signed.example/crew-portfolio/${oldPhoto}`,
+  );
+});
+
 test("a captain sees until when the papers on the crew's CVs are valid", async () => {
   const paper = (document_type, expiry_date, values = {}) => ({
     crew_profile_id: profileId,

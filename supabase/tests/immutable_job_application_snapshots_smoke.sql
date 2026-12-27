@@ -24,6 +24,7 @@ declare
   bounded_media jsonb;
   old_avatar_path text := fixture_profile_id || '/profile-avatar.jpg';
   old_gallery_path text := fixture_profile_id || '/gallery-photo.jpg';
+  hidden_gallery_path text := fixture_profile_id || '/hidden-photo.jpg';
   expired_reopen_rejected boolean := false;
 begin
   if has_table_privilege(
@@ -124,16 +125,26 @@ begin
     'active'
   );
 
+  -- Only the photos the applicant chose for the profile go along.
   insert into public.crew_portfolio_photos (
-    id, crew_profile_id, title, image_url
+    id, crew_profile_id, title, image_url, show_on_profile
   )
-  values (gallery_id, fixture_profile_id, 'Original gallery photo', old_gallery_path);
+  values
+    (
+      gallery_id, fixture_profile_id, 'Original gallery photo',
+      old_gallery_path, true
+    ),
+    (
+      gen_random_uuid(), fixture_profile_id, 'Photo kept off the profile',
+      hidden_gallery_path, false
+    );
 
   -- Only files that exist in storage are captured with an application.
   insert into storage.objects (bucket_id, name, owner_id, metadata)
   values
     ('crew-portfolio', old_avatar_path, applicant_id::text, '{"size":1}'),
-    ('crew-portfolio', old_gallery_path, applicant_id::text, '{"size":1}');
+    ('crew-portfolio', old_gallery_path, applicant_id::text, '{"size":1}'),
+    ('crew-portfolio', hidden_gallery_path, applicant_id::text, '{"size":1}');
 
   insert into public.job_posts (
     created_by, updated_by, title, position, department, employment_type,
@@ -166,8 +177,9 @@ begin
   where snapshot.application_id = application.id;
 
   if candidate_before -> 'profile' ->> 'full_name' <> 'provided'
-    or media_before ->> 'avatar_source' <> old_avatar_path
-    or media_before -> 'gallery' -> 0 ->> 'image_url' <> old_gallery_path
+    or media_before ->> 'avatar_source' is distinct from old_avatar_path
+    or media_before -> 'gallery' is distinct from
+      jsonb_build_array(jsonb_build_object('image_url', old_gallery_path))
     or candidate_before::text like '%Original private notes%'
     or candidate_before::text like '%snapshot-applicant-%@example.invalid%'
   then

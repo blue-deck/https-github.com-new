@@ -3,9 +3,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, Loader2, LockKeyhole, ShieldCheck } from "lucide-react";
-import { BlueDeckLogoLink } from "../components/BlueDeckLogo";
 import { useLanguage } from "../components/LanguageProvider";
 import type { TranslationKey } from "../lib/i18n";
+import { isStrongPassword } from "../lib/passwordRules";
 
 type RecoveryState = "checking" | "confirm" | "ready" | "done" | "error";
 type RecoveryMessageTone = "info" | "success" | "error";
@@ -22,7 +22,7 @@ export default function ResetPasswordPage() {
   const confirmPasswordId = useId();
   const passwordRequirementsId = useId();
   const [status, setStatus] = useState<RecoveryState>("checking");
-  const [message, setMessage] = useState(() => t("reset.checking"));
+  const [message, setMessage] = useState<TranslationKey | "">("reset.checking");
   const [messageTone, setMessageTone] = useState<RecoveryMessageTone>("info");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -49,12 +49,12 @@ export default function ResetPasswordPage() {
         hashParams.get("error") ||
         hashParams.get("error_description");
       window.history.replaceState(null, "", "/reset-password");
-      setMessage(t("reset.checking"));
+      setMessage("reset.checking");
       setMessageTone("info");
 
       if (providerError) {
         setStatus("error");
-        setMessage(t("reset.verifyFailed"));
+        setMessage("reset.verifyFailed");
         setMessageTone("error");
         return;
       }
@@ -62,7 +62,7 @@ export default function ResetPasswordPage() {
       if (proof) {
         recoveryProof.current = proof;
         setStatus("confirm");
-        setMessage(t("reset.continueIntro"));
+        setMessage("reset.continueIntro");
         setMessageTone("info");
         return;
       }
@@ -74,26 +74,26 @@ export default function ResetPasswordPage() {
         });
         if (statusResponse.ok) {
           setStatus("ready");
-          setMessage(t("reset.ready"));
+          setMessage("reset.ready");
           setMessageTone("info");
           return;
         }
         setStatus("confirm");
-        setMessage(t("reset.continueIntro"));
+        setMessage("reset.continueIntro");
         setMessageTone("info");
       } catch {
         setStatus("confirm");
-        setMessage(t("reset.continueIntro"));
+        setMessage("reset.continueIntro");
         setMessageTone("info");
       }
     }
 
     void prepareResetTransaction();
-  }, [t]);
+  }, []);
 
   async function confirmRecovery() {
     setStatus("checking");
-    setMessage(t("reset.checking"));
+    setMessage("reset.checking");
     setMessageTone("info");
     try {
       const proof = recoveryProof.current;
@@ -110,12 +110,12 @@ export default function ResetPasswordPage() {
       if (!response.ok) throw new Error("Recovery confirmation failed");
       recoveryProof.current = null;
       setStatus("ready");
-      setMessage(t("reset.ready"));
+      setMessage("reset.ready");
       setMessageTone("info");
     } catch {
       recoveryProof.current = null;
       setStatus("error");
-      setMessage(t("reset.verifyFailed"));
+      setMessage("reset.verifyFailed");
       setMessageTone("error");
     }
   }
@@ -126,19 +126,19 @@ export default function ResetPasswordPage() {
     setMessageTone("info");
 
     if (!password || !confirmPassword) {
-      setMessage(t("login.notice.newPasswordTwice"));
+      setMessage("login.notice.newPasswordTwice");
       setMessageTone("error");
       return;
     }
 
-    if (!hasSignupPasswordRequirements(password)) {
-      setMessage(t("login.notice.signupPassword"));
+    if (!isStrongPassword(password)) {
+      setMessage("login.notice.signupPassword");
       setMessageTone("error");
       return;
     }
 
     if (password !== confirmPassword) {
-      setMessage(t("login.notice.passwordMismatch"));
+      setMessage("login.notice.passwordMismatch");
       setMessageTone("error");
       return;
     }
@@ -157,10 +157,10 @@ export default function ResetPasswordPage() {
       setPassword("");
       setConfirmPassword("");
       setStatus("done");
-      setMessage(t("login.notice.passwordUpdated"));
+      setMessage("login.notice.passwordUpdated");
       setMessageTone("success");
     } catch {
-      setMessage(t("reset.updateFailed"));
+      setMessage("reset.updateFailed");
       setMessageTone("error");
     } finally {
       setSaving(false);
@@ -191,13 +191,6 @@ export default function ResetPasswordPage() {
             aria-busy={saving}
             className="bd-glass-card-strong mx-auto w-full max-w-xl rounded-[34px] p-6 shadow-2xl shadow-slate-950/10 sm:p-9"
           >
-          <BlueDeckLogoLink
-            href="/"
-            priority
-            className="mb-7 h-14 w-48 rounded-none border-0 bg-transparent shadow-none"
-            imageClassName="object-contain p-0"
-          />
-
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#07182d] text-cyan-200" aria-hidden>
             {status === "checking" && <Loader2 className="h-7 w-7 animate-spin" />}
             {(status === "confirm" || status === "ready") && <KeyRound className="h-7 w-7" />}
@@ -223,7 +216,7 @@ export default function ResetPasswordPage() {
                     : "border-[#071f3c]/10 bg-white/70 text-[#5b7088]"
               }`}
             >
-              {message}
+              {t(message)}
             </div>
           )}
 
@@ -445,14 +438,4 @@ function getPasswordStrength(password: string, t: (key: TranslationKey) => strin
   }
 
   return { visible: true, score: 3, label: t("password.strong"), barClass: "bg-emerald-500", textClass: "text-emerald-600" };
-}
-
-function hasSignupPasswordRequirements(value: string) {
-  return (
-    value.length >= 8 &&
-    /[A-Z]/.test(value) &&
-    /[a-z]/.test(value) &&
-    /\d/.test(value) &&
-    /[^A-Za-z0-9]/.test(value)
-  );
 }

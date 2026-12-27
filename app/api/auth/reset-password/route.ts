@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
 import { readVerifiedRecoveryClaims } from "../../../lib/passwordRecoveryAuthServer";
+import { isStrongPassword } from "../../../lib/passwordRules";
 import {
   isFreshRecoveryTimestamp,
   openPasswordRecoveryPayload,
@@ -65,7 +66,7 @@ export async function POST(request: NextRequest) {
     !parsedBody.ok ||
     Object.keys(parsedBody.value).length !== 1 ||
     typeof parsedBody.value.password !== "string" ||
-    !hasPasswordRequirements(parsedBody.value.password)
+    !isStrongPassword(parsedBody.value.password)
   ) {
     return resetResponse(false, 400, false);
   }
@@ -238,17 +239,6 @@ function isValidRecoveryToken(
       value.sessionId === recovery.sessionId &&
       value.recoveryAuthenticatedAt === recovery.recoveryAuthenticatedAt &&
       isFreshRecoveryTimestamp(value.issuedAt, passwordRecoverySessionMaxAge),
-  );
-}
-
-function hasPasswordRequirements(value: string) {
-  return (
-    value.length >= 8 &&
-    value.length <= 128 &&
-    /[A-Z]/.test(value) &&
-    /[a-z]/.test(value) &&
-    /\d/.test(value) &&
-    /[^A-Za-z0-9]/.test(value)
   );
 }
 

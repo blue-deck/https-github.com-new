@@ -240,6 +240,11 @@ export const positionOptionGroups = positionSelectGroups.map((group) => ({
   positions: group.positions.filter((title) => !(title in positionSpellings)),
 }));
 
+/** The same jobs in one list. */
+export const positionTitles = positionOptionGroups.flatMap(
+  (group) => group.positions,
+);
+
 export function getPosition(title?: string | null) {
   const normalized = normalizePosition(title);
   return yachtCrewPositions.find((position) => normalizePosition(position.title) === normalized);

@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { isEmailAddress } from "../../../lib/emailAddress";
 import { authConfirmUrl, safeInternalPath } from "../../../lib/site";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 import { isMarketplaceAccountRole } from "../../../lib/marketplaceCapabilities";
-import { getDefaultPositionForAccountType, yachtPositionTitles } from "../../../lib/yachtOperations";
+import { isStrongPassword } from "../../../lib/passwordRules";
+import {
+  canonicalPosition,
+  getDefaultPositionForAccountType,
+  yachtPositionTitles,
+} from "../../../lib/yachtOperations";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
 import { readLimitedJsonObject } from "../../../lib/requestBodyServer";
 import { isTrustedSameOriginMutation } from "../../../lib/requestOriginServer";
@@ -66,7 +72,9 @@ export async function POST(request: NextRequest) {
   const fullName = requestText(body.fullName);
   const role = isMarketplaceAccountRole(body.role) ? body.role : "";
   const requestedPosition = requestText(body.position) || getDefaultPositionForAccountType(role);
-  const position = yachtPositionTitles.includes(requestedPosition) ? requestedPosition : "";
+  const position = yachtPositionTitles.includes(requestedPosition)
+    ? canonicalPosition(requestedPosition)
+    : "";
   const nextPath = safeInternalPath(requestText(body.next));
   const captchaToken = requestText(body.captchaToken);
   const website = requestText(body.website);
@@ -92,15 +100,15 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (fullName.length > 120 || email.length > 320) {
+  if (fullName.length > 120) {
     return signupError("invalid_request", 400);
   }
 
-  if (!isValidEmail(email)) {
+  if (!isEmailAddress(email)) {
     return signupError("invalid_email", 400);
   }
 
-  if (!hasSignupPasswordRequirements(password)) {
+  if (!isStrongPassword(password)) {
     return signupError("weak_password", 400);
   }
 
@@ -294,18 +302,4 @@ async function waitForMinimumSignupDuration(startedAt: number) {
   const remaining = minimumPublicSignupDurationMs - (Date.now() - startedAt);
   if (remaining <= 0) return;
   await new Promise((resolve) => setTimeout(resolve, remaining));
-}
-
-function isValidEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-}
-
-function hasSignupPasswordRequirements(value: string) {
-  return (
-    value.length >= 8 &&
-    /[A-Z]/.test(value) &&
-    /[a-z]/.test(value) &&
-    /\d/.test(value) &&
-    /[^A-Za-z0-9]/.test(value)
-  );
 }

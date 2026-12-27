@@ -46,6 +46,7 @@ import {
 } from "./crewSearch";
 import { nationalityValueMatchesCountry } from "./countries";
 import type { CrewPersonalDetails } from "./crewPersonalDetails";
+import { profilePhotoLimit } from "./crewPhotos";
 import { canUseCrewWorkspace } from "./marketplaceCapabilities";
 import {
   getPublicCrewDiscoverySettings,
@@ -57,6 +58,7 @@ import {
   selectOwnedPublicCrewGallerySources,
 } from "./publicCrewSafety";
 import { resolveSupabaseUrl } from "./supabaseConfig";
+import { canonicalPosition } from "./yachtOperations";
 
 export type DiscoverableCrewPreview = {
   crewId: string;
@@ -362,21 +364,21 @@ async function loadCrewSearchRelatedData(
         "crew_documents",
         "id,crew_profile_id,created_at",
         profileIds,
-        true,
+        "show_on_cv",
       ),
       loadCrewRelatedRows(
         serviceClient,
         "crew_references",
         "id,crew_profile_id,crew_experience_id,created_at",
         profileIds,
-        true,
+        "show_on_cv",
       ),
       loadCrewRelatedRows(
         serviceClient,
         "crew_portfolio_photos",
         "id,crew_profile_id,image_url,created_at",
         profileIds,
-        false,
+        "show_on_profile",
       ),
       loadCrewMaritalStatuses(serviceClient, profileIds),
       loadAcceptedTeamCoupleUserIds(serviceClient, userIds),
@@ -533,7 +535,7 @@ async function loadCrewRelatedRows(
   table: "crew_documents" | "crew_references" | "crew_portfolio_photos",
   selection: string,
   profileIds: string[],
-  publicOnly: boolean,
+  visibleBy: "show_on_cv" | "show_on_profile",
 ) {
   const rows: Record<string, unknown>[] = [];
   for (
@@ -546,14 +548,14 @@ async function loadCrewRelatedRows(
       profileIndex + relatedProfileBatchSize,
     );
     for (let offset = 0; ; offset += relatedPageSize) {
-      let query = serviceClient
+      const { data, error } = await serviceClient
         .from(table)
         .select(selection)
         .in("crew_profile_id", profileBatch)
+        .eq(visibleBy, true)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
         .range(offset, offset + relatedPageSize - 1);
-      if (publicOnly) query = query.eq("show_on_cv", true);
-      const { data, error } = await query;
       if (error) {
         console.error(
           "Find Crew public career records could not be loaded",
@@ -629,7 +631,6 @@ function toCrewSearchRecord(
   const galleryRows = related.photosByProfile.get(profileId) || [];
   const galleryCount = selectOwnedPublicCrewGallerySources(
     galleryRows,
-    profileId,
     [profileId, userId],
   ).length;
   const searchText = normalizeCrewSearchText(
@@ -741,10 +742,12 @@ function normalizeCrewSearchText(value: string) {
 function crewSearchFacets(records: CrewSearchRecord[]): CrewSearchFacets {
   return {
     positions: sortedCrewFacet(
-      records.flatMap((record) => [
-        record.preview.currentPosition,
-        ...record.preview.seekingPositions,
-      ]),
+      records
+        .flatMap((record) => [
+          record.preview.currentPosition,
+          ...record.preview.seekingPositions,
+        ])
+        .map(canonicalPosition),
     ),
     availabilities: sortedCrewFacet(
       records.map((record) => record.preview.availabilityStatus),
@@ -824,13 +827,7 @@ async function loadDiscoverableCrewProfile(
     experienceResult,
     teamCoupleUserIds,
   ] = await Promise.all([
-      serviceClient
-        .from("crew_portfolio_photos")
-        .select("id,image_url,created_at")
-        .eq("crew_profile_id", profileId)
-        .not("image_url", "is", null)
-        .order("created_at", { ascending: false })
-        .limit(100),
+      loadProfilePhotos(serviceClient, profileId),
       serviceClient
         .from("crew_documents")
         .select("id", { count: "exact", head: true })
@@ -887,7 +884,6 @@ async function loadDiscoverableCrewProfile(
   );
   const gallerySources = selectOwnedPublicCrewGallerySources(
     photoResult.data || [],
-    profileId,
     [profileId, row.user_id],
   );
 
@@ -1104,22 +1100,26 @@ async function loadCrewCardGallerySources(
 ) {
   if (!isUuid(profileId) || !isUuid(userId)) return [];
 
-  const { data, error } = await serviceClient
-    .from("crew_portfolio_photos")
-    .select("id,image_url,created_at")
-    .eq("crew_profile_id", profileId)
-    .not("image_url", "is", null)
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const { data, error } = await loadProfilePhotos(serviceClient, profileId);
   if (error) {
     console.error("Find Crew media could not be loaded", error.message);
     throw new Error("find_crew_media_unavailable");
   }
 
-  return selectOwnedPublicCrewGallerySources(data || [], profileId, [
-    profileId,
-    userId,
-  ]);
+  return selectOwnedPublicCrewGallerySources(data || [], [profileId, userId]);
+}
+
+/** The photos on the public profile, in the order the member gave them. */
+function loadProfilePhotos(serviceClient: SupabaseClient, profileId: string) {
+  return serviceClient
+    .from("crew_portfolio_photos")
+    .select("id,image_url")
+    .eq("crew_profile_id", profileId)
+    .eq("show_on_profile", true)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
+    .limit(profilePhotoLimit);
 }
 
 function createServiceClient() {

@@ -1072,7 +1072,7 @@ const copy = {
     minimumExperience: "Minimum experience",
     premiumOnly: "Complete profiles",
     hasPhoto: "Profile photo",
-    hasGallery: "Blue Gallery",
+    hasGallery: "Photo gallery",
     hasTeamCouple: "Couple or team",
     fairHiringNote:
       "Use all personal filters responsibly and only where relevant and lawful.",
@@ -1127,7 +1127,7 @@ const copy = {
     minimumExperience: "Minimum deneyim",
     premiumOnly: "Eksiksiz profiller",
     hasPhoto: "Profil fotoğrafı",
-    hasGallery: "Blue Gallery",
+    hasGallery: "Fotoğraf galerisi",
     hasTeamCouple: "Çift veya ekip",
     fairHiringNote:
       "Kişisel filtreleri yalnızca ilgili ve hukuka uygun olduğunda sorumlu biçimde kullanın.",

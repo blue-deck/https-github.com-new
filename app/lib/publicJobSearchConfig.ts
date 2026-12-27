@@ -8,10 +8,10 @@ import {
   jobYachtTypes,
 } from "./jobPosts";
 import type { PublicJobSearchTaxonomy } from "./publicJobSearch";
-import { yachtDepartments, yachtPositionTitles } from "./yachtOperations";
+import { positionTitles, yachtDepartments } from "./yachtOperations";
 
 export const publicJobSearchTaxonomy = {
-  positions: Array.from(new Set(yachtPositionTitles)),
+  positions: positionTitles,
   departments: yachtDepartments,
   employmentTypes: jobEmploymentTypes,
   candidateTypes: jobCandidateTypes.filter((value) => value !== "any"),

@@ -224,10 +224,12 @@ export async function loadCrewPortalGallery(
 
   const { data: photos, error: photosError } = await serviceClient
     .from("crew_portfolio_photos")
-    .select("id,image_url,created_at,location")
+    .select("id,image_url")
     .eq("crew_profile_id", String(profile.id))
-    .not("image_url", "is", null)
+    .order("show_on_profile", { ascending: false })
+    .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
     .limit(100);
 
   if (photosError) return null;
@@ -260,31 +262,8 @@ export async function loadCrewPortalGallery(
           safeOwnedPublicMediaUrl(photo.image_url, [profile.id, profile.user_id])
             ? crewCvMediaUrl(cleanCrewId, "portfolio", photoId)
             : "";
-        return {
-          id: photoId,
-          imageUrl,
-          order: gallerySortValue(photo as Row),
-        };
+        return { id: photoId, imageUrl };
       })
-      .sort((first, second) => first.order - second.order)
-      .filter((photo) => photo.imageUrl)
-      .map(({ id, imageUrl }) => ({ id, imageUrl })),
+      .filter((photo) => photo.imageUrl),
   };
 }
-
-
-const galleryOrderPrefix = "__BLUDECK_GALLERY_ORDER__";
-
-function gallerySortValue(photo: Row) {
-  const location = text(photo, "location");
-  if (location.startsWith(galleryOrderPrefix)) {
-    const lineBreak = location.indexOf("\n");
-    const orderText = location.slice(galleryOrderPrefix.length, lineBreak === -1 ? undefined : lineBreak).trim();
-    const order = Number(orderText);
-    if (Number.isFinite(order)) return order;
-  }
-
-  const createdAt = Date.parse(text(photo, "created_at"));
-  return createdAt ? -createdAt : 0;
-}
-

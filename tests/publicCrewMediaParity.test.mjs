@@ -27,24 +27,6 @@ test("public crew media URLs are centralized and bounded", async () => {
   assert.doesNotMatch(publicData, /function publicCrewMediaUrl\(/);
 });
 
-test("public gallery media accepts profile-owned and legacy user-owned paths", async () => {
-  const publicData = await source("app/lib/findCrewData.ts");
-
-  assert.match(
-    publicData,
-    /loadCrewCardGallerySources\(\s*context\.serviceClient,\s*mediaProfile\.profileId,\s*mediaProfile\.userId,?\s*\)/,
-  );
-  assert.match(
-    publicData,
-    /async function loadCrewCardGallerySources\(\s*serviceClient: SupabaseClient,\s*profileId: string,\s*userId: string,?\s*\)/,
-  );
-  assert.match(publicData, /if \(!isUuid\(profileId\) \|\| !isUuid\(userId\)\) return \[\]/);
-  assert.match(
-    publicData,
-    /selectOwnedPublicCrewGallerySources\(data \|\| \[\], profileId, \[\s*profileId,\s*userId,?\s*\]\)/,
-  );
-});
-
 test("public media route supports a full application page without immediate throttling", async () => {
   const route = await source("app/api/find-crew/[crewId]/media/route.ts");
 

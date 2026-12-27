@@ -26,7 +26,7 @@ function harness(options = {}) {
   const rows = (options.rows ?? [messageRow(1)]).map((row) => ({ ...row }));
   const queries = [];
   const authCalls = [];
-  const user = { id: ownerId, email: "uymaxsinan@gmail.com", app_metadata: { bluedeck_admin: true } };
+  const user = { id: ownerId, email: "owner@example.com", app_metadata: { bluedeck_admin: true } };
   const authClient = { auth: {
     async getUser() {
       authCalls.push("getUser");
@@ -43,7 +43,7 @@ function harness(options = {}) {
     auth: { admin: { async getUserById() {
       authCalls.push("getUserById");
       return { data: { user: {
-        ...user, email: options.email ?? user.email,
+        ...user,
         app_metadata: { bluedeck_admin: options.admin !== false },
       } }, error: options.adminError ? { message: "private provider details" } : null };
     } } },
@@ -146,9 +146,9 @@ function privateResponse(response) {
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
 }
 
-test("only the named active admin can load the inbox; fresh metadata and live sessions are enforced", async () => {
+test("only an active administrator can load the inbox; fresh metadata and live sessions are enforced", async () => {
   for (const [options, expected] of [
-    [{ admin: false }, 403], [{ email: "another-admin@example.com" }, 403],
+    [{ admin: false }, 403],
     [{ liveSession: false }, 401], [{ invalidToken: true }, 401],
     [{ recoveryToken: true }, 401], [{ provisioned: false }, 403],
     [{ sessionError: true }, 503], [{ adminError: true }, 503],
@@ -160,7 +160,7 @@ test("only the named active admin can load the inbox; fresh metadata and live se
     assert.equal(app.queries.length, 0);
     assert.equal((await response.json()).ok, false);
   }
-  const app = harness({ email: "UYMAXSINAN@GMAIL.COM" });
+  const app = harness();
   assert.equal((await app.GET(request())).status, 200);
   assert.deepEqual(app.authCalls, ["getUser", "getClaims", "bluedeck_account_is_ready", "bluedeck_bearer_session_is_live", "getUserById"]);
 });

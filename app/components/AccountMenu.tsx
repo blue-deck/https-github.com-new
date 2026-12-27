@@ -25,7 +25,12 @@ import {
   type AccountIdentity,
 } from "../lib/accountIdentity";
 import { languages } from "../lib/i18n";
-import { canUseCrewWorkspace } from "../lib/marketplaceCapabilities";
+import { accountType } from "../lib/accountTypes";
+import {
+  canManageYachts,
+  isMarketplaceAccountRole,
+  marketplaceCapabilitiesForRole,
+} from "../lib/marketplaceCapabilities";
 import { supabase } from "../lib/supabase";
 import { endWebBrowserSession } from "../lib/webBrowserSession";
 import { useLanguage } from "./LanguageProvider";
@@ -79,12 +84,12 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
         return;
       }
 
-      if (event === "USER_UPDATED" && session?.user) {
-        window.setTimeout(() => void refreshIdentity(), 0);
-        return;
-      }
-
-      if (event === "SIGNED_IN") {
+      // A new token follows a change of the name, the address or the type.
+      if (
+        event === "SIGNED_IN" ||
+        event === "TOKEN_REFRESHED" ||
+        (event === "USER_UPDATED" && session?.user)
+      ) {
         window.setTimeout(() => void refreshIdentity(), 0);
       }
     });
@@ -180,34 +185,23 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
     identity?.fullName || identity?.email || t("topbar.accountFallback");
   const photoUrl = identity?.dashboardPhotoUrl || "";
   const showPhoto = Boolean(photoUrl && failedPhotoUrl !== photoUrl);
-  const normalizedRole = identity?.role?.trim().toLowerCase() || "crew";
-  const hasCrewWorkspace = Boolean(
-    identity && canUseCrewWorkspace(normalizedRole),
-  );
-  const canManageYachts = ["captain", "owner", "management"].includes(
-    normalizedRole,
-  );
-  const canApplyToJobs = ["crew", "captain"].includes(normalizedRole);
-  const roleLabel =
-    normalizedRole === "captain"
-      ? t("login.roleCaptain")
-      : normalizedRole === "management"
-        ? t("login.roleManagement")
-        : normalizedRole === "owner"
-          ? t("login.roleOwner")
-          : normalizedRole === "crew"
-            ? t("login.roleCrew")
-            : identity?.role?.trim() || t("login.roleCrew");
+  const role = isMarketplaceAccountRole(identity?.role)
+    ? identity.role
+    : "crew";
+  const capabilities = marketplaceCapabilitiesForRole(role);
+  const runsYachts = canManageYachts(role);
+  const hasCrewWorkspace =
+    Boolean(identity) && capabilities.canUseCrewWorkspace;
   const navigationItems = [
     { href: "/dashboard", label: t("topbar.dashboard"), icon: LayoutDashboard },
     ...(hasCrewWorkspace
       ? [
           { href: "/profile", label: t("topbar.myProfile"), icon: UserRound },
-          { href: "/my-blue", label: t("topbar.myBlue"), icon: Camera },
+          { href: "/my-blue", label: t("topbar.myPhotos"), icon: Camera },
           { href: "/crew/tasks", label: t("topbar.myDeck"), icon: Ship },
         ]
       : []),
-    ...(canApplyToJobs
+    ...(capabilities.canApplyJobs
       ? [
           {
             href: "/portal/applications",
@@ -216,7 +210,7 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
           },
         ]
       : []),
-    ...(canManageYachts
+    ...(capabilities.canPostJobs
       ? [
           {
             href: "/hiring",
@@ -225,7 +219,7 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
           },
         ]
       : []),
-    ...(canManageYachts
+    ...(runsYachts
       ? [{ href: "/yachts", label: t("topbar.captainWorkspace"), icon: Ship }]
       : []),
     ...(identity?.isAdmin
@@ -358,7 +352,7 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
                       <p className="mt-1 truncate text-[10px] font-black uppercase tracking-[0.14em] text-cyan-700">
                         {identityLoading || !identity
                           ? t("topbar.account")
-                          : roleLabel}
+                          : accountType(role, language).name}
                       </p>
                       <p
                         data-i18n-ignore

@@ -10,7 +10,6 @@ import {
   type EmployerApplicationMediaUrlInput,
   type VerifiedEmployerApplicationMediaCapability,
 } from "./jobApplicationMediaPrimitives";
-import { selectOwnedPublicCrewGallerySources } from "./publicCrewSafety";
 
 export {
   employerApplicationMediaKinds,
@@ -20,8 +19,6 @@ export {
 };
 
 const minimumSigningSecretLength = 32;
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function buildEmployerApplicationMediaUrl(
   input: EmployerApplicationMediaUrlInput,
@@ -49,19 +46,6 @@ export function verifyEmployerApplicationMediaCapability(
 
 export function hasEmployerApplicationMediaSigningSecret() {
   return Boolean(mediaSigningSecret());
-}
-
-export function selectEmployerApplicationGallerySources(
-  rows: unknown[],
-  applicationId: string,
-  ownerIds: unknown[],
-) {
-  if (!uuidPattern.test(applicationId)) return [];
-  return selectOwnedPublicCrewGallerySources(
-    rows,
-    applicationId,
-    ownerIds,
-  );
 }
 
 function mediaSigningSecret() {

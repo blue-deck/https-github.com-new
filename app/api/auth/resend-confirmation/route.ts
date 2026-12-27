@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
+import { isEmailAddress } from "../../../lib/emailAddress";
 import { privateNextResponse as NextResponse } from "../../../lib/privateApiResponse";
 import { readLimitedJsonObjectDetailed } from "../../../lib/requestBodyServer";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
   const email = requestText(parsed.value.email).toLowerCase();
   const captchaToken = requestText(parsed.value.captchaToken);
   const nextPath = safeInternalPath(requestText(parsed.value.next));
-  if (!isValidEmail(email) || email.length > 320) {
+  if (!isEmailAddress(email)) {
     return resendError("invalid_email", 400);
   }
 
@@ -128,8 +129,4 @@ function resendError(code: string, status: number) {
 
 function requestText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function isValidEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }

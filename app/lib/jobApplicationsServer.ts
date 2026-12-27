@@ -34,7 +34,6 @@ import {
 import {
   buildEmployerApplicationMediaUrl,
   employerApplicationMediaRevision,
-  selectEmployerApplicationGallerySources,
 } from "./jobApplicationMediaServer";
 import {
   applicantAvailabilityStatus,
@@ -395,9 +394,8 @@ export async function loadApplicationCandidateDetails(
     : "";
   const avatarRevision = employerApplicationMediaRevision(capturedAt, avatarSource);
   const gallerySources = mediaOwnerIds.length
-    ? selectEmployerApplicationGallerySources(
+    ? selectOwnedPublicCrewGallerySources(
         recordArray(media.gallery),
-        member.id,
         mediaOwnerIds,
       )
     : [];
@@ -954,7 +952,6 @@ async function loadPublicCrewMediaOverlays(
     const gallerySources = includeGallery
       ? selectOwnedPublicCrewGallerySources(
           recordArray(value.gallery),
-          profileId,
           mediaOwnerIds,
         )
       : [];

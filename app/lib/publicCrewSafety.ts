@@ -4,6 +4,7 @@ import {
   parseCrewDiscoverySettings,
   type CrewDiscoverySettings,
 } from "./crewDiscovery";
+import { profilePhotoLimit } from "./crewPhotos";
 import { normalizeCrewPortfolioStoragePath } from "./crewPortfolioStorage";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 
@@ -133,50 +134,22 @@ export function safeOwnedPublicMediaUrl(
   );
 }
 
+/** The photos a member chose for the profile, in the order they arrive. */
 export function selectOwnedPublicCrewGallerySources(
   rows: unknown[],
-  selectionSeed: string,
   ownerIds: unknown[],
 ) {
-  return selectCrewGallerySources(rows, selectionSeed, (value) =>
-    safeOwnedPublicMediaUrl(value, ownerIds),
-  );
-}
-
-function selectCrewGallerySources(
-  rows: unknown[],
-  selectionSeed: string,
-  safeMediaUrl: (value: unknown) => string,
-) {
-  if (!selectionSeed.trim()) return [];
-
-  const originalOrder = Array.from(
-    new Set(
-      rows
-        .map((row) =>
-          row && typeof row === "object" && !Array.isArray(row)
-            ? safeMediaUrl((row as Record<string, unknown>).image_url)
-            : "",
-        )
-        .filter(Boolean),
-    ),
-  );
-  const selected = [...originalOrder]
-    .sort(
-      (left, right) =>
-        stablePublicTextHash(`${selectionSeed}:${left}`) -
-        stablePublicTextHash(`${selectionSeed}:${right}`),
+  const sources = rows
+    .map((row) =>
+      row && typeof row === "object" && !Array.isArray(row)
+        ? safeOwnedPublicMediaUrl(
+            (row as Record<string, unknown>).image_url,
+            ownerIds,
+          )
+        : "",
     )
-    .slice(0, 4);
-
-  if (
-    originalOrder.length > 4 &&
-    selected.every((photo) => originalOrder.slice(0, 4).includes(photo))
-  ) {
-    return [originalOrder[4], ...selected.slice(0, 3)].filter(Boolean);
-  }
-
-  return selected;
+    .filter(Boolean);
+  return Array.from(new Set(sources)).slice(0, profilePhotoLimit);
 }
 
 export function publicStructuredProfileField(
@@ -234,13 +207,4 @@ export function publicStringArray(
         .filter(Boolean),
     ),
   ).slice(0, safeLimit);
-}
-
-function stablePublicTextHash(value: string) {
-  let hash = 2166136261;
-  for (const character of value) {
-    hash ^= character.codePointAt(0) || 0;
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
 }
