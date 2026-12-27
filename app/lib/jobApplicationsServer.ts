@@ -16,7 +16,6 @@ import {
 } from "./crewProfileCompletion";
 import { snapshotExperienceYears } from "./crewExperience";
 import {
-  maskedPersonName,
   personInitials,
   publicCandidateLanguageEntries,
   redactCandidateProfileText,
@@ -24,7 +23,6 @@ import {
   safeCandidateMeasurement,
 } from "./crewCandidateDataServer";
 import {
-  applicationCandidateAvailabilityStatus,
   isJobApplicationMode,
   isJobApplicationStatus,
   type EmployerJobApplication,
@@ -39,6 +37,7 @@ import {
   selectEmployerApplicationGallerySources,
 } from "./jobApplicationMediaServer";
 import {
+  applicantAvailabilityStatus,
   isCrewVisibleInDirectory,
   parseCrewDiscoverySettings,
 } from "./crewDiscovery";
@@ -301,15 +300,19 @@ export async function loadApplicationTeamMembers(
     }
   }
 
-  const [childPrimarySnapshots, publicMedia] = await Promise.all([
+  const [childPrimarySnapshots, publicMedia, currentNotes] = await Promise.all([
     loadApplicationTeamMemberSnapshots(serviceClient, missingPrimarySnapshots),
     loadPublicCrewMediaOverlays(
       serviceClient,
       Array.from(primaryMembers.values(), (member) => member.crewProfileId),
       false,
     ),
+    loadCurrentDiscoveryNotes(
+      serviceClient,
+      Array.from(memberRows.rows.values()).flat(),
+    ),
   ]);
-  if (!childPrimarySnapshots.ok) {
+  if (!childPrimarySnapshots.ok || !currentNotes.ok) {
     return { ok: false, error: "Candidate profiles could not be loaded." };
   }
   if (!publicMedia.ok) {
@@ -340,6 +343,7 @@ export async function loadApplicationTeamMembers(
                 childPrimarySnapshots.rows.get(member.id)
             : undefined,
           publicOverlay,
+          currentNotes.rows.get(member.id),
         );
       }),
     );
@@ -411,6 +415,12 @@ export async function loadApplicationCandidateDetails(
   const publicOverlay = isCrewVisibleInDirectory(discovery)
     ? candidatePublicOverlay
     : undefined;
+  // The Crew Portal / CV stays open to this employer while the application
+  // stands, also when the member has since left the public directory.
+  const portalCrewId = member.crewProfileId
+    ? candidatePublicOverlay?.crewId ||
+      normalizePublicCrewId(member.publicCrewId)
+    : "";
   const completionPercent = calculateCrewProfileCompletion({ profile, experiences });
   const currentPosition =
     publicStructuredStringArray(profile.current_positions, 1, 120)[0] ||
@@ -437,7 +447,7 @@ export async function loadApplicationCandidateDetails(
       memberId: member.id,
       isPrimaryMember: member.isPrimary,
       candidate: {
-        displayName: maskedPersonName(member.memberName),
+        displayName: member.memberName,
         initials: personInitials(member.memberName),
         profilePhotoUrl: publicOverlay
           ? publicOverlay.profilePhotoUrl
@@ -521,8 +531,8 @@ export async function loadApplicationCandidateDetails(
           candidate.experience_years,
           experiences,
         ),
-        publicCrewId: publicOverlay?.crewId || "",
-        portalAvailable: Boolean(publicOverlay?.crewId),
+        publicCrewId: portalCrewId,
+        portalAvailable: Boolean(portalCrewId),
         cvCompletionPercent: completionPercent,
         premiumProfile: isPremiumCrewProfile(completionPercent),
       },
@@ -830,6 +840,7 @@ function employerMemberFromSnapshot(
   member: ApplicationTeamMemberRow,
   snapshot?: ApplicationSnapshotRow,
   publicOverlay?: PublicCrewMediaOverlay,
+  currentNotes?: string,
 ): EmployerJobApplicationMember {
   const candidate = recordValue(snapshot?.candidate_snapshot);
   const media = recordValue(snapshot?.media_snapshot);
@@ -855,7 +866,7 @@ function employerMemberFromSnapshot(
     applicantRole: member.memberRole,
     isPrimary: member.isPrimary,
     candidate: {
-      displayName: maskedPersonName(member.memberName),
+      displayName: member.memberName,
       initials: personInitials(member.memberName),
       profilePhotoUrl: visiblePublicOverlay
         ? visiblePublicOverlay.profilePhotoUrl
@@ -873,12 +884,55 @@ function employerMemberFromSnapshot(
         publicStructuredProfileField(profile.current_position, 120) ||
         member.memberPosition,
       nationality: publicStructuredProfileField(profile.nationality, 80),
-      availabilityStatus: applicationCandidateAvailabilityStatus,
+      availabilityStatus: applicantAvailabilityStatus({
+        currentNotes,
+        notesAtApplication: snapshot ? cleanText(profile.notes) : undefined,
+      }),
       experienceYears: crewExperienceYears(experiences),
       cvCompletionPercent: completionPercent,
       premiumProfile: isPremiumCrewProfile(completionPercent),
     },
   };
+}
+
+async function loadCurrentDiscoveryNotes(
+  serviceClient: SupabaseClient,
+  members: ApplicationTeamMemberRow[],
+): Promise<{ ok: true; rows: Map<string, string> } | { ok: false }> {
+  const linkedMembers = members.filter((member) => isUuid(member.crewProfileId));
+  const profileIds = Array.from(
+    new Set(linkedMembers.map((member) => member.crewProfileId)),
+  );
+  const notesByProfile = new Map<string, { userId: string; notes: string }>();
+
+  for (let index = 0; index < profileIds.length; index += 100) {
+    const batch = profileIds.slice(index, index + 100);
+    const { data, error } = await serviceClient
+      .from("crew_profiles")
+      .select("id,user_id,notes")
+      .in("id", batch);
+    if (error) {
+      logJobApplicationError("applicant_availability_load_failed", error, {
+        profileCount: batch.length,
+      });
+      return { ok: false };
+    }
+    for (const value of data || []) {
+      notesByProfile.set(cleanText(value.id).toLowerCase(), {
+        userId: cleanText(value.user_id).toLowerCase(),
+        notes: cleanText(value.notes),
+      });
+    }
+  }
+
+  const rows = new Map<string, string>();
+  for (const member of linkedMembers) {
+    const current = notesByProfile.get(member.crewProfileId);
+    if (current && current.userId === member.memberUserId) {
+      rows.set(member.id, current.notes);
+    }
+  }
+  return { ok: true, rows };
 }
 
 function publicMediaOverlayForMember(
@@ -1107,9 +1161,7 @@ export function employerJobApplicationFromRow(
 
   return {
     ...application,
-    coverNote: "",
     applicantRole,
-    privateNoteAvailable: Boolean(application.coverNote),
     candidate: primary.candidate,
     members,
   };

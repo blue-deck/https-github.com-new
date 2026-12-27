@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, LoaderCircle, X } from "lucide-react";
+import { AlertTriangle, CircleHelp, LoaderCircle, X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 
 export function ConfirmationDialog({
@@ -9,6 +9,7 @@ export function ConfirmationDialog({
   confirmLabel,
   cancelLabel,
   pending = false,
+  tone = "danger",
   onConfirm,
   onCancel,
 }: {
@@ -17,6 +18,7 @@ export function ConfirmationDialog({
   confirmLabel: string;
   cancelLabel: string;
   pending?: boolean;
+  tone?: "danger" | "default";
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -107,10 +109,18 @@ export function ConfirmationDialog({
       >
         <div className="flex items-start justify-between gap-4">
           <span
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700"
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              tone === "danger"
+                ? "bg-rose-50 text-rose-700"
+                : "bg-cyan-50 text-cyan-800"
+            }`}
             aria-hidden="true"
           >
-            <AlertTriangle className="h-5 w-5" />
+            {tone === "danger" ? (
+              <AlertTriangle className="h-5 w-5" />
+            ) : (
+              <CircleHelp className="h-5 w-5" />
+            )}
           </span>
           <button
             type="button"
@@ -147,7 +157,11 @@ export function ConfirmationDialog({
             type="button"
             disabled={pending}
             onClick={onConfirm}
-            className="bd-focus inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-rose-700 px-5 text-sm font-black text-white transition hover:bg-rose-800 disabled:cursor-wait disabled:opacity-60"
+            className={`bd-focus inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-black text-white transition disabled:cursor-wait disabled:opacity-60 ${
+              tone === "danger"
+                ? "bg-rose-700 hover:bg-rose-800"
+                : "bd-primary-action"
+            }`}
           >
             {pending ? (
               <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />

@@ -15,7 +15,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { loadAccountCapabilities } from "../../lib/accountCapabilities";
-import { daysUntilExpiry } from "../../lib/expiryAlerts";
+import {
+  activeExpiryAlerts,
+  isUrgentExpiry,
+  type SavedExpiryAlert,
+} from "../../lib/expiryAlerts";
 import { supabase } from "../../lib/supabase";
 
 type OverviewStats = {
@@ -133,6 +137,7 @@ export default function YachtDashboard() {
         const [
           crewDataResponse,
           documentResponse,
+          alertResponse,
           capabilities,
         ] = await withTimeout(
           Promise.all([
@@ -147,6 +152,10 @@ export default function YachtDashboard() {
               .select("id,title,file_name,category,expiry_date,created_at")
               .eq("yacht_id", yachtId)
               .order("created_at", { ascending: false }),
+            supabase
+              .from("expiry_alerts")
+              .select("id,source_type,source_id,status,expiry_date")
+              .eq("yacht_id", yachtId),
             loadAccountCapabilities().catch(() => null),
           ]),
           20000,
@@ -215,7 +224,7 @@ export default function YachtDashboard() {
           return;
         }
 
-        const supplementalErrors = [documentResponse]
+        const supplementalErrors = [documentResponse, alertResponse]
           .map((response) => response.error?.message)
           .filter(Boolean);
 
@@ -232,10 +241,10 @@ export default function YachtDashboard() {
           (checklist: any) => checklist.yacht_checklist_items || [],
         );
         const completedTasks = taskItems.filter((task: any) => task.completed).length;
-        const criticalDocuments = documents.filter((item: any) => {
-          const days = daysUntilExpiry(item.expiry_date);
-          return days !== null && days <= 30;
-        }).length;
+        const criticalDocuments = activeExpiryAlerts(
+          documents,
+          (alertResponse.data || []) as SavedExpiryAlert[],
+        ).filter(isUrgentExpiry).length;
 
         const recent: ActivityItem[] = [
           ...crew.slice(0, 3).map((member: any) => ({

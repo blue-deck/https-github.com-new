@@ -42,7 +42,8 @@ export type CrewCandidateCardProfile = {
 };
 
 export type CrewCandidateCardCopy = {
-  nameLocked: string;
+  /** Set while the name is masked; adds the lock next to it. */
+  nameLocked?: string;
   crewMember: string;
   premium: string;
   nationality: string;
@@ -207,9 +208,13 @@ export function CrewCandidatePassportCard({
                 <div className={cardStyles.nameRow}>
                   <h3 id={titleId} data-i18n-ignore className={cardStyles.name}>
                     {candidate.displayName}
-                    <span className="sr-only"> — {copy.nameLocked}</span>
+                    {copy.nameLocked ? (
+                      <span className="sr-only"> — {copy.nameLocked}</span>
+                    ) : null}
                   </h3>
-                  <LockKeyhole className={cardStyles.lock} aria-hidden />
+                  {copy.nameLocked ? (
+                    <LockKeyhole className={cardStyles.lock} aria-hidden />
+                  ) : null}
                   {candidate.premiumProfile ? (
                     <span className={cardStyles.premium} title={copy.premium}>
                       <BadgeCheck aria-hidden />
@@ -317,12 +322,16 @@ export function CrewCandidatePassportCard({
               className="min-w-0 break-words text-xl font-semibold tracking-[-0.03em] text-[#071631] sm:text-2xl"
             >
               {candidate.displayName}
-              <span className="sr-only"> — {copy.nameLocked}</span>
+              {copy.nameLocked ? (
+                <span className="sr-only"> — {copy.nameLocked}</span>
+              ) : null}
             </h3>
-            <LockKeyhole
-              className="mt-1 h-4 w-4 shrink-0 text-slate-400"
-              aria-hidden
-            />
+            {copy.nameLocked ? (
+              <LockKeyhole
+                className="mt-1 h-4 w-4 shrink-0 text-slate-400"
+                aria-hidden
+              />
+            ) : null}
           </div>
           <p
             data-i18n-ignore

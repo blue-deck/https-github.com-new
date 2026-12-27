@@ -2,58 +2,86 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
-  applicationCandidateAvailabilityStatus,
-} from "../app/lib/jobApplications.ts";
+  applicantAvailabilityStatus,
+  crewDirectoryAvailabilityStatuses,
+  isCrewVisibleInDirectory,
+  parseCrewDiscoverySettings,
+  writeCrewDiscoverySettings,
+} from "../app/lib/crewDiscovery.ts";
 
-test("Find Crew excludes explicit unavailability at list and direct-profile boundaries", async () => {
+const notesWith = (availabilityStatus) =>
+  writeCrewDiscoverySettings("", {
+    ...parseCrewDiscoverySettings(""),
+    availabilityStatus,
+  });
+
+test("Find Crew lists every member except those who chose Not available", async () => {
+  assert.equal(isCrewVisibleInDirectory(parseCrewDiscoverySettings("")), true);
+  assert.equal(
+    isCrewVisibleInDirectory(
+      parseCrewDiscoverySettings(notesWith("Not available")),
+    ),
+    false,
+  );
+
   const source = await readFile(
     new URL("../app/lib/findCrewData.ts", import.meta.url),
     "utf8",
   );
-
   assert.match(
     source,
     /pageRows\.filter\(\(row\) =>\s*isCrewVisibleInDirectory\(parseCrewDiscoverySettings\(text\(row\.notes\)\)\)/,
   );
   assert.match(
     source,
-    /const discovery = getPublicCrewDiscoverySettings\(profile\.notes\);\s*if \(!isCrewVisibleInDirectory\(discovery\)\) return null;/,
-  );
-  assert.match(
-    source,
-    /availabilityStatus: identitySafeProfileField\(\s*discovery\.availabilityStatus/,
+    /export async function loadEligiblePublicCrewContext\([\s\S]*?!isCrewVisibleInDirectory\(context\.discovery\)\) return null;/,
   );
   assert.doesNotMatch(source, /hasSavedDiscoverySettings/);
 });
 
-test("job applicants are presented as Open to offers without mutating profile availability", async () => {
-  const [server, manager, applicationRoute] = await Promise.all([
-    readFile(
-      new URL("../app/lib/jobApplicationsServer.ts", import.meta.url),
-      "utf8",
-    ),
-    readFile(
-      new URL(
-        "../app/hiring/jobs/[id]/applications/JobApplicationsManager.tsx",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-    readFile(
-      new URL("../app/api/jobs/[id]/application/route.ts", import.meta.url),
-      "utf8",
-    ),
-  ]);
+test("an employer sees the availability the applicant chose", () => {
+  for (const status of crewDirectoryAvailabilityStatuses) {
+    assert.equal(
+      applicantAvailabilityStatus({
+        currentNotes: notesWith(status),
+        notesAtApplication: notesWith("Available"),
+      }),
+      status,
+    );
+  }
 
-  assert.equal(applicationCandidateAvailabilityStatus, "Open to offers");
-  assert.match(
-    server,
-    /availabilityStatus: applicationCandidateAvailabilityStatus/,
+  // Today's choice wins over the one stored with the application.
+  assert.equal(
+    applicantAvailabilityStatus({
+      currentNotes: notesWith("Not available"),
+      notesAtApplication: notesWith("Available"),
+    }),
+    "Not available",
   );
-  assert.match(
-    manager,
-    /value\.availabilityStatus !== applicationCandidateAvailabilityStatus/,
+  // A member who was already hidden when applying is open to this role.
+  assert.equal(
+    applicantAvailabilityStatus({
+      currentNotes: notesWith("Not available"),
+      notesAtApplication: notesWith("Not available"),
+    }),
+    "Open to offers",
   );
+  // An older application may have no readable profile left.
+  assert.equal(
+    applicantAvailabilityStatus({
+      currentNotes: null,
+      notesAtApplication: notesWith("Open to offers"),
+    }),
+    "Open to offers",
+  );
+});
+
+test("applying never changes the member's own availability", async () => {
+  const applicationRoute = await readFile(
+    new URL("../app/api/jobs/[id]/application/route.ts", import.meta.url),
+    "utf8",
+  );
+
   assert.match(applicationRoute, /bluedeck_submit_job_application_v2/);
   assert.doesNotMatch(applicationRoute, /\.from\("crew_profiles"\)/);
   assert.doesNotMatch(applicationRoute, /availabilityStatus|Not available/);
@@ -62,7 +90,7 @@ test("job applicants are presented as Open to offers without mutating profile av
 test("directory migration defaults missing values without rewriting private notes", async () => {
   const migration = await readFile(
     new URL(
-      "../supabase/migrations/20260826143000_default_available_directory_visibility.sql",
+      "../supabase/migrations/20260826152655_default_available_directory_visibility.sql",
       import.meta.url,
     ),
     "utf8",

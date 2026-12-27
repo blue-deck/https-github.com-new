@@ -40,6 +40,8 @@ import {
   signCrewPortfolioReferences,
 } from "../lib/crewPortfolioStorage";
 import { supabase } from "../lib/supabase";
+import { notify } from "../lib/feedback";
+import { heicOpenFailedMessage, photoInputAccept } from "../lib/photoUpload";
 import {
   pendingEmployerRequestsLabel,
   usePendingEmployerRequests,
@@ -561,7 +563,8 @@ export default function DashboardPage() {
       setPhotoError(
         message === "Bucket not found"
           ? copy.photoStorageUnavailable
-          : /^(Please choose a valid photo file\.|Please choose a JPG, PNG, WebP or AVIF photo\.|Please choose a photo smaller than 10 MB\.)$/.test(message)
+          : message === heicOpenFailedMessage ||
+              /^(Please choose a valid photo file\.|Please choose a JPG, PNG, WebP or AVIF photo\.|Please choose a photo smaller than 10 MB\.)$/.test(message)
             ? copy.photoInvalidFile
             : copy.photoUpdateFailed,
       );
@@ -606,7 +609,7 @@ export default function DashboardPage() {
     }
 
     if (!invite.token) {
-      alert(copy.inviteLinkIncomplete);
+      notify.error(copy.inviteLinkIncomplete);
       return;
     }
 
@@ -628,7 +631,7 @@ export default function DashboardPage() {
           : null;
 
       if (!response.ok) {
-        alert(
+        notify.error(
           typeof error === "string"
             ? error
             : copy.inviteAcceptFailed,
@@ -638,7 +641,7 @@ export default function DashboardPage() {
 
       await loadDashboard();
     } catch {
-      alert(copy.inviteAcceptFailed);
+      notify.error(copy.inviteAcceptFailed);
     } finally {
       setAcceptingInviteId("");
     }
@@ -761,7 +764,7 @@ export default function DashboardPage() {
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
+              accept={photoInputAccept}
               aria-label={
                 profile?.dashboard_photo_url
                   ? `${t("topbar.changePhoto")} — ${t("dashboard.profilePhoto")}`

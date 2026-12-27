@@ -32,11 +32,11 @@ test("public gallery media accepts profile-owned and legacy user-owned paths", a
 
   assert.match(
     publicData,
-    /loadActiveDirectoryGallerySources\(\s*mediaProfile\.profileId,\s*mediaProfile\.userId,?\s*\)/,
+    /loadCrewCardGallerySources\(\s*context\.serviceClient,\s*mediaProfile\.profileId,\s*mediaProfile\.userId,?\s*\)/,
   );
   assert.match(
     publicData,
-    /async function loadActiveDirectoryGallerySources\(\s*profileId: string,\s*userId: string,?\s*\)/,
+    /async function loadCrewCardGallerySources\(\s*serviceClient: SupabaseClient,\s*profileId: string,\s*userId: string,?\s*\)/,
   );
   assert.match(publicData, /if \(!isUuid\(profileId\) \|\| !isUuid\(userId\)\) return \[\]/);
   assert.match(

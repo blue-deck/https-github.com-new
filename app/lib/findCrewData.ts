@@ -871,11 +871,6 @@ async function loadDiscoverableCrewProfile(
     );
   const safeDiscovery = {
     ...discovery,
-    availabilityStatus: identitySafeProfileField(
-      discovery.availabilityStatus,
-      profileIdentity,
-      120,
-    ),
     employmentTypes: identitySafeStringArray(
       discovery.employmentTypes,
       profileIdentity,
@@ -977,13 +972,29 @@ export async function isActiveDirectoryCrew(crewId: string) {
 }
 
 /**
- * Single public-crew privacy boundary used by the directory, CV, gallery,
- * metadata and media routes. Every call verifies the current profile state,
- * workspace entitlement and live Auth account. Crew and Captain directory
- * eligibility is automatic unless the member explicitly selects Not available;
- * other discovery settings provide optional public work-preference values.
+ * Public-crew privacy boundary used by the directory and its metadata. Crew
+ * and Captain directory eligibility is automatic unless the member explicitly
+ * selects Not available; other discovery settings provide optional public
+ * work-preference values.
  */
 export async function loadEligiblePublicCrewContext(
+  crewId: string,
+): Promise<EligiblePublicCrewContext | null> {
+  const context = await loadCrewCvContext(crewId);
+  if (!context || !isCrewVisibleInDirectory(context.discovery)) return null;
+  return context;
+}
+
+/**
+ * Boundary for the full Crew Portal / CV and its photos. Every call verifies
+ * the current profile state, workspace entitlement and live Auth account.
+ *
+ * Not available only takes a member out of the public directory. The member,
+ * and an employer they applied to, still open the CV, so callers must decide
+ * access with canViewCrewCv and treat a hidden profile as missing for anyone
+ * that rule refuses.
+ */
+export async function loadCrewCvContext(
   crewId: string,
 ): Promise<EligiblePublicCrewContext | null> {
   const cleanCrewId = normalizePublicCrewId(crewId);
@@ -998,7 +1009,6 @@ export async function loadEligiblePublicCrewContext(
   if (!profile) return null;
 
   const discovery = getPublicCrewDiscoverySettings(profile.notes);
-  if (!isCrewVisibleInDirectory(discovery)) return null;
 
   const account = await loadEligibleCrewAccount(serviceClient, profile);
   if (!account) return null;
@@ -1012,14 +1022,12 @@ export async function loadEligiblePublicCrewContext(
   };
 }
 
-export async function loadActiveDirectoryCrewMediaSource(
-  crewId: string,
+export async function loadCrewCardMediaSource(
+  context: EligiblePublicCrewContext,
   kind: "avatar" | "gallery",
   slot: number | null,
 ) {
-  const cleanCrewId = normalizePublicCrewId(crewId);
   if (
-    !cleanCrewId ||
     (kind === "avatar" && slot !== null) ||
     (kind === "gallery" &&
       (slot === null ||
@@ -1030,36 +1038,31 @@ export async function loadActiveDirectoryCrewMediaSource(
     return "";
   }
 
-  const mediaProfile = await loadActiveDirectoryMediaProfile(cleanCrewId);
+  const mediaProfile = crewMediaProfile(context);
   if (!mediaProfile) return "";
   if (kind === "avatar") return mediaProfile.avatarSource;
 
-  const selected = await loadActiveDirectoryGallerySources(
+  const selected = await loadCrewCardGallerySources(
+    context.serviceClient,
     mediaProfile.profileId,
     mediaProfile.userId,
   );
   return slot === null ? "" : selected[slot] || "";
 }
 
-export async function loadActiveDirectoryCrewRecordMediaSource(
-  crewId: string,
+export async function loadCrewRecordMediaSource(
+  context: EligiblePublicCrewContext,
   kind: "experience" | "portfolio",
   mediaId: string,
 ) {
-  const cleanCrewId = normalizePublicCrewId(crewId);
-  if (!cleanCrewId || !isUuid(mediaId)) return "";
+  if (!isUuid(mediaId)) return "";
 
-  const mediaProfile = await loadActiveDirectoryMediaProfile(cleanCrewId);
+  const mediaProfile = crewMediaProfile(context);
   if (!mediaProfile) return "";
-
-  const serviceClient = createServiceClient();
-  if (!serviceClient) {
-    throw new Error("find_crew_service_unavailable");
-  }
 
   const table = kind === "experience" ? "crew_experiences" : "crew_portfolio_photos";
   const column = kind === "experience" ? "photo_url" : "image_url";
-  const { data, error } = await serviceClient
+  const { data, error } = await context.serviceClient
     .from(table)
     .select(column)
     .eq("id", mediaId)
@@ -1076,9 +1079,7 @@ export async function loadActiveDirectoryCrewRecordMediaSource(
   );
 }
 
-async function loadActiveDirectoryMediaProfile(crewId: string) {
-  const context = await loadEligiblePublicCrewContext(crewId);
-  if (!context) return null;
+function crewMediaProfile(context: EligiblePublicCrewContext) {
   const row = context.profile;
 
   const profileId = text(row.id);
@@ -1093,15 +1094,12 @@ async function loadActiveDirectoryMediaProfile(crewId: string) {
   };
 }
 
-async function loadActiveDirectoryGallerySources(
+async function loadCrewCardGallerySources(
+  serviceClient: SupabaseClient,
   profileId: string,
   userId: string,
 ) {
   if (!isUuid(profileId) || !isUuid(userId)) return [];
-  const serviceClient = createServiceClient();
-  if (!serviceClient) {
-    throw new Error("find_crew_service_unavailable");
-  }
 
   const { data, error } = await serviceClient
     .from("crew_portfolio_photos")

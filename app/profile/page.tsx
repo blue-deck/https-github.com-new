@@ -46,6 +46,7 @@ import {
   crewPreferredLocations,
   parseCrewDiscoverySettings,
   writeCrewDiscoverySettings,
+  type CrewAvailabilityStatus,
   type CrewDiscoverySettings,
 } from "../lib/crewDiscovery";
 import {
@@ -77,6 +78,13 @@ import {
   validateStorageUpload,
 } from "../lib/storage";
 import { supabase } from "../lib/supabase";
+import { notify } from "../lib/feedback";
+import {
+  heicOpenFailedMessage,
+  isHeicFile,
+  photoInputAccept,
+  preparePhotoUpload,
+} from "../lib/photoUpload";
 import { resolveSupabaseUrl } from "../lib/supabaseConfig";
 import { yachtPositionTitles } from "../lib/yachtOperations";
 import { downloadCvPages } from "../lib/cvPdfDownload";
@@ -782,7 +790,7 @@ export default function ProfilePage() {
     } | null;
 
     if (!response.ok || !result?.ok) {
-      alert(result?.error || "Crew profile records could not be loaded.");
+      notify.error(result?.error || "Crew profile records could not be loaded.");
       return;
     }
 
@@ -806,7 +814,7 @@ export default function ProfilePage() {
         } catch (error) {
           if (sequence === profileSaveSequenceRef.current) {
             if (options.notifyOnError !== false) {
-              alert(
+              notify.error(
                 error instanceof Error
                   ? error.message
                   : "Your profile could not be saved.",
@@ -842,7 +850,6 @@ export default function ProfilePage() {
     const profilePayload: Record<string, unknown> = {
       ...normalizedForSave,
       email: normalizedForSave.email || user.email,
-      public_crew_id: normalizedForSave.public_crew_id || user.id.slice(0, 8).toUpperCase(),
     };
     profilePayload.marital_status = normalizedForSave.marital_status || null;
     profilePayload.profile_photo_url = normalizedForSave.profile_photo_url
@@ -853,6 +860,8 @@ export default function ProfilePage() {
         ) || ""
       : "";
     delete profilePayload.id;
+    // The database issues the Crew ID once and never changes it.
+    delete profilePayload.public_crew_id;
 
     let { data, error } = await saveCrewProfileByUserId<CrewProfile>(
       supabase,
@@ -876,7 +885,7 @@ export default function ProfilePage() {
         sequence === profileSaveSequenceRef.current &&
         options.notifyOnError !== false
       ) {
-        alert(error.message);
+        notify.error(error.message);
       }
       return false;
     }
@@ -904,7 +913,7 @@ export default function ProfilePage() {
           sequence === profileSaveSequenceRef.current &&
           options.notifyOnError !== false
         ) {
-          alert(linkedProfileError.message);
+          notify.error(linkedProfileError.message);
         }
         return false;
       }
@@ -925,7 +934,7 @@ export default function ProfilePage() {
 
   async function saveDocument(nextDraft: CrewDocument = documentDraft) {
     if (documents.length >= maxCvDocuments) {
-      alert(`You can add up to ${maxCvDocuments} documents and certificates to your BlueDeck CV.`);
+      notify.error(`You can add up to ${maxCvDocuments} documents and certificates to your BlueDeck CV.`);
       return false;
     }
 
@@ -938,7 +947,7 @@ export default function ProfilePage() {
     ].some((value) => typeof value === "string" && value.trim().length > 0);
 
     if (!profile.id || !hasDocumentDetail) {
-      alert("Add a document type or expiry date before saving.");
+      notify.error("Add a document type or expiry date before saving.");
       return false;
     }
 
@@ -951,7 +960,7 @@ export default function ProfilePage() {
     }));
 
     if (!response.ok) {
-      alert(response.error);
+      notify.error(response.error);
       return false;
     }
 
@@ -964,7 +973,7 @@ export default function ProfilePage() {
     if (!profile.id || !document.id) return false;
     const response = await saveRelatedRecord("document", documentPayloadForSave(document), document.id);
     if (!response.ok) {
-      alert(response.error);
+      notify.error(response.error);
       return false;
     }
     await loadRelated(profile.id);
@@ -974,7 +983,7 @@ export default function ProfilePage() {
   async function deleteDocument(id?: string) {
     if (!profile.id || !id) return;
     const response = await deleteRelatedRecord("document", id);
-    if (!response.ok) alert(response.error);
+    if (!response.ok) notify.error(response.error);
     await loadRelated(profile.id);
   }
 
@@ -982,7 +991,7 @@ export default function ProfilePage() {
     if (!profile.id) return false;
     const response = await saveRelatedRecord("experience", { ...item, ...experienceSaveState(item) }, item.id);
     if (!response.ok) {
-      alert(response.error);
+      notify.error(response.error);
       return false;
     }
     await loadRelated(profile.id);
@@ -992,7 +1001,7 @@ export default function ProfilePage() {
   async function deleteExperience(id?: string) {
     if (!profile.id || !id) return;
     const response = await deleteRelatedRecord("experience", id);
-    if (!response.ok) alert(response.error);
+    if (!response.ok) notify.error(response.error);
     await loadRelated(profile.id);
   }
 
@@ -1033,7 +1042,7 @@ export default function ProfilePage() {
   async function deleteReference(id?: string) {
     if (!profile.id || !id) return;
     const response = await deleteRelatedRecord("reference", id);
-    if (!response.ok) alert(response.error);
+    if (!response.ok) notify.error(response.error);
     await loadRelated(profile.id);
   }
 
@@ -1043,8 +1052,26 @@ export default function ProfilePage() {
     setUploadError("");
   }
 
-  async function uploadFile(file: File, bucket: UploadBucket, slot: string = bucket) {
+  async function uploadFile(chosen: File, bucket: UploadBucket, slot: string = bucket) {
     if (!profile.id) return "";
+    const uploadRun = uploadRunRef.current + 1;
+    uploadRunRef.current = uploadRun;
+    setUploadError("");
+    setUploading(slot);
+
+    let file = chosen;
+    try {
+      if (bucket === "crew-portfolio" || isHeicFile(chosen)) {
+        file = await preparePhotoUpload(chosen);
+      }
+    } catch {
+      if (uploadRun !== uploadRunRef.current) return "";
+      setUploading("");
+      setUploadError(heicOpenFailedMessage);
+      return "";
+    }
+    if (uploadRun !== uploadRunRef.current) return "";
+
     const validationError = validateStorageUpload(
       file,
       bucket === "crew-portfolio"
@@ -1055,13 +1082,10 @@ export default function ProfilePage() {
         : maximumCrewDocumentUploadBytes,
     );
     if (validationError) {
+      setUploading("");
       setUploadError(validationError);
       return "";
     }
-    const uploadRun = uploadRunRef.current + 1;
-    uploadRunRef.current = uploadRun;
-    setUploadError("");
-    setUploading(slot);
     const path = createSafeStoragePath(profile.id, file);
 
     try {
@@ -1250,7 +1274,8 @@ export default function ProfilePage() {
                       value={discoverySettings.availabilityStatus}
                       onChange={(event) =>
                         updateDiscoverySettings({
-                          availabilityStatus: event.target.value,
+                          availabilityStatus: event.target
+                            .value as CrewAvailabilityStatus,
                         })
                       }
                       className="h-12 w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-white px-3 pr-10 text-base font-semibold text-slate-950 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 sm:text-sm"
@@ -3729,7 +3754,7 @@ function ProfilePhoto({
         <input
           ref={fileInputRef}
           type="file"
-          accept={Array.from(safePortfolioUploadMimeTypes).join(",")}
+          accept={photoInputAccept}
           aria-label="Choose profile photo"
           disabled={uploading}
           tabIndex={-1}
@@ -4350,7 +4375,7 @@ function ExperienceEditor({
               <input
                 id={photoInputId}
                 type="file"
-                accept={Array.from(safePortfolioUploadMimeTypes).join(",")}
+                accept={photoInputAccept}
                 disabled={uploading}
                 className="peer sr-only"
                 onChange={async (event) => {
@@ -4817,17 +4842,20 @@ function LinkedReferencePanel({
   const linkedReferences = referencesForExperience({ id: cleanTargetExperienceId }, references);
   const requestReference = linkedReferences.find(isReferenceUponRequest);
   const regularReferences = linkedReferences.filter((reference) => !isReferenceUponRequest(reference));
-  const targetLabel = targetKind === "yacht" ? "yacht name" : "workplace / company";
   const linkedText = targetKind === "yacht" ? "Linked to this yacht" : "Linked to this work";
 
   async function saveLinkedReference(reference: ReferenceEntry) {
     if (!cleanTargetExperienceId) {
-      alert("Save this experience before adding a reference.");
+      notify.error("Save this experience before adding a reference.");
       return false;
     }
 
     if (!cleanTargetName) {
-      alert(`Add the ${targetLabel} before saving a reference.`);
+      notify.error(
+        targetKind === "yacht"
+          ? "Add the yacht name before saving a reference."
+          : "Add the company name before saving a reference.",
+      );
       return false;
     }
 

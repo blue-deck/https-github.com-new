@@ -42,6 +42,11 @@ import {
   validateStorageUpload,
 } from "../lib/storage";
 import { supabase } from "../lib/supabase";
+import {
+  heicOpenFailedMessage,
+  photoInputAccept,
+  preparePhotoUpload,
+} from "../lib/photoUpload";
 import { resolveSupabaseUrl } from "../lib/supabaseConfig";
 
 type CrewProfileSummary = {
@@ -207,7 +212,6 @@ export default function MyBluePage() {
             user_id: user.id,
             email: user.email,
             full_name: user.user_metadata?.full_name || user.email,
-            public_crew_id: user.id.slice(0, 8).toUpperCase(),
             current_positions: [],
             seeking_positions: [],
             work_preferences: [],
@@ -415,22 +419,34 @@ export default function MyBluePage() {
     setErrorMessage("");
   }
 
-  async function uploadPhoto(file: File) {
+  async function uploadPhoto(chosen: File) {
     if (!profile?.id) return "";
+    const uploadRun = uploadRunRef.current + 1;
+    uploadRunRef.current = uploadRun;
+    setErrorMessage("");
+    setUploading(true);
+
+    let file: File;
+    try {
+      file = await preparePhotoUpload(chosen);
+    } catch {
+      if (uploadRun !== uploadRunRef.current) return "";
+      setUploading(false);
+      setErrorMessage(heicOpenFailedMessage);
+      return "";
+    }
+    if (uploadRun !== uploadRunRef.current) return "";
+
     const validationError = validateStorageUpload(
       file,
       safePortfolioUploadMimeTypes,
       maximumImageUploadBytes,
     );
     if (validationError) {
+      setUploading(false);
       setErrorMessage(validationError);
       return "";
     }
-
-    const uploadRun = uploadRunRef.current + 1;
-    uploadRunRef.current = uploadRun;
-    setErrorMessage("");
-    setUploading(true);
     const path = createSafeStoragePath(profile.id, file);
 
     try {
@@ -554,7 +570,7 @@ export default function MyBluePage() {
                 <input
                   ref={photoInputRef}
                   type="file"
-                  accept={Array.from(safePortfolioUploadMimeTypes).join(",")}
+                  accept={photoInputAccept}
                   aria-label="Choose gallery photo"
                   disabled={uploading || saving}
                   className="sr-only"

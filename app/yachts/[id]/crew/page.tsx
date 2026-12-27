@@ -11,12 +11,18 @@ import { AccessibleImageLightbox } from "../../../components/AccessibleImageLigh
 import HiringAccessGate from "../../../components/HiringAccessGate";
 import { YachtWorkspaceBackLink } from "../../../components/YachtWorkspaceBackLink";
 import { supabase } from "../../../lib/supabase";
+import { notify } from "../../../lib/feedback";
 import {
   createSafeStoragePath,
   maximumImageUploadBytes,
   safeImageUploadMimeTypes,
   validateStorageUpload,
 } from "../../../lib/storage";
+import {
+  heicOpenFailedMessage,
+  photoInputAccept,
+  preparePhotoUpload,
+} from "../../../lib/photoUpload";
 import {
   downloadChecklistPdfDocument,
   type ChecklistPdfRecord,
@@ -65,11 +71,6 @@ type ManualChecklistTask = {
   beforePhotoPreview?: string;
 };
 
-type CrewEditDraft = {
-  fullName: string;
-  position: string;
-};
-
 type CrewCommandSection = "invite" | "status" | "directory";
 
 const CHECKLIST_SENT_STATUS_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -116,10 +117,7 @@ export default function CrewPage({
   const [expandedCrewId, setExpandedCrewId] = useState("");
   const [editingCrewId, setEditingCrewId] = useState("");
   const [savingCrewId, setSavingCrewId] = useState("");
-  const [crewEditDraft, setCrewEditDraft] = useState<CrewEditDraft>({
-    fullName: "",
-    position: "",
-  });
+  const [editedPosition, setEditedPosition] = useState("");
 
   const assignableCrew = useMemo(() => {
     return crew.filter((member) =>
@@ -217,7 +215,7 @@ export default function CrewPage({
     const openTasks = Math.max(allTasks.length - completedTasks, 0);
     const completedChecklists = monitorChecklists.filter((checklist) => checklist.status === "completed").length;
     const openChecklists = Math.max(monitorChecklists.length - completedChecklists, 0);
-    const proofItems = allTasks.filter((task: any) => getTaskPhoto(task, "before") || getTaskPhoto(task, "after")).length;
+    const proofItems = allTasks.filter(hasTaskProof).length;
     const dueSoon = monitorChecklists.filter((checklist) => {
       if (!checklist.due_date || checklist.status === "completed") return false;
       const dueTime = new Date(checklist.due_date).getTime();
@@ -242,7 +240,7 @@ export default function CrewPage({
   const archiveStats = useMemo(() => {
     const archivedTasks = checklistRecords.flatMap((checklist) => checklist.yacht_checklist_items || []);
     const completed = checklistRecords.filter((checklist) => checklist.status === "completed").length;
-    const proofItems = archivedTasks.filter((task: any) => getTaskPhoto(task, "before") || getTaskPhoto(task, "after")).length;
+    const proofItems = archivedTasks.filter(hasTaskProof).length;
     return {
       records: checklistRecords.length,
       tasks: archivedTasks.length,
@@ -263,11 +261,11 @@ export default function CrewPage({
     const task = (taskOverride || manualTaskDraft).trim();
     if (!task) return;
     if (task.length > 500) {
-      alert("Checklist tasks can contain at most 500 characters.");
+      notify.error("Checklist tasks can contain at most 500 characters.");
       return;
     }
     if (manualTasks.length >= 200) {
-      alert("A checklist can contain at most 200 tasks.");
+      notify.error("A checklist can contain at most 200 tasks.");
       return;
     }
 
@@ -300,15 +298,22 @@ export default function CrewPage({
     });
   }
 
-  function selectManualTaskPhoto(file?: File) {
-    if (!file) return;
+  async function selectManualTaskPhoto(chosen?: File) {
+    if (!chosen) return;
+    let file: File;
+    try {
+      file = await preparePhotoUpload(chosen);
+    } catch {
+      notify.error(heicOpenFailedMessage);
+      return;
+    }
     const validationError = validateStorageUpload(
       file,
       safeImageUploadMimeTypes,
       maximumImageUploadBytes,
     );
     if (validationError) {
-      alert(validationError);
+      notify.error(validationError);
       return;
     }
 
@@ -358,7 +363,7 @@ export default function CrewPage({
 
   async function createManualChecklist() {
     if (!selectedCrew) {
-      alert("Select crew member");
+      notify.error("Select crew member");
       return;
     }
 
@@ -371,7 +376,7 @@ export default function CrewPage({
       .filter((task) => Boolean(task.text));
 
     if (tasks.length === 0) {
-      alert("Add at least one checklist task.");
+      notify.error("Add at least one checklist task.");
       return;
     }
 
@@ -386,7 +391,7 @@ export default function CrewPage({
         operator.role
       )
     ) {
-      alert("You can only assign checklists to crew below you in the yacht hierarchy.");
+      notify.error("You can only assign checklists to crew below you in the yacht hierarchy.");
       return;
     }
 
@@ -398,7 +403,7 @@ export default function CrewPage({
         operator.role
       )
     ) {
-      alert(`${assignmentDepartment} is outside your checklist authority.`);
+      notify.error(`${assignmentDepartment} is outside your checklist authority.`);
       return;
     }
 
@@ -413,7 +418,7 @@ export default function CrewPage({
         await Promise.all(
           uploadedTaskPhotos.map(({ bucket, path }) => supabase.storage.from(bucket).remove([path]))
         );
-        alert(upload.error);
+        notify.error(upload.error);
         setLoading(false);
         return;
       }
@@ -424,52 +429,61 @@ export default function CrewPage({
       preparedTasks.push({ ...task, beforePhotoUrl: upload.publicUrl || undefined });
     }
 
-    const { data: checklist, error } = await createChecklist({
-      yacht_id: yachtId,
-      title,
-      department: assignmentDepartment,
-      checklist_type: type,
-      frequency,
-      captain_note: captainNote || null,
-      assigned_to: member?.crew_profile_id,
-      due_date: dueDate || null,
-      status: "open",
-      recurrence_enabled: ["daily", "weekly", "monthly"].includes(
-        frequency.trim().toLowerCase(),
-      ),
-      items: {
-        frequency,
-        captain_note: captainNote || null,
-        tasks: tasks.map((task) => task.text),
-        source_template: "manual",
-        summary: "Manual BlueDeck checklist created onboard.",
-      },
-    });
+    const { data: checklist, error } = await supabase
+      .from("yacht_checklists")
+      .insert({
+        yacht_id: yachtId,
+        title,
+        department: assignmentDepartment,
+        checklist_type: type,
+        assigned_to: member.crew_profile_id,
+        due_date: dueDate || null,
+        status: "open",
+        recurrence_enabled: ["daily", "weekly", "monthly"].includes(
+          frequency.trim().toLowerCase(),
+        ),
+        recurrence_time_zone:
+          Intl.DateTimeFormat().resolvedOptions().timeZone || null,
+        items: {
+          frequency,
+          captain_note: captainNote || null,
+          tasks: tasks.map((task) => task.text),
+          source_template: "manual",
+          summary: "Manual BlueDeck checklist created onboard.",
+        },
+      })
+      .select("id")
+      .single();
 
     if (error) {
       await Promise.all(
         uploadedTaskPhotos.map(({ bucket, path }) => supabase.storage.from(bucket).remove([path]))
       );
-      alert(error.message);
+      notify.error(error.message);
       setLoading(false);
       return;
     }
 
-    const { error: itemError } = await insertChecklistItems(
-      preparedTasks.map((task) => ({
-        checklist_id: checklist.id,
-        task_text: task.text,
-        completed: false,
-        beforePhotoUrl: task.beforePhotoUrl,
-      }))
-    );
+    const { error: itemError } = await supabase
+      .from("yacht_checklist_items")
+      .insert(
+        preparedTasks.map((task) => ({
+          id: task.id,
+          checklist_id: checklist.id,
+          task_text: task.text,
+          completed: false,
+          note: task.beforePhotoUrl
+            ? JSON.stringify({ before_photo_url: task.beforePhotoUrl })
+            : null,
+        })),
+      );
 
     if (itemError) {
       await Promise.all(
         uploadedTaskPhotos.map(({ bucket, path }) => supabase.storage.from(bucket).remove([path]))
       );
       await supabase.from("yacht_checklists").delete().eq("id", checklist.id);
-      alert(itemError.message);
+      notify.error(itemError.message);
       setLoading(false);
       return;
     }
@@ -483,7 +497,8 @@ export default function CrewPage({
     setCaptainNote("");
     setDueDate("");
     setLoading(false);
-    loadData();
+    notify.success("Checklist sent. The crew member can see it now.");
+    void loadData();
   }
 
   async function loadData(silent = false) {
@@ -511,7 +526,7 @@ export default function CrewPage({
     const payload = await response.json();
 
     if (!response.ok || !payload?.ok) {
-      if (!silent) alert(payload?.error || "Crew data could not be loaded.");
+      if (!silent) notify.error(payload?.error || "Crew data could not be loaded.");
       return;
     }
 
@@ -592,29 +607,16 @@ export default function CrewPage({
   function startCrewEdit(member: any) {
     setExpandedCrewId(member.id);
     setEditingCrewId(member.id);
-    setCrewEditDraft({
-      fullName:
-        member.crew_profiles?.full_name ||
-        member.invited_email?.split("@")[0] ||
-        "",
-      position:
-        member.position ||
-        member.crew_profiles?.current_position ||
-        "Deckhand",
-    });
+    setEditedPosition(
+      member.position || member.crew_profiles?.current_position || "Deckhand",
+    );
   }
 
   async function saveCrewEdit(member: any) {
-    const fullName = crewEditDraft.fullName.trim();
-    const nextPosition = crewEditDraft.position.trim();
-
-    if (fullName.length < 2) {
-      alert("Enter the crew member's name and surname.");
-      return;
-    }
+    const nextPosition = editedPosition.trim();
 
     if (!nextPosition) {
-      alert("Select a yacht position.");
+      notify.error("Select a yacht position.");
       return;
     }
 
@@ -634,14 +636,13 @@ export default function CrewPage({
         },
         body: JSON.stringify({
           membershipId: member.id,
-          fullName,
           position: nextPosition,
         }),
       });
       const payload = await response.json().catch(() => null);
 
       if (!response.ok || !payload?.ok) {
-        alert(payload?.error || "Crew details could not be updated.");
+        notify.error(payload?.error || "Crew details could not be updated.");
         return;
       }
 
@@ -652,18 +653,15 @@ export default function CrewPage({
                 ...item,
                 position: nextPosition,
                 department: getDepartmentByPosition(nextPosition),
-                crew_profiles: {
-                  ...(item.crew_profiles || {}),
-                  full_name: fullName,
-                },
               }
             : item
         )
       );
       setEditingCrewId("");
+      notify.success("Yacht position saved.");
       void loadData(true);
     } catch {
-      alert("Crew details could not be updated. Check your connection and try again.");
+      notify.error("Crew details could not be updated. Check your connection and try again.");
     } finally {
       setSavingCrewId("");
     }
@@ -671,7 +669,7 @@ export default function CrewPage({
 
   async function addCrew() {
     if (!inviteEmail && !crewPublicId) {
-      alert("Crew email or Crew ID required");
+      notify.error("Crew email or Crew ID required");
       return;
     }
 
@@ -700,7 +698,7 @@ export default function CrewPage({
       const payload = await response.json().catch(() => null);
 
       if (!response.ok || !payload?.ok) {
-        alert(payload?.error || "Crew invitation could not be created.");
+        notify.error(payload?.error || "Crew invitation could not be created.");
         return;
       }
 
@@ -709,89 +707,13 @@ export default function CrewPage({
       setInviteNotice("Invitation is now waiting inside the crew member's My YACHT-OS portal.");
       void loadData();
 
-      alert("Crew invitation created. The crew member will see it inside My YACHT-OS.");
+      notify.success("Crew invitation created. The crew member will see it inside My YACHT-OS.");
       setCrewCommandSection("status");
     } catch {
-      alert("Crew invitation could not be created. Check your connection and try again.");
+      notify.error("Crew invitation could not be created. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
-  }
-
-  async function createChecklist(payload: Record<string, any>) {
-    const schemaVariants = [
-      payload,
-      omitKeys(payload, ["captain_note"]),
-      omitKeys(payload, ["frequency"]),
-      omitKeys(payload, ["frequency", "captain_note"]),
-      omitKeys(payload, ["items"]),
-      omitKeys(payload, ["items", "captain_note"]),
-      omitKeys(payload, ["items", "frequency"]),
-      omitKeys(payload, ["items", "frequency", "captain_note"]),
-      omitKeys(payload, ["items", "due_date"]),
-      omitKeys(payload, ["items", "due_date", "status"]),
-      omitKeys(payload, ["items", "frequency", "captain_note", "due_date"]),
-      omitKeys(payload, ["items", "frequency", "captain_note", "due_date", "status"]),
-    ];
-    const variants = schemaVariants.flatMap((variant) => [
-      variant,
-      omitKeys(variant, ["recurrence_enabled"]),
-    ]);
-
-    let lastResponse: any = null;
-
-    for (const variant of variants) {
-      const response = await supabase
-        .from("yacht_checklists")
-        .insert(variant)
-        .select()
-        .single();
-
-      if (!response.error) return response;
-      lastResponse = response;
-
-      if (!isSchemaCacheError(response.error)) return response;
-    }
-
-    return lastResponse;
-  }
-
-  async function insertChecklistItems(tasks: any[]) {
-    const baseTasks = tasks.map((task) => omitKeys(task, ["beforePhotoUrl"]));
-    const hasCaptainPhotos = tasks.some((task) => Boolean(task.beforePhotoUrl));
-    const noteTasks = tasks.map((task) => ({
-      ...omitKeys(task, ["beforePhotoUrl"]),
-      ...(task.beforePhotoUrl
-        ? { note: JSON.stringify({ before_photo_url: task.beforePhotoUrl }) }
-        : {}),
-    }));
-    const columnTasks = tasks.map((task) => ({
-      ...omitKeys(task, ["beforePhotoUrl"]),
-      ...(task.beforePhotoUrl ? { before_photo_url: task.beforePhotoUrl } : {}),
-    }));
-    const variants = hasCaptainPhotos
-      ? [
-          noteTasks,
-          noteTasks.map((task) => omitKeys(task, ["completed"])),
-          columnTasks,
-          columnTasks.map((task) => omitKeys(task, ["completed"])),
-        ]
-      : [
-          baseTasks,
-          baseTasks.map((task) => omitKeys(task, ["completed"])),
-        ];
-
-    let lastResponse: any = null;
-
-    for (const variant of variants) {
-      const response = await supabase.from("yacht_checklist_items").insert(variant);
-      if (!response.error) return response;
-      lastResponse = response;
-
-      if (!isSchemaCacheError(response.error)) return response;
-    }
-
-    return lastResponse;
   }
 
   function getAssignedCrewLabel(checklist: any) {
@@ -808,262 +730,26 @@ export default function CrewPage({
 
   async function downloadChecklistArchivePdf() {
     if (checklistRecords.length === 0) {
-      alert("No checklist records are available in the 6-month archive.");
+      notify.info("No checklist records are available in the 6-month archive.");
       return;
     }
 
-    const { jsPDF } = await import("jspdf");
-    const doc = new jsPDF({ unit: "pt", format: "a4" });
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const pageHeight = doc.internal.pageSize.getHeight();
-    const margin = 42;
-    const contentWidth = pageWidth - margin * 2;
-    let y = 48;
-
-    function ensureSpace(height: number) {
-      if (y + height <= pageHeight - 58) return;
-      doc.setDrawColor(23, 84, 96);
-      doc.line(margin, pageHeight - 44, pageWidth - margin, pageHeight - 44);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8);
-      doc.setTextColor(100, 116, 139);
-      doc.text("BlueDeck checklist archive - records are retained for 6 months.", margin, pageHeight - 28);
-      doc.addPage();
-      y = 48;
-    }
-
-    function writeWrapped(text: string, x: number, maxWidth: number, lineHeight = 13) {
-      const lines = doc.splitTextToSize(text || "-", maxWidth);
-      lines.forEach((line: string) => {
-        ensureSpace(lineHeight + 3);
-        doc.text(line, x, y);
-        y += lineHeight;
-      });
-    }
-
-    function blobToDataUrl(blob: Blob) {
-      return new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
-        reader.onerror = () => resolve("");
-        reader.readAsDataURL(blob);
-      });
-    }
-
-    function getImageDimensions(dataUrl: string) {
-      return new Promise<{ width: number; height: number }>((resolve) => {
-        const image = new Image();
-        image.onload = () => {
-          resolve({ width: image.naturalWidth || 1, height: image.naturalHeight || 1 });
-        };
-        image.onerror = () => resolve({ width: 1, height: 1 });
-        image.src = dataUrl;
-      });
-    }
-
-    async function loadProofImage(source: string) {
-      try {
-        const imageSource = source.startsWith("data:image/")
-          ? source
-          : `/api/cv-image?src=${encodeURIComponent(source)}&max=640&fit=inside`;
-        const response = await fetch(imageSource, { cache: "force-cache" });
-        if (!response.ok) return null;
-
-        const blob = await response.blob();
-        if (!blob.type.startsWith("image/")) return null;
-
-        const dataUrl = await blobToDataUrl(blob);
-        if (!dataUrl) return null;
-
-        const dimensions = await getImageDimensions(dataUrl);
-        return {
-          dataUrl,
-          width: dimensions.width,
-          height: dimensions.height,
-          format: dataUrl.startsWith("data:image/png") ? ("PNG" as const) : ("JPEG" as const),
-        };
-      } catch {
-        return null;
-      }
-    }
-
-    const brandLogo = await loadProofImage("/bluedeck-logo-wide-premium-transparent.png");
-
-    async function addProofPhotos(beforeUrl?: string, afterUrl?: string) {
-      const proofSources = [
-        { label: "Before", url: beforeUrl },
-        { label: "After", url: afterUrl },
-      ].filter((proof): proof is { label: string; url: string } => Boolean(proof.url));
-
-      if (proofSources.length === 0) return;
-
-      const proofImages = [] as Array<{
-        label: string;
-        dataUrl: string;
-        width: number;
-        height: number;
-        format: "PNG" | "JPEG";
-      }>;
-
-      for (const proof of proofSources) {
-        const image = await loadProofImage(proof.url);
-        if (image) proofImages.push({ label: proof.label, ...image });
-      }
-
-      if (proofImages.length === 0) return;
-
-      const cardWidth = 92;
-      const cardHeight = 76;
-      const cardGap = 10;
-      ensureSpace(cardHeight + 22);
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(7.5);
-      doc.setTextColor(21, 94, 117);
-      doc.text("Proof photos", margin + 8, y);
-      y += 8;
-
-      proofImages.forEach((proof, index) => {
-        const x = margin + 8 + index * (cardWidth + cardGap);
-        const imageBoxX = x + 5;
-        const imageBoxY = y + 15;
-        const imageBoxWidth = cardWidth - 10;
-        const imageBoxHeight = cardHeight - 20;
-        const scale = Math.min(imageBoxWidth / proof.width, imageBoxHeight / proof.height);
-        const drawWidth = Math.max(1, proof.width * scale);
-        const drawHeight = Math.max(1, proof.height * scale);
-
-        doc.setDrawColor(210, 226, 232);
-        doc.setFillColor(248, 252, 253);
-        doc.roundedRect(x, y, cardWidth, cardHeight, 7, 7, "FD");
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(7);
-        doc.setTextColor(71, 85, 105);
-        doc.text(proof.label, x + 6, y + 10);
-
-        try {
-          doc.addImage(
-            proof.dataUrl,
-            proof.format,
-            imageBoxX + (imageBoxWidth - drawWidth) / 2,
-            imageBoxY + (imageBoxHeight - drawHeight) / 2,
-            drawWidth,
-            drawHeight,
-            undefined,
-            "FAST"
-          );
-        } catch {
-          // A proof image should never prevent the rest of the PDF archive from downloading.
-        }
-      });
-
-      y += cardHeight + 8;
-    }
-
-    doc.setFillColor(7, 24, 39);
-    doc.roundedRect(margin, y, contentWidth, 58, 14, 14, "F");
-    if (brandLogo) {
-      const logoBoxWidth = 126;
-      const logoBoxHeight = 28;
-      const logoScale = Math.min(
-        logoBoxWidth / brandLogo.width,
-        logoBoxHeight / brandLogo.height
+    setChecklistPdfAction("archive-all");
+    try {
+      await downloadChecklistPdfDocument(
+        checklistRecords.map(toCaptainChecklistPdfRecord),
+        {
+          fileName: `BlueDeck-checklist-archive-${new Date().toISOString().slice(0, 10)}.pdf`,
+          title: "Checklist Archive",
+          subtitle: "Checklists and proof photos from the last 6 months",
+          retentionNote: "BlueDeck captain archive - checklist records are retained for six months.",
+        },
       );
-      const logoWidth = brandLogo.width * logoScale;
-      const logoHeight = brandLogo.height * logoScale;
-      try {
-        doc.addImage(
-          brandLogo.dataUrl,
-          brandLogo.format,
-          margin + 16,
-          y + 15 + (logoBoxHeight - logoHeight) / 2,
-          logoWidth,
-          logoHeight,
-          undefined,
-          "FAST"
-        );
-      } catch {
-        // The archive remains downloadable even when a cached logo cannot be decoded.
-      }
+    } catch {
+      notify.error("The PDF could not be prepared. Please try again.");
+    } finally {
+      setChecklistPdfAction("");
     }
-    doc.setTextColor(255, 255, 255);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(15);
-    doc.text("Checklist Archive", margin + 162, y + 25);
-    doc.setFontSize(9);
-    doc.setTextColor(175, 239, 247);
-    doc.text(`Last 6 months / ${checklistRecords.length} checklist records`, margin + 162, y + 43);
-    y += 82;
-
-    for (const [index, checklist] of checklistRecords.entries()) {
-      const progress = getChecklistProgress(checklist);
-      const tasks = checklist.yacht_checklist_items || [];
-      const assignedCrew = getAssignedCrewLabel(checklist);
-      const created = checklist.created_at ? formatDateTime(checklist.created_at) : "-";
-      const completed = checklist.completed_at ? formatDateTime(checklist.completed_at) : "-";
-
-      ensureSpace(126);
-      doc.setDrawColor(210, 226, 232);
-      doc.setFillColor(248, 252, 253);
-      doc.roundedRect(margin, y, contentWidth, 86, 10, 10, "FD");
-
-      doc.setTextColor(7, 24, 39);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(12);
-      doc.text(`${index + 1}. ${checklist.title || "Checklist"}`, margin + 14, y + 20);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.5);
-      doc.setTextColor(71, 85, 105);
-      doc.text(`Crew: ${assignedCrew}`, margin + 14, y + 37);
-      doc.text(`Department: ${checklist.department || "-"} / ${checklist.checklist_type || "-"}`, margin + 14, y + 52);
-      doc.text(`Created: ${created}   Completed: ${completed}`, margin + 14, y + 67);
-      doc.text(`Status: ${checklist.status || "open"}   Progress: ${progress.done}/${progress.total} (${progress.percent}%)`, pageWidth - margin - 210, y + 37);
-      doc.text(`Frequency: ${getChecklistFrequency(checklist) || "-"}`, pageWidth - margin - 210, y + 52);
-      doc.text(`Due: ${checklist.due_date || "-"}`, pageWidth - margin - 210, y + 67);
-      y += 106;
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(9);
-      doc.setTextColor(21, 94, 117);
-      doc.text("Tasks", margin, y);
-      y += 15;
-
-      for (const [taskIndex, task] of tasks.entries()) {
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8.6);
-        doc.setTextColor(51, 65, 85);
-        const beforePhoto = getTaskPhoto(task, "before");
-        const afterPhoto = getTaskPhoto(task, "after");
-        const status = task.completed ? "done" : "open";
-        const proof = beforePhoto || afterPhoto ? " / proof" : "";
-        writeWrapped(`${taskIndex + 1}. [${status}${proof}] ${task.task_text || "-"}`, margin + 8, contentWidth - 16, 12);
-        await addProofPhotos(beforePhoto, afterPhoto);
-      }
-
-      const note = getChecklistNote(checklist);
-      if (note) {
-        y += 4;
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(8.6);
-        doc.setTextColor(7, 24, 39);
-        doc.text("Captain note", margin, y);
-        y += 12;
-        doc.setFont("helvetica", "normal");
-        doc.setTextColor(71, 85, 105);
-        writeWrapped(note, margin + 8, contentWidth - 16, 12);
-      }
-
-      y += 16;
-    }
-
-    doc.setDrawColor(23, 84, 96);
-    doc.line(margin, pageHeight - 44, pageWidth - margin, pageHeight - 44);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(100, 116, 139);
-    doc.text("BlueDeck checklist archive - records are retained for 6 months.", margin, pageHeight - 28);
-    doc.save(`BlueDeck-checklist-archive-${new Date().toISOString().slice(0, 10)}.pdf`);
   }
 
   function toCaptainChecklistPdfRecord(checklist: any): ChecklistPdfRecord {
@@ -1081,7 +767,7 @@ export default function CrewPage({
       tasks: (checklist.yacht_checklist_items || []).map((task: any) => ({
         title: task.task_text || "Task",
         completed: Boolean(task.completed),
-        completedBy: task.completed_by,
+        completedBy: task.completed_by_name,
         completedAt: task.completed_at,
         beforePhoto: getTaskPhoto(task, "before"),
         afterPhoto: getTaskPhoto(task, "after"),
@@ -1193,7 +879,7 @@ export default function CrewPage({
                       <label className="block min-w-0">
                         <span className="text-xs font-black uppercase tracking-[0.14em] text-slate-600">Crew ID</span>
                         <input
-                          placeholder="Example: BD-123456"
+                          placeholder="Example: 8F3A21BC"
                           value={crewPublicId}
                           onChange={(event) => setCrewPublicId(event.target.value.toUpperCase())}
                           autoCapitalize="characters"
@@ -1363,7 +1049,7 @@ export default function CrewPage({
                         <p className="text-xs font-black uppercase tracking-[0.16em] text-cyan-800">Crew Directory</p>
                         <h2 className="mt-1 text-3xl font-black text-slate-950 sm:text-4xl">Onboard team</h2>
                         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-500 sm:text-base">
-                          Search the crew, open a card to review contact and yacht registration details, or update the name and onboard position.
+                          Search the crew, or open a card to see contact details and change the onboard position.
                         </p>
                       </div>
                     </div>
@@ -1474,35 +1160,13 @@ export default function CrewPage({
 
                               {editing ? (
                                 <div className="mt-4 rounded-2xl border border-cyan-200 bg-white p-4">
-                                  <div className="grid gap-4 sm:grid-cols-2">
-                                    <label className="block">
-                                      <span className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">
-                                        Name and surname
-                                      </span>
-                                      <input
-                                        value={crewEditDraft.fullName}
-                                        maxLength={120}
-                                        onChange={(event) =>
-                                          setCrewEditDraft((current) => ({
-                                            ...current,
-                                            fullName: event.target.value,
-                                          }))
-                                        }
-                                        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-950 outline-none focus:border-cyan-400"
-                                      />
-                                    </label>
                                     <label className="block">
                                       <span className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">
                                         Yacht position
                                       </span>
                                       <select
-                                        value={crewEditDraft.position}
-                                        onChange={(event) =>
-                                          setCrewEditDraft((current) => ({
-                                            ...current,
-                                            position: event.target.value,
-                                          }))
-                                        }
+                                        value={editedPosition}
+                                        onChange={(event) => setEditedPosition(event.target.value)}
                                         className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-950 outline-none focus:border-cyan-400"
                                       >
                                         {positionSelectGroups.map((group) => (
@@ -1516,7 +1180,6 @@ export default function CrewPage({
                                         ))}
                                       </select>
                                     </label>
-                                  </div>
                                   <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                                     <button
                                       type="button"
@@ -1545,7 +1208,7 @@ export default function CrewPage({
                                     className="bd-focus mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-200 bg-white px-4 py-2.5 text-sm font-black text-cyan-800 transition hover:bg-cyan-50 sm:w-auto"
                                   >
                                     <Pencil className="h-4 w-4" />
-                                    Edit name and position
+                                    Change position
                                   </button>
                                 )
                               )}
@@ -1607,128 +1270,6 @@ export default function CrewPage({
         {isChecklistSystem && checklistSection === "builder" && (
         <div className="min-w-0">
           <div className="min-w-0 space-y-6 xl:space-y-8">
-            {/*
-            {isChecklistSystem && (
-            <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white/90 shadow-xl shadow-cyan-950/5 sm:rounded-[36px]">
-              <div className="bg-[linear-gradient(135deg,#071827_0%,#0d3143_100%)] p-5 text-white sm:p-7">
-                <p className="text-xs font-black uppercase tracking-[0.18em] text-cyan-200">
-                  Assignment Console
-                </p>
-                <h2 className="mt-2 text-3xl font-black sm:text-4xl">Create Checklist</h2>
-                <p className="mt-3 text-sm leading-6 text-cyan-50/78">
-                  Select crew, schedule the routine, then assign one or more verified BlueDeck templates.
-                </p>
-              </div>
-
-              <div className="p-5 sm:p-7">
-                <label className="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
-                  Crew member
-                </label>
-                <select
-                  value={selectedCrew}
-                  onChange={(e) => setSelectedCrew(e.target.value)}
-                  className="mt-3 w-full rounded-2xl border border-slate-200 bg-white px-5 py-4 text-lg font-bold text-slate-950 outline-none focus:border-cyan-300"
-                >
-                  <option value="">Select crew</option>
-                  {assignableCrew.map((member) => (
-                    <option key={member.id} value={member.id}>
-                      {member.crew_profiles?.full_name || member.invited_email} — {member.position}
-                    </option>
-                  ))}
-                </select>
-                {assignableCrew.length === 0 && (
-                  <p className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-slate-600">
-                    No crew below your current hierarchy is available for assignment yet.
-                  </p>
-                )}
-
-                <div className="mt-5 grid gap-3">
-                  <label className="block">
-                    <span className="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
-                      Frequency
-                    </span>
-                    <select
-                      value={frequency}
-                      onChange={(e) => setFrequency(e.target.value)}
-                      className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-5 py-4 text-slate-950 outline-none focus:border-cyan-300"
-                    >
-                      {checklistFrequencies.map((item) => (
-                        <option key={item}>{item}</option>
-                      ))}
-                    </select>
-                  </label>
-
-                </div>
-
-                <label className="mt-5 block">
-                  <span className="text-xs font-black uppercase tracking-[0.16em] text-slate-500">
-                    Captain note
-                  </span>
-                  <textarea
-                    placeholder="Optional note for the assigned crew"
-                    value={captainNote}
-                    onChange={(e) => setCaptainNote(e.target.value)}
-                    maxLength={2000}
-                    className="mt-2 h-24 w-full rounded-2xl border border-slate-200 bg-white px-5 py-4 text-slate-950 outline-none placeholder:text-slate-400 focus:border-cyan-300"
-                  />
-                </label>
-
-                <div className="mt-6 rounded-3xl border border-cyan-100 bg-[#f5fcfd] p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-black uppercase tracking-[0.16em] text-cyan-800">
-                        Selected templates
-                      </p>
-                      <p className="mt-1 text-sm text-slate-500">
-                        {selectedTemplateObjects.length
-                          ? `${selectedTemplateObjects.length} routine${selectedTemplateObjects.length === 1 ? "" : "s"} ready`
-                          : "Choose templates from the library"}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-slate-950 px-3 py-1 text-sm font-black text-white">
-                      {selectedTemplates.length}
-                    </span>
-                  </div>
-
-                  <div className="mt-4 space-y-2">
-                    {selectedTemplateObjects.slice(0, 4).map((template) => (
-                      <div key={template.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm">
-                        <div className="min-w-0">
-                          <p className="truncate font-black text-slate-950">{template.title}</p>
-                          <p className="text-xs font-semibold text-cyan-700">
-                            {template.department} · {frequency === "Template default" ? template.frequency : frequency}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => toggleTemplate(template.id)}
-                          className="bd-focus flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-[#b9423b]"
-                          title="Remove selected checklist"
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
-                      </div>
-                    ))}
-
-                    {selectedTemplateObjects.length > 4 && (
-                      <p className="rounded-2xl bg-white px-4 py-3 text-sm font-bold text-slate-500">
-                        +{selectedTemplateObjects.length - 4} more selected
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <button
-                  onClick={assignSelectedChecklists}
-                  disabled={loading}
-                  className="mt-5 flex w-full items-center justify-center gap-3 rounded-2xl bg-slate-950 py-4 text-lg font-black text-white shadow-lg shadow-slate-950/15 transition hover:bg-cyan-800 disabled:opacity-60"
-                >
-                  {loading ? "Assigning..." : "Assign Selected Checklists"}
-                </button>
-              </div>
-            </div>
-            )}
-            */}
 
             {isChecklistSystem && (
             <div className="min-w-0">
@@ -1842,7 +1383,7 @@ export default function CrewPage({
                         <span className="sr-only">Add task before photo</span>
                         <input
                           type="file"
-                          accept={Array.from(safeImageUploadMimeTypes).join(",")}
+                          accept={photoInputAccept}
                           className="sr-only"
                           onChange={(event) => {
                             selectManualTaskPhoto(event.target.files?.[0]);
@@ -1996,313 +1537,6 @@ export default function CrewPage({
           </div>
 
           <div className="min-w-0 space-y-6 xl:space-y-8">
-            {/*
-            {isChecklistSystem && (
-            <div className="min-w-0 rounded-[28px] border border-slate-200 bg-white/90 p-5 shadow-xl shadow-cyan-950/5 sm:rounded-[36px] sm:p-8">
-              <div className="flex flex-wrap items-start justify-between gap-5">
-                <div className="flex min-w-0 items-start gap-4">
-                  <DepartmentIcon department="Command" />
-                  <div className="min-w-0">
-                    <p className="font-semibold uppercase tracking-[0.18em] text-cyan-700">
-                      Professional Yacht Library
-                    </p>
-                    <h2 className="text-3xl font-black sm:text-5xl">
-                      {activeChecklistPackData?.title || "Checklist System"}
-                    </h2>
-                    <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-500 sm:text-base">
-                      {activeChecklistPackData?.subtitle ||
-                        "Command, deck, engineering, interior, galley, safety, toys and guest operations are grouped for fast assignment without crowding the page."}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="w-full rounded-3xl border border-cyan-100 bg-cyan-50 px-5 py-4 text-sm text-slate-600 sm:w-auto">
-                  <p className="font-black text-slate-950">{operator.position}</p>
-                  <p className="mt-1">
-                    {availableTemplates.length === checklistTemplates.length
-                      ? "Full captain access"
-                      : `Allowed: ${assignableDepartments.join(", ") || operator.department}`}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 grid min-w-0 grid-cols-1 gap-2 rounded-[28px] border border-slate-200 bg-slate-50/80 p-2 min-[480px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4">
-                {checklistLibraryPacks.map((pack) => (
-                  <button
-                    key={pack.id}
-                    type="button"
-                    onClick={() => openChecklistPack(pack.id)}
-                    className={`bd-focus flex min-w-0 items-center gap-2 rounded-2xl px-4 py-3 text-left text-sm font-black transition ${
-                      activeChecklistPack === pack.id
-                        ? "bg-slate-950 text-white shadow-lg shadow-slate-950/12"
-                        : "bg-white text-slate-600 hover:bg-cyan-50 hover:text-cyan-900"
-                    }`}
-                  >
-                    <span className="shrink-0"><PackIcon packId={pack.id} /></span>
-                    <span className="min-w-0 truncate">{pack.title}</span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-5 rounded-[28px] border border-cyan-100 bg-[linear-gradient(135deg,#f7fdff_0%,#ffffff_100%)] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-[0.16em] text-cyan-800">
-                      Active pack
-                    </p>
-                    <p className="mt-1 text-lg font-black text-slate-950">
-                      {activeChecklistPackData?.title}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2 text-xs font-black uppercase tracking-[0.12em]">
-                    <span className="rounded-full bg-cyan-100 px-3 py-1.5 text-cyan-900">
-                      {activeChecklistPackData?.templateIds.length || 0} templates
-                    </span>
-                    <span className="rounded-full bg-slate-950 px-3 py-1.5 text-white">
-                      {activeChecklistPackData?.cadence}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-5 grid min-w-0 gap-3 sm:mt-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_minmax(0,0.9fr)] lg:gap-4">
-                <label className="relative block min-w-0">
-                  <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-cyan-700" />
-                  <input
-                    value={templateSearch}
-                    onChange={(event) => setTemplateSearch(event.target.value)}
-                    placeholder="Search checklist, task or department"
-                    className="w-full min-w-0 rounded-2xl border border-slate-200 bg-white py-4 pl-12 pr-5 text-slate-950 outline-none placeholder:text-slate-400 focus:border-cyan-300"
-                  />
-                </label>
-                <select
-                  value={templateDepartmentFilter}
-                  onChange={(event) => setTemplateDepartmentFilter(event.target.value)}
-                  className="w-full min-w-0 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-slate-950 outline-none focus:border-cyan-300"
-                >
-                  <option value="All">All departments</option>
-                  {yachtDepartments.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={templateFrequencyFilter}
-                  onChange={(event) => setTemplateFrequencyFilter(event.target.value)}
-                  className="w-full min-w-0 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-slate-950 outline-none focus:border-cyan-300"
-                >
-                  <option value="All">All frequencies</option>
-                  {checklistFrequencies
-                    .filter((item) => item !== "Template default")
-                    .map((item) => (
-                      <option key={item} value={item}>
-                        {item}
-                      </option>
-                    ))}
-                </select>
-              </div>
-
-              <div className="mt-5 grid gap-3 md:grid-cols-3">
-                <WorkflowCard
-                  icon={<ShieldAlert />}
-                  title="Critical checks"
-                  text="Safety, machinery and departure routines stay visible before assignment."
-                />
-                <WorkflowCard
-                  icon={<Camera />}
-                  title="Proof ready"
-                  text="Crew can attach before and after photos from the task portal."
-                />
-                <WorkflowCard
-                  icon={<TimerReset />}
-                  title="Recurring rhythm"
-                  text="Daily, weekly, voyage and seasonal routines can be scheduled cleanly."
-                />
-              </div>
-
-              <div className="mt-5 flex flex-wrap gap-3 text-xs font-black uppercase tracking-[0.14em]">
-                <span className="rounded-full border border-slate-200 bg-white px-4 py-2 text-slate-500">
-                  {visibleTemplates.length} visible
-                </span>
-                <span className="rounded-full border border-cyan-200 bg-cyan-50 px-4 py-2 text-cyan-800">
-                  {selectedTemplates.length} selected
-                </span>
-                <span className="rounded-full border border-slate-200 bg-white px-4 py-2 text-slate-500">
-                  {availableTemplates.length} authorized
-                </span>
-              </div>
-
-              <div className="mt-6 grid min-w-0 gap-4 sm:mt-8 md:grid-cols-2 2xl:grid-cols-3">
-                {visibleTemplates.map((template) => {
-                  const selected = selectedTemplates.includes(template.id);
-                  const authorized = authorizedTemplateIds.has(template.id);
-                  const taskPanelOpen = expandedTemplateTasks.includes(template.id);
-                  const assignmentTasks = getTemplateAssignmentTasks(template);
-                  const trimmedTasks = assignmentTasks.map((task) => task.trim()).filter(Boolean);
-
-                  return (
-                    <article
-                      key={template.id}
-                      className={`bd-checklist-template-card min-w-0 rounded-[24px] border p-4 text-left transition sm:rounded-[28px] sm:p-5 ${
-                        selected
-                          ? "border-cyan-400 bg-cyan-50 shadow-[0_18px_50px_rgba(8,145,178,0.12)]"
-                          : "border-slate-200 bg-white hover:border-cyan-300 hover:shadow-xl hover:shadow-cyan-950/10"
-                      }`}
-                    >
-                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="flex items-start gap-3">
-                          <button
-                            type="button"
-                            onClick={() => toggleTemplate(template.id)}
-                            disabled={!authorized}
-                            className={`bd-focus mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition ${
-                              selected
-                                ? "border-cyan-600 bg-cyan-600 text-white shadow-lg shadow-cyan-700/20"
-                                : authorized
-                                  ? "border-slate-300 bg-white text-slate-300 hover:border-cyan-300 hover:text-cyan-700"
-                                  : "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-300"
-                            }`}
-                            aria-pressed={selected}
-                            title={selected ? "Remove from assignment" : "Select checklist"}
-                          >
-                            {selected ? <CheckCircle className="h-5 w-5" /> : <ClipboardList className="h-4 w-4" />}
-                          </button>
-
-                          <div className="min-w-0">
-                            <p className="text-xs font-black uppercase tracking-[0.16em] text-cyan-700">
-                              {template.department} · {template.type}
-                            </p>
-                            <h3 className="mt-2 break-words text-xl font-black text-slate-950 sm:text-2xl">{template.title}</h3>
-                          </div>
-                        </div>
-
-                        <span className="w-fit rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-slate-500">
-                          {authorized ? template.frequency : "Locked"}
-                        </span>
-                      </div>
-
-                      <p className="mt-4 text-sm leading-6 text-slate-500">{template.summary}</p>
-
-                      {!authorized && (
-                        <p className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-bold leading-5 text-slate-600">
-                          Visible in the professional library, but outside your current assignment authority.
-                        </p>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => toggleTemplate(template.id)}
-                        disabled={!authorized}
-                        className={`bd-focus mt-4 flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-black transition ${
-                          selected
-                            ? "bg-cyan-700 text-white shadow-lg shadow-cyan-700/20 hover:bg-cyan-800"
-                            : authorized
-                              ? "border border-slate-200 bg-white text-slate-700 hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-800"
-                              : "cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-400"
-                        }`}
-                        aria-pressed={selected}
-                      >
-                        {selected ? <CheckCircle className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                        {selected ? "Selected" : authorized ? "Add to assignment" : "Outside authority"}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => toggleTemplateTaskPanel(template.id)}
-                        className="bd-focus mt-4 inline-flex w-full items-center justify-between gap-3 rounded-2xl border border-cyan-100 bg-white px-3.5 py-2.5 text-[11px] font-black uppercase tracking-[0.12em] text-slate-700 shadow-sm transition hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-800 sm:w-auto sm:justify-start sm:rounded-full sm:py-2"
-                        aria-expanded={taskPanelOpen}
-                      >
-                        <span>{trimmedTasks.length} tasks</span>
-                        <span className="text-cyan-700">{taskPanelOpen ? "Close" : "Review"}</span>
-                        <ChevronDown className={`h-4 w-4 transition ${taskPanelOpen ? "rotate-180" : ""}`} />
-                      </button>
-
-                      {taskPanelOpen && (
-                        <div className="mt-5 rounded-3xl border border-cyan-100 bg-[#f8fcfd] p-3 shadow-inner shadow-cyan-950/5 sm:p-4">
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <p className="text-xs font-black uppercase tracking-[0.16em] text-cyan-800">
-                              Assignment tasks
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => resetTemplateTasks(template.id)}
-                              className="bd-focus rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-500 transition hover:border-cyan-300 hover:text-cyan-800"
-                            >
-                              Reset
-                            </button>
-                          </div>
-
-                          <div className="mt-4 space-y-2.5">
-                            {assignmentTasks.map((task, index) => (
-                              <div key={`${template.id}-${index}`} className="flex items-center gap-2">
-                                <input
-                                  value={task}
-                                  onChange={(event) =>
-                                    updateTemplateTask(template.id, template.tasks, index, event.target.value)
-                                  }
-                                  className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none transition focus:border-cyan-300 focus:ring-4 focus:ring-cyan-500/10"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => removeTemplateTask(template.id, template.tasks, index)}
-                                  className="bd-focus flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-rose-100 bg-white text-[#b9423b] transition hover:border-rose-200 hover:bg-rose-50"
-                                  title="Remove task"
-                                >
-                                  <X className="h-4 w-4" />
-                                </button>
-                              </div>
-                            ))}
-
-                            {assignmentTasks.length === 0 && (
-                              <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-500">
-                                Add at least one task before assigning this checklist.
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="mt-4 flex gap-2">
-                            <input
-                              value={newTemplateTasks[template.id] || ""}
-                              onChange={(event) =>
-                                setNewTemplateTasks((current) => ({
-                                  ...current,
-                                  [template.id]: event.target.value,
-                                }))
-                              }
-                              onKeyDown={(event) => {
-                                if (event.key === "Enter") {
-                                  event.preventDefault();
-                                  addTemplateTask(template.id, template.tasks);
-                                }
-                              }}
-                              placeholder="New task"
-                              className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-cyan-300 focus:ring-4 focus:ring-cyan-500/10"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => addTemplateTask(template.id, template.tasks)}
-                              className="bd-focus flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-950 text-white shadow-lg shadow-slate-950/12 transition hover:bg-cyan-800"
-                              title="Add task"
-                            >
-                              <Plus className="h-5 w-5" />
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-
-                {visibleTemplates.length === 0 && (
-                  <div className="rounded-[28px] border border-slate-200 bg-white p-6 text-slate-500">
-                    No checklist matches this filter or your current hierarchy authority.
-                  </div>
-                )}
-              </div>
-            </div>
-            )}
-            */}
           </div>
         </div>
         )}
@@ -2341,7 +1575,7 @@ export default function CrewPage({
                 const expanded = expandedProgress.includes(item.id);
                 const crewName = getAssignedCrewLabel(item);
                 const dueStatus = getChecklistDueStatus(item);
-                const proofCount = tasks.filter((task: any) => getTaskPhoto(task, "before") || getTaskPhoto(task, "after")).length;
+                const proofCount = tasks.filter(hasTaskProof).length;
 
                 return (
                   <article
@@ -2435,7 +1669,7 @@ export default function CrewPage({
                                     <p className="font-semibold text-slate-700">{task.task_text}</p>
                                     {task.completed && (
                                       <p className="mt-1 text-xs font-semibold text-slate-500">
-                                        Done by {task.completed_by || crewName}
+                                        Done by {task.completed_by_name || crewName}
                                         {task.completed_at ? ` · ${formatDateTime(task.completed_at)}` : ""}
                                       </p>
                                     )}
@@ -2480,8 +1714,9 @@ export default function CrewPage({
               </div>
               <button
                 type="button"
-                onClick={downloadChecklistArchivePdf}
-                className="bd-focus inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-[#5fd3e5] px-5 py-4 text-base font-black text-[#031923] shadow-lg shadow-cyan-700/16 transition hover:bg-[#84e6f3] sm:w-auto"
+                onClick={() => void downloadChecklistArchivePdf()}
+                disabled={checklistPdfAction === "archive-all"}
+                className="bd-focus inline-flex w-full items-center justify-center gap-3 rounded-2xl bg-[#5fd3e5] px-5 py-4 text-base font-black text-[#031923] shadow-lg shadow-cyan-700/16 transition hover:bg-[#84e6f3] disabled:opacity-60 sm:w-auto"
               >
                 <Download className="h-5 w-5" />
                 Download PDF Archive
@@ -2493,7 +1728,7 @@ export default function CrewPage({
                   {checklistRecords.map((item) => {
                     const progress = getChecklistProgress(item);
                     const tasks = item.yacht_checklist_items || [];
-                    const proofCount = tasks.filter((task: any) => getTaskPhoto(task, "before") || getTaskPhoto(task, "after")).length;
+                    const proofCount = tasks.filter(hasTaskProof).length;
                     const expanded = expandedProgress.includes(item.id);
                     const crewName = getAssignedCrewLabel(item);
 
@@ -2585,7 +1820,7 @@ export default function CrewPage({
                                         <p className="break-words font-semibold text-slate-700">{task.task_text}</p>
                                         {task.completed && (
                                           <p className="mt-1 text-xs font-semibold text-slate-500">
-                                            Done by {task.completed_by || crewName}
+                                            Done by {task.completed_by_name || crewName}
                                             {task.completed_at ? ` · ${formatDateTime(task.completed_at)}` : ""}
                                           </p>
                                         )}
@@ -2798,17 +2033,6 @@ function normalizeAccountRole(value?: unknown) {
   return ["crew", "captain", "owner", "management"].includes(role) ? role : "";
 }
 
-function omitKeys<T extends Record<string, any>>(value: T, keys: string[]) {
-  return Object.fromEntries(
-    Object.entries(value).filter(([key]) => !keys.includes(key))
-  );
-}
-
-function isSchemaCacheError(error: any) {
-  const message = `${error?.message || ""} ${error?.details || ""} ${error?.hint || ""}`;
-  return message.toLowerCase().includes("schema cache");
-}
-
 function getChecklistProgress(checklist: any) {
   const tasks = checklist?.yacht_checklist_items || [];
   const total = tasks.length;
@@ -2909,6 +2133,12 @@ function parseTaskNote(task: any) {
   } catch {
     return {};
   }
+}
+
+// The before photo is the captain's reference; only the after photo comes from
+// the crew member who did the task.
+function hasTaskProof(task: any) {
+  return Boolean(getTaskPhoto(task, "after"));
 }
 
 function getTaskPhoto(task: any, type: "before" | "after") {

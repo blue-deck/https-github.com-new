@@ -1,6 +1,11 @@
 import type { jsPDF } from "jspdf";
 import type { ImoCrewListDraft } from "./imoCrewList";
 import {
+  loadPdfFonts,
+  pdfFontFamily as FONT_FAMILY,
+  registerPdfFonts,
+} from "./pdfFonts";
+import {
   IMO_CREW_LIST_COLUMNS,
   IMO_CREW_LIST_CONTENT_WIDTH,
   IMO_CREW_LIST_DOCUMENT_COLUMN_INDEX,
@@ -8,7 +13,6 @@ import {
   IMO_CREW_LIST_SIGNATURE_LABEL,
 } from "./imoCrewListLayout";
 
-const FONT_FAMILY = "NotoSans";
 const FONT_SIZE = 7;
 const LINE_HEIGHT = 3.2;
 const LABEL_FONT_SIZE = 7.2;
@@ -21,32 +25,6 @@ function columnPadding(index: number): number {
   // Give narrow columns room for three-digit crew numbers and the whole Gender label.
   const key = IMO_CREW_LIST_COLUMNS[index].key;
   return key === "sequence" || key === "gender" ? 0.7 : CELL_PADDING;
-}
-
-let fontDataPromise: Promise<[string, string]> | undefined;
-
-async function loadFont(source: string): Promise<string> {
-  const response = await fetch(source, { cache: "force-cache" });
-  if (!response.ok) throw new Error("PDF fonts could not be loaded. Please try again.");
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  let binary = "";
-  for (let offset = 0; offset < bytes.length; offset += 8192) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
-  }
-  return btoa(binary);
-}
-
-function loadFonts(): Promise<[string, string]> {
-  if (!fontDataPromise) {
-    fontDataPromise = Promise.all([
-      loadFont("/fonts/NotoSans-Regular.ttf"),
-      loadFont("/fonts/NotoSans-Bold.ttf"),
-    ]).catch((error: unknown) => {
-      fontDataPromise = undefined;
-      throw error;
-    });
-  }
-  return fontDataPromise;
 }
 
 function plainText(value: string): string {
@@ -70,7 +48,7 @@ function drawLines(doc: jsPDF, lines: string[], x: number, y: number, lineHeight
 
 /** Generate a local, printable IMO FAL Form 5 preparation document. */
 export async function createImoCrewListPdf(draft: ImoCrewListDraft): Promise<Blob> {
-  const [{ jsPDF: PdfDocument }, fonts] = await Promise.all([import("jspdf"), loadFonts()]);
+  const [{ jsPDF: PdfDocument }, fonts] = await Promise.all([import("jspdf"), loadPdfFonts()]);
   const doc = new PdfDocument({
     orientation: "portrait",
     unit: "mm",
@@ -78,10 +56,7 @@ export async function createImoCrewListPdf(draft: ImoCrewListDraft): Promise<Blo
     compress: true,
     putOnlyUsedFonts: true,
   });
-  doc.addFileToVFS("NotoSans-Regular.ttf", fonts[0]);
-  doc.addFont("NotoSans-Regular.ttf", FONT_FAMILY, "normal");
-  doc.addFileToVFS("NotoSans-Bold.ttf", fonts[1]);
-  doc.addFont("NotoSans-Bold.ttf", FONT_FAMILY, "bold");
+  registerPdfFonts(doc, fonts);
   doc.setProperties({
     title: "Crew List - IMO FAL Form 5",
     subject: "Crew list preparation document",

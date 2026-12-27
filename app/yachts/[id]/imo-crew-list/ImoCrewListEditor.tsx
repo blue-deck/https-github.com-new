@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { ArrowDown, ArrowUp, Download, Eye, Plus, Trash2, Undo2, X } from "lucide-react";
 import { DateTextField } from "../../../components/DateTextField";
 import { YachtWorkspaceBackLink } from "../../../components/YachtWorkspaceBackLink";
+import { useUnsavedChangesGuard } from "../../../lib/useUnsavedChangesGuard";
 import {
   capitalizeImoField, createEmptyImoCrewRow, getImoCrewListFilename, normalizeImoGender,
   IMO_CREW_LIST_MAX_FIELD_LENGTH, IMO_CREW_LIST_MAX_ROWS,
@@ -107,12 +108,11 @@ export default function ImoCrewListEditor({ initialDraft, language }: { initialD
     return () => { mountedRef.current = false; };
   }, []);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const onBeforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [dirty]);
+  useUnsavedChangesGuard(dirty, {
+    title: copy("Leave this page?", "Bu sayfadan çıkılsın mı?"),
+    message: copy("Your latest changes have not been downloaded.", "Son değişiklikleriniz henüz indirilmedi."),
+    confirmLabel: copy("Leave page", "Sayfadan çık"),
+  });
 
   useLayoutEffect(() => {
     const element = viewportRef.current;
@@ -215,9 +215,7 @@ export default function ImoCrewListEditor({ initialDraft, language }: { initialD
   return (
     <main className={`bd-app-page ${styles.page}`} data-i18n-ignore>
       <div className={styles.container}>
-        <YachtWorkspaceBackLink yachtId={draft.yachtId} onClick={(event) => {
-          if (dirty && !window.confirm(copy("Leave this page? Your latest changes have not been downloaded.", "Bu sayfadan çıkılsın mı? Son değişiklikleriniz henüz indirilmedi."))) event.preventDefault();
-        }} />
+        <YachtWorkspaceBackLink yachtId={draft.yachtId} />
         <header className={styles.hero}>
           <h1>IMO Crew List</h1>
           <div className={styles.heroActions}>

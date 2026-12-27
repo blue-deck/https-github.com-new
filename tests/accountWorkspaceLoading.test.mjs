@@ -74,6 +74,7 @@ function harness(options = {}) {
     writeCrewDiscoverySettings: () => "",
     defaultCrewDiscoverySettings: {},
     profile: { id: user.id },
+    heicOpenFailedMessage: "This iPhone photo could not be opened. Save it as JPG and try again.",
     persistDashboardPhoto: async () => { throw new Error("new row violates row-level security policy"); },
     copy: { photoUpdateFailed: "Your photo could not be updated.", photoStorageUnavailable: "Photo storage is unavailable.", photoInvalidFile: "Choose a valid photo under 10 MB." },
   };

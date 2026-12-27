@@ -1,4 +1,5 @@
 import { consumeRequestRateLimit } from "../../lib/requestRateLimitServer";
+import { resolveSupabaseUrl } from "../../lib/supabaseConfig";
 import { getClientIp } from "../../lib/turnstileServer";
 import {
   hasExpectedRasterSignature,
@@ -251,25 +252,8 @@ function transformedCvImageSource(
 }
 
 function getConfiguredSupabaseOrigin() {
-  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!configuredUrl) return null;
-
-  try {
-    const parsedUrl = new URL(configuredUrl);
-    if (
-      parsedUrl.protocol !== "https:" ||
-      parsedUrl.username ||
-      parsedUrl.password ||
-      parsedUrl.search ||
-      parsedUrl.hash
-    ) {
-      return null;
-    }
-
-    return parsedUrl.origin;
-  } catch {
-    return null;
-  }
+  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  return configuredUrl ? new URL(resolveSupabaseUrl(configuredUrl)).origin : null;
 }
 
 function safelyDecodePathSegment(segment: string) {

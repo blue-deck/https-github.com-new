@@ -9,12 +9,14 @@ import { IMO_CREW_LIST_COLUMNS, IMO_CREW_LIST_CONTENT_WIDTH } from "../app/lib/i
 
 const generatorUrl = new URL("../app/lib/imoCrewListPdf.ts", import.meta.url);
 const layoutUrl = new URL("../app/lib/imoCrewListLayout.ts", import.meta.url);
+const fontsUrl = new URL("../app/lib/pdfFonts.ts", import.meta.url);
 // The production bundler resolves extensionless imports; this test runs the same
 // generator in Node without changing app imports or adding a test-time bundler.
 const compiled = ts.transpileModule(await readFile(generatorUrl, "utf8"), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
 }).outputText
   .replaceAll('"./imoCrewListLayout"', JSON.stringify(layoutUrl.href))
+  .replaceAll('"./pdfFonts"', JSON.stringify(fontsUrl.href))
   .replaceAll('import("jspdf")', `import(${JSON.stringify(import.meta.resolve("jspdf"))})`);
 const { createImoCrewListPdf } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`

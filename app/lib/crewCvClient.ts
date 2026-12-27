@@ -54,9 +54,10 @@ export function crewCvRedirectPath(
   return "";
 }
 
-// Only CV/portal photos need the viewer's session; the avatar stays public.
+// Every CV/portal photo is requested with the viewer's session. The avatar is
+// only public while the member is listed in Find Crew.
 export function isPrivateCrewCvMediaUrl(source: string) {
-  return /^\/api\/find-crew\/[^/?#]+\/media\?kind=(experience|portfolio)&id=[0-9a-f-]{36}$/i.test(
+  return /^\/api\/find-crew\/[^/?#]+\/media\?kind=(avatar|(experience|portfolio)&id=[0-9a-f-]{36})$/i.test(
     source,
   );
 }

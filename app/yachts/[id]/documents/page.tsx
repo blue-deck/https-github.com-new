@@ -25,12 +25,18 @@ import {
   type PrivateStorageReference,
 } from "../../../lib/privateStorageUrls";
 import {
+  heicOpenFailedMessage,
+  isHeicFile,
+  preparePhotoUpload,
+} from "../../../lib/photoUpload";
+import {
   createSafeStoragePath,
   maximumYachtDocumentUploadBytes,
   safeDocumentUploadMimeTypes,
   validateStorageUpload,
 } from "../../../lib/storage";
 import { supabase } from "../../../lib/supabase";
+import { notify } from "../../../lib/feedback";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 
 const configuredSupabaseUrl = resolveSupabaseUrl(
@@ -61,7 +67,7 @@ export default function DocumentsPage() {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Crew");
   const [expiryDate, setExpiryDate] = useState("");
-  const [file, setFile] = useState<File | null>(null);
+  const [chosenFile, setChosenFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [accessLoaded, setAccessLoaded] = useState(false);
@@ -103,7 +109,7 @@ export default function DocumentsPage() {
       .order("created_at", { ascending: false });
 
     if (error) {
-      alert(error.message);
+      notify.error(error.message);
       setLoading(false);
       return;
     }
@@ -134,17 +140,27 @@ export default function DocumentsPage() {
 
   async function uploadDocument() {
     if (!canManageDocuments) {
-      alert("Only the registered yacht owner can upload documents.");
+      notify.error("Only the registered yacht owner can upload documents.");
       return;
     }
 
     if (!title.trim()) {
-      alert("Document title is required");
+      notify.error("Document title is required");
       return;
     }
 
-    if (!file) {
-      alert("Please select a file");
+    if (!chosenFile) {
+      notify.error("Please select a file");
+      return;
+    }
+
+    setUploading(true);
+    let file = chosenFile;
+    try {
+      if (isHeicFile(file)) file = await preparePhotoUpload(file);
+    } catch {
+      setUploading(false);
+      notify.error(heicOpenFailedMessage);
       return;
     }
 
@@ -154,11 +170,10 @@ export default function DocumentsPage() {
       maximumYachtDocumentUploadBytes,
     );
     if (validationError) {
-      alert(validationError);
+      setUploading(false);
+      notify.error(validationError);
       return;
     }
-
-    setUploading(true);
 
     const filePath = createSafeStoragePath(yachtId, file, "document");
     const storage = supabase.storage.from("documents");
@@ -168,7 +183,7 @@ export default function DocumentsPage() {
 
     if (uploadError) {
       setUploading(false);
-      alert(uploadError.message);
+      notify.error(uploadError.message);
       return;
     }
 
@@ -188,14 +203,14 @@ export default function DocumentsPage() {
     if (insertError) {
       await storage.remove([filePath]);
       setUploading(false);
-      alert(insertError.message);
+      notify.error(insertError.message);
       return;
     }
 
     setTitle("");
     setCategory("Crew");
     setExpiryDate("");
-    setFile(null);
+    setChosenFile(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
     setUploading(false);
 
@@ -204,7 +219,7 @@ export default function DocumentsPage() {
 
   async function deleteDocument(document: YachtDocument) {
     if (!canManageDocuments) {
-      alert("Only the registered yacht owner can delete documents.");
+      notify.error("Only the registered yacht owner can delete documents.");
       return;
     }
 
@@ -217,7 +232,7 @@ export default function DocumentsPage() {
         .eq("yacht_id", yachtId);
 
       if (error) {
-        alert(error.message);
+        notify.error(error.message);
         return;
       }
 
@@ -242,7 +257,7 @@ export default function DocumentsPage() {
       await fetchDocuments();
 
       if (cleanupError) {
-        alert(
+        notify.error(
           "The document record was deleted, but its stored file could not be cleaned up.",
         );
       }
@@ -432,9 +447,9 @@ export default function DocumentsPage() {
                     ref={fileInputRef}
                     id="document-file"
                     type="file"
-                    accept={Array.from(safeDocumentUploadMimeTypes).join(",")}
+                    accept={`${Array.from(safeDocumentUploadMimeTypes).join(",")},.heic,.heif`}
                     onChange={(event) =>
-                      setFile(event.target.files?.[0] || null)
+                      setChosenFile(event.target.files?.[0] || null)
                     }
                     required
                     className="sr-only"
@@ -448,10 +463,10 @@ export default function DocumentsPage() {
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-bold text-slate-800">
-                        {file ? file.name : "Choose a file"}
+                        {chosenFile ? chosenFile.name : "Choose a file"}
                       </span>
                       <span className="mt-0.5 block text-xs text-slate-500">
-                        {file
+                        {chosenFile
                           ? "Ready to upload"
                           : "PDF, image or office document"}
                       </span>
