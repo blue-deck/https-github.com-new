@@ -9,7 +9,6 @@ import {
   BriefcaseBusiness,
   Camera,
   ClipboardCheck,
-  FileText,
   Languages,
   LayoutDashboard,
   LogOut,
@@ -245,9 +244,6 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
             icon: ShieldCheck,
           },
         ]
-      : []),
-    ...(hasCrewWorkspace
-      ? [{ href: "/contracts", label: t("topbar.contracts"), icon: FileText }]
       : []),
     { href: "/settings", label: t("topbar.settings"), icon: Settings },
   ];

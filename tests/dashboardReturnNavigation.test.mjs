@@ -8,7 +8,7 @@ async function source(path) {
   return readFile(new URL(path, root), "utf8");
 }
 
-test("Captain Workspace, My Applications, and Contracts expose the shared dashboard return control", async () => {
+test("Captain Workspace and My Applications expose the shared dashboard return control", async () => {
   const pages = [
     {
       path: "app/yachts/page.tsx",
@@ -17,10 +17,6 @@ test("Captain Workspace, My Applications, and Contracts expose the shared dashbo
     {
       path: "app/portal/applications/MyJobApplicationsPortal.tsx",
       contentMarker: /<section className="[^"]*\bbd-page-hero\b[^"]*">/,
-    },
-    {
-      path: "app/contracts/page.tsx",
-      contentMarker: /<header className="[^"]*\bbd-page-hero\b[^"]*">/,
     },
   ];
 

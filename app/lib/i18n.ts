@@ -30,7 +30,6 @@ const en = {
   "topbar.captainWorkspace": "Captain Workspace",
   "topbar.hiring": "My Job Postings & Hiring",
   "topbar.employerApprovals": "Employer approvals",
-  "topbar.contracts": "Contracts",
   "topbar.language": "Language",
   "topbar.profilePhoto": "Profile photo",
   "topbar.addPhoto": "Add photo",
@@ -78,8 +77,6 @@ const en = {
   "home.eyebrow": "Own the experience",
   "home.title1": "Manage Your Yacht.",
   "home.title2": "Live Your Freedom.",
-  "home.intro":
-    "BlueDeck brings yacht management, crew workflows, documents, contracts and operational readiness into one elegant private website.",
   "home.createAccount": "Create Account",
   "home.exploreServices": "Explore Services",
   "home.platformEyebrow": "BlueDeck Platform",
@@ -90,8 +87,6 @@ const en = {
   "home.pillar1.text":
     "A private workspace for vessel data, documents, readiness, crew status and operational records.",
   "home.pillar2.title": "Crew Operations",
-  "home.pillar2.text":
-    "Crew profiles, invitations, contracts, document expiry alerts and onboard checklist workflows.",
   "home.pillar3.title": "Owner Experience",
   "home.pillar3.text":
     "A calm owner experience focused on privacy, guest comfort, readiness, location and high-level confidence.",
@@ -102,7 +97,6 @@ const en = {
   "home.deepTitle": "Built for traceable operations without losing the luxury feeling.",
   "home.section1": "Private account and role-based access",
   "home.section2": "Crew CV, document vault and expiry monitoring",
-  "home.section3": "Captain invitations, yacht contracts and mobile signing",
   "home.section4": "Checklist System with crew progress and proof records",
   "home.section5": "IMO crew list, yacht documents and operational history",
   "home.section6": "Owner, captain and crew areas connected under one brand",
@@ -110,8 +104,6 @@ const en = {
   "home.feature1.text":
     "Assign duties, track completion, inspect before/after proof and keep records clear.",
   "home.feature2.title": "Document Control",
-  "home.feature2.text":
-    "Crew documents, yacht papers, contracts and expiry alerts organized in one secure flow.",
   "home.feature3.title": "Trust & Privacy",
   "home.feature3.text":
     "Account-based access, privacy-focused structure and professional legal pages.",
@@ -142,9 +134,6 @@ const en = {
   "services.item3.title": "Checklist System",
   "services.item3.text":
     "Captains and authorized crew assign structured yacht checklists through the onboard hierarchy.",
-  "services.item4.title": "Contracts & Crew Lists",
-  "services.item4.text":
-    "Assign yacht contracts, collect acceptance and generate operational crew information from saved profile data.",
   "services.item5.title": "Yacht Operations",
   "services.item5.text":
     "Organize departure, arrival, daily readiness and yacht operational records in a dedicated workspace.",
@@ -163,12 +152,9 @@ const en = {
     "The platform avoids scattered files and chat-based follow-up by keeping each action connected to an account, yacht, role and date.",
   "management.workflow1": "Owner, captain, management and crew accounts are separated by role.",
   "management.workflow2": "Crew members maintain their own profile, documents, photo gallery and CV.",
-  "management.workflow3": "Captains invite crew into a yacht workspace and assign contracts or checklist duties.",
   "management.workflow4": "Checklist progress, timestamps and proof images stay attached to the yacht record.",
   "management.workflow5": "Document expiry alerts keep operational risk visible before it becomes urgent.",
   "management.workspace": "Captain Workspace",
-  "management.workspaceTitle":
-    "Invite crew, manage contracts and open the Checklist System from one yacht workspace.",
   "management.loginWorkspace": "Login to workspace",
   "trust.eyebrow": "Trust",
   "trust.title": "Private yacht data deserves a calm, controlled structure.",
@@ -205,7 +191,7 @@ const en = {
   "login.heroTitle": "Secure yacht profiles, documents and crew operations.",
   "login.bullet1": "Professional crew ID and dashboard",
   "login.bullet2": "Professional CV and document vault",
-  "login.bullet3": "Captain invitations, contracts and checklists",
+  "login.bullet3": "Captain invitations and checklists",
   "login.employerBullet1": "Job publishing and candidate management",
   "login.employerBullet2": "Find Crew shortlists and yacht workspaces",
   "login.employerBullet3": "Secure role-based account controls",
@@ -431,7 +417,6 @@ const tr: Record<TranslationKey, string> = {
   "topbar.captainWorkspace": "Kaptan Çalışma Alanı",
   "topbar.hiring": "İş İlanlarım ve İşe Alım",
   "topbar.employerApprovals": "İşveren Onayları",
-  "topbar.contracts": "Kontratlar",
   "topbar.language": "Dil",
   "topbar.profilePhoto": "Profil fotoğrafı",
   "topbar.addPhoto": "Fotoğraf ekle",
@@ -479,8 +464,6 @@ const tr: Record<TranslationKey, string> = {
   "home.eyebrow": "Deneyimin sahibi olun",
   "home.title1": "Yatınızı Yönetin.",
   "home.title2": "Özgürlüğünüzü Yaşayın.",
-  "home.intro":
-    "BlueDeck yat yönetimi, mürettebat iş akışları, belgeler, kontratlar ve operasyonel hazırlığı tek bir zarif özel web sitesinde toplar.",
   "home.createAccount": "Hesap Oluştur",
   "home.exploreServices": "Hizmetleri İncele",
   "home.platformEyebrow": "BlueDeck Platform",
@@ -490,7 +473,6 @@ const tr: Record<TranslationKey, string> = {
   "home.pillar1.title": "Yat Yönetimi",
   "home.pillar1.text": "Tekne verileri, belgeler, hazırlık, mürettebat durumu ve operasyon kayıtları için özel çalışma alanı.",
   "home.pillar2.title": "Mürettebat Operasyonları",
-  "home.pillar2.text": "Mürettebat profilleri, davetler, kontratlar, belge bitiş uyarıları ve onboard checklist akışları.",
   "home.pillar3.title": "Sahip Deneyimi",
   "home.pillar3.text": "Gizlilik, misafir konforu, hazırlık, lokasyon ve üst düzey güvene odaklanan sakin sahip deneyimi.",
   "home.pillar4.title": "Köprüüstü Hazırlığı",
@@ -499,14 +481,12 @@ const tr: Record<TranslationKey, string> = {
   "home.deepTitle": "Lüks hissi kaybetmeden izlenebilir operasyonlar için tasarlandı.",
   "home.section1": "Özel hesap ve rol tabanlı erişim",
   "home.section2": "Mürettebat CV, belge kasası ve bitiş tarihi takibi",
-  "home.section3": "Kaptan davetleri, yat kontratları ve mobil imza",
   "home.section4": "Mürettebat ilerleme ve kanıt kayıtlarıyla Checklist System",
   "home.section5": "IMO crew list, yat belgeleri ve operasyon geçmişi",
   "home.section6": "Sahip, kaptan ve mürettebat alanları tek marka altında bağlı",
   "home.feature1.title": "Checklist System",
   "home.feature1.text": "Görev ata, tamamlanmayı takip et, before/after kanıtlarını incele ve kayıtları net tut.",
   "home.feature2.title": "Belge Kontrolü",
-  "home.feature2.text": "Mürettebat belgeleri, yat evrakları, kontratlar ve bitiş uyarıları tek güvenli akışta düzenlenir.",
   "home.feature3.title": "Güven ve Gizlilik",
   "home.feature3.text": "Hesap tabanlı erişim, gizlilik odaklı yapı ve profesyonel yasal sayfalar.",
   "home.viewDetails": "Detayları gör",
@@ -529,8 +509,6 @@ const tr: Record<TranslationKey, string> = {
   "services.item2.text": "Mürettebat profesyonel profil oluşturabilir, belge yükleyebilir, bitiş tarihlerini yönetebilir ve temiz bir CV hazırlayabilir.",
   "services.item3.title": "Checklist System",
   "services.item3.text": "Kaptanlar ve yetkili mürettebat, onboard hiyerarşi üzerinden yapılandırılmış checklist atar.",
-  "services.item4.title": "Kontratlar & Crew List",
-  "services.item4.text": "Yat kontratı atayın, kabul alın ve kayıtlı profil verisinden operasyonel mürettebat bilgisi üretin.",
   "services.item5.title": "Köprüüstü & Operasyon",
   "services.item5.text": "Köprüüstü, ayrılış, varış, vardiya ve günlük operasyon hazırlığını özel bir alanda düzenleyin.",
   "services.item6.title": "Uyum Uyarıları",
@@ -545,11 +523,9 @@ const tr: Record<TranslationKey, string> = {
   "management.modelText": "Platform, her aksiyonu hesap, yat, rol ve tarih ile bağlayarak dağınık dosya ve mesaj takibini azaltır.",
   "management.workflow1": "Sahip, kaptan, yönetim ve mürettebat hesapları role göre ayrılır.",
   "management.workflow2": "Mürettebat kendi profilini, belgelerini, fotoğraf galerisini ve CV’sini yönetir.",
-  "management.workflow3": "Kaptanlar mürettebatı yat çalışma alanına davet eder, kontrat veya checklist görevleri atar.",
   "management.workflow4": "Checklist ilerlemesi, zaman damgaları ve kanıt fotoğrafları yat kaydına bağlı kalır.",
   "management.workflow5": "Belge bitiş uyarıları operasyon riskini acil olmadan görünür tutar.",
   "management.workspace": "Kaptan Çalışma Alanı",
-  "management.workspaceTitle": "Tek bir yat çalışma alanından mürettebat davet edin, kontratları yönetin ve Checklist System’i açın.",
   "management.loginWorkspace": "Çalışma alanına giriş",
   "trust.eyebrow": "Güven",
   "trust.title": "Özel yat verisi sakin ve kontrollü bir yapıyı hak eder.",
@@ -579,7 +555,7 @@ const tr: Record<TranslationKey, string> = {
   "login.heroTitle": "Güvenli yat profilleri, belgeler ve mürettebat operasyonları.",
   "login.bullet1": "Profesyonel crew ID ve dashboard",
   "login.bullet2": "Profesyonel CV ve belge kasası",
-  "login.bullet3": "Kaptan davetleri, kontratlar ve checklistler",
+  "login.bullet3": "Kaptan davetleri ve checklistler",
   "login.employerBullet1": "İş ilanı yayınlama ve aday yönetimi",
   "login.employerBullet2": "Find Crew kısa listeleri ve yat çalışma alanları",
   "login.employerBullet3": "Güvenli rol tabanlı hesap kontrolleri",
@@ -785,9 +761,6 @@ const manualPhraseTranslations: Record<string, Partial<Record<Language, string>>
   "Active, email-confirmed Crew and Captain accounts are automatically included in the public Find Crew directory unless Availability is set to Not available. Profile and gallery photos may show a crew member's face, and selected professional and physical profile fields can be public. Full legal names, email addresses, phone numbers, private document files, reference contact details and private file links are not shown there.": {
     tr: "Aktif ve e-posta adresi onaylanmış Crew ve Captain hesapları, Müsaitlik durumu Müsait değil olarak ayarlanmadıkça herkese açık Find Crew dizinine otomatik olarak dahil edilir. Profil ve galeri fotoğraflarında crew üyesinin yüzü görünebilir; seçili profesyonel ve fiziksel profil alanları herkese açık olabilir. Tam yasal adlar, e-posta adresleri, telefon numaraları, özel belge dosyaları, referans iletişim bilgileri ve özel dosya bağlantıları burada gösterilmez.",
   },
-  "BlueDeck organizes yacht operations, crew profiles, documents, contracts, checklist activity and related records. Active, email-confirmed Crew and Captain profiles are automatically included in the public Find Crew directory unless Availability is set to Not available. The directory can display profile and gallery photos plus selected professional and physical details. Full legal names, contact details, private document files and yacht workspaces remain protected or access-controlled.": {
-    tr: "BlueDeck; yat operasyonlarını, crew profillerini, belgeleri, kontratları, kontrol listesi aktivitelerini ve ilgili kayıtları düzenler. Aktif ve e-posta adresi onaylanmış Crew ve Captain profilleri, Müsaitlik durumu Müsait değil olarak ayarlanmadıkça herkese açık Find Crew dizinine otomatik olarak dahil edilir; burada profil ve galeri fotoğrafları ile seçili profesyonel ve fiziksel bilgiler görünür olabilir. Tam yasal adlar, iletişim bilgileri, özel belge dosyaları ve yat çalışma alanları korumalı veya erişim kontrollü kalır.",
-  },
   "Overview": { tr: "Genel Bakış" },
   "Checklist": { tr: "Kontrol Listesi" },
   "Checklists": { tr: "Kontrol Listeleri" },
@@ -869,9 +842,6 @@ const manualPhraseTranslations: Record<string, Partial<Record<Language, string>>
   "Manage your crew ID, documents, expiry dates, photo gallery and CV.": {
     tr: "Crew ID'nizi, belgelerinizi, bitiş tarihlerini, fotoğraf galerinizi ve CV'nizi yönetin.",
   },
-  "BlueDeck may collect name, email address, phone number, account type, yacht position, profile details, maritime documents, expiry dates, yacht experience, references, photo gallery images, invitations, contracts and checklist activity.": {
-    tr: "BlueDeck ad, e-posta adresi, telefon numarası, hesap türü, yat pozisyonu, profil detayları, denizcilik belgeleri, bitiş tarihleri, yat deneyimi, referanslar, fotoğraf galerisi görselleri, davetler, kontratlar ve kontrol listesi aktivitelerini toplayabilir.",
-  },
   "Documents and images uploaded by users are used for profile, CV, photo gallery, yacht record, checklist proof and operational history purposes inside the BlueDeck account experience.": {
     tr: "Kullanıcıların yüklediği belgeler ve görseller BlueDeck hesap deneyimi içinde profil, CV, fotoğraf galerisi, yat kaydı, kontrol listesi kanıtı ve operasyon geçmişi amaçlarıyla kullanılır.",
   },
@@ -913,7 +883,6 @@ const manualPhraseTranslations: Record<string, Partial<Record<Language, string>>
   "Saving...": { tr: "Kaydediliyor..." },
   "Saved": { tr: "Kaydedildi" },
   "Unsaved": { tr: "Kaydedilmedi" },
-  "Contracts": { tr: "Kontratlar" },
   "My checklists": { tr: "Kontrol listelerim" },
   "Final BlueDeck CV": { tr: "Final BlueDeck CV" },
   "Review the generated CV below. Use the Save as PDF button inside the preview to download the exact CV layout.": {
@@ -1108,7 +1077,7 @@ function translateDynamicPhrase(phrase: string, language: Language) {
   const summaryMatch = phrase.match(/^(\d+) open · (\d+) completed$/i);
   if (summaryMatch) return `${summaryMatch[1]} açık · ${summaryMatch[2]} tamamlandı`;
 
-  const recordMatch = phrase.match(/^(\d+) (open|waiting|crew|records|recorded events|tasks?|contracts?)$/i);
+  const recordMatch = phrase.match(/^(\d+) (open|waiting|crew|records|recorded events|tasks?)$/i);
   if (recordMatch) {
     const labels: Record<string, string> = {
       open: "açık",
@@ -1118,8 +1087,6 @@ function translateDynamicPhrase(phrase: string, language: Language) {
       "recorded events": "kayıtlı hareket",
       task: "görev",
       tasks: "görev",
-      contract: "sözleşme",
-      contracts: "sözleşme",
     };
     return `${recordMatch[1]} ${labels[recordMatch[2].toLocaleLowerCase("en-US")]}`;
   }

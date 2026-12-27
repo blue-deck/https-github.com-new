@@ -146,7 +146,7 @@ export default function InvitationPage() {
             <h1 className="bd-serif mt-5 text-5xl font-normal text-[#071f3c]">Invitation accepted</h1>
             <p className="mt-4 text-slate-600">
               You are now connected to this yacht portal. Your assigned
-              checklists and contracts will appear in your BlueDeck account.
+              checklists will appear in your BlueDeck account.
             </p>
           </div>
         ) : (

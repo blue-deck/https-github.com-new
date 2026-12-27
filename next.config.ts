@@ -54,6 +54,17 @@ const nextConfig: NextConfig = {
         destination: "/manifest.webmanifest",
         permanent: true,
       },
+      // Contract Studio was retired; keep old bookmarks and emails working.
+      {
+        source: "/contracts",
+        destination: "/dashboard",
+        permanent: false,
+      },
+      {
+        source: "/yachts/:id/contract-studio",
+        destination: "/yachts/:id",
+        permanent: false,
+      },
       {
         source: "/:path*",
         has: [{ type: "host", value: "bluedeck.app" }],

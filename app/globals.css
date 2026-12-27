@@ -1606,11 +1606,6 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
   color: #13795b !important;
 }
 
-.bd-yacht-portal main .bd-contract-studio-current {
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-}
-
 .bd-yacht-portal main [class*="bg-cyan-400"],
 .bd-yacht-portal main [class*="bg-blue-400"],
 .bd-yacht-portal main [class*="bg-green-400"] {
@@ -1850,7 +1845,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
       [class~="border-slate-100"],
       [class~="border-slate-200"],
       [class~="border-slate-300"]
-    ):not(#bluedeck-cv *):not(.bd-contract-preview-page *):not(.bd-filter-panel, .bd-page-hero, .bd-listing-card, .bd-card-featured) {
+    ):not(#bluedeck-cv *):not(.bd-filter-panel, .bd-page-hero, .bd-listing-card, .bd-card-featured) {
     border-color: var(--bluedeck-line-strong) !important;
   }
 
@@ -1861,7 +1856,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
       [class~="bg-slate-50/75"],
       [class~="bg-slate-50/80"],
       [class~="bg-slate-100"]
-    ):not(#bluedeck-cv *):not(.bd-contract-preview-page *):not(.bd-filter-panel, .bd-page-hero, .bd-listing-card, .bd-card-featured) {
+    ):not(#bluedeck-cv *):not(.bd-filter-panel, .bd-page-hero, .bd-listing-card, .bd-card-featured) {
     background-color: var(--bluedeck-surface-muted) !important;
   }
 
@@ -1878,7 +1873,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
       [class~="bg-white/92"],
       [class~="bg-white/95"],
       [class~="bg-white/96"]
-    ):not(#bluedeck-cv *):not(.bd-contract-preview-page *):not(.bd-filter-panel, .bd-page-hero, .bd-listing-card, .bd-card-featured) {
+    ):not(#bluedeck-cv *):not(.bd-filter-panel, .bd-page-hero, .bd-listing-card, .bd-card-featured) {
     background-color: var(--bluedeck-surface) !important;
   }
 
@@ -2069,39 +2064,6 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
     color: var(--bluedeck-placeholder) !important;
     -webkit-text-fill-color: var(--bluedeck-placeholder) !important;
   }
-}
-
-.bd-contract-preview-grid,
-.bd-contract-preview-card,
-.bd-contract-preview-frame,
-.bd-contract-preview-page-shell {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.bd-contract-preview-grid,
-.bd-contract-preview-card {
-  width: 100%;
-}
-
-.bd-contract-preview-card {
-  overflow: hidden;
-}
-
-.bd-contract-preview-frame {
-  display: grid;
-  justify-items: center;
-  width: 100%;
-  overflow: hidden;
-}
-
-.bd-contract-preview-page-shell {
-  overflow: hidden;
-  flex: 0 0 auto;
-}
-
-.bd-contract-preview-page {
-  max-width: none;
 }
 
 .bd-profile-studio-tabs {
@@ -2370,23 +2332,6 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
 
   .bd-crew-command-page .bd-checklist-template-card {
     padding: 1rem !important;
-  }
-
-  .bd-contract-preview-card {
-    border-radius: 1.25rem !important;
-    padding: 1rem !important;
-  }
-
-  .bd-contract-preview-frame {
-    width: 100% !important;
-    max-width: min(100%, calc(100dvw - 2rem), calc(100vw - 2rem)) !important;
-    justify-items: center !important;
-  }
-
-  .bd-contract-preview-page-shell {
-    max-width: 100% !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
   }
 
   .bd-yacht-portal [class*="text-7xl"],

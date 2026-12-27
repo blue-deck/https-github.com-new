@@ -10,7 +10,6 @@ import {
   Camera,
   CheckCircle2,
   ClipboardCheck,
-  FileText,
   Inbox,
   NotebookPen,
   LoaderCircle,
@@ -105,7 +104,6 @@ const dashboardCopy = {
     hiringDescription: "Job posts, applicants and hiring.",
     applicationsTitle: "My Applications",
     applicationsDescription: "Track your applications and their status.",
-    contractsDescription: "Your assigned yacht contracts.",
     photoUpdateFailed: "Your photo could not be updated.",
     photoStorageUnavailable: "Photo storage is not ready yet. Please try again later.",
     photoRemoveFailed: "Your photo could not be removed.",
@@ -136,7 +134,6 @@ const dashboardCopy = {
     hiringDescription: "İş ilanları, adaylar ve işe alım.",
     applicationsTitle: "Başvurularım",
     applicationsDescription: "Başvurularınızı ve güncel durumlarını takip edin.",
-    contractsDescription: "Profilinize atanmış yat kontratları.",
     photoUpdateFailed: "Fotoğrafınız güncellenemedi.",
     photoStorageUnavailable: "Fotoğraf depolama alanı henüz hazır değil. Lütfen daha sonra tekrar deneyin.",
     photoRemoveFailed: "Fotoğrafınız kaldırılamadı.",
@@ -948,14 +945,6 @@ export default function DashboardPage() {
                 title={copy.applicationsTitle}
                 description={copy.applicationsDescription}
                 icon={ClipboardCheck}
-              />
-            ) : null}
-            {hasCrewWorkspace ? (
-              <DashboardEntry
-                href="/contracts"
-                title={t("topbar.contracts")}
-                description={copy.contractsDescription}
-                icon={FileText}
               />
             ) : null}
           </div>

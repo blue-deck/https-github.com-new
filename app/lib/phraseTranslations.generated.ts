@@ -16,6 +16,9 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   "For active Crew and Captain accounts, this appears in Find Crew and the Crew ID CV portal unless Availability is set to Not available.": {
     "tr": "Aktif Crew ve Captain hesaplarında bu fotoğraf, Müsaitlik durumu Müsait değil olarak ayarlanmadıkça Find Crew ve Crew ID CV portalında görünür.",
   },
+  "Passage plan signed or approved by officer in charge": {
+    "tr": "Sorumlu memur tarafından imzalanmış veya onaylanmış geçiş planı",
+  },
   "Public": {
     "tr": "Herkese açık",
   },
@@ -49,9 +52,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   "A live operational feed of tasks, checklists, documents and alerts.": {
     "tr": "Görevlerin, kontrol listelerinin, belgelerin ve uyarıların canlı operasyonel akışı.",
   },
-  "A premium yacht management website for owners, captains and crew: profiles, documents, contracts, checklist workflows and private yacht readiness.": {
-    "tr": "Sahipler, kaptanlar ve mürettebat için birinci sınıf bir yat yönetimi web sitesi: profiller, belgeler, sözleşmeler, kontrol listesi iş akışları ve özel yat hazırlığı.",
-  },
   "Able Seafarer": {
     "tr": "Yetenekli Denizci",
   },
@@ -60,9 +60,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   },
   "About": {
     "tr": "Hakkında",
-  },
-  "Accept an invitation here. After acceptance, the captain can assign you yacht checklists and contracts inside BlueDeck.": {
-    "tr": "Burada bir daveti kabul edin. Kabul edildikten sonra kaptan size BlueDeck'teki yat kontrol listelerini ve sözleşmelerini atayabilir.",
   },
   "Accept captain invitations, complete yacht operations, watchkeeping rounds, safety checks and department duties from one clean crew portal.": {
     "tr": "Tek bir temiz mürettebat portalından kaptan davetlerini, komple yat operasyonlarını, vardiya turlarını, güvenlik kontrollerini ve departman görevlerini kabul edin.",
@@ -340,9 +337,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   "Assign yacht checklists, review crew progress and inspect before/after proof.": {
     "tr": "Yat kontrol listeleri atayın, mürettebatın ilerlemesini gözden geçirin ve kanıt öncesi/sonrasını inceleyin.",
   },
-  "Assign Yacht Contract": {
-    "tr": "Yat Sözleşmesi Atamak",
-  },
   "Assignable Crew": {
     "tr": "Atanabilir Mürettebat",
   },
@@ -529,9 +523,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   "BlueDeck OperationsOS": {
     "tr": "BlueDeck Operasyon İşletim Sistemi",
   },
-  "BlueDeck organizes yacht operations, crew profiles, documents, contracts, checklist activity and related records for private account use.": {
-    "tr": "BlueDeck, özel hesap kullanımı için yat operasyonlarını, mürettebat profillerini, belgeleri, sözleşmeleri, kontrol listesi etkinliğini ve ilgili kayıtları düzenler.",
-  },
   "BlueDeck OS v2": {
     "tr": "BlueDeck İşletim Sistemi v2",
   },
@@ -555,9 +546,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   },
   "BlueDeck Settings": {
     "tr": "BlueDeck Ayarları",
-  },
-  "BlueDeck stores information only to support account access, crew profiles, yacht workspaces, documents, contracts and operational workflows.": {
-    "tr": "BlueDeck bilgileri yalnızca hesap erişimini, mürettebat profillerini, yat çalışma alanlarını, belgeleri, sözleşmeleri ve operasyonel iş akışlarını desteklemek için saklar.",
   },
   "BlueDeck supports organization and record keeping. Captains, owners and crew remain responsible for legal, maritime, safety and operational decisions.": {
     "tr": "BlueDeck organizasyonu ve kayıt tutmayı destekler. Kaptanlar, gemi sahipleri ve mürettebat yasal, denizcilik, güvenlik ve operasyonel kararlardan sorumlu olmaya devam edecek.",
@@ -684,9 +672,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   },
   "Captain reports, engineering summaries and operational PDF exports.": {
     "tr": "Kaptan raporları, mühendislik özetleri ve operasyonel PDF aktarımları.",
-  },
-  "Captain Signature": {
-    "tr": "Kaptan İmzası",
   },
   "Captain Status": {
     "tr": "Kaptan Durumu",
@@ -895,15 +880,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   "Contract": {
     "tr": "Sözleşme",
   },
-  "Contract sent for mobile signature.": {
-    "tr": "Mobil imza için sözleşme gönderildi.",
-  },
-  "Contract terms, dates, salary, position, vessel name...": {
-    "tr": "Sözleşme şartları, tarihler, maaş, pozisyon, gemi adı...",
-  },
-  "Contract text required": {
-    "tr": "Sözleşme metni gerekli",
-  },
   "Contractor work permits reviewed": {
     "tr": "Yüklenici çalışma izinleri gözden geçirildi",
   },
@@ -1071,9 +1047,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   },
   "Crew profile not found.": {
     "tr": "Mürettebat profili bulunamadı.",
-  },
-  "Crew profiles, yacht roles, invitations and contract readiness in one clean captain command view.": {
-    "tr": "Tek bir kaptan komuta görünümünde mürettebat profilleri, yat rolleri, davetler ve sözleşmeye hazırlık.",
   },
   "Crew Progress": {
     "tr": "Mürettebat İlerlemesi",
@@ -2137,12 +2110,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   "Invite Crew": {
     "tr": "Mürettebatı Davet Et",
   },
-  "Invite crew, manage onboard roles and send yacht contracts from one clean crew command workspace.": {
-    "tr": "Temiz bir mürettebat komuta çalışma alanından mürettebatı davet edin, gemideki rolleri yönetin ve yat sözleşmelerini gönderin.",
-  },
-  "Invite crew, manage onboard roles and send yacht contracts.": {
-    "tr": "Mürettebatı davet edin, gemideki rolleri yönetin ve yat sözleşmelerini gönderin.",
-  },
   "Invited": {
     "tr": "Davet edildi",
   },
@@ -2334,9 +2301,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   },
   "Live weather": {
     "tr": "Canlı hava durumu",
-  },
-  "Loading contracts...": {
-    "tr": "Sözleşmeler yükleniyor...",
   },
   "Loading documents...": {
     "tr": "Belgeler yükleniyor...",
@@ -2536,9 +2500,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   "Mobile number": {
     "tr": "Cep telefonu numarası",
   },
-  "Mobile Signature": {
-    "tr": "Mobil İmza",
-  },
   "Mode": {
     "tr": "Mod",
   },
@@ -2595,9 +2556,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   },
   "My checklists": {
     "tr": "Kontrol listelerim",
-  },
-  "My Contracts": {
-    "tr": "Sözleşmelerim",
   },
   "My Profile": {
     "tr": "Profilim",
@@ -2709,9 +2667,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   },
   "No checklist matches this filter or your current hierarchy authority.": {
     "tr": "Bu filtreyle veya mevcut hiyerarşi yetkinizle eşleşen kontrol listesi yok.",
-  },
-  "No contracts assigned yet.": {
-    "tr": "Henüz sözleşme atanmadı.",
   },
   "No crew below your current hierarchy is available for assignment yet.": {
     "tr": "Henüz mevcut hiyerarşinizin altında görevlendirilebilecek mürettebat yok.",
@@ -3019,9 +2974,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   "Passage Plan Review": {
     "tr": "Geçiş Planı İncelemesi",
   },
-  "Passage plan signed or approved by officer in charge": {
-    "tr": "Sorumlu memur tarafından imzalanmış veya onaylanmış geçiş planı",
-  },
   "Passage planning, fuel estimation, marina operations and voyage readiness.": {
     "tr": "Geçiş planlaması, yakıt tahmini, marina operasyonları ve yolculuğa hazırlık.",
   },
@@ -3225,9 +3177,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   },
   "Private Yacht Command": {
     "tr": "Özel Yat Komutanlığı",
-  },
-  "Private yacht operations, crew workflows, documents, contracts and readiness in one premium website.": {
-    "tr": "Özel yat operasyonları, mürettebat iş akışları, belgeler, sözleşmeler ve hazırlık tek bir premium web sitesinde.",
   },
   "Product water quality checked": {
     "tr": "Ürün su kalitesi kontrol edildi",
@@ -3451,12 +3400,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   "Returned laundry matched to cabins": {
     "tr": "Kabinlerle eşleşen iade edilen çamaşırlar",
   },
-  "Review yacht contracts assigned by captains and sign them inside your BlueDeck account.": {
-    "tr": "Kaptanlar tarafından atanan yat sözleşmelerini inceleyin ve BlueDeck hesabınızda imzalayın.",
-  },
-  "Review yacht contracts assigned to your profile.": {
-    "tr": "Profilinize atanan yat sözleşmelerini inceleyin.",
-  },
   "Role": {
     "tr": "Rol",
   },
@@ -3628,9 +3571,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   "Select": {
     "tr": "Seç",
   },
-  "Select a crew member above, paste the contract text, and send it for mobile signature.": {
-    "tr": "Yukarıdan bir mürettebat üyesi seçin, sözleşme metnini yapıştırın ve mobil imza için gönderin.",
-  },
   "Select a document type.": {
     "tr": "Bir belge türü seçin.",
   },
@@ -3642,9 +3582,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   },
   "Select crew": {
     "tr": "Mürettebat seçin",
-  },
-  "Select crew for contract": {
-    "tr": "Sözleşme için mürettebat seçin",
   },
   "Select crew member": {
     "tr": "Mürettebat üyesini seçin",
@@ -3669,9 +3606,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   },
   "Selected photos appear on the public Find Crew profile for active Crew and Captain accounts.": {
     "tr": "Seçilen fotoğraflar aktif Crew ve Captain hesaplarının herkese açık Find Crew profilinde görünür.",
-  },
-  "Send Contract for Signature": {
-    "tr": "İmza için Sözleşme Gönder",
   },
   "Senior Butler": {
     "tr": "Kıdemli Uşak",
@@ -4024,9 +3958,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   "Terms": {
     "tr": "Şartlar",
   },
-  "Test public pages, login, profile, crew, documents, checklists and contracts.": {
-    "tr": "Herkese açık sayfaları, oturum açma bilgilerini, profili, mürettebatı, belgeleri, kontrol listelerini ve sözleşmeleri test edin.",
-  },
   "The address may be wrong, expired, or private to a signed-in account.": {
     "tr": "Adres yanlış olabilir, süresi dolmuş olabilir veya oturum açılmış bir hesaba özel olabilir.",
   },
@@ -4149,9 +4080,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   },
   "Type your full name": {
     "tr": "Tam adınızı yazın",
-  },
-  "Type your full name as mobile signature.": {
-    "tr": "Tam adınızı mobil imza olarak yazın.",
   },
   "Ukrainian": {
     "tr": "Ukraynaca",
@@ -4414,9 +4342,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   "Yacht and Crew Data": {
     "tr": "Yat ve Mürettebat Verileri",
   },
-  "Yacht Contract": {
-    "tr": "Yat Sözleşmesi",
-  },
   "Yacht Crew": {
     "tr": "Yat Ekibi",
   },
@@ -4488,9 +4413,6 @@ export const generatedPhraseTranslations: Record<string, Partial<Record<Language
   },
   "Yes": {
     "tr": "Evet",
-  },
-  "You are now connected to this yacht portal. Your assigned checklists and contracts will appear in your BlueDeck account.": {
-    "tr": "Artık bu yat portalına bağlısınız. Atanan kontrol listeleriniz ve sözleşmeleriniz BlueDeck hesabınızda görünecektir.",
   },
   "You can only assign checklists to crew below you in the yacht hierarchy.": {
     "tr": "Yat hiyerarşisinde yalnızca altınızdaki mürettebata kontrol listeleri atayabilirsiniz.",

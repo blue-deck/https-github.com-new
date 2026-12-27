@@ -390,14 +390,6 @@ export default function YachtDashboard() {
       meta: `${stats.crewCount} crew`,
     },
     {
-      title: "Contract Studio",
-      text: "Create, save, preview and send seafarer employment agreements.",
-      href: `/yachts/${yachtId}/contract-studio`,
-      icon: FileSignature,
-      tone: "gold",
-      meta: "Annex A-D",
-    },
-    {
       title: "Checklist System",
       text: "Assign yacht checklists, review crew progress and inspect before/after proof.",
       href: `/yachts/${yachtId}/checklists`,
