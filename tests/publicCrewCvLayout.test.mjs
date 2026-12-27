@@ -9,7 +9,7 @@ async function source(path) {
 }
 
 test("public crew CV uses the full mobile width with a readable layout and preserves the desktop composition", async () => {
-  const page = await source("app/crew/[crewId]/page.tsx");
+  const page = await source("app/crew/[crewId]/CrewCvDocument.tsx");
   const styles = await source("app/globals.css");
   const cvMarkup = page.slice(
     page.indexOf("<CvScaleFrame responsiveOnMobile>"),
@@ -31,7 +31,7 @@ test("public crew CV uses the full mobile width with a readable layout and prese
 });
 
 test("public CV and QR entry show the crew name with a return link and simple branding", async () => {
-  const page = await source("app/crew/[crewId]/page.tsx");
+  const page = await source("app/crew/[crewId]/CrewCvDocument.tsx");
   const projection = await source("app/lib/publicCrewCv.ts");
 
   assert.match(projection, /full_name: redactPublicContactDetails\(profile\.full_name, 120\) \|\| "Crew Member"/);
@@ -41,17 +41,18 @@ test("public CV and QR entry show the crew name with a return link and simple br
 });
 
 test("public crew CV separates yacht and other experience without exposing internal markers", async () => {
-  const page = await source("app/crew/[crewId]/page.tsx");
-  const experienceLoader = page.slice(
-    page.indexOf("async function loadPublicCvExperienceRows"),
-    page.indexOf("function primaryPosition"),
+  const page = await source("app/crew/[crewId]/CrewCvDocument.tsx");
+  const loader = await source("app/lib/crewCvDataServer.ts");
+  const experienceLoader = loader.slice(
+    loader.indexOf("async function loadPublicCvExperienceRows"),
+    loader.indexOf("function isLegacyPublicExperienceSchemaError"),
   );
 
   assert.match(page, /title="Yacht Experience"/);
   assert.match(page, /title="Other Experience"/);
-  assert.match(page, /experience_kind: isOtherWork \? "other" : "yacht"/);
-  assert.match(page, /yacht_type: isOtherWork\s*\? ""/);
-  assert.match(page, /yacht_program: isOtherWork\s*\? ""/);
+  assert.match(loader, /experience_kind: isOtherWork \? "other" : "yacht"/);
+  assert.match(loader, /yacht_type: isOtherWork\s*\? ""/);
+  assert.match(loader, /yacht_program: isOtherWork\s*\? ""/);
   assert.doesNotMatch(
     page.slice(page.indexOf("function PublicExperienceSection")),
     /otherWorkExperienceMarker/,

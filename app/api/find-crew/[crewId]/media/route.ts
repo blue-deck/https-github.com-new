@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
+import type { NextRequest } from "next/server";
 import {
   crewPortfolioProxySignedUrlLifetimeSeconds,
   signCrewPortfolioReference,
@@ -8,6 +9,7 @@ import {
 import {
   loadActiveDirectoryCrewMediaSource,
   loadActiveDirectoryCrewRecordMediaSource,
+  loadEligiblePublicCrewContext,
 } from "../../../../lib/findCrewData";
 import { safePublicMediaUrl } from "../../../../lib/publicCrewSafety";
 import {
@@ -17,6 +19,8 @@ import {
 import { consumeRequestRateLimit } from "../../../../lib/requestRateLimitServer";
 import { resolveSupabaseUrl } from "../../../../lib/supabaseConfig";
 import { getClientIp } from "../../../../lib/turnstileServer";
+import { canViewCrewCv } from "../../../../lib/crewCvAccessServer";
+import { authenticatedEmployerClients } from "../../../../lib/employerAccessServer";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -33,7 +37,7 @@ type RouteContext = {
   params: Promise<{ crewId: string }>;
 };
 
-export async function GET(request: Request, context: RouteContext) {
+export async function GET(request: NextRequest, context: RouteContext) {
   const rateLimit = consumeRequestRateLimit(
     `find-crew-media:${getClientIp(request) || "unknown"}`,
     150,
@@ -46,6 +50,14 @@ export async function GET(request: Request, context: RouteContext) {
   const { crewId } = await context.params;
   const mediaRequest = parseMediaRequest(request);
   if (!mediaRequest) return mediaError(404);
+
+  // Avatar and the first gallery slots stay public for Find Crew. Experience
+  // and portfolio photos belong to the full Crew Portal / CV and follow the
+  // same canViewCrewCv rule as its data.
+  if (mediaRequest.kind === "experience" || mediaRequest.kind === "portfolio") {
+    const denied = await crewCvMediaDenied(request, crewId);
+    if (denied) return denied;
+  }
 
   let source = "";
   try {
@@ -93,6 +105,31 @@ export async function GET(request: Request, context: RouteContext) {
     mediaRequest.kind === "avatar" ? "avatar" : "gallery",
     safeUpstreamAccept(request.headers.get("accept")),
   );
+}
+
+async function crewCvMediaDenied(request: NextRequest, crewId: string) {
+  const clients = await authenticatedEmployerClients(request);
+  if ("error" in clients) return mediaError(clients.status === 401 ? 401 : clients.status);
+
+  let crew: Awaited<ReturnType<typeof loadEligiblePublicCrewContext>> = null;
+  try {
+    crew = await loadEligiblePublicCrewContext(crewId);
+  } catch {
+    return mediaError(503);
+  }
+  if (!crew) return mediaError(404);
+
+  const access = await canViewCrewCv({
+    serviceClient: clients.serviceClient,
+    viewer: clients.user,
+    crew: {
+      profileId: String(crew.profile.id || ""),
+      userId: String(crew.profile.user_id || ""),
+    },
+  });
+  if (access.allowed) return null;
+  if (access.action === "unavailable") return mediaError(503);
+  return mediaError(access.action === "signup" ? 401 : 403);
 }
 
 function parseMediaRequest(request: Request) {

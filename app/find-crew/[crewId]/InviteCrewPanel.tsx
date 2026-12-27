@@ -10,7 +10,6 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   CheckCircle2,
-  ExternalLink,
   Languages,
   LoaderCircle,
   LockKeyhole,
@@ -26,6 +25,7 @@ import {
   CrewCandidateEmployerProfileOverview,
   CrewCandidateProfileBody,
 } from "../../components/CrewCandidatePresentation";
+import { CrewPortalAccessLink } from "../../components/CrewPortalAccessLink";
 import { useLanguage } from "../../components/LanguageProvider";
 import type { DiscoverableCrewProfile } from "../../lib/findCrewData";
 import { translatePhrase, type Language } from "../../lib/i18n";
@@ -323,15 +323,13 @@ export function PublicCrewProfileContent({
                   </p>
                 </div>
                 {profile.portalAvailable && profile.publicCrewId ? (
-                  <a
-                    href={`/crew/${encodeURIComponent(profile.publicCrewId)}/gallery`}
-                    target="_blank"
-                    rel="noreferrer"
+                  <CrewPortalAccessLink
+                    publicCrewId={profile.publicCrewId}
+                    returnCrewId={profile.crewId}
                     className="bd-focus inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#071631] px-5 text-sm font-black text-white shadow-lg shadow-[#071631]/15 transition hover:bg-[#0d3e72]"
                   >
                     {p.openCrewPortal}
-                    <ExternalLink className="h-4 w-4" aria-hidden />
-                  </a>
+                  </CrewPortalAccessLink>
                 ) : (
                   <button
                     type="button"
@@ -949,11 +947,11 @@ const publicProfileCopy = {
     teamCoupleHelp:
       "This crew member has at least one accepted Team/Couple connection. Each crew member remains a separate profile in search results.",
     crewPortal: "Crew Portal / CV",
-    crewPortalTitle: "Open this crew member’s public BlueDeck profile",
+    crewPortalTitle: "Full Crew Portal and CV",
     crewPortalHelp:
-      "This opens the same gallery linked by the CV QR code, with access to the public CV.",
+      "The full CV, contact details and Crew Portal gallery are not public. Create an account to continue; full CV and contact access will soon be available with a paid BlueDeck membership.",
     crewPortalUnavailable:
-      "The public Crew Portal is unavailable for this profile.",
+      "The Crew Portal is unavailable for this profile.",
     openCrewPortal: "Open Crew Portal / CV",
     privacyNote:
       "Full names, stored contact fields, document files and reference identities are not included here. Photos and selected professional profile fields are public.",
@@ -1003,11 +1001,11 @@ const publicProfileCopy = {
     teamCoupleHelp:
       "Bu crew üyesinin kabul edilmiş en az bir Team/Couple bağlantısı var. Arama sonuçlarında her crew üyesi ayrı profil olarak gösterilir.",
     crewPortal: "Crew Portal / CV",
-    crewPortalTitle: "Bu crew üyesinin herkese açık BlueDeck profilini aç",
+    crewPortalTitle: "Tam Crew Portal ve CV",
     crewPortalHelp:
-      "CV üzerindeki QR koduyla aynı galeriyi açar ve herkese açık CV’ye erişim sağlar.",
+      "Tam CV, iletişim bilgileri ve Crew Portal galerisi herkese açık değildir. Devam etmek için hesap oluşturun; tam CV ve iletişim erişimi yakında ücretli BlueDeck üyeliğiyle açılacak.",
     crewPortalUnavailable:
-      "Bu profil için herkese açık Crew Portal kullanılamıyor.",
+      "Bu profil için Crew Portal kullanılamıyor.",
     openCrewPortal: "Crew Portal / CV’yi aç",
     privacyNote:
       "Tam adlar, kayıtlı iletişim alanları, doküman dosyaları ve referans kimlikleri burada gösterilmez. Fotoğraflar ve seçili profesyonel profil alanları herkese açıktır.",

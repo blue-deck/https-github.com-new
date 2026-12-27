@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { CrewDiscoverySettings } from "./crewDiscovery";
+export { cvContactHref } from "./crewCvFormat";
 import { publicStringArray, redactPublicContactDetails } from "./publicCrewSafety";
 
 type Row = Record<string, unknown>;
@@ -40,17 +41,6 @@ export function projectPublicCrewCvProfile(profile: Row, discovery: CrewDiscover
 
 export function cleanCvContactText(value: unknown, maxLength: number) {
   return typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, maxLength) : "";
-}
-
-export function cvContactHref(kind: "phone" | "email", value: string) {
-  if (kind === "phone") {
-    if (!/^\+?[\d\s().-]+$/.test(value)) return undefined;
-    const number = value.replace(/[^\d+]/g, "");
-    return /^\+?\d{5,20}$/.test(number) ? `tel:${number}` : undefined;
-  }
-  return /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(value)
-    ? `mailto:${encodeURIComponent(value).replace(/%40/g, "@")}`
-    : undefined;
 }
 
 function cvMeasurement(value: unknown) {

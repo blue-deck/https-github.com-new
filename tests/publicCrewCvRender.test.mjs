@@ -132,18 +132,12 @@ function serviceClient(tables, requests, failingTable) {
   };
 }
 
-function loadPage(context) {
+function loadModules() {
   const moduleCache = new Map();
-  const notFoundError = Object.assign(new Error("Crew CV not found"), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
   const overrides = new Map([
-    [new URL("app/lib/findCrewData.ts", root).href, {
-      loadEligiblePublicCrewContext: async (requestedId) => {
-        assert.equal(requestedId, crewId);
-        return context;
-      },
-    }],
     [new URL("app/components/CvScaleFrame.tsx", root).href, { CvScaleFrame: ({ children }) => children }],
     [new URL("app/components/BlueDeckLogo.tsx", root).href, { BlueDeckMark: () => null }],
+    [new URL("app/crew/[crewId]/CrewCvClient.tsx", root).href, { CrewCvClient: ({ crewId }) => React.createElement("div", { "data-crew-id": crewId }) }],
   ]);
 
   function loadLocalModule(file) {
@@ -162,11 +156,10 @@ function loadPage(context) {
     moduleCache.set(file.href, loadedModule);
     const requireLocal = (specifier) => {
       if (specifier === "server-only") return {};
-      if (specifier === "next/navigation") return { notFound: () => { throw notFoundError; } };
       if (specifier === "next/link") return { __esModule: true, default: ({ children, ...props }) => React.createElement("a", props, children) };
       if (!specifier.startsWith(".")) return requireDependency(specifier);
       const target = new URL(specifier, file);
-      const resolved = [target, new URL(`${specifier}.ts`, file), new URL(`${specifier}.tsx`, file)].find((candidate) => existsSync(candidate));
+      const resolved = [target, new URL(`${specifier}.ts`, file), new URL(`${specifier}.tsx`, file)].find((candidate) => existsSync(candidate) && !candidate.pathname.endsWith("/"));
       assert.ok(resolved, `Cannot resolve ${specifier}`);
       return loadLocalModule(resolved);
     };
@@ -174,19 +167,29 @@ function loadPage(context) {
     return loadedModule.exports;
   }
 
-  return { ...loadLocalModule(new URL("app/crew/[crewId]/page.tsx", root)), notFoundError };
+  return {
+    data: loadLocalModule(new URL("app/lib/crewCvDataServer.ts", root)),
+    view: loadLocalModule(new URL("app/crew/[crewId]/CrewCvDocument.tsx", root)),
+    page: loadLocalModule(new URL("app/crew/[crewId]/page.tsx", root)),
+  };
+}
+
+async function renderCv(context) {
+  const { data, view } = loadModules();
+  const cv = await data.loadCrewCvDocument(context);
+  assert.ok(cv);
+  return renderToStaticMarkup(React.createElement(view.CrewCvDocument, { cv, mediaSource: (source) => source }));
 }
 
 test("Open CV renders all selected CV records, personal details and usable crew/reference contacts", async () => {
   const data = fixture();
   const requests = [];
-  const page = loadPage({
+  const markup = await renderCv({
     crewId,
     profile: data.profile,
     discovery: data.discovery,
     serviceClient: serviceClient(data.tables, requests),
   });
-  const markup = renderToStaticMarkup(await page.default({ params: Promise.resolve({ crewId }) }));
 
   for (const value of ["Personal details", "Date of birth", "29 Feb 1996", "Female", "Married", "172 cm", "63 kg", "Smoker", "Visible tattoos", "Employment types", "Preferred hiring regions", "Rotational", "Caribbean"]) {
     assert.ok(markup.includes(value), `Missing CV detail: ${value}`);
@@ -215,21 +218,23 @@ test("Open CV renders all selected CV records, personal details and usable crew/
   assert.equal(requests.length, 3);
 });
 
-test("Open CV fails closed when the public crew eligibility boundary rejects the profile", async () => {
-  const page = loadPage(null);
-  await assert.rejects(page.default({ params: Promise.resolve({ crewId }) }), (error) => error === page.notFoundError);
-  const metadata = await page.generateMetadata({ params: Promise.resolve({ crewId }) });
-  assert.equal(metadata.title, "Crew CV not found | BlueDeck");
-  assert.deepEqual(metadata.robots, { index: false, follow: false });
+test("Open CV page HTML is a shell without crew data", async () => {
+  const { page } = loadModules();
+  const markup = renderToStaticMarkup(await page.default({ params: Promise.resolve({ crewId }) }));
+  assert.equal(markup, `<div data-crew-id="${crewId}"></div>`);
+  assert.equal(page.metadata.title, "Crew CV | BlueDeck");
+  assert.deepEqual(page.metadata.robots, { index: false, follow: false });
+  assert.equal(typeof page.generateMetadata, "undefined");
 });
 
 test("Open CV does not publish an incomplete CV when selected records fail to load", async () => {
   const data = fixture();
-  const page = loadPage({
+  const { data: loader } = loadModules();
+  const cv = await loader.loadCrewCvDocument({
     crewId,
     profile: data.profile,
     discovery: data.discovery,
     serviceClient: serviceClient(data.tables, [], "crew_references"),
   });
-  await assert.rejects(page.default({ params: Promise.resolve({ crewId }) }), (error) => error === page.notFoundError);
+  assert.equal(cv, null);
 });
