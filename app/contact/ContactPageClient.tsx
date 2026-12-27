@@ -21,6 +21,8 @@ const copy = {
     error: "Mesajınız gönderilemedi. Yeniden deneyin veya info@bluedeck.app adresine yazın.",
     captcha: "Lütfen güvenlik doğrulamasını tamamlayın.",
     captchaError: "Güvenlik doğrulaması yüklenemedi. Sayfayı yenileyebilir veya bize e-posta gönderebilirsiniz.",
+    captchaRetry: "Güvenlik doğrulamasını yeniden dene",
+    captchaRetrying: "Yeniden deneniyor. Lütfen biraz bekleyin.",
     rateLimited: "Çok fazla deneme yaptınız. Lütfen daha sonra tekrar deneyin.",
   },
   en: {
@@ -35,6 +37,8 @@ const copy = {
     error: "Your message could not be sent. Please try again or email info@bluedeck.app.",
     captcha: "Please complete the security check.",
     captchaError: "The security check could not load. Refresh the page or contact us by email.",
+    captchaRetry: "Retry security check",
+    captchaRetrying: "Checking again. Please wait a moment.",
     rateLimited: "Too many attempts. Please try again later.",
   },
 };
@@ -181,7 +185,7 @@ export default function ContactPageClient({ siteKey }: { siteKey: string }) {
                     <textarea id="contact-message" name="message" rows={5} required maxLength={CONTACT_LIMITS.message} {...invalidProps("message")} />
                     {fieldError("message")}
                   </div>
-                  {interacted && siteKey ? <div className={styles.captcha}><TurnstileWidget key={captchaKey} siteKey={siteKey} action="contact" size={compactCaptcha ? "compact" : "flexible"} onVerify={(token) => {
+                  {interacted && siteKey ? <div className={styles.captcha}><TurnstileWidget key={captchaKey} siteKey={siteKey} action="contact" size={compactCaptcha ? "compact" : "flexible"} retryLabel={text.captchaRetry} retryingLabel={text.captchaRetrying} onRetry={() => setError((current) => current === "captchaError" ? "" : current)} onVerify={(token) => {
                     setCaptchaToken(token);
                     setError((current) => current === "captcha" || current === "captchaError" ? "" : current);
                   }} onExpire={() => setCaptchaToken("")} onError={() => {

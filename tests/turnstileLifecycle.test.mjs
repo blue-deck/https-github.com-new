@@ -166,13 +166,83 @@ test("removed widgets cannot overwrite a new form token, while error/expiry clea
   options[1].callback("new-token");
   options[1]["error-callback"]("300000");
   assert.equal(token, "");
-  assert.equal(errors, 1);
+  assert.equal(errors, 0, "a first failure is retried by the provider before the form reports it");
   assert.equal(options[1].retry, "auto");
   assert.equal(options[1]["refresh-expired"], "auto");
   assert.equal(options[1]["refresh-timeout"], "auto");
   hooks.unmount();
   options[1].callback("after-unmount");
   assert.equal(token, "");
+});
+
+function failureHarness() {
+  const context = browser();
+  const hooks = reactHarness();
+  const options = [], removed = [], seen = [];
+  const api = { render(container, opts) { options.push(opts); return String(options.length); }, remove(id) { removed.push(id); } };
+  context.window.turnstile = api;
+  const { TurnstileWidget } = load("app/components/TurnstileWidget.tsx", context, {
+    react: hooks.react, "../lib/turnstileClient": { loadTurnstile: async () => api },
+  });
+  const props = { siteKey: "0xAAAAAAAAAAAAAAAAAAAAAA", size: "flexible", retryLabel: "RETRY", retryingLabel: "WAIT",
+    onVerify() { seen.push("verify"); }, onExpire() { seen.push("expire"); }, onError() { seen.push("error"); }, onRetry() { seen.push("retry"); } };
+  const draw = () => hooks.render(TurnstileWidget, props);
+  const start = async () => { draw(); hooks.values[0].current = {}; hooks.commit(); await flush(); seen.length = 0; };
+  const runTimers = (delay) => { for (const [id, timer] of [...context.timers]) if (timer.delay === delay) { context.timers.delete(id); timer.callback(); } };
+  return { context, hooks, options, removed, seen, draw, start, runTimers, text: () => JSON.stringify(draw()) };
+}
+
+test("temporary failures wait for the automatic retry and never show an error", async () => {
+  const h = failureHarness();
+  await h.start();
+  assert.equal(h.options[0]["retry-interval"], 1_500);
+  h.options[0]["error-callback"]("600010");
+  assert.match(h.text(), /WAIT/);
+  assert.doesNotMatch(h.text(), /RETRY/);
+  h.options[0]["before-interactive-callback"]();
+  assert.doesNotMatch(h.text(), /WAIT|RETRY/, "a checkbox waiting for the visitor is not a failure");
+  assert.equal(h.context.timers.size, 0, "the visitor can take their time");
+  h.options[0]["error-callback"]("600010");
+  h.options[0].callback("token");
+  assert.doesNotMatch(h.text(), /WAIT|RETRY/);
+  assert.equal(h.context.timers.size, 0);
+  assert.deepEqual(h.seen, ["expire", "expire", "verify"]);
+  [1, 2].forEach(() => h.options[0]["error-callback"]("600010"));
+  assert.equal(h.seen.includes("error"), false, "a success resets the failure count");
+});
+
+test("repeated failures report once with the code, and retry starts clean", async () => {
+  const h = failureHarness();
+  await h.start();
+  [1, 2, 3, 4].forEach(() => h.options[0]["error-callback"]("600010"));
+  assert.equal(h.seen.filter((name) => name === "error").length, 1);
+  assert.match(h.text(), /RETRY/);
+  assert.match(h.text(), /600010/);
+  h.runTimers(0);
+  assert.deepEqual(h.removed, ["1"]);
+  const failed = h.draw().props.children.find((child) => child?.props?.children?.[0]?.type === "button");
+  failed.props.children[0].props.onClick();
+  assert.equal(h.seen.at(-1), "retry", "the form can clear its old error");
+  h.draw(); h.hooks.commit(); await flush();
+  assert.equal(h.options.length, 2);
+  assert.doesNotMatch(h.text(), /WAIT|RETRY|600010/);
+  assert.deepEqual(h.removed, ["1"], "the failed widget is removed only once");
+  h.hooks.unmount();
+  assert.deepEqual(h.removed, ["1", "2"]);
+});
+
+test("a retry that never starts and an unsupported browser both end in a visible retry", async () => {
+  const stalled = failureHarness();
+  await stalled.start();
+  stalled.options[0]["error-callback"]("110200");
+  stalled.runTimers(20_000);
+  assert.equal(stalled.seen.at(-1), "error");
+  assert.match(stalled.text(), /RETRY/);
+  const unsupported = failureHarness();
+  await unsupported.start();
+  unsupported.options[0]["unsupported-callback"]();
+  assert.deepEqual(unsupported.seen, ["error"]);
+  assert.match(unsupported.text(), /RETRY/);
 });
 
 test("responsive widget selects compact below 300px and replaces tokens only across size changes", async () => {
