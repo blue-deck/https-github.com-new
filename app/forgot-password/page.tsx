@@ -32,6 +32,10 @@ export default function ForgotPasswordPage() {
     if (requestedEmail) setEmail(requestedEmail);
   }, []);
 
+  function clearSecurityNotice() {
+    setNotice((current) => [t("forgot.completeSecurity"), t("forgot.securityError")].includes(current) ? "" : current);
+  }
+
   async function submitResetRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sent || loading) return;
@@ -163,12 +167,14 @@ export default function ForgotPasswordPage() {
                   key={captchaAttempt}
                   siteKey={turnstileSiteKey}
                   retryLabel={t("login.securityRetry")}
+                  retryingLabel={t("login.securityRetrying")}
                   action="forgot_password"
                   className="min-h-[65px]"
                   onVerify={(token) => {
                     setCaptchaToken(token);
-                    setNotice((current) => [t("forgot.completeSecurity"), t("forgot.securityError")].includes(current) ? "" : current);
+                    clearSecurityNotice();
                   }}
+                  onRetry={clearSecurityNotice}
                   onExpire={() => setCaptchaToken("")}
                   onError={() => {
                     setCaptchaToken("");

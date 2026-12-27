@@ -253,10 +253,11 @@ const en = {
     "Name, email, password, account type and yacht position are required.",
   "login.notice.privacy": "Please accept the Privacy Policy to create your account.",
   "login.securityRetry": "Retry security check",
+  "login.securityRetrying": "Checking again. Please wait a moment.",
   "login.securityAutomatic": "Verification may complete automatically. No click is needed when it shows success.",
   "login.notice.completeSecurity": "Please complete the security verification.",
   "login.notice.securityError":
-    "Security verification could not load. Please refresh and try again.",
+    "Security verification could not be completed. Please try again. If it keeps failing, turn off your VPN or ad blocker, or use another browser.",
   "login.notice.loginService":
     "BlueDeck could not reach the login service. Please try again in a moment.",
   "login.notice.invalidCredentials": "Email or password is incorrect.",
@@ -292,7 +293,8 @@ const en = {
   "forgot.security": "Security verification",
   "forgot.invalidEmail": "Please enter a valid email address.",
   "forgot.completeSecurity": "Please complete the security check.",
-  "forgot.securityError": "Security verification could not load. Please refresh and try again.",
+  "forgot.securityError":
+    "Security verification could not be completed. Please try again. If it keeps failing, turn off your VPN or ad blocker, or use another browser.",
   "forgot.needsKeys":
     "BlueDeck security verification needs Cloudflare Turnstile keys before password reset can be used.",
   "forgot.sendFailed": "BlueDeck could not send the reset email. Please try again.",
@@ -612,10 +614,11 @@ const tr: Record<TranslationKey, string> = {
   "login.notice.required": "İsim, e-posta, şifre, hesap tipi ve yat pozisyonu zorunludur.",
   "login.notice.privacy": "Hesap oluşturmak için Gizlilik Politikası’nı kabul edin.",
   "login.securityRetry": "Güvenlik doğrulamasını yeniden dene",
+  "login.securityRetrying": "Yeniden deneniyor. Lütfen biraz bekleyin.",
   "login.securityAutomatic": "Doğrulama otomatik tamamlanabilir. Başarılı görünüyorsa tıklamanız gerekmez.",
   "login.notice.completeSecurity": "Lütfen güvenlik doğrulamasını tamamlayın.",
   "login.notice.securityError":
-    "Güvenlik doğrulaması yüklenemedi. Lütfen sayfayı yenileyip tekrar deneyin.",
+    "Güvenlik doğrulaması tamamlanamadı. Lütfen yeniden deneyin. Sorun sürerse VPN’i veya reklam engelleyiciyi kapatın ya da başka bir tarayıcı kullanın.",
   "login.notice.loginService": "BlueDeck giriş servisine ulaşamadı. Lütfen biraz sonra tekrar deneyin.",
   "login.notice.invalidCredentials": "E-posta veya şifre hatalı.",
   "login.notice.passwordUpgrade":
@@ -646,7 +649,8 @@ const tr: Record<TranslationKey, string> = {
   "forgot.security": "Güvenlik doğrulaması",
   "forgot.invalidEmail": "Lütfen geçerli bir e-posta adresi girin.",
   "forgot.completeSecurity": "Lütfen güvenlik doğrulamasını tamamlayın.",
-  "forgot.securityError": "Güvenlik doğrulaması yüklenemedi. Lütfen yenileyip tekrar deneyin.",
+  "forgot.securityError":
+    "Güvenlik doğrulaması tamamlanamadı. Lütfen yeniden deneyin. Sorun sürerse VPN’i veya reklam engelleyiciyi kapatın ya da başka bir tarayıcı kullanın.",
   "forgot.needsKeys": "Şifre sıfırlama için BlueDeck güvenlik doğrulamasında Cloudflare Turnstile anahtarları gerekir.",
   "forgot.sendFailed": "BlueDeck sıfırlama e-postasını gönderemedi. Lütfen tekrar deneyin.",
   "forgot.sendFailedMoment": "BlueDeck sıfırlama e-postasını gönderemedi. Lütfen biraz sonra tekrar deneyin.",

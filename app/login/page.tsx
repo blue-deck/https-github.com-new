@@ -322,6 +322,10 @@ export default function LoginPage() {
     }
   }
 
+  function clearSecurityNotice() {
+    setNotice((current) => [t("login.notice.completeSecurity"), t("login.notice.securityError")].includes(current) ? "" : current);
+  }
+
   async function resendConfirmation() {
     if (loading) return;
     if (!email) {
@@ -417,6 +421,7 @@ export default function LoginPage() {
                 if (mode === "login") return;
                 setMode("login");
                 setCaptchaToken("");
+                clearSecurityNotice();
               }}
               aria-pressed={mode === "login"}
               className={`bd-focus min-h-11 rounded-lg px-4 py-2.5 text-sm font-semibold ${mode === "login" ? "bg-[var(--bluedeck-tint-strong)] text-[var(--bluedeck-accent-on-light)] shadow-sm" : "text-slate-600 hover:bg-white"}`}
@@ -430,6 +435,7 @@ export default function LoginPage() {
                 if (mode === "signup") return;
                 setMode("signup");
                 setCaptchaToken("");
+                clearSecurityNotice();
                 setCaptchaAttempt((attempt) => attempt + 1);
               }}
               aria-pressed={mode === "signup"}
@@ -625,12 +631,14 @@ export default function LoginPage() {
                   key={`${mode}-${captchaAttempt}`}
                   siteKey={turnstileSiteKey}
                   retryLabel={t("login.securityRetry")}
+                  retryingLabel={t("login.securityRetrying")}
                   action={mode === "signup" ? "signup" : "account_access"}
                   className="min-h-[65px]"
                   onVerify={(token) => {
                     setCaptchaToken(token);
-                    setNotice((current) => [t("login.notice.completeSecurity"), t("login.notice.securityError")].includes(current) ? "" : current);
+                    clearSecurityNotice();
                   }}
+                  onRetry={clearSecurityNotice}
                   onExpire={() => setCaptchaToken("")}
                   onError={() => {
                     setCaptchaToken("");

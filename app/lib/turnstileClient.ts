@@ -4,12 +4,15 @@ export type TurnstileRenderOptions = {
   theme?: "light" | "dark" | "auto";
   size?: "normal" | "compact" | "flexible";
   retry?: "auto" | "never";
+  "retry-interval"?: number;
   "refresh-expired"?: "auto" | "manual" | "never";
   "refresh-timeout"?: "auto" | "manual" | "never";
   callback?: (token: string) => void;
   "expired-callback"?: () => void;
   "timeout-callback"?: () => void;
   "error-callback"?: (code?: string) => boolean | void;
+  "before-interactive-callback"?: () => void;
+  "unsupported-callback"?: () => void;
 };
 
 export type TurnstileApi = {
