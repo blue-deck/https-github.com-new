@@ -159,12 +159,6 @@ let crewSearchRecordsCache: {
 const crewProfileSelect =
   "id,user_id,public_crew_id,status,full_name,email,phone,profile_photo_url,current_position,current_positions,seeking_positions,location,nationality,gender,marital_status,date_of_birth,height_cm,weight_kg,smoker,visible_tattoos,bio,languages,personal_skills,personal_characteristics,work_preferences,notes,created_at,updated_at";
 
-export async function listDiscoverableCrew(): Promise<
-  DiscoverableCrewPreview[]
-> {
-  return (await listDiscoverableCrewPage()).profiles;
-}
-
 export async function listDiscoverableCrewPage(
   cursor = "",
   requestedFilters: CrewSearchFilters = defaultCrewSearchFilters,
@@ -208,6 +202,19 @@ export async function listDiscoverableCrewPage(
     total: filtered.length,
     facets: crewSearchFacets(safeRecords),
   };
+}
+
+/** The directory cards of these profiles, in this order, without hidden ones. */
+export async function listDiscoverableCrewCards(
+  profileIds: string[],
+): Promise<DiscoverableCrewPreview[]> {
+  const cards = new Map(
+    (await cachedCrewSearchRecords()).map((record) => [
+      record.profileId,
+      record.preview,
+    ]),
+  );
+  return profileIds.flatMap((profileId) => cards.get(profileId) ?? []);
 }
 
 async function cachedCrewSearchRecords() {
@@ -965,10 +972,6 @@ export async function loadDiscoverableCrewPersonalDetails(
       120,
     ),
   };
-}
-
-export async function isActiveDirectoryCrew(crewId: string) {
-  return Boolean(await loadEligiblePublicCrewContext(crewId));
 }
 
 /**

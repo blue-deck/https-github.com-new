@@ -300,7 +300,7 @@ export function JobsClient({
     viewer.kind === "loading"
       ? null
       : isEmployerViewer
-        ? { href: "/hiring", label: c.openHiring }
+        ? { href: "/hiring/jobs/new", label: c.postJob }
         : viewer.kind === "signed-in"
           ? viewer.role === "crew" || viewer.role === "captain"
             ? { href: "/profile", label: c.manageProfile }
@@ -843,10 +843,7 @@ export function JobsClient({
                       </p>
                     </div>
                   ) : loadState === "loading" && jobs.length === 0 ? (
-                    <JobsLoadingState
-                      compact={advancedOpen}
-                      label={c.loading}
-                    />
+                    <JobsLoadingState label={c.loading} />
                   ) : loadState === "error" ? (
                     <RequestError
                       title={c.errorTitle}
@@ -877,7 +874,6 @@ export function JobsClient({
                             job={job}
                             language={language}
                             viewer={viewer}
-                            compact={advancedOpen}
                           />
                         ))}
                       </div>
@@ -1462,13 +1458,7 @@ function FilterSelect({
   );
 }
 
-function JobsLoadingState({
-  compact,
-  label,
-}: {
-  compact: boolean;
-  label: string;
-}) {
+function JobsLoadingState({ label }: { label: string }) {
   return (
     <div className="mt-5" aria-live="polite" aria-busy="true">
       <div className="flex items-center gap-3 text-sm font-black text-cyan-800">
@@ -1477,7 +1467,7 @@ function JobsLoadingState({
       </div>
       <div className="mt-5 grid gap-5">
         {[0, 1].map((item) => (
-          <PublicJobListingSkeleton compact={compact} key={item} />
+          <PublicJobListingSkeleton key={item} />
         ))}
       </div>
     </div>
@@ -1866,7 +1856,7 @@ const copy = {
     advanced: "More filters",
     department: "Department",
     allDepartments: "All departments",
-    teamCouple: "Team/Couple",
+    teamCouple: "Couple or team",
     anyTeamCouple: "Any",
     yes: "Yes",
     no: "No",
@@ -1896,8 +1886,8 @@ const copy = {
     payPeriod: "Salary period",
     minimumSalary: "Minimum salary",
     maximumSalary: "Maximum salary",
-    results: "Current opportunities",
-    roles: "open roles",
+    results: "Job posts",
+    roles: "open",
     searching: "Searching jobs",
     sortBy: "Sort by",
     sorts: {
@@ -1920,12 +1910,12 @@ const copy = {
     retry: "Try again",
     emptyTitle: "There are no open roles right now",
     emptyText:
-      "New opportunities will appear here when they are published. You can prepare your BlueDeck crew profile in the meantime.",
+      "New job posts appear here as soon as they are published. Get your profile ready in the meantime.",
     employerEmptyText:
-      "New opportunities will appear here when they are published. Continue to your hiring workspace to create and manage your own roles.",
+      "New job posts appear here as soon as they are published. Yours can be the first.",
     createProfile: "Create crew profile",
-    manageProfile: "Manage crew profile",
-    openHiring: "My Job Postings & Hiring",
+    manageProfile: "Edit my profile",
+    postJob: "Post a job",
     openDashboard: "Open dashboard",
     noMatchesTitle: "No roles match these filters",
     noMatchesText:
@@ -1947,7 +1937,7 @@ const copy = {
     advanced: "Daha fazla filtre",
     department: "Departman",
     allDepartments: "Tüm departmanlar",
-    teamCouple: "Team/Couple",
+    teamCouple: "Çift veya ekip",
     anyTeamCouple: "Tümü",
     yes: "Evet",
     no: "Hayır",
@@ -1977,8 +1967,8 @@ const copy = {
     payPeriod: "Ücret dönemi",
     minimumSalary: "Minimum ücret",
     maximumSalary: "Maksimum ücret",
-    results: "Güncel fırsatlar",
-    roles: "açık pozisyon",
+    results: "İlanlar",
+    roles: "açık ilan",
     searching: "İş ilanları aranıyor",
     sortBy: "Sırala",
     sorts: {
@@ -2001,13 +1991,13 @@ const copy = {
     retry: "Tekrar dene",
     emptyTitle: "Şu anda açık pozisyon yok",
     emptyText:
-      "Yeni fırsatlar yayınlandığında burada görünecek. Bu sırada BlueDeck crew profilinizi hazırlayabilirsiniz.",
+      "Yeni ilanlar yayınlandığı anda burada görünür. Bu arada profilinizi hazırlayabilirsiniz.",
     employerEmptyText:
-      "Yeni fırsatlar yayınlandığında burada görünecek. Kendi ilanlarınızı oluşturmak ve yönetmek için işe alım alanınıza devam edin.",
-    createProfile: "Crew profili oluştur",
-    manageProfile: "Crew profilini yönet",
-    openHiring: "İş İlanlarım ve İşe Alım",
-    openDashboard: "Dashboard’u aç",
+      "Yeni ilanlar yayınlandığı anda burada görünür. İlk ilan sizinki olabilir.",
+    createProfile: "Mürettebat profili oluştur",
+    manageProfile: "Profilimi düzenle",
+    postJob: "İlan ver",
+    openDashboard: "Paneli aç",
     noMatchesTitle: "Bu filtrelere uygun ilan yok",
     noMatchesText:
       "Diğer açık pozisyonları görmek için bir veya daha fazla filtreyi kaldırın.",

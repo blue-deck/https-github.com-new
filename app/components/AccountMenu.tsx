@@ -211,7 +211,7 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
       ? [
           {
             href: "/portal/applications",
-            label: language === "tr" ? "Başvurularım" : "My Applications",
+            label: language === "tr" ? "Başvurularım" : "My applications",
             icon: ClipboardCheck,
           },
         ]

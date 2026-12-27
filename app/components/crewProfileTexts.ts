@@ -1,0 +1,90 @@
+import { translatePhrase, type Language } from "../lib/i18n";
+
+const availabilities: Record<string, Record<Language, string>> = {
+  Available: { en: "Available", tr: "Müsait" },
+  "In 1 week": { en: "In 1 week", tr: "1 hafta içinde" },
+  "In 1 month": { en: "In 1 month", tr: "1 ay içinde" },
+  "Open to offers": { en: "Open to offers", tr: "Tekliflere açık" },
+  "Not available": { en: "Not available", tr: "Müsait değil" },
+};
+
+/** When somebody can start. */
+export function crewAvailabilityLabel(value: string, language: Language) {
+  return availabilities[value]?.[language] || translatePhrase(value, language);
+}
+
+/** The texts around a crew profile, in Find Crew and in an application. */
+export const crewProfileTexts = {
+  en: {
+    kicker: "Crew profile",
+    completeProfile: "Complete profile",
+    anyPosition: "Yacht crew",
+    experience: "Experience",
+    references: "References",
+    years: "years",
+    lessThanOneYear: "Less than 1 year",
+    noExperience: "Not provided",
+    summary: "About",
+    noSummary: "Nothing written here yet.",
+    gallery: "Blue Gallery",
+    photo: (number: number, total: number) => `photo ${number} of ${total}`,
+    openPhoto: (number: number, total: number) =>
+      `Open photo ${number} of ${total}`,
+    closePhoto: "Close photo",
+    personalDetails: "Personal details",
+    nationality: "Nationality",
+    location: "Location",
+    gender: "Gender",
+    maritalStatus: "Marital status",
+    height: "Height",
+    weight: "Weight",
+    smoker: "Smoker",
+    visibleTattoos: "Visible tattoos",
+    teamCouple: "Couple or team",
+    teamCoupleConnected: "Confirmed connection",
+    languages: "Languages",
+    skillsAndWishes: "Skills and wishes",
+    skills: "Skills",
+    characteristics: "Strengths",
+    seekingPositions: "Looking for",
+    employmentTypes: "Employment",
+    workPreferences: "Work preferences",
+    preferredLocations: "Preferred regions",
+  },
+  tr: {
+    kicker: "Mürettebat profili",
+    completeProfile: "Eksiksiz profil",
+    anyPosition: "Yat mürettebatı",
+    experience: "Deneyim",
+    references: "Referans",
+    years: "yıl",
+    lessThanOneYear: "1 yıldan az",
+    noExperience: "Belirtilmedi",
+    summary: "Hakkında",
+    noSummary: "Buraya henüz bir şey yazılmamış.",
+    gallery: "Blue Gallery",
+    photo: (number: number, total: number) => `fotoğraf ${number} / ${total}`,
+    openPhoto: (number: number, total: number) =>
+      `Fotoğrafı aç: ${number} / ${total}`,
+    closePhoto: "Fotoğrafı kapat",
+    personalDetails: "Kişisel bilgiler",
+    nationality: "Uyruk",
+    location: "Konum",
+    gender: "Cinsiyet",
+    maritalStatus: "Medeni durum",
+    height: "Boy",
+    weight: "Kilo",
+    smoker: "Sigara",
+    visibleTattoos: "Görünür dövme",
+    teamCouple: "Çift veya ekip",
+    teamCoupleConnected: "Onaylı bağlantı",
+    languages: "Diller",
+    skillsAndWishes: "Beceriler ve tercihler",
+    skills: "Beceriler",
+    characteristics: "Güçlü yönler",
+    seekingPositions: "Aradığı pozisyonlar",
+    employmentTypes: "Çalışma türü",
+    workPreferences: "Çalışma tercihleri",
+    preferredLocations: "Tercih ettiği bölgeler",
+  },
+};

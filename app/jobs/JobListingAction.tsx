@@ -1,11 +1,7 @@
 "use client";
 
-import type { Session } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
-import {
-  isMarketplaceAccountRole,
-  type MarketplaceAccountRole,
-} from "../lib/marketplaceCapabilities";
+import { useAccountAccess } from "../lib/accountAccess";
+import type { MarketplaceAccountRole } from "../lib/marketplaceCapabilities";
 
 export type JobListingViewer =
   | { kind: "loading" }
@@ -19,61 +15,12 @@ export type JobListingAction = {
   label: string;
 };
 
+/** Who looks at the job posts. */
 export function useJobListingViewer(): JobListingViewer {
-  const [viewer, setViewer] = useState<JobListingViewer>({ kind: "loading" });
-
-  useEffect(() => {
-    let active = true;
-    let viewerRequest = 0;
-    let unsubscribe: (() => void) | undefined;
-
-    async function watchViewer() {
-      const { supabase } = await import("../lib/supabase");
-      if (!active) return;
-
-      async function resolveViewer(session: Session | null) {
-        const request = ++viewerRequest;
-        if (!session) {
-          if (active) setViewer({ kind: "signed-out" });
-          return;
-        }
-
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", session.user.id)
-          .maybeSingle<{ role?: string | null }>();
-
-        if (!active || request !== viewerRequest) return;
-        const role =
-          !error && isMarketplaceAccountRole(data?.role) ? data.role : null;
-        setViewer({ kind: "signed-in", role });
-      }
-
-      const { data: authListener } = supabase.auth.onAuthStateChange(
-        (_event, session) => {
-          void resolveViewer(session);
-        },
-      );
-      unsubscribe = () => authListener.subscription.unsubscribe();
-
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (active) {
-        void resolveViewer(session);
-      }
-    }
-
-    void watchViewer();
-
-    return () => {
-      active = false;
-      unsubscribe?.();
-    };
-  }, []);
-
-  return viewer;
+  const account = useAccountAccess();
+  if (account.status === "checking") return { kind: "loading" };
+  if (account.status === "signed-out") return { kind: "signed-out" };
+  return { kind: "signed-in", role: account.capabilities?.role ?? null };
 }
 
 export function getJobListingAction(

@@ -1,279 +1,153 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 import {
-  authenticatedEmployerClients,
-  cleanText,
-} from "../../../lib/employerAccessServer";
+  addJobPost,
+  jobPostChangeFailure,
+  newJobPostId,
+  staleJobPost,
+} from "../../../lib/employerJobsServer";
+import type { EmployerJobPost } from "../../../lib/jobPosts";
 import {
   employerJobPostFromRow,
   employerJobPostSelect,
   jobPostMutationColumns,
   loadJobPostingWorkspaceAuthority,
   logJobPostError,
+  maximumJobPostRequestBytes,
   parseJobPostMutation,
-  readJobPostBody,
   verifyJobPostingAuthority,
 } from "../../../lib/jobPostsServer";
-import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
-import { getClientIp } from "../../../lib/turnstileServer";
+import {
+  apiFailure,
+  authenticateMember,
+  memberRateLimit,
+  readMemberJson,
+} from "../../../lib/memberRequestServer";
+import { privateNextResponse } from "../../../lib/privateApiResponse";
 
-export const dynamic = "force-dynamic";
 const maximumJobPostsPerAccount = 250;
 
+/** The employer's job posts with the number of applications for each. */
 export async function GET(request: NextRequest) {
-  const ipLimit = consumeRequestRateLimit(
-    `employer-job-posts:get:ip:${getClientIp(request) || "unknown"}`,
-    180,
-    10 * 60 * 1_000,
-  );
-  if (!ipLimit.allowed) return rateLimitedResponse(ipLimit.retryAfterSeconds);
+  const member = await authenticateMember(request);
+  if ("response" in member) return member.response;
+  const { service, user } = member;
+  const limited = memberRateLimit(`job-posts:read:${user.id}`, 240, 600_000);
+  if (limited) return limited;
 
-  const clients = await authenticatedEmployerClients(request);
-  if ("error" in clients) {
-    return employerResponse(
-      { ok: false, error: clients.error },
-      clients.status,
-    );
-  }
-  const userLimit = consumeRequestRateLimit(
-    `employer-job-posts:get:user:${clients.user.id}`,
-    120,
-    10 * 60 * 1_000,
-  );
-  if (!userLimit.allowed) return rateLimitedResponse(userLimit.retryAfterSeconds);
+  const authority = await loadJobPostingWorkspaceAuthority(service, user.id);
+  if (!authority.ok) return apiFailure(authority.error, authority.status);
 
-  const authority = await loadJobPostingWorkspaceAuthority(
-    clients.serviceClient,
-    clients.user.id,
-  );
-  if (!authority.ok) {
-    return employerResponse(
-      { ok: false, error: authority.error },
-      authority.status,
-    );
-  }
-
-  const { capabilities } = authority;
-
-  const { data, error } = await clients.serviceClient
-    .from("job_posts")
-    .select(employerJobPostSelect)
-    .eq("created_by", clients.user.id)
-    .order("updated_at", { ascending: false })
-    .limit(maximumJobPostsPerAccount + 1);
-
-  if (error) {
-    logJobPostError("employer_job_listing_load_failed", error, {
-      actorUserId: clients.user.id,
+  const [posts, counts] = await Promise.all([
+    service
+      .from("job_posts")
+      .select(employerJobPostSelect)
+      .eq("created_by", user.id)
+      .order("updated_at", { ascending: false })
+      .limit(maximumJobPostsPerAccount),
+    service.rpc("bluedeck_job_application_counts", {
+      p_actor_user_id: user.id,
+    }),
+  ]);
+  const jobs = (posts.data || []).map(employerJobPostFromRow);
+  if (posts.error || jobs.some((job) => !job)) {
+    logJobPostError("employer_job_listing_load_failed", posts.error, {
+      actorUserId: user.id,
     });
-    return employerResponse(
-      { ok: false, error: "Your job posts could not be loaded." },
+    return apiFailure(
+      "Your job posts could not be loaded. Please try again.",
       500,
     );
   }
-  if ((data || []).length > maximumJobPostsPerAccount) {
-    logJobPostError("employer_job_listing_limit_exceeded", undefined, {
-      actorUserId: clients.user.id,
-    });
-    return employerResponse(
+  if (counts.error) {
+    // The list itself is still useful without the numbers.
+    logJobPostError(
+      "employer_job_application_counts_load_failed",
+      counts.error,
       {
-        ok: false,
-        error:
-          "This account has more job records than the workspace can safely display. Contact BlueDeck support.",
+        actorUserId: user.id,
       },
-      409,
     );
   }
 
-  const jobs = [];
-  for (const row of data || []) {
-    const job = employerJobPostFromRow(row);
-    if (!job) {
-      logJobPostError("invalid_employer_job_record", undefined, {
-        actorUserId: clients.user.id,
-        recordId:
-          typeof row.id === "string" && row.id ? row.id : "unknown",
-      });
-      return employerResponse(
-        { ok: false, error: "Your job posts could not be loaded." },
-        500,
-      );
-    }
-    jobs.push(job);
-  }
-
-  let applicationCounts: Record<string, number> = Object.fromEntries(
-    jobs.map((job) => [job.id, 0]),
-  );
-  let applicationCountsAvailable = true;
-
-  if (jobs.length > 0) {
-    const authorizedJobIds = new Set(jobs.map((job) => job.id));
-
-    try {
-      const { data: applicationRows, error: applicationError } =
-        await clients.serviceClient.rpc("bluedeck_job_application_counts", {
-          p_actor_user_id: clients.user.id,
-        });
-
-      if (
-        applicationError ||
-        !Array.isArray(applicationRows)
-      ) {
-        throw (
-          applicationError ||
-          new Error("The application count result was incomplete.")
-        );
-      }
-
-      const nextCounts: Record<string, number> = Object.fromEntries(
-        jobs.map((job) => [job.id, 0]),
-      );
-
-      for (const row of applicationRows) {
-        const jobPostId = cleanText(row.job_post_id);
-        const applicationCount = row.application_count;
-        if (
-          !authorizedJobIds.has(jobPostId) ||
-          (typeof applicationCount !== "number" &&
-            typeof applicationCount !== "string") ||
-          !/^\d+$/.test(String(applicationCount)) ||
-          !Number.isSafeInteger(Number(applicationCount))
-        ) {
-          throw new Error("The application count result was invalid.");
-        }
-        nextCounts[jobPostId] = Number(applicationCount);
-      }
-
-      applicationCounts = nextCounts;
-    } catch (error) {
-      applicationCounts = {};
-      applicationCountsAvailable = false;
-      logJobPostError("employer_job_application_counts_load_failed", error, {
-        actorUserId: clients.user.id,
-        jobPostCount: jobs.length,
-      });
-    }
-  }
-
-  return employerResponse({
+  return privateNextResponse.json({
     ok: true,
-    capabilities,
-    jobs,
-    applicationCounts,
-    applicationCountsAvailable,
+    capabilities: authority.capabilities,
+    jobs: jobs as EmployerJobPost[],
+    applications: counts.error ? null : applicationCounts(counts.data),
   });
 }
 
+/**
+ * Creates a job post: as a draft, or online at once. The browser chooses the
+ * id, so that a repeated request changes the same post.
+ */
 export async function POST(request: NextRequest) {
-  const ipLimit = consumeRequestRateLimit(
-    `employer-job-posts:post:ip:${getClientIp(request) || "unknown"}`,
-    45,
-    60 * 60 * 1_000,
-  );
-  if (!ipLimit.allowed) return rateLimitedResponse(ipLimit.retryAfterSeconds);
+  const member = await authenticateMember(request);
+  if ("response" in member) return member.response;
+  const { service, user } = member;
+  const limited = memberRateLimit(`job-posts:create:${user.id}`, 40, 3_600_000);
+  if (limited) return limited;
 
-  const clients = await authenticatedEmployerClients(request);
-  if ("error" in clients) {
-    return employerResponse(
-      { ok: false, error: clients.error },
-      clients.status,
-    );
+  const body = await readMemberJson(request, maximumJobPostRequestBytes);
+  if ("response" in body) return body.response;
+  const { id: chosenId, ...values } = body.value;
+  const id = newJobPostId(chosenId);
+  if (!id) {
+    return apiFailure("The request is not valid.", 400, "invalid_request");
   }
-  const userLimit = consumeRequestRateLimit(
-    `employer-job-posts:post:user:${clients.user.id}`,
-    15,
-    60 * 60 * 1_000,
-  );
-  if (!userLimit.allowed) return rateLimitedResponse(userLimit.retryAfterSeconds);
+  const parsed = parseJobPostMutation(values, "create");
+  if (!parsed.ok) return apiFailure(parsed.error, 400, "invalid_job_post");
 
-  const body = await readJobPostBody(request);
-  if (!body.ok) {
-    return employerResponse(
-      { ok: false, error: body.error },
-      body.status,
-    );
-  }
-
-  const parsed = parseJobPostMutation(body.value, "create");
-  if (!parsed.ok) {
-    return employerResponse({ ok: false, error: parsed.error }, 400);
-  }
-
-  const authority = await verifyJobPostingAuthority(
-    clients.serviceClient,
-    clients.user.id,
-  );
+  const authority = await verifyJobPostingAuthority(service, user.id);
   if (!authority.ok) {
-    return employerResponse(
-      { ok: false, error: authority.error },
-      authority.status,
-    );
+    return apiFailure(authority.error, authority.status, "posting_unavailable");
   }
 
-  const { data, error } = await clients.serviceClient
-    .from("job_posts")
-    .insert({
-      id: crypto.randomUUID(),
-      created_by: clients.user.id,
-      updated_by: clients.user.id,
-      ...jobPostMutationColumns(parsed.data),
-    })
-    .select(employerJobPostSelect)
-    .single();
-
-  if (error) {
-    const code = cleanText(error.code);
-    logJobPostError("job_post_create_failed", error, {
-      actorUserId: clients.user.id,
-      forbidden: code === "42501",
-    });
-    return employerResponse(
-      {
-        ok: false,
-        error:
-          code === "42501"
-            ? "Your job-posting access changed before the post was saved."
-            : code === "23514"
-              ? "The job post does not meet the publishing requirements."
-              : "The job post could not be created.",
-      },
-      code === "42501" ? 403 : code === "23514" ? 400 : 500,
-    );
+  const columns = jobPostMutationColumns(parsed.data);
+  let saved: {
+    data?: unknown;
+    error?: { code?: string; message?: string } | null;
+  };
+  try {
+    const added = await addJobPost(service, user.id, id, columns);
+    if (added.earlier && added.earlier.version !== 1) return staleJobPost();
+    saved = added.earlier
+      ? await service
+          .from("job_posts")
+          .update({ ...columns, updated_by: user.id })
+          .eq("id", id)
+          .eq("created_by", user.id)
+          .eq("version", 1)
+          .select(employerJobPostSelect)
+          .maybeSingle()
+      : added;
+  } catch (error) {
+    return jobPostChangeFailure(error as Error, { actorUserId: user.id });
   }
-
-  const job = employerJobPostFromRow(data);
-  if (!job) {
-    logJobPostError("invalid_created_job_record", undefined, {
-      actorUserId: clients.user.id,
-    });
-    return employerResponse(
-      { ok: false, error: "The saved job post could not be loaded." },
-      500,
-    );
+  if (saved.error) {
+    return jobPostChangeFailure(saved.error, { actorUserId: user.id });
   }
+  if (!saved.data) return staleJobPost();
 
-  return employerResponse({ ok: true, job }, 201);
-}
-
-function employerResponse(
-  body: object,
-  status = 200,
-  extraHeaders?: HeadersInit,
-) {
-  const headers = new Headers(extraHeaders);
-  headers.set("Cache-Control", "private, no-store, max-age=0");
-  headers.set("X-Content-Type-Options", "nosniff");
-  headers.set("Vary", "Authorization");
-  return NextResponse.json(body, {
-    status,
-    headers,
+  const job = employerJobPostFromRow(saved.data);
+  if (job) return privateNextResponse.json({ ok: true, job }, { status: 201 });
+  logJobPostError("invalid_created_job_record", undefined, {
+    actorUserId: user.id,
   });
+  return apiFailure(
+    "The job post was saved, but it could not be shown. Please reload the page.",
+    500,
+  );
 }
 
-function rateLimitedResponse(retryAfterSeconds: number) {
-  return employerResponse(
-    { ok: false, error: "Too many job-posting requests." },
-    429,
-    { "Retry-After": String(retryAfterSeconds) },
-  );
+/** For each job post: how many applications there are and how many are new. */
+function applicationCounts(rows: unknown) {
+  const counts: Record<string, { total: number; fresh: number }> = {};
+  for (const row of Array.isArray(rows) ? rows : []) {
+    counts[String(row.job_post_id)] = {
+      total: Number(row.application_count) || 0,
+      fresh: Number(row.new_application_count) || 0,
+    };
+  }
+  return counts;
 }

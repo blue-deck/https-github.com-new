@@ -1,7 +1,6 @@
 import "server-only";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { NextRequest } from "next/server";
 import {
   isJobEmploymentType,
   isJobCandidateType,
@@ -46,7 +45,6 @@ import {
   type PublicJobCard,
   type PublicJobPost,
 } from "./jobPosts";
-import { readLimitedJsonObjectDetailed } from "./requestBodyServer";
 import {
   cleanText,
   isRecord,
@@ -62,7 +60,6 @@ import { countryOptionFromCode } from "./countries";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 
 export const maximumJobPostRequestBytes = 32_768;
-export const maximumPublicJobResults = 100;
 
 export const publicJobPostSelect =
   "id,listing_number,title,position,department,employment_type,candidate_type,smoker_policy,visible_tattoo_policy,required_languages,required_skills,required_characteristics,required_certificates,required_visas,yacht_brand,yacht_flag_country_code,yacht_build_year,yacht_type,yacht_program,yacht_length,yacht_length_unit,crew_member_count,minimum_yacht_experience,location,start_date,summary,description,responsibilities,requirements,benefits,salary_visible,salary_min,salary_max,salary_currency,salary_period,published_at";
@@ -166,15 +163,7 @@ export type PublicJobPostLoadResult =
   | { ok: true; job: PublicJobPost }
   | { ok: false; error: string; status: 404 | 500 | 503 };
 
-type ReadBodyResult =
-  | { ok: true; value: Record<string, unknown> }
-  | { ok: false; error: string; status: number };
-
 type AuthorityResult =
-  | { ok: true }
-  | { ok: false; error: string; status: number };
-
-type JobManagementAuthorityResult =
   | { ok: true }
   | { ok: false; error: string; status: number };
 
@@ -281,39 +270,6 @@ export async function loadPublicJobPost(
   }
 
   return { ok: true, job };
-}
-
-export async function readJobPostBody(
-  request: NextRequest,
-): Promise<ReadBodyResult> {
-  const result = await readLimitedJsonObjectDetailed(
-    request,
-    maximumJobPostRequestBytes,
-  );
-  if (!result.ok && result.error === "content-type") {
-    return {
-      ok: false,
-      error: "The request must use JSON.",
-      status: 415,
-    };
-  }
-
-  if (!result.ok && result.error === "too-large") {
-    return {
-      ok: false,
-      error: "The job post request is too large.",
-      status: 413,
-    };
-  }
-
-  if (!result.ok) {
-    return {
-      ok: false,
-      error: "The job post request contains invalid JSON.",
-      status: 400,
-    };
-  }
-  return { ok: true, value: result.value };
 }
 
 export function parseJobPostMutation(
@@ -571,39 +527,6 @@ export async function verifyJobPostingAuthority(
         workspace.capabilities.postingStatus === "suspended"
           ? "Job posting is paused for this account."
           : "This account is not eligible to publish job posts.",
-      status: 403,
-    };
-  }
-
-  return { ok: true };
-}
-
-export async function verifyJobManagementAuthority(
-  client: SupabaseClient,
-  userId: string,
-  jobPostId: string,
-): Promise<JobManagementAuthorityResult> {
-  const response = await client.rpc("bluedeck_can_manage_job", {
-    p_actor_user_id: userId,
-    p_job_post_id: jobPostId,
-  });
-
-  if (response.error) {
-    logJobPostError("job_management_authority_failed", response.error, {
-      actorUserId: userId,
-      jobPostId,
-    });
-    return {
-      ok: false,
-      error: "Job management access could not be verified.",
-      status: 500,
-    };
-  }
-
-  if (response.data !== true) {
-    return {
-      ok: false,
-      error: "Only the account that created this job post may manage it.",
       status: 403,
     };
   }

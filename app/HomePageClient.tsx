@@ -73,10 +73,10 @@ const copy = {
     noJobsText:
       "Create your crew profile now and be ready when the next role is published.",
     noJobsEmployerText:
-      "Open your hiring workspace to publish a role and start building a shortlist.",
+      "Publish your job post and the crew you are looking for will find it.",
     createProfile: "Create crew profile",
     manageProfile: "Manage crew profile",
-    openHiring: "Open hiring workspace",
+    postJob: "Post a job",
     openDashboard: "Open dashboard",
     jobsErrorTitle: "Roles are temporarily unavailable.",
     jobsErrorText: "Open the full jobs board to try again.",
@@ -102,10 +102,10 @@ const copy = {
     noJobsText:
       "Mürettebat profilinizi şimdi hazırlayın; yeni ilan yayınlandığında hazır olun.",
     noJobsEmployerText:
-      "İlan yayınlamak ve aday listenizi oluşturmaya başlamak için işe alım alanınızı açın.",
+      "İlanınızı yayınlayın, aradığınız mürettebat sizi bulsun.",
     createProfile: "Mürettebat profili oluştur",
     manageProfile: "Profili yönet",
-    openHiring: "İşe alım alanını aç",
+    postJob: "İlan ver",
     openDashboard: "Paneli aç",
     jobsErrorTitle: "İlanlara şu anda ulaşılamıyor.",
     jobsErrorText: "Tekrar denemek için tam ilan panosunu açın.",
@@ -128,7 +128,7 @@ export default function HomePageClient({ heroFontClassName, blogTranslations }: 
     loadState === "error"
       ? { href: "/jobs", label: c.openJobs }
       : isEmployerViewer
-        ? { href: "/hiring", label: c.openHiring }
+        ? { href: "/hiring/jobs/new", label: c.postJob }
         : jobViewer.kind === "signed-out"
           ? {
               href: "/login?mode=signup&role=crew",
@@ -264,11 +264,11 @@ export default function HomePageClient({ heroFontClassName, blogTranslations }: 
             <div id="home-job-results" className={homeStyles.jobsGrid} data-count={loadState === "loading" ? 3 : jobs.length} aria-live="polite" aria-busy={loadState === "loading"}>
               {loadState === "loading" ? (
                 <>
-                  {[0, 1, 2].map((item) => <PublicJobListingSkeleton key={item} compact appearance="homepage" />)}
+                  {[0, 1, 2].map((item) => <PublicJobListingSkeleton key={item} appearance="homepage" />)}
                   <span className="sr-only">{c.loadingJobs}</span>
                 </>
               ) : loadState === "ready" && jobs.length > 0 ? (
-                jobs.map((job) => <PublicJobListingCard key={job.id} job={job} language={language} viewer={jobViewer} compact appearance="homepage" />)
+                jobs.map((job) => <PublicJobListingCard key={job.id} job={job} language={language} viewer={jobViewer} appearance="homepage" />)
               ) : (
                 <div className={homeStyles.jobsEmpty}>
                   <Search aria-hidden />

@@ -60,6 +60,8 @@ export const maximumApplicationRequestBytes = 8_192;
 export const maximumCoverNoteLength = 2_000;
 export const ownJobApplicationSelect =
   "id,job_post_id,application_mode,status,cover_note,submitted_at,status_changed_at,withdrawn_at,updated_at,version";
+export const jobApplicationSummarySelect =
+  "id,listing_number,title,position,start_date,status,closes_at,closure_reason,version";
 export const jobApplicationTeamMemberSelect =
   "id,application_id,job_post_id,member_user_id,crew_profile_id,member_role,member_name_snapshot,member_position_snapshot,member_public_crew_id_snapshot,is_primary,created_at";
 const jobApplicationTeamMemberSnapshotSelect =
@@ -207,40 +209,6 @@ export async function canManageJobApplications(
   return { ok: true as const, allowed: data === true };
 }
 
-export async function listAuthorizedJobApplications(
-  serviceClient: SupabaseClient,
-  userId: string,
-  jobPostId: string,
-) {
-  const { data, error } = await serviceClient.rpc(
-    "bluedeck_list_job_applications",
-    {
-      p_actor_user_id: userId,
-      p_job_post_id: jobPostId,
-    },
-  );
-
-  if (error) {
-    const forbidden = cleanText(error.code) === "42501";
-    if (!forbidden) {
-      logJobApplicationError("authorized_application_list_failed", error, {
-        actorUserId: userId,
-        jobPostId,
-      });
-    }
-    return {
-      ok: false as const,
-      forbidden,
-      error: "Applications could not be loaded.",
-    };
-  }
-
-  return {
-    ok: true as const,
-    rows: Array.isArray(data) ? data : [],
-  };
-}
-
 type ApplicationTeamMemberRow = {
   id: string;
   applicationId: string;
@@ -350,12 +318,6 @@ export async function loadApplicationTeamMembers(
   }
 
   return { ok: true, members };
-}
-
-export function applicationApplicantUserId(value: unknown) {
-  if (!isRecord(value)) return "";
-  const applicantUserId = cleanText(value.applicant_user_id);
-  return isUuid(applicantUserId) ? applicantUserId : "";
 }
 
 export async function loadApplicationCandidateDetails(
@@ -1187,22 +1149,19 @@ export function jobApplicationSummaryFromRow(
     !isSupportedJobListingNumber(listingNumber) ||
     !isJobPostStatus(status) ||
     closesAt === undefined ||
-    closureReason === undefined
+    closureReason === undefined ||
+    typeof value.version !== "number"
   ) {
     return null;
   }
 
   const availability =
-    closureReason === "expired" ||
-    (status === "published" &&
-      closesAt !== null &&
-      Date.parse(closesAt) <= Date.now())
-      ? "expired"
-      : closureReason === "cancelled"
-        ? "cancelled"
-        : status === "published" && closesAt !== null
-          ? "active"
-          : "unavailable";
+    closureReason ||
+    (status !== "published" || closesAt === null
+      ? "unavailable"
+      : Date.parse(closesAt) > Date.now()
+        ? "active"
+        : "expired");
 
   return {
     id,
@@ -1212,6 +1171,7 @@ export function jobApplicationSummaryFromRow(
     startDate: optionalDate(value.start_date),
     status,
     availability,
+    version: value.version,
   };
 }
 

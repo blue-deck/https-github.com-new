@@ -39,14 +39,6 @@ export function isMarketplaceAccountRole(
   return marketplaceAccountRoles.includes(value as MarketplaceAccountRole);
 }
 
-export function normalizeMarketplaceAccountRole(
-  value: unknown,
-): MarketplaceAccountRole {
-  if (typeof value !== "string") return "crew";
-  const normalized = value.trim().toLowerCase();
-  return isMarketplaceAccountRole(normalized) ? normalized : "crew";
-}
-
 export function canUseCrewWorkspace(value: unknown) {
   if (typeof value !== "string") return false;
 
@@ -78,26 +70,4 @@ export function marketplaceCapabilitiesForRole(
     canUseCrewWorkspace: canUseCrewWorkspace(role),
     requiresAdminApproval: false,
   };
-}
-
-export function marketplaceRoleLabel(
-  role: MarketplaceAccountRole,
-  language: "en" | "tr",
-) {
-  const labels = {
-    en: {
-      crew: "Crew",
-      captain: "Captain",
-      owner: "Owner / Employer",
-      management: "Management",
-    },
-    tr: {
-      crew: "Crew",
-      captain: "Captain",
-      owner: "Sahip / İşveren",
-      management: "Yönetim",
-    },
-  } as const;
-
-  return labels[language][role];
 }

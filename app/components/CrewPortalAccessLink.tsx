@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { FileText } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   crewCvPricingPath,
@@ -8,21 +8,22 @@ import {
   crewPortalPath,
 } from "../lib/crewCvClient";
 import { crewCvAuthorization, requestCrewCv } from "../crew/useCrewCvAccess";
+import { ButtonLink, ExternalButton, type ButtonTone } from "./ui/Button";
 
 type PortalAccess = "checking" | "signup" | "pricing" | "allowed";
 
-// Open Crew Portal / CV: visitors go to account creation, signed-in members
-// without access go to /pricing, and permitted viewers open the portal. The
-// server enforces the same rule on the portal itself.
+// Open the CV: visitors go to account creation, signed-in members without
+// access go to /pricing, and permitted viewers open the CV. The server
+// enforces the same rule on the CV itself.
 export function CrewPortalAccessLink({
   publicCrewId,
   returnCrewId,
-  className,
+  tone = "primary",
   children,
 }: {
   publicCrewId: string;
   returnCrewId: string;
-  className: string;
+  tone?: ButtonTone;
   children: ReactNode;
 }) {
   const [access, setAccess] = useState<PortalAccess>("checking");
@@ -50,24 +51,28 @@ export function CrewPortalAccessLink({
     };
   }, [publicCrewId]);
 
-  const href =
-    access === "signup"
-      ? crewCvSignupPath(returnCrewId)
-      : access === "pricing"
-        ? crewCvPricingPath
-        : crewPortalPath(publicCrewId);
-  const opensPortal = access === "allowed" || access === "checking";
-
+  if (access === "signup" || access === "pricing") {
+    return (
+      <ButtonLink
+        href={
+          access === "signup"
+            ? crewCvSignupPath(returnCrewId)
+            : crewCvPricingPath
+        }
+        tone={tone}
+        icon={FileText}
+      >
+        {children}
+      </ButtonLink>
+    );
+  }
   return (
-    <a
-      href={href}
-      target={opensPortal ? "_blank" : undefined}
-      rel={opensPortal ? "noreferrer" : undefined}
-      className={className}
-      data-crew-portal-access={access}
+    <ExternalButton
+      href={crewPortalPath(publicCrewId)}
+      tone={tone}
+      icon={FileText}
     >
       {children}
-      {opensPortal ? <ExternalLink className="h-4 w-4" aria-hidden /> : null}
-    </a>
+    </ExternalButton>
   );
 }

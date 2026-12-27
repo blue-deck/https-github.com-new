@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { useLanguage } from "../LanguageProvider";
+import { IconButton } from "./Button";
 import styles from "./ui.module.css";
 
 let openDialogs = 0;
@@ -118,15 +119,12 @@ export function Dialog({
           <h2 id={`${id}-title`}>{title}</h2>
           {description ? <p id={`${id}-text`}>{description}</p> : null}
         </div>
-        <button
-          type="button"
-          className={styles.close}
-          onClick={onClose}
+        <IconButton
+          icon={X}
+          label={language === "tr" ? "Kapat" : "Close"}
           disabled={busy}
-          aria-label={language === "tr" ? "Kapat" : "Close"}
-        >
-          <X size={20} aria-hidden />
-        </button>
+          onClick={onClose}
+        />
       </div>
       {onSubmit ? (
         <form

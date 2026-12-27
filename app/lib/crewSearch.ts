@@ -59,16 +59,6 @@ export const crewGenderOptions = ["Female", "Male"] as const;
 export const crewYesNoOptions = ["No", "Yes"] as const;
 export const maximumCrewPositionSelections = 12;
 
-export const emptyCrewSearchFacets: CrewSearchFacets = {
-  positions: [],
-  availabilities: [],
-  employmentTypes: [],
-  nationalities: [],
-  skills: [],
-  characteristics: [],
-  workPreferences: [],
-};
-
 export const defaultCrewSearchFilters: CrewSearchFilters = {
   query: "",
   positions: [],

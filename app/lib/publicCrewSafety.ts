@@ -133,13 +133,6 @@ export function safeOwnedPublicMediaUrl(
   );
 }
 
-export function selectPublicCrewGallerySources(
-  rows: unknown[],
-  selectionSeed: string,
-) {
-  return selectCrewGallerySources(rows, selectionSeed, safePublicMediaUrl);
-}
-
 export function selectOwnedPublicCrewGallerySources(
   rows: unknown[],
   selectionSeed: string,

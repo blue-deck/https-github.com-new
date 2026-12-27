@@ -1,6 +1,7 @@
 import { ChevronRight, ExternalLink, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
+import { RowPhoto } from "./RowPhoto";
 import styles from "./ui.module.css";
 
 export type Tone = "neutral" | "info" | "success" | "warning" | "danger";
@@ -76,6 +77,8 @@ type RowProps = {
   icon?: LucideIcon;
   /** Initials of a person instead of an icon. */
   initials?: string;
+  /** The photo of a person; without one, or if it is lost, the initials. */
+  photo?: string;
   tone?: Tone;
   title: ReactNode;
   detail?: ReactNode;
@@ -89,6 +92,7 @@ type RowProps = {
 export function Row({
   icon: Icon,
   initials,
+  photo,
   tone,
   title,
   detail,
@@ -105,7 +109,11 @@ export function Row({
           data-tone={tone}
           aria-hidden
         >
-          {Icon ? <Icon size={20} strokeWidth={1.8} /> : initials}
+          {Icon ? (
+            <Icon size={20} strokeWidth={1.8} />
+          ) : (
+            <RowPhoto key={photo} photo={photo} initials={initials} />
+          )}
         </span>
       ) : null}
       <span className={styles.rowMain}>
@@ -196,6 +204,29 @@ export function Facts({
         ) : null,
       )}
     </dl>
+  );
+}
+
+/** Short words that belong together, such as the skills of a person. */
+export function Tags({
+  label,
+  items,
+}: {
+  label: string;
+  items: readonly string[];
+}) {
+  const id = useId();
+  return (
+    <div>
+      <h3 id={id} className={styles.tagsLabel}>
+        {label}
+      </h3>
+      <ul className={styles.tags} aria-labelledby={id}>
+        {items.map((item, index) => (
+          <li key={`${item}-${index}`}>{item}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useLanguage } from "../LanguageProvider";
 import styles from "./ui.module.css";
@@ -79,8 +79,54 @@ export function FieldGroup({
   );
 }
 
+/** Controls that make one answer, such as an amount and its currency. */
+export function InputGroup({
+  parts = 2,
+  children,
+}: {
+  parts?: 2 | 3;
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.inputGroup} data-parts={parts}>
+      {children}
+    </div>
+  );
+}
+
 export function Fields({ children }: { children: ReactNode }) {
   return <div className={styles.form}>{children}</div>;
+}
+
+/** Fields that few people need. One tap shows them. */
+export function MoreFields({
+  label,
+  open,
+  onToggle,
+  children,
+}: {
+  label: string;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <details
+      className={styles.moreFields}
+      open={open}
+      onToggle={(event) => {
+        if (event.target === event.currentTarget) {
+          onToggle(event.currentTarget.open);
+        }
+      }}
+    >
+      <summary>
+        {label}
+        <ChevronDown size={18} aria-hidden />
+      </summary>
+      <Fields>{children}</Fields>
+    </details>
+  );
 }
 
 /** Two fields side by side, below each other on a phone. */

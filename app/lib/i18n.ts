@@ -29,7 +29,7 @@ const en = {
   "topbar.myBlue": "My Blue",
   "topbar.myDeck": "My Deck",
   "topbar.captainWorkspace": "My yachts",
-  "topbar.hiring": "My Job Postings & Hiring",
+  "topbar.hiring": "My job posts",
   "topbar.administration": "Administration",
   "topbar.language": "Language",
   "topbar.profilePhoto": "Profile photo",
@@ -38,15 +38,7 @@ const en = {
   "topbar.removePhoto": "Remove photo",
   "topbar.updatingPhoto": "Updating photo...",
   "topbar.photoUpdated": "Your photo has been updated.",
-  "dashboard.hiring": "My Job Postings & Hiring",
-  "dashboard.hiringText":
-    "Review your job posts, applicants and hiring activity in one place.",
-  "dashboard.createJobPost": "Create Job Post",
-  "dashboard.createJobPostText":
-    "Publish a new yacht crew opportunity with clear role and start details.",
-  "dashboard.findJob": "Find a Job",
-  "dashboard.findJobText":
-    "Explore current yacht roles and submit secure applications.",
+  "dashboard.hiring": "My job posts",
   "nav.yachts": "Yachts",
   "nav.services": "Services",
   "nav.management": "Management",
@@ -415,7 +407,7 @@ const tr: Record<TranslationKey, string> = {
   "topbar.myBlue": "My Blue",
   "topbar.myDeck": "My Deck",
   "topbar.captainWorkspace": "Yatlarım",
-  "topbar.hiring": "İş İlanlarım ve İşe Alım",
+  "topbar.hiring": "İlanlarım",
   "topbar.administration": "Yönetim",
   "topbar.language": "Dil",
   "topbar.profilePhoto": "Profil fotoğrafı",
@@ -424,15 +416,7 @@ const tr: Record<TranslationKey, string> = {
   "topbar.removePhoto": "Fotoğrafı kaldır",
   "topbar.updatingPhoto": "Fotoğraf güncelleniyor...",
   "topbar.photoUpdated": "Fotoğrafınız güncellendi.",
-  "dashboard.hiring": "İş İlanlarım ve İşe Alım",
-  "dashboard.hiringText":
-    "İlanlarını, başvuranları ve işe alım sürecini tek yerden yönet.",
-  "dashboard.createJobPost": "İş İlanı Oluştur",
-  "dashboard.createJobPostText":
-    "Pozisyon ve başlangıç bilgileriyle yeni bir yat personeli ilanı yayınla.",
-  "dashboard.findJob": "İş Bul",
-  "dashboard.findJobText":
-    "Güncel yat ilanlarını incele ve güvenli başvuru gönder.",
+  "dashboard.hiring": "İlanlarım",
   "nav.yachts": "Yatlar",
   "nav.services": "Hizmetler",
   "nav.management": "Yönetim",

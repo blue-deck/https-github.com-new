@@ -95,10 +95,6 @@ export function writeCrewDiscoverySettings(
   return remainder ? `${encoded}\n${remainder}` : encoded;
 }
 
-export function stripCrewDiscoverySettings(notes?: string | null) {
-  return splitCrewDiscoveryNotes(notes).remainder;
-}
-
 function splitCrewDiscoveryNotes(notes?: string | null): {
   settings: CrewDiscoverySettings;
   remainder: string;

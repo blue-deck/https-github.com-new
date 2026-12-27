@@ -6,6 +6,12 @@ import ts from "typescript";
 const requireDependency = createRequire(import.meta.url);
 const root = new URL("../../", import.meta.url);
 
+/** A stylesheet: every class is called what it is called in the source. */
+const classNames = {
+  __esModule: true,
+  default: new Proxy({}, { get: (_, name) => name }),
+};
+
 /**
  * Loads an app module in Node the way the bundler would, following its own
  * imports. `mocks` replaces a package or a project path with a given object.
@@ -42,6 +48,7 @@ export function loadModule(path, mocks = {}) {
       assert.ok(resolved, `Cannot resolve ${specifier} from ${file.pathname}`);
       const relative = resolved.pathname.slice(root.pathname.length);
       if (Object.hasOwn(mocks, relative)) return mocks[relative];
+      if (relative.endsWith(".css")) return classNames;
       return load(resolved);
     };
 
@@ -80,7 +87,7 @@ export function signedInMocks(database, account = {}) {
 
 /** A request to one of BlueDeck's own addresses. */
 export function memberRequest(method, { userId, body, query = "" } = {}) {
-  return new Request(`https://www.bluedeck.app/api/test${query}`, {
+  const request = new Request(`https://www.bluedeck.app/api/test${query}`, {
     method,
     headers: {
       ...(userId ? { Authorization: `Bearer ${userId}` } : {}),
@@ -88,6 +95,9 @@ export function memberRequest(method, { userId, body, query = "" } = {}) {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
+  // What Next.js adds to a request.
+  request.nextUrl = new URL(request.url);
+  return request;
 }
 
 /** What the client reports when the database refuses or cannot be reached. */
@@ -118,8 +128,12 @@ function eitherOf(condition) {
  * every write is recorded, so tests can check what a route really changed.
  * `files` are the stored files as "bucket/path"; without it every file exists.
  * `fail` names the tables that answer with an error code, or with "offline".
+ * `defaults` say what a table adds to a new row by itself.
  */
-export function fakeDatabase(tables, { onRpc, fail = {}, files } = {}) {
+export function fakeDatabase(
+  tables,
+  { onRpc, fail = {}, files, defaults = {} } = {},
+) {
   const writes = [];
   const rpcs = [];
   const removedFiles = [];
@@ -137,8 +151,18 @@ export function fakeDatabase(tables, { onRpc, fail = {}, files } = {}) {
         filters.every((matches) => matches(row)),
       );
       if (change?.kind === "insert") {
-        const added = [change.values].flat().map((row) => ({ ...row }));
-        (tables[table] ||= []).push(...added);
+        const stored = (tables[table] ||= []);
+        const added = [change.values]
+          .flat()
+          .filter(
+            (row) =>
+              !change.unique ||
+              !stored.some((other) =>
+                change.unique.every((key) => other[key] === row[key]),
+              ),
+          )
+          .map((row) => ({ ...defaults[table]?.(row), ...row }));
+        stored.push(...added);
         writes.push({ table, kind: "insert", rows: added });
         return finish(added);
       }
@@ -172,13 +196,21 @@ export function fakeDatabase(tables, { onRpc, fail = {}, files } = {}) {
       range: (from, to) => ((limit = to - from + 1), (skip = from), builder),
       eq: (key, value) => (filters.push((row) => row[key] === value), builder),
       neq: (key, value) => (filters.push((row) => row[key] !== value), builder),
+      gt: (key, value) => (filters.push((row) => row[key] > value), builder),
+      lte: (key, value) => (filters.push((row) => row[key] <= value), builder),
       is: (key, value) => (
-        filters.push((row) => (row[key] ?? null) === value), builder
+        filters.push((row) => (row[key] ?? null) === value),
+        builder
       ),
       in: (key, values) => (
-        filters.push((row) => values.includes(row[key])), builder
+        filters.push((row) => values.includes(row[key])),
+        builder
       ),
       insert: (values) => ((change = { kind: "insert", values }), builder),
+      upsert: (values, { onConflict }) => (
+        (change = { kind: "insert", values, unique: onConflict.split(",") }),
+        builder
+      ),
       update: (values) => ((change = { kind: "update", values }), builder),
       delete: () => ((change = { kind: "delete" }), builder),
       single: () => ((single = "exactly"), builder),

@@ -119,7 +119,7 @@ export const jobSalaryCurrencies = [
   ...jobSalaryCurrencyOptions,
   "NZD",
 ] as const;
-export const jobClosureReasons = ["expired", "cancelled"] as const;
+export const jobClosureReasons = ["expired", "cancelled", "filled"] as const;
 export const jobYachtTypes = [
   "motor_yacht",
   "sailing_yacht",
@@ -303,18 +303,6 @@ export function formatJobEmploymentType(
     rotation: { en: "Rotation", tr: "Rotasyon" },
     daywork: { en: "Daywork", tr: "Günlük" },
   };
-  return labels[value][language];
-}
-
-export function formatJobCandidateType(
-  value: Exclude<JobCandidateType, "individual">,
-  language: "en" | "tr",
-) {
-  const labels = {
-    any: { en: "Any", tr: "Tümü" },
-    team: { en: "Team / Couple", tr: "Ekip / Çift" },
-    couple: { en: "Couple", tr: "Çift" },
-  } as const;
   return labels[value][language];
 }
 
@@ -504,14 +492,21 @@ export function formatJobRequiredLanguage(
   return labels[value][language];
 }
 
-export function formatJobVisa(value: JobVisa) {
-  if (value === "Schengen Visa") {
-    return "Schengen Visa / Residence Permit";
-  }
-  if (value === "US B1/B2 Visa") {
-    return "B1/B2";
-  }
-  return value;
+export function formatJobVisa(value: JobVisa, language: "en" | "tr") {
+  const labels: Record<JobVisa, { en: string; tr: string }> = {
+    "Schengen Visa": {
+      en: "Schengen Visa / Residence Permit",
+      tr: "Schengen vizesi / oturum izni",
+    },
+    "US B1/B2 Visa": { en: "US B1/B2 Visa", tr: "ABD B1/B2 vizesi" },
+    "US C1/D Visa": { en: "US C1/D Visa", tr: "ABD C1/D vizesi" },
+    "UK Visa": { en: "UK Visa", tr: "Birleşik Krallık vizesi" },
+    "Australian Maritime Crew Visa (Subclass 988)": {
+      en: "Australian Maritime Crew Visa (Subclass 988)",
+      tr: "Avustralya gemi adamı vizesi (988)",
+    },
+  };
+  return labels[value][language];
 }
 
 export function formatJobYachtType(
@@ -539,21 +534,6 @@ export function formatJobYachtLength(
   return `${formatted} ${unit}`;
 }
 
-export function formatJobCrewMemberCount(
-  value: number,
-  language: "en" | "tr",
-) {
-  if (language === "tr") return `${value} mürettebat`;
-  return `${value} ${value === 1 ? "crew member" : "crew members"}`;
-}
-
-export function formatJobYachtBuildYear(
-  value: number,
-  language: "en" | "tr",
-) {
-  return language === "tr" ? `Yapım ${value}` : `Built ${value}`;
-}
-
 const jobMinimumYachtExperienceLabels: Record<
   JobMinimumYachtExperience,
   { en: string; tr: string }
@@ -578,13 +558,27 @@ export function formatJobMinimumYachtExperience(
   return jobMinimumYachtExperienceLabels[value][language];
 }
 
-export function isEmployerJobPostExpired(
-  job: EmployerJobPost,
+/** Where a job post stands for the account that wrote it. */
+export type JobPostState = "draft" | "published" | JobClosureReason;
+
+export function jobPostState(
+  job: Pick<EmployerJobPost, "status" | "closureReason" | "expiresAt">,
+  at = Date.now(),
+): JobPostState {
+  if (job.closureReason) return job.closureReason;
+  if (job.status === "draft") return "draft";
+  // Between the last day and the hourly clean-up the post is still marked as
+  // published, but nobody can see it any more.
+  return job.expiresAt && Date.parse(job.expiresAt) > at
+    ? "published"
+    : "expired";
+}
+
+/** Started days until a published post goes offline: 1 on its last day. */
+export function jobPostDaysLeft(
+  job: Pick<EmployerJobPost, "expiresAt">,
   at = Date.now(),
 ) {
-  if (job.closureReason === "expired") return true;
-  if (job.closureReason === "cancelled" || !job.expiresAt) return false;
-
-  const expiresAt = Date.parse(job.expiresAt);
-  return !Number.isNaN(expiresAt) && expiresAt <= at;
+  if (!job.expiresAt) return 0;
+  return Math.max(0, Math.ceil((Date.parse(job.expiresAt) - at) / 86_400_000));
 }

@@ -5009,12 +5009,12 @@ function PremiumProfileBadge({ percent }: { percent: number }) {
   return (
     <span
       className="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-[linear-gradient(135deg,#071631,#0d3f5f)] px-3.5 py-2 text-[10px] font-black uppercase tracking-[0.14em] text-white shadow-lg shadow-[#071631]/15"
-      title={`CV completion ${percent}%`}
+      title={`CV ${percent}%`}
     >
       <span className="grid h-5 w-5 place-items-center rounded-full bg-cyan-300 text-[#071631] shadow-[0_0_0_3px_rgba(165,243,252,0.16)]">
         <Check className="h-3.5 w-3.5" aria-hidden />
       </span>
-      Premium profile
+      Complete profile
     </span>
   );
 }

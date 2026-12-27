@@ -133,12 +133,12 @@ begin
     )
     or has_function_privilege(
       'authenticated',
-      'public.bluedeck_job_applications_page(uuid,uuid,timestamp with time zone,uuid,integer)',
+      'public.bluedeck_job_applications_page(uuid,uuid,timestamp with time zone,uuid,integer,text)',
       'execute'
     )
     or not has_function_privilege(
       'service_role',
-      'public.bluedeck_job_applications_page(uuid,uuid,timestamp with time zone,uuid,integer)',
+      'public.bluedeck_job_applications_page(uuid,uuid,timestamp with time zone,uuid,integer,text)',
       'execute'
     )
     or has_function_privilege(

@@ -67,7 +67,7 @@
 
 /* The form ----------------------------------------------------------------- */
 
-.flagField label, .photoLabel {
+.photoLabel {
   display: flex;
   justify-content: space-between;
   gap: 12px;
@@ -79,9 +79,6 @@
   text-transform: none;
 }
 .photoLabel > span:last-child { color: var(--bluedeck-muted); font-size: 12px; font-weight: 450; }
-.flagField label + div { margin-top: 7px; border-radius: 10px; }
-.flagField input { padding-left: 0; font-size: 15px; font-weight: 450; }
-.legacyFlag { margin-top: 7px; color: var(--bluedeck-muted); font-size: 13px; line-height: 1.5; }
 
 .uploadArea {
   display: flex;
@@ -123,7 +120,5 @@
 }
 
 @media (max-width: 560px) {
-  .flagField input { font-size: 16px; }
-  .flagField :global(.bd-auth-popover) { min-width: 260px; }
   .uploadPreview { width: 84px; height: 84px; }
 }

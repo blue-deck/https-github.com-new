@@ -1,13 +1,16 @@
-import type { Metadata } from "next";
-import { MyJobApplicationsPortal } from "./MyJobApplicationsPortal";
+import { createPrivatePageMetadata } from "../../lib/privatePageMetadata";
+import { MyApplications } from "./MyApplications";
 
-export const metadata: Metadata = {
-  title: "My Job Applications | BlueDeck",
-  description:
-    "Track your BlueDeck yacht job applications and their current status.",
-  robots: { index: false, follow: false },
-};
+export const metadata = createPrivatePageMetadata(
+  "My applications | BlueDeck",
+  "Your job applications and the job posts you saved.",
+);
 
-export default function MyJobApplicationsPage() {
-  return <MyJobApplicationsPortal />;
+export default async function MyApplicationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ list?: string | string[] }>;
+}) {
+  const { list } = await searchParams;
+  return <MyApplications startsWithSaved={list === "saved"} />;
 }

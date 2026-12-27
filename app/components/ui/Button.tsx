@@ -92,6 +92,31 @@ export function ExternalButton({
   );
 }
 
+/** A button that shows only a picture; `label` is what it is called. */
+export function IconButton({
+  icon: Icon,
+  label,
+  outlined,
+  ...props
+}: {
+  icon: LucideIcon;
+  label: string;
+  outlined?: boolean;
+} & Omit<ComponentProps<"button">, "className" | "children">) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={styles.iconButton}
+      data-outlined={outlined}
+      aria-label={label}
+      title={label}
+    >
+      <Icon aria-hidden />
+    </button>
+  );
+}
+
 /** A small action inside a text or a row. */
 export function TextButton({
   icon: Icon,

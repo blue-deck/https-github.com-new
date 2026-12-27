@@ -2,6 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { invitationProblem } from "../../../components/invitations/invitationTexts";
 import { useLanguage } from "../../../components/LanguageProvider";
 import { PositionSelect } from "../../../components/PositionSelect";
 import { Button } from "../../../components/ui/Button";
@@ -9,7 +10,6 @@ import { Dialog } from "../../../components/ui/Dialog";
 import { useCopy } from "../../../components/ui/useCopy";
 import { Field, Fields, FormError } from "../../../components/ui/Form";
 import { memberApi, MemberApiError } from "../../../lib/memberApi";
-import { invitationProblem } from "./invitationTexts";
 
 const copy = {
   en: {

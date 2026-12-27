@@ -57,7 +57,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     canApplyToJob(clients.serviceClient, clients.user.id, jobPostId),
     clients.serviceClient
       .from("job_posts")
-      .select("candidate_type")
+      .select("candidate_type,created_by")
       .eq("id", jobPostId)
       .maybeSingle(),
     clients.serviceClient.rpc("bluedeck_team_couple_dashboard", {
@@ -152,6 +152,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   return applicationResponse({
     ok: true,
     eligible: eligibility.allowed,
+    ownJob: cleanText(jobResult.data?.created_by) === clients.user.id,
     role: roleResult.role,
     application:
       application && !isPrimaryApplicant
