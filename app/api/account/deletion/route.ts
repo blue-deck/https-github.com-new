@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { after } from "next/server";
 import { logAccountFailure } from "../../../lib/accountServer";
 import {
@@ -54,9 +55,7 @@ export async function POST(request: Request) {
       return apiFailure("This password is not right.", 403, "wrong_password");
   }
 
-  const { data, error } = await service.rpc("bluedeck_delete_account", {
-    p_user_id: user.id,
-  });
+  const { data, error } = await deleteAccount(service, user.id);
   if (error || !data) {
     logAccountFailure("account_not_deleted", error);
     return notDeleted();
@@ -76,6 +75,23 @@ export async function POST(request: Request) {
     await drainStorageDeletions(service, Date.now() + 40_000);
   });
   return privateNextResponse.json({ deleted: true });
+}
+
+/** The codes of the database for: somebody else was busy with the same. */
+const collisions = ["23503", "40001", "40P01", "55P03"];
+
+/**
+ * All or nothing. When an employer answers an application at the very moment
+ * it is being deleted, nothing was deleted and the next attempt succeeds.
+ */
+async function deleteAccount(service: SupabaseClient, userId: string) {
+  for (let attempt = 1; ; attempt += 1) {
+    const answer = await service.rpc("bluedeck_delete_account", {
+      p_user_id: userId,
+    });
+    const collided = collisions.includes(answer.error?.code || "");
+    if (!collided || attempt === 3) return answer;
+  }
 }
 
 function notDeleted() {

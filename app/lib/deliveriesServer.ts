@@ -104,7 +104,6 @@ export async function deliverWaiting(
         break;
       }
     }
-    if (taken.length < roundSize) break;
   }
   return counts;
 }

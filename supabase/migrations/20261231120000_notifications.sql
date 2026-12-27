@@ -283,6 +283,19 @@ begin
   if p_user_id is null or p_user_id is not distinct from p_about_user_id then
     return;
   end if;
+  -- An account that is being deleted at this very moment is not waited for:
+  -- its end may in turn wait for what this action holds.
+  if (
+    select count(*)
+    from (
+      select account.id
+      from auth.users as account
+      where account.id in (p_user_id, p_about_user_id)
+      for key share skip locked
+    ) as present
+  ) < num_nonnulls(p_user_id, p_about_user_id) then
+    return;
+  end if;
   delete from private.bluedeck_notifications as entry
   where entry.user_id = p_user_id
     and entry.kind = p_kind
@@ -329,7 +342,6 @@ as $function$
   where entry.subject = p_subject
     and entry.kind = any (p_kinds);
 $function$;
-
 
 -- 7. What members are told about ---------------------------------------------
 
@@ -1565,6 +1577,63 @@ begin
 end;
 $function$;
 
+-- Read or answered in the meantime, or tried often enough.
+create function private.bluedeck_delivery_is_over(
+  p_delivery private.bluedeck_deliveries
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select p_delivery.attempts >= 5
+    or (
+      p_delivery.device_id is null
+      and exists (
+        select 1
+        from private.bluedeck_delivery_keys as keys
+        where keys.mail_key is null
+      )
+    )
+    or (
+      p_delivery.user_id is not null
+      and not public.bluedeck_account_is_ready(p_delivery.user_id)
+    )
+    or (
+      p_delivery.notification_id is not null
+      and not exists (
+        select 1
+        from private.bluedeck_notifications as entry
+        where entry.id = p_delivery.notification_id
+          and entry.read_at is null
+      )
+    )
+    or (
+      p_delivery.conversation_id is not null
+      and not exists (
+        select 1
+        from private.bluedeck_conversation_members as membership
+        inner join private.bluedeck_messages as message
+          on message.conversation_id = membership.conversation_id
+         and message.id > membership.last_read_message_id
+         and message.sender_user_id <> membership.user_id
+        where membership.conversation_id = p_delivery.conversation_id
+          and membership.user_id = p_delivery.user_id
+      )
+    )
+    or (
+      p_delivery.invitation_id is not null
+      and not exists (
+        select 1
+        from public.crew_invitations as invitation
+        where invitation.id = p_delivery.invitation_id
+          and invitation.status = 'pending'
+          and invitation.expires_at > statement_timestamp()
+      )
+    );
+$function$;
+
 -- Hands the site what has to go out now. What the site does not finish comes
 -- again, later each time.
 create function public.bluedeck_take_deliveries(p_limit integer)
@@ -1574,95 +1643,69 @@ security definer
 set search_path to ''
 as $function$
 declare
+  chosen bigint[];
   taken jsonb;
 begin
   -- One round after the other: nothing goes out twice.
   perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended('bluedeck-take-deliveries', 0)
+    pg_catalog.hashtextextended('bluedeck-deliveries', 0)
   );
 
-  -- Read or answered in the meantime, or tried often enough.
-  delete from private.bluedeck_deliveries as delivery
-  where delivery.id in (
-    select done.id
-    from private.bluedeck_deliveries as done
-    where (done.attempts >= 5 and done.due_at <= statement_timestamp())
-      or (
-        done.device_id is null
-        and exists (
-          select 1
-          from private.bluedeck_delivery_keys as keys
-          where keys.mail_key is null
-        )
-      )
-      or (
-        done.user_id is not null
-        and not public.bluedeck_account_is_ready(done.user_id)
-      )
-      or exists (
-        select 1
-        from private.bluedeck_notifications as entry
-        where entry.id = done.notification_id
-          and entry.read_at is not null
-      )
-      or (
-        done.conversation_id is not null
-        and not exists (
-          select 1
-          from private.bluedeck_conversation_members as membership
-          inner join private.bluedeck_messages as message
-            on message.conversation_id = membership.conversation_id
-           and message.id > membership.last_read_message_id
-           and message.sender_user_id <> membership.user_id
-          where membership.conversation_id = done.conversation_id
-            and membership.user_id = done.user_id
-        )
-      )
-      or (
-        done.invitation_id is not null
-        and not exists (
-          select 1
-          from public.crew_invitations as invitation
-          where invitation.id = done.invitation_id
-            and invitation.status = 'pending'
-            and invitation.expires_at > statement_timestamp()
-        )
-      )
-    for update of done skip locked
-  );
+  loop
+    select array_agg(due.id)
+    into chosen
+    from (
+      select delivery.id
+      from private.bluedeck_deliveries as delivery
+      where delivery.due_at <= statement_timestamp()
+      order by delivery.due_at, delivery.id
+      limit p_limit
+      for update skip locked
+    ) as due;
+    if chosen is null then
+      return '[]'::jsonb;
+    end if;
+    delete from private.bluedeck_deliveries as delivery
+    where delivery.id = any (chosen)
+      and private.bluedeck_delivery_is_over(delivery);
+    select array_agg(delivery.id)
+    into chosen
+    from private.bluedeck_deliveries as delivery
+    where delivery.id = any (chosen);
+    exit when chosen is not null;
+  end loop;
 
-  with due as (
+  -- One e-mail tells everything that waits for this person.
+  select chosen || coalesce(array_agg(more.id), '{}')
+  into chosen
+  from (
     select delivery.id
     from private.bluedeck_deliveries as delivery
-    where delivery.due_at <= statement_timestamp()
-      -- One e-mail tells everything that waits for this person.
-      or (
-        delivery.device_id is null
-        and delivery.attempts = 0
-        and delivery.user_id in (
-          select ready.user_id
-          from private.bluedeck_deliveries as ready
-          where ready.device_id is null
-            and ready.due_at <= statement_timestamp()
-        )
+    where delivery.device_id is null
+      and delivery.attempts = 0
+      and delivery.due_at > statement_timestamp()
+      and delivery.user_id in (
+        select ready.user_id
+        from private.bluedeck_deliveries as ready
+        where ready.id = any (chosen)
+          and ready.device_id is null
       )
-    order by delivery.due_at, delivery.id
-    limit p_limit
+      and not private.bluedeck_delivery_is_over(delivery)
     for update skip locked
-  ),
-  claimed as (
+  ) as more;
+
+  with claimed as (
     update private.bluedeck_deliveries as delivery
     set attempts = delivery.attempts + 1,
         due_at = statement_timestamp()
           + interval '2 minutes' * power(4, delivery.attempts)
-    from due
-    where delivery.id = due.id
+    where delivery.id = any (chosen)
     returning
       delivery.id, delivery.user_id, delivery.device_id,
       delivery.notification_id, delivery.conversation_id,
       delivery.invitation_id
   )
-  select coalesce(jsonb_agg(jsonb_build_object(
+  select jsonb_agg(jsonb_build_object(
     'id', claimed.id,
     'userId', claimed.user_id,
     'device', case when device.id is not null then jsonb_build_object(
@@ -1692,7 +1735,7 @@ begin
       'position', invitation.position,
       'link', format('/invitations/%s', invitation.token)
     ) end
-  ) order by claimed.id), '[]'::jsonb)
+  ) order by claimed.id)
   into taken
   from claimed
   left join private.bluedeck_push_devices as device
@@ -1739,10 +1782,49 @@ language plpgsql
 security definer
 set search_path to ''
 as $function$
+declare
+  people uuid[];
 begin
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('bluedeck-deliveries', 0)
+  );
+  -- Whoever is leaving BlueDeck takes everything along. Never wait for that:
+  -- the end of the account may be waiting for these rows.
+  select array_agg(present.id)
+  into people
+  from (
+    select account.id
+    from auth.users as account
+    where account.id in (
+      select delivery.user_id
+      from private.bluedeck_deliveries as delivery
+      where delivery.id = any (p_delivered)
+      union
+      select device.user_id
+      from private.bluedeck_push_devices as device
+      where device.id = any (p_lost_devices)
+    )
+    order by account.id
+    for key share skip locked
+  ) as present;
+
+  delete from private.bluedeck_push_devices as device
+  where device.id in (
+    select lost.id
+    from private.bluedeck_push_devices as lost
+    where lost.id = any (p_lost_devices)
+      and lost.user_id = any (people)
+    for update skip locked
+  );
   with delivered as (
     delete from private.bluedeck_deliveries as delivery
-    where delivery.id = any (p_delivered)
+    where delivery.id in (
+      select done.id
+      from private.bluedeck_deliveries as done
+      where done.id = any (p_delivered)
+        and (done.user_id is null or done.user_id = any (people))
+      for update skip locked
+    )
     returning delivery.user_id, delivery.device_id
   )
   insert into private.bluedeck_notification_settings as settings (
@@ -1753,8 +1835,6 @@ begin
   where delivered.device_id is null
     and delivered.user_id is not null
   on conflict (user_id) do update set emailed_at = excluded.emailed_at;
-  delete from private.bluedeck_push_devices as device
-  where device.id = any (p_lost_devices);
 end;
 $function$;
 
@@ -2012,6 +2092,7 @@ revoke all on function
   private.bluedeck_note_for_administrators(),
   private.bluedeck_forget_expiry_reminder(),
   private.bluedeck_note_what_is_due(date),
+  private.bluedeck_delivery_is_over(private.bluedeck_deliveries),
   private.bluedeck_purge_notifications(),
   private.bluedeck_wake_deliveries()
   from public, anon, authenticated, service_role;

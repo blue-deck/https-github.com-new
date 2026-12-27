@@ -175,11 +175,12 @@ test("a long queue goes out round by round until the time is up", async (t) => {
     Array.from({ length: 50 }, (_, index) =>
       toDevice(from + index, { notification }),
     );
-  const post = office({ rounds: [full(1), full(51), [toDevice(101)]] });
+  // A short round is not the end: what was read meanwhile leaves gaps.
+  const post = office({ rounds: [full(1), [toDevice(51)], full(52)] });
   t.mock.method(globalThis, "fetch", post.fetch);
   const counts = await post.deliverWaiting(post.database, minute());
   assert.deepEqual(counts, { delivered: 101, waiting: 0 });
-  assert.equal(post.calls("bluedeck_take_deliveries").length, 3);
+  assert.equal(post.calls("bluedeck_take_deliveries").length, 4);
   assert.equal(post.calls("bluedeck_read_delivery_keys").length, 1);
 
   const late = office({ rounds: [full(1)] });

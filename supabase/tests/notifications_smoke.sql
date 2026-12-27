@@ -1058,6 +1058,24 @@ begin
   perform pg_temp.expect(
     public.bluedeck_take_deliveries(10) = '[]', 'Something read still rings.'
   );
+  -- However much was read, a short round still finds what was not.
+  for number in 1..5 loop
+    perform private.bluedeck_notify(
+      crew, 'crew_removed', 'read ' || number, '/crew/tasks', '{}'
+    );
+  end loop;
+  perform public.bluedeck_mark_notifications_read(crew, '/crew/tasks');
+  perform private.bluedeck_notify(
+    crew, 'team_invited', 'unread', '/dashboard', '{"name": "Pat"}'
+  );
+  taken := public.bluedeck_take_deliveries(2);
+  perform pg_temp.expect(
+    jsonb_array_length(taken) = 1
+      and taken #>> '{0,notification,subject}' = 'unread'
+      and (select count(*) = 1 from private.bluedeck_deliveries),
+    'What was read keeps the rest waiting: ' || taken::text
+  );
+  perform pg_temp.start_over();
 
   -- Delivered, and a browser that no longer wants it.
   perform private.bluedeck_notify(
@@ -1233,6 +1251,23 @@ begin
       from private.bluedeck_deliveries as waiting
     ),
     'One e-mail comes right after the other.'
+  );
+  -- What was read meanwhile does not bring the rest forward.
+  perform pg_temp.start_over();
+  perform private.bluedeck_notify(
+    captain, 'job_ended', 'read', '/hiring/jobs/read', '{}'
+  );
+  perform private.bluedeck_notify(
+    captain, 'job_ended', 'unread', '/hiring/jobs/unread', '{}'
+  );
+  update private.bluedeck_deliveries as waiting
+  set due_at = now() - interval '1 second'
+  where waiting.id = (select min(first.id) from private.bluedeck_deliveries as first);
+  perform public.bluedeck_mark_notifications_read(captain, '/hiring/jobs/read');
+  taken := public.bluedeck_take_deliveries(10);
+  perform pg_temp.expect(
+    taken = '[]' and (select count(*) = 1 from private.bluedeck_deliveries),
+    'An e-mail goes out too early: ' || taken::text
   );
   perform pg_temp.start_over();
   perform public.bluedeck_save_notification_settings(captain, null, null, false);

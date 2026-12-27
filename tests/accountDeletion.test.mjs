@@ -21,8 +21,9 @@ function deletion(answers) {
     {
       onRpc: (name) => {
         order.push(name);
-        const answer = answers[name];
-        return answer === refused ? refused : { data: answer, error: null };
+        const answer =
+          typeof answers[name] === "function" ? answers[name]() : answers[name];
+        return answer?.error ? answer : { data: answer, error: null };
       },
     },
   );
@@ -112,6 +113,26 @@ test("a deletion that failed is never reported as done", async (t) => {
     [remove]: { ok: false, reason: "not_found" },
   });
   assert.equal((await gone.remove()).status, 200);
+});
+
+test("a deletion that collides with somebody else's work starts over", async (t) => {
+  t.mock.method(console, "error", () => {});
+  // The number of times it goes wrong, how it ends, and how often it is tried.
+  for (const [code, collisions, status, attempts] of [
+    ["23503", 1, 200, 2],
+    ["40P01", 2, 200, 3],
+    ["55P03", 9, 500, 3],
+    ["57014", 9, 500, 1],
+  ]) {
+    let left = collisions;
+    const api = deletion({
+      [check]: "correct",
+      [remove]: () =>
+        left-- > 0 ? { data: null, error: { code } } : { ok: true },
+    });
+    assert.equal((await api.remove()).status, status, code);
+    assert.deepEqual(api.order, [check, ...Array(attempts).fill(remove)], code);
+  }
 });
 
 const account = (role, yachts = 0) => ({
