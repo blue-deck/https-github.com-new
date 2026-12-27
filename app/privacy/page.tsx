@@ -36,7 +36,9 @@ const sections = [
       "Active, email-confirmed accounts registered as Crew or Captain are automatically included in the public Find Crew directory unless Availability is set to Not available. Find Crew can be viewed without creating or signing in to a BlueDeck account.",
       "Public results use a masked display name and may show selected professional and physical profile details, availability, work preferences, profile and gallery images, and counts of completed profile records.",
       "Full legal names, email addresses, phone numbers, reference contact details, private document files, storage paths and yacht workspaces are not included in the public directory.",
-      "The linked public Crew CV, available through Open CV or a Crew ID link, displays the saved CV details from My Profile, including full name, personal details, phone, email, work experience and CV-selected certificate metadata. References marked Show on CV also display their names, roles, vessel or company and contact details. Private document files, storage paths and yacht workspaces remain private.",
+      "The full Crew Portal and CV, opened through Open Crew Portal / CV or a Crew ID or QR link, are not public. They show the saved CV details from My Profile, including full name, personal details, phone, email, work experience and experience photos, the portfolio gallery and CV-selected certificate metadata. References marked Show on CV also display their names, roles, vessel or company and contact details.",
+      "The full Crew Portal and CV are shown only to the crew member, to authorized BlueDeck platform administrators, and to an employer whose own job post received an application from that crew member that has not been withdrawn. Other visitors are asked to create an account, and other signed-in members are shown information about upcoming paid access. Before any paid access to full CVs begins, this policy will be updated to describe it.",
+      "Private document files, storage paths and yacht workspaces remain private.",
     ],
   },
   {
