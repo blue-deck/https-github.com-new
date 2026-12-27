@@ -83,6 +83,18 @@ export function jobAvailabilityLabel(
     : availabilities[availability][language];
 }
 
+/** The database keeps this name once the account of a person is gone. */
+const deletedAccount = "Deleted account";
+
+export function isDeletedAccount(name: string) {
+  return name === deletedAccount;
+}
+
+/** The name of a person in an application, in the member's language. */
+export function applicantName(name: string, language: Language) {
+  return isDeletedAccount(name) && language === "tr" ? "Silinmiş hesap" : name;
+}
+
 /** A skill, a strength or a certificate in the member's language. */
 export function jobOptionLabel(option: string, language: Language) {
   // The same English word is also the name of BlueDeck's own administration.

@@ -81,6 +81,11 @@ const nextConfig: NextConfig = {
         destination: "/yachts/:id",
         permanent: false,
       },
+      {
+        source: "/contact",
+        destination: "/support",
+        permanent: true,
+      },
       // Yachts no longer wait for an approval.
       {
         source: "/admin/employer-access",

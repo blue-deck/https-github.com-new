@@ -22,16 +22,16 @@ export const CONTACT_TOPIC_LABELS: Record<
   Record<ContactTopic, string>
 > = {
   en: {
-    account: "Account support",
-    recruitment: "Recruitment",
-    "yacht-os": "Yacht OS",
-    general: "General enquiry",
+    account: "My account",
+    recruitment: "Jobs and applications",
+    "yacht-os": "Yachts and crew",
+    general: "Something else",
   },
   tr: {
-    account: "Hesap desteği",
-    recruitment: "İşe alım",
-    "yacht-os": "Yacht OS",
-    general: "Genel soru",
+    account: "Hesabım",
+    recruitment: "İlanlar ve başvurular",
+    "yacht-os": "Yatlar ve ekip",
+    general: "Başka bir konu",
   },
 };
 

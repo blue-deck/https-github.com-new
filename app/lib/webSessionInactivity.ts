@@ -29,14 +29,20 @@ export type WebSessionLogoutMarker = {
   version: 1;
   sessionId: string;
   loggedOutAt: number;
-  reason: "idle" | "manual";
+  reason: WebSessionLogoutReason;
+};
+
+/** Why a session ended decides which page every open tab goes to. */
+export type WebSessionLogoutReason = "idle" | "manual" | "deleted";
+
+const logoutPages: Record<WebSessionLogoutReason, string> = {
+  idle: "/",
+  manual: "/login",
+  deleted: "/account-deleted",
 };
 
 export type WebSessionLogoutTarget =
-  | "current"
-  | "current-preserve"
-  | "none"
-  | "persisted";
+  "current" | "current-preserve" | "none" | "persisted";
 
 export function resolveWebSessionId(accessToken: string, userId = "") {
   const jwtSessionId = readJwtSessionId(accessToken);
@@ -133,7 +139,7 @@ export function parseWebSessionLogoutMarker(
     !parsed ||
     parsed.version !== 1 ||
     !isCanonicalUuid(parsed.sessionId) ||
-    (parsed.reason !== "idle" && parsed.reason !== "manual") ||
+    !isLogoutReason(parsed.reason) ||
     !isValidStoredTimestamp(parsed.loggedOutAt, now)
   ) {
     return null;
@@ -258,8 +264,7 @@ export function webSessionIdleLockApplies(
   const normalizedSessionId = sessionId.toLowerCase();
   if (
     idleLock.sessionId !== normalizedSessionId ||
-    idleLock.lockedAt - idleLock.lastActivityAt <
-      WEB_SESSION_IDLE_TIMEOUT_MS
+    idleLock.lockedAt - idleLock.lastActivityAt < WEB_SESSION_IDLE_TIMEOUT_MS
   ) {
     return false;
   }
@@ -270,10 +275,12 @@ export function webSessionIdleLockApplies(
   );
 }
 
-export function getWebSessionLogoutHref(
-  reason: WebSessionLogoutMarker["reason"],
-) {
-  return reason === "idle" ? "/" : "/login";
+export function getWebSessionLogoutHref(reason: WebSessionLogoutReason) {
+  return logoutPages[reason];
+}
+
+function isLogoutReason(value: unknown): value is WebSessionLogoutReason {
+  return Object.keys(logoutPages).includes(String(value));
 }
 
 function readJwtSessionId(accessToken: string) {

@@ -660,4 +660,7 @@ export const reviewedTurkishPhrases: Record<string, string> = {
   "Designated Security Duties (PDSD)": "Belirlenmiş güvenlik görevleri (PDSD)",
   "Certificate of Competency (CoC)": "Yeterlik belgesi (CoC)",
   "PWC Instructor": "Jet ski eğitmeni (PWC)",
+  "Native": "Ana dil",
+  "Advanced": "İleri",
+  "Intermediate": "Orta",
 };

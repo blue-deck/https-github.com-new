@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useLanguage } from "./LanguageProvider";
 import styles from "./LegalDocument.module.css";
 import { PublicPageShell } from "./PublicSiteChrome";
@@ -8,8 +9,11 @@ export type LegalSection = {
   id: string;
   title: string;
   paragraphs: string[];
+  /** What to do, one after the other. */
+  steps?: string[];
   bullets?: string[];
   closing?: string;
+  link?: { href: string; label: string };
 };
 
 export type LegalContent = {
@@ -21,20 +25,19 @@ export type LegalContent = {
 
 const contactAddress = "info@bluedeck.app";
 
-/** Privacy Policy and Terms of Use: the same page with different content. */
+/**
+ * Privacy Policy, Terms of Use and the way to delete an account: the same page
+ * with different content. Only what a member agrees to has a version.
+ */
 export function LegalDocument({
   version,
   content,
 }: {
-  version: string;
+  version?: string;
   content: Record<"en" | "tr", LegalContent>;
 }) {
   const { language } = useLanguage();
   const document = content[language];
-  const effectiveDate = new Intl.DateTimeFormat(
-    language === "tr" ? "tr-TR" : "en-GB",
-    { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" },
-  ).format(new Date(`${version}T00:00:00Z`));
 
   return (
     <div data-i18n-ignore lang={language}>
@@ -59,16 +62,25 @@ export function LegalDocument({
           </nav>
 
           <div className={styles.document}>
-            <p className={styles.version}>
-              {language === "tr" ? "Yürürlük tarihi: " : "Effective date: "}
-              <time dateTime={version}>{effectiveDate}</time>
-            </p>
+            {version ? (
+              <p className={styles.version}>
+                {language === "tr" ? "Yürürlük tarihi: " : "Effective date: "}
+                <time dateTime={version}>{longDate(version, language)}</time>
+              </p>
+            ) : null}
             {document.sections.map((section) => (
               <section key={section.id} id={section.id}>
                 <h2>{section.title}</h2>
                 {section.paragraphs.map((paragraph) => (
                   <p key={paragraph}>{withContactLink(paragraph)}</p>
                 ))}
+                {section.steps ? (
+                  <ol>
+                    {section.steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                ) : null}
                 {section.bullets ? (
                   <ul>
                     {section.bullets.map((bullet) => (
@@ -77,6 +89,11 @@ export function LegalDocument({
                   </ul>
                 ) : null}
                 {section.closing ? <p>{section.closing}</p> : null}
+                {section.link ? (
+                  <p>
+                    <Link href={section.link.href}>{section.link.label}</Link>
+                  </p>
+                ) : null}
               </section>
             ))}
           </div>
@@ -84,6 +101,15 @@ export function LegalDocument({
       </PublicPageShell>
     </div>
   );
+}
+
+function longDate(day: string, language: "en" | "tr") {
+  return new Intl.DateTimeFormat(language === "tr" ? "tr-TR" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`));
 }
 
 function withContactLink(text: string) {

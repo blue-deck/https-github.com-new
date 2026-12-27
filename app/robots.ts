@@ -9,9 +9,10 @@ export default function robots(): MetadataRoute.Robots {
         allow: [
           "/",
           "/about",
-          "/contact",
+          "/account-deletion",
           "/find-crew",
           "/jobs",
+          "/support",
           "/trust",
           "/privacy",
           "/terms",
@@ -19,6 +20,7 @@ export default function robots(): MetadataRoute.Robots {
         ],
         disallow: [
           "/api/",
+          "/account-deleted",
           "/admin/",
           "/auth/",
           "/crew",

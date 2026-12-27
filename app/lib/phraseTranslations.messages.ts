@@ -362,6 +362,19 @@ export const messageTurkishPhrases: Record<string, string> = {
   "The photo could not be deleted. Please try again.": "Fotoğraf silinemedi. Yeniden deneyin.",
   "This photo no longer exists.": "Bu fotoğraf artık yok.",
 
+  // The copy of the data, the end of an account and support
+  "Your data could not be collected. Please try again.": "Verileriniz toplanamadı. Yeniden deneyin.",
+  "Enter your password.": "Şifrenizi girin.",
+  "This password is not right.": "Bu şifre doğru değil.",
+  "Too many wrong passwords. Please try again in 15 minutes.": "Şifre çok kez yanlış girildi. 15 dakika sonra yeniden deneyin.",
+  "This account has no password yet. Set one with “Forgot your password?”.": "Bu hesabın henüz şifresi yok. “Şifrenizi unuttunuz mu?” bağlantısıyla bir şifre belirleyin.",
+  "The account of an administrator cannot be deleted here.": "Yönetici hesabı buradan silinemez.",
+  "Your account could not be deleted. Please try again or write to info@bluedeck.app.": "Hesabınız silinemedi. Yeniden deneyin veya info@bluedeck.app adresine yazın.",
+  "Write your message.": "Mesajınızı yazın.",
+  "Choose a subject.": "Bir konu seçin.",
+  "You have written several times already. Please try again later.": "Bize birkaç kez yazdınız. Lütfen daha sonra yeniden deneyin.",
+  "Your message could not be sent. Please try again or write to info@bluedeck.app.": "Mesajınız gönderilemedi. Yeniden deneyin veya info@bluedeck.app adresine yazın.",
+
   // Administration
   "This page is for BlueDeck administrators.": "Bu sayfa BlueDeck yöneticileri içindir.",
   "This could not be completed. Please try again.": "İşlem tamamlanamadı. Lütfen yeniden deneyin.",

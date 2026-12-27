@@ -38,11 +38,11 @@
 }
 
 .document section p + p,
-.document ul + p {
+.document :is(ul, ol) + p {
   margin-top: 14px;
 }
 
-.document ul {
+.document :is(ul, ol) {
   display: grid;
   gap: 10px;
   margin-top: 14px;
@@ -50,8 +50,17 @@
   list-style: disc;
 }
 
+.document ol {
+  list-style: decimal;
+}
+
 .document li::marker {
   color: #6ea7b8;
+}
+
+.document ol > li::marker {
+  color: #0c6278;
+  font-weight: 650;
 }
 
 .document strong {

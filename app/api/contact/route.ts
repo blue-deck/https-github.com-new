@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { validateContactForm } from "../../contact/contactForm";
+import { validateContactForm } from "../../lib/contactForm";
 import { verifyContactCaptcha } from "../../lib/contactSecurityServer";
 import { privateNextResponse as NextResponse } from "../../lib/privateApiResponse";
 import { readLimitedJsonObjectDetailed } from "../../lib/requestBodyServer";

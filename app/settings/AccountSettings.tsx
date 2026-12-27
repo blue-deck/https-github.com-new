@@ -1,6 +1,16 @@
 "use client";
 
-import { BadgeCheck, KeyRound, Mail, UserRound } from "lucide-react";
+import {
+  BadgeCheck,
+  Download,
+  FileText,
+  KeyRound,
+  LifeBuoy,
+  Mail,
+  ShieldCheck,
+  Trash2,
+  UserRound,
+} from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "../components/LanguageProvider";
 import { Card, CardBody, Pill, Row, Rows } from "../components/ui/Card";
@@ -9,15 +19,19 @@ import { Page, PageHeader, Stack } from "../components/ui/Page";
 import { ErrorState, Loading } from "../components/ui/State";
 import type { AccountSettings as Account } from "../lib/accountSettings";
 import { accountType } from "../lib/accountTypes";
+import { notify } from "../lib/feedback";
 import { languages, translatePhrase } from "../lib/i18n";
 import { canUseCrewWorkspace } from "../lib/marketplaceCapabilities";
 import { memberApiMessage, useMemberData } from "../lib/memberApi";
 import { supabase } from "../lib/supabase";
 import { positionLabel } from "../lib/yachtLabels";
+import { AccountCopyDialog } from "./AccountCopyDialog";
 import { AccountTypeDialog } from "./AccountTypeDialog";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { EmailDialog } from "./EmailDialog";
 import { NameDialog } from "./NameDialog";
 import { PasswordDialog } from "./PasswordDialog";
+import { useAccountCopy } from "./useAccountCopy";
 
 const copy = {
   en: {
@@ -32,6 +46,16 @@ const copy = {
     security: "Security",
     password: "Password",
     change: "Change password",
+    data: "Your data",
+    copy: "Download my data",
+    copyText: "Everything BlueDeck holds about you, in one file",
+    copySaved: "Your file is being downloaded.",
+    remove: "Delete my account",
+    removeText: "Your account and your data are deleted for good",
+    help: "Help",
+    support: "Support",
+    privacy: "Privacy Policy",
+    terms: "Terms of Use",
   },
   tr: {
     dashboard: "Panel",
@@ -45,6 +69,16 @@ const copy = {
     security: "Güvenlik",
     password: "Şifre",
     change: "Şifreyi değiştir",
+    data: "Verileriniz",
+    copy: "Verilerimi indir",
+    copyText: "BlueDeck’in sizinle ilgili tuttuğu her şey tek dosyada",
+    copySaved: "Dosyanız indiriliyor.",
+    remove: "Hesabımı sil",
+    removeText: "Hesabınız ve verileriniz kalıcı olarak silinir",
+    help: "Yardım",
+    support: "Destek",
+    privacy: "Gizlilik Politikası",
+    terms: "Kullanım Şartları",
   },
 } as const;
 
@@ -53,8 +87,16 @@ export function AccountSettings() {
   const c = copy[language];
   const { data, error, loading, reload } =
     useMemberData<Account>("/api/account");
-  const [open, setOpen] = useState<"name" | "email" | "type" | "password">();
+  const [open, setOpen] = useState<
+    "name" | "email" | "type" | "password" | "copy" | "delete"
+  >();
   const close = () => setOpen(undefined);
+  const accountCopy = useAccountCopy();
+
+  function openCopy() {
+    if (accountCopy.state.step !== "ready") void accountCopy.start();
+    setOpen("copy");
+  }
 
   /** The new state for this page, and for everything that reads the session. */
   function changed() {
@@ -127,6 +169,32 @@ export function AccountSettings() {
               />
             </Rows>
           </Card>
+
+          <Card title={c.data}>
+            <Rows>
+              <Row
+                icon={Download}
+                title={c.copy}
+                detail={c.copyText}
+                onClick={openCopy}
+              />
+              <Row
+                icon={Trash2}
+                tone="danger"
+                title={c.remove}
+                detail={c.removeText}
+                onClick={() => setOpen("delete")}
+              />
+            </Rows>
+          </Card>
+
+          <Card title={c.help}>
+            <Rows>
+              <Row icon={LifeBuoy} title={c.support} href="/support" />
+              <Row icon={ShieldCheck} title={c.privacy} href="/privacy" />
+              <Row icon={FileText} title={c.terms} href="/terms" />
+            </Rows>
+          </Card>
         </Stack>
       ) : error ? (
         <ErrorState
@@ -158,6 +226,21 @@ export function AccountSettings() {
       ) : null}
       {data && open === "password" ? (
         <PasswordDialog email={data.email} onClose={close} />
+      ) : null}
+      {open === "copy" ? (
+        <AccountCopyDialog
+          state={accountCopy.state}
+          onStart={() => void accountCopy.start()}
+          onSave={() => {
+            accountCopy.save();
+            notify.success(c.copySaved);
+            close();
+          }}
+          onClose={close}
+        />
+      ) : null}
+      {data && open === "delete" ? (
+        <DeleteAccountDialog account={data} onCopy={openCopy} onClose={close} />
       ) : null}
     </Page>
   );

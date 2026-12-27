@@ -315,6 +315,8 @@ test("silent idle logout opens the homepage without retaining a login notice", (
   assert.equal(idleDestination.search, "");
   assert.equal(idleDestination.hash, "");
   assert.equal(getWebSessionLogoutHref("manual"), "/login");
+  // Every open tab of a deleted account says goodbye the same way.
+  assert.equal(getWebSessionLogoutHref("deleted"), "/account-deleted");
 });
 
 test("global guard covers browser and installed PWA lifecycle edges", async () => {

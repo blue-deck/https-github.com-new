@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   Languages,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   Menu,
   Settings,
@@ -232,6 +233,7 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
         ]
       : []),
     { href: "/settings", label: t("topbar.settings"), icon: Settings },
+    { href: "/support", label: t("nav.support"), icon: LifeBuoy },
   ];
 
   async function logout() {

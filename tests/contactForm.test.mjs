@@ -5,7 +5,7 @@ import {
   CONTACT_EMAIL,
   CONTACT_LIMITS,
   CONTACT_TOPICS,
-} from "../app/contact/contactForm.ts";
+} from "../app/lib/contactForm.ts";
 
 const validInput = {
   name: "Jane Smith",

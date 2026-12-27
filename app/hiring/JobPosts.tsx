@@ -128,7 +128,7 @@ export function JobPosts() {
               tone="warning"
               title={c.pausedTitle}
               actions={
-                <ButtonLink href="/contact" size="small">
+                <ButtonLink href="/support" size="small">
                   {c.contact}
                 </ButtonLink>
               }

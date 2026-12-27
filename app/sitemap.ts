@@ -12,9 +12,10 @@ const publicRoutes = [
   { path: "/yacht-os", changeFrequency: "monthly", priority: 0.9 },
   { path: "/trust", changeFrequency: "yearly", priority: 0.6 },
   { path: "/about", changeFrequency: "yearly", priority: 0.6 },
-  { path: "/contact", changeFrequency: "yearly", priority: 0.55 },
+  { path: "/support", changeFrequency: "yearly", priority: 0.55 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.4 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.4 },
+  { path: "/account-deletion", changeFrequency: "yearly", priority: 0.3 },
 ] as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

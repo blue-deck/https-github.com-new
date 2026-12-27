@@ -581,7 +581,7 @@ begin
       'Recently completed task',
       true,
       statement_timestamp() - interval '1 hour',
-      'checklist-crew-' || crew_user_id || '@example.invalid',
+      crew_user_id::text,
       jsonb_build_object('before_photo_url', recent_path)::text
     ),
     (
@@ -590,7 +590,7 @@ begin
       'Archived task',
       true,
       statement_timestamp() - interval '25 hours',
-      'checklist-crew-' || crew_user_id || '@example.invalid',
+      crew_user_id::text,
       jsonb_build_object(
         'before_photo_url', archived_path,
         'after_photo_url', shared_path

@@ -7,6 +7,6 @@ export function saveFile(file: Blob, fileName: string) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  // Safari reads the address after the click.
-  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  // Safari asks first and reads the address only after the answer.
+  window.setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
 }
