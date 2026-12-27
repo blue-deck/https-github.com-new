@@ -38,6 +38,7 @@ const sections = [
       "Full legal names, email addresses, phone numbers, reference contact details, private document files, storage paths and yacht workspaces are not included in the public directory.",
       "The full Crew Portal and CV, opened through Open Crew Portal / CV or a Crew ID or QR link, are not public. They show the saved CV details from My Profile, including full name, personal details, phone, email, work experience and experience photos, the portfolio gallery and CV-selected certificate metadata. References marked Show on CV also display their names, roles, vessel or company and contact details.",
       "The full Crew Portal and CV are shown only to the crew member, to authorized BlueDeck platform administrators, and to an employer whose own job post received an application from that crew member that has not been withdrawn. Other visitors are asked to create an account, and other signed-in members are shown information about upcoming paid access. Before any paid access to full CVs begins, this policy will be updated to describe it.",
+      "The date of birth on the CV is shown only to the crew member and to authorized BlueDeck platform administrators. It is not shown to employers, including employers who received an application, or to other members.",
       "Private document files, storage paths and yacht workspaces remain private.",
     ],
   },
