@@ -18,7 +18,7 @@ const sections = [
       "Account and identity details, including name, email, phone number, account type and yacht position.",
       "Contact form submissions, including your name, email address, selected subject and message. These are stored in a private inbox accessible only to authorized BlueDeck administration.",
       "Crew profile, experience, availability, language, reference, CV, profile photo and gallery information.",
-      "Yacht workspaces, memberships, invitations, job posts, applications, contracts, checklists, alerts and audit records.",
+      "Yacht workspaces, memberships, invitations, job posts, applications, checklists, alerts and audit records. Contract records created with an earlier BlueDeck feature are kept read-only as audit records.",
       "Maritime and operational documents, expiry dates and files you choose to upload.",
       "Security and technical records such as session identifiers, request timing, IP-derived abuse controls and provider logs.",
     ],
@@ -26,7 +26,7 @@ const sections = [
   {
     title: "Why we use information",
     paragraphs: [
-      "We use information to create and secure accounts, provide crew and yacht workspaces, publish authorized job posts, process applications, generate CVs, manage invitations and contracts, maintain operational records, prevent abuse, provide support and comply with legal obligations.",
+      "We use information to create and secure accounts, provide crew and yacht workspaces, publish authorized job posts, process applications, generate CVs, manage invitations, maintain operational records, prevent abuse, provide support and comply with legal obligations.",
       "Depending on the context, processing is necessary to provide the service described when you select an account role, to protect BlueDeck and its users, to comply with law, or because you made a specific CV or content-display selection.",
     ],
   },
@@ -45,7 +45,7 @@ const sections = [
   {
     title: "Who receives information",
     paragraphs: [
-      "Information is shared only as needed for the service: with authorized yacht members, employers or applicants involved in a workflow; with a person you invite or contract with; when required by law; or with infrastructure providers acting for BlueDeck.",
+      "Information is shared only as needed for the service: with authorized yacht members, employers or applicants involved in a workflow; with a person you invite; when required by law; or with infrastructure providers acting for BlueDeck.",
     ],
     bullets: [
       "Supabase provides authentication, database and private file storage services.",

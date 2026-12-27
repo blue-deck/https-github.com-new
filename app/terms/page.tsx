@@ -17,7 +17,7 @@ const sections = [
   {
     title: "Roles and authority",
     paragraphs: [
-      "Owners, captains, managers, employers and crew receive different permissions. You may create a yacht workspace, invite a person, publish a job, review an application or issue a contract only when you have genuine authority to do so. Access must not be shared or used to view a yacht, person or document outside your responsibility.",
+      "Owners, captains, managers, employers and crew receive different permissions. You may create a yacht workspace, invite a person, publish a job or review an application only when you have genuine authority to do so. Access must not be shared or used to view a yacht, person or document outside your responsibility.",
     ],
   },
   {
@@ -39,9 +39,9 @@ const sections = [
     ],
   },
   {
-    title: "Contracts and records",
+    title: "Documents and records",
     paragraphs: [
-      "Contract Studio and document tools help parties prepare and retain records. BlueDeck does not guarantee that a template is complete, enforceable or suitable for a particular flag, jurisdiction or employment relationship. Each party must review the final document, confirm authority and obtain professional advice where needed.",
+      "Document tools help parties store and retain records. BlueDeck does not prepare, send or sign employment contracts, and does not check that an uploaded document is complete, enforceable or suitable for a particular flag, jurisdiction or employment relationship. Each party remains responsible for its own documents, must confirm authority and should obtain professional advice where needed.",
     ],
   },
   {
