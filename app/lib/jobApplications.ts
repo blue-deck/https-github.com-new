@@ -20,6 +20,7 @@ export const jobApplicationJobAvailabilities = [
   "active",
   "expired",
   "cancelled",
+  "filled",
   "unavailable",
 ] as const;
 
@@ -117,6 +118,23 @@ export type JobApplicationJobSummary = {
   startDate: string | null;
   status: "draft" | "published" | "closed";
   availability: JobApplicationJobAvailability;
+  version: number;
+};
+
+/** One page of the applications for a job post. */
+export type EmployerJobApplicationPage = {
+  job: JobApplicationJobSummary;
+  total: number;
+  counts: Partial<Record<JobApplicationStatus, number>>;
+  applications: EmployerJobApplication[];
+  nextCursor: string | null;
+};
+
+/** One application with everything the employer may see of the candidate. */
+export type EmployerJobApplicationView = {
+  job: JobApplicationJobSummary;
+  application: EmployerJobApplication;
+  candidate: EmployerJobApplicationDetails["candidate"];
 };
 
 export function isJobApplicationStatus(
@@ -133,18 +151,14 @@ export function isEmployerJobApplicationStatus(
   );
 }
 
-export function isJobApplicationJobAvailability(
-  value: unknown,
-): value is JobApplicationJobAvailability {
-  return jobApplicationJobAvailabilities.includes(
-    value as JobApplicationJobAvailability,
-  );
-}
-
 export function isJobApplicationMode(value: unknown): value is JobApplicationMode {
   return jobApplicationModes.includes(value as JobApplicationMode);
 }
 
+/**
+ * Withdrawing ends the employer's view of the profile and the CV, so it also
+ * stays possible after a refusal.
+ */
 export function canWithdrawJobApplication(status: JobApplicationStatus) {
-  return ["submitted", "reviewing", "shortlisted"].includes(status);
+  return ["submitted", "reviewing", "shortlisted", "rejected"].includes(status);
 }

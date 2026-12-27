@@ -28,6 +28,15 @@ export function Page({
   );
 }
 
+export function BackLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className={styles.back}>
+      <ChevronLeft size={18} aria-hidden />
+      {label}
+    </Link>
+  );
+}
+
 export function PageHeader({
   title,
   description,
@@ -41,12 +50,7 @@ export function PageHeader({
 }) {
   return (
     <>
-      {back ? (
-        <Link href={back.href} className={styles.back}>
-          <ChevronLeft size={18} aria-hidden />
-          {back.label}
-        </Link>
-      ) : null}
+      {back ? <BackLink {...back} /> : null}
       <header className={styles.header}>
         <div className={styles.headerText}>
           <h1>{title}</h1>

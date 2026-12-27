@@ -1,198 +1,256 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { NextRequest } from "next/server";
+import { isCanonicalUuid } from "../../../../lib/activeBearerClaims";
 import {
-  authenticatedEmployerClients,
-  cleanText,
-  isUuid,
-} from "../../../../lib/employerAccessServer";
+  addJobPost,
+  jobPostChangeFailure,
+  jobPostNotFound,
+  loadOwnJobPost,
+  newJobPostId,
+  staleJobPost,
+} from "../../../../lib/employerJobsServer";
+import type { EmployerJobPost } from "../../../../lib/jobPosts";
 import {
   employerJobPostFromRow,
   employerJobPostSelect,
   jobPostMutationColumns,
   logJobPostError,
+  maximumJobPostRequestBytes,
   parseJobPostMutation,
-  readJobPostBody,
-  verifyJobManagementAuthority,
+  verifyJobPostingAuthority,
 } from "../../../../lib/jobPostsServer";
-import { consumeRequestRateLimit } from "../../../../lib/requestRateLimitServer";
-import { getClientIp } from "../../../../lib/turnstileServer";
+import {
+  apiFailure,
+  authenticateMember,
+  memberRateLimit,
+  readMemberJson,
+} from "../../../../lib/memberRequestServer";
+import { privateNextResponse } from "../../../../lib/privateApiResponse";
 
-export const dynamic = "force-dynamic";
+type RouteContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> },
-) {
-  const ipLimit = consumeRequestRateLimit(
-    `employer-job-post:patch:ip:${getClientIp(request) || "unknown"}`,
-    90,
-    10 * 60 * 1_000,
-  );
-  if (!ipLimit.allowed) return rateLimitedResponse(ipLimit.retryAfterSeconds);
-
-  const jobPostId = (await context.params).id.trim().toLowerCase();
-  if (!isUuid(jobPostId)) {
-    return employerResponse({ ok: false, error: "Job post not found." }, 404);
-  }
-
-  const clients = await authenticatedEmployerClients(request);
-  if ("error" in clients) {
-    return employerResponse(
-      { ok: false, error: clients.error },
-      clients.status,
-    );
-  }
-  const userLimit = consumeRequestRateLimit(
-    `employer-job-post:patch:user:${clients.user.id}`,
-    60,
-    10 * 60 * 1_000,
-  );
-  if (!userLimit.allowed) return rateLimitedResponse(userLimit.retryAfterSeconds);
-
-  const { data: existingData, error: existingError } =
-    await clients.serviceClient
-      .from("job_posts")
-      .select("id,created_by")
-      .eq("id", jobPostId)
-      .maybeSingle();
-
-  if (existingError) {
-    logJobPostError("job_post_update_lookup_failed", existingError, {
-      actorUserId: clients.user.id,
-      jobPostId,
-    });
-    return employerResponse(
-      { ok: false, error: "The job post could not be loaded." },
-      500,
-    );
-  }
-
-  if (!existingData) {
-    return employerResponse({ ok: false, error: "Job post not found." }, 404);
-  }
-
-  const authority = await verifyJobManagementAuthority(
-    clients.serviceClient,
-    clients.user.id,
-    jobPostId,
-  );
-  if (!authority.ok) {
-    return employerResponse(
-      { ok: false, error: authority.error },
-      authority.status,
-    );
-  }
-
-  const body = await readJobPostBody(request);
-  if (!body.ok) {
-    return employerResponse(
-      { ok: false, error: body.error },
-      body.status,
-    );
-  }
-
-  const parsed = parseJobPostMutation(body.value, "update");
-  if (!parsed.ok || parsed.data.version === null) {
-    return employerResponse(
-      {
-        ok: false,
-        error: parsed.ok
-          ? "Refresh this job post before saving it again."
-          : parsed.error,
-      },
-      400,
-    );
-  }
-
-  const { data, error } = await clients.serviceClient
-    .from("job_posts")
-    .update({
-      ...jobPostMutationColumns(parsed.data),
-      updated_by: clients.user.id,
-    })
-    .eq("id", jobPostId)
-    .eq("created_by", clients.user.id)
-    .eq("version", parsed.data.version)
-    .select(employerJobPostSelect)
-    .maybeSingle();
-
-  if (error) {
-    const code = cleanText(error.code);
-    const databaseMessage = cleanText(error.message);
-    const publishingValidationFailed =
-      code === "23514" &&
-      databaseMessage.startsWith("Published job posts require");
-    logJobPostError("job_post_update_failed", error, {
-      actorUserId: clients.user.id,
-      jobPostId,
-      forbidden: code === "42501",
-    });
-    return employerResponse(
-      {
-        ok: false,
-        error:
-          code === "42501"
-            ? "Your job-posting access changed before the post was saved."
-            : publishingValidationFailed
-              ? "Complete the public job details before publishing."
-            : code === "23514" || code === "22023"
-              ? "This status change is not available. Refresh the job post and try again."
-              : "The job post could not be updated.",
-      },
-      code === "42501"
-        ? 403
-        : publishingValidationFailed
-          ? 400
-        : code === "23514" || code === "22023"
-          ? 409
-          : 500,
-    );
-  }
-
-  if (!data) {
-    return employerResponse(
-      {
-        ok: false,
-        error:
-          "This job post changed in another session. Refresh it before saving again.",
-      },
-      409,
-    );
-  }
-
-  const job = employerJobPostFromRow(data);
-  if (!job) {
-    logJobPostError("invalid_updated_job_record", undefined, {
-      actorUserId: clients.user.id,
-      jobPostId,
-    });
-    return employerResponse(
-      { ok: false, error: "The saved job post could not be loaded." },
-      500,
-    );
-  }
-
-  return employerResponse({ ok: true, job });
-}
-
-function employerResponse(
-  body: object,
-  status = 200,
-  extraHeaders?: HeadersInit,
-) {
-  const headers = new Headers(extraHeaders);
-  headers.set("Cache-Control", "private, no-store, max-age=0");
-  headers.set("X-Content-Type-Options", "nosniff");
-  headers.set("Vary", "Authorization");
-  return NextResponse.json(body, {
-    status,
-    headers,
+/** One job post of the signed-in employer. */
+export async function GET(request: NextRequest, context: RouteContext) {
+  const opened = await openJobPost(request, context, "read", 240);
+  if ("response" in opened) return opened.response;
+  const { service, job } = opened;
+  return privateNextResponse.json({
+    ok: true,
+    job,
+    deletable: await isDeletable(service, job),
   });
 }
 
-function rateLimitedResponse(retryAfterSeconds: number) {
-  return employerResponse(
-    { ok: false, error: "Too many job-posting requests." },
-    429,
-    { "Retry-After": String(retryAfterSeconds) },
+/**
+ * Whoever applied keeps the job post in their own list, even after a
+ * withdrawal. The database checks this again when it deletes.
+ */
+async function isDeletable(service: SupabaseClient, job: EmployerJobPost) {
+  if (job.status === "published") return false;
+  const { data, error } = await service
+    .from("job_applications")
+    .select("id")
+    .eq("job_post_id", job.id)
+    .limit(1);
+  return !error && data.length === 0;
+}
+
+/** Saves the whole form: a draft, a draft that goes online, or an edit. */
+export async function PATCH(request: NextRequest, context: RouteContext) {
+  const opened = await openJobPost(request, context, "change", 120);
+  if ("response" in opened) return opened.response;
+  const { service, userId, job } = opened;
+
+  const body = await readMemberJson(request, maximumJobPostRequestBytes);
+  if ("response" in body) return body.response;
+  const parsed = parseJobPostMutation(body.value, "update");
+  if (!parsed.ok) return apiFailure(parsed.error, 400, "invalid_job_post");
+  if (parsed.data.version === null) {
+    return apiFailure("The request is not valid.", 400, "invalid_request");
+  }
+
+  const { data, error } = await service
+    .from("job_posts")
+    .update({ ...jobPostMutationColumns(parsed.data), updated_by: userId })
+    .eq("id", job.id)
+    .eq("created_by", userId)
+    .eq("version", parsed.data.version)
+    .select(employerJobPostSelect)
+    .maybeSingle();
+  if (error) {
+    return jobPostChangeFailure(error, {
+      actorUserId: userId,
+      jobPostId: job.id,
+    });
+  }
+  return data ? savedJobPost(data) : staleJobPost();
+}
+
+/** Another month online, the end of a post, or a new draft made from it. */
+export async function POST(request: NextRequest, context: RouteContext) {
+  const opened = await openJobPost(request, context, "change", 120);
+  if ("response" in opened) return opened.response;
+  const { service, userId, job } = opened;
+
+  const body = await readMemberJson(request, 4 * 1024);
+  if ("response" in body) return body.response;
+  const { action, version, reason, copyId } = body.value;
+
+  if (action === "copy") {
+    const id = newJobPostId(copyId);
+    if (id && id !== job.id) return copyJobPost(service, userId, job, id);
+  }
+  if (!isVersion(version)) {
+    return apiFailure("The request is not valid.", 400, "invalid_request");
+  }
+  if (action === "extend") {
+    return changeJobPost(service, "bluedeck_extend_job_post", {
+      p_actor_user_id: userId,
+      p_job_post_id: job.id,
+      p_expected_version: version,
+    });
+  }
+  if (action === "close" && (reason === "filled" || reason === "cancelled")) {
+    return changeJobPost(service, "bluedeck_close_job_post", {
+      p_actor_user_id: userId,
+      p_job_post_id: job.id,
+      p_expected_version: version,
+      p_reason: reason,
+    });
+  }
+  return apiFailure("The request is not valid.", 400, "invalid_request");
+}
+
+/** Deletes a draft, or a closed post nobody applied to. */
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  const opened = await openJobPost(request, context, "change", 120);
+  if ("response" in opened) return opened.response;
+  const { service, userId, job } = opened;
+
+  const version = Number(request.nextUrl.searchParams.get("version"));
+  if (!isVersion(version)) {
+    return apiFailure("The request is not valid.", 400, "invalid_request");
+  }
+  const { error } = await service.rpc("bluedeck_delete_job_post", {
+    p_actor_user_id: userId,
+    p_job_post_id: job.id,
+    p_expected_version: version,
+  });
+  if (error) {
+    return jobPostChangeFailure(error, {
+      actorUserId: userId,
+      jobPostId: job.id,
+    });
+  }
+  return privateNextResponse.json({ ok: true });
+}
+
+async function openJobPost(
+  request: NextRequest,
+  context: RouteContext,
+  purpose: string,
+  limit: number,
+): Promise<
+  | { service: SupabaseClient; userId: string; job: EmployerJobPost }
+  | { response: Response }
+> {
+  const member = await authenticateMember(request);
+  if ("response" in member) return member;
+  const { service, user } = member;
+  const limited = memberRateLimit(
+    `job-post:${purpose}:${user.id}`,
+    limit,
+    600_000,
   );
+  if (limited) return { response: limited };
+
+  const jobPostId = (await context.params).id.trim().toLowerCase();
+  if (!isCanonicalUuid(jobPostId)) return { response: jobPostNotFound() };
+  try {
+    const job = await loadOwnJobPost(service, user.id, jobPostId);
+    return job
+      ? { service, userId: user.id, job }
+      : { response: jobPostNotFound() };
+  } catch (error) {
+    logJobPostError("own_job_post_load_failed", error, {
+      actorUserId: user.id,
+      jobPostId,
+    });
+    return {
+      response: apiFailure(
+        "The job post could not be loaded. Please try again.",
+        500,
+      ),
+    };
+  }
+}
+
+async function changeJobPost(
+  service: SupabaseClient,
+  change: "bluedeck_extend_job_post" | "bluedeck_close_job_post",
+  values: Record<string, unknown>,
+) {
+  const { data, error } = await service.rpc(change, values);
+  if (error) {
+    return jobPostChangeFailure(error, {
+      actorUserId: String(values.p_actor_user_id),
+      jobPostId: String(values.p_job_post_id),
+    });
+  }
+  return savedJobPost(Array.isArray(data) ? data[0] : data);
+}
+
+async function copyJobPost(
+  service: SupabaseClient,
+  userId: string,
+  job: EmployerJobPost,
+  copyId: string,
+) {
+  const authority = await verifyJobPostingAuthority(service, userId);
+  if (!authority.ok) {
+    return apiFailure(authority.error, authority.status, "posting_unavailable");
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const context = { actorUserId: userId, jobPostId: job.id };
+  try {
+    const added = await addJobPost(
+      service,
+      userId,
+      copyId,
+      jobPostMutationColumns({
+        ...job,
+        // A date that has passed would only be overlooked.
+        startDate:
+          job.startDate && job.startDate >= today ? job.startDate : null,
+        salaryMin: job.salary?.min ?? null,
+        salaryMax: job.salary?.max ?? null,
+        salaryCurrency: job.salary?.currency ?? "EUR",
+        salaryPeriod: job.salary?.period ?? "month",
+        status: "draft",
+        version: null,
+      }),
+    );
+    if (added.earlier) {
+      return privateNextResponse.json({ ok: true, job: added.earlier });
+    }
+    if (added.error) return jobPostChangeFailure(added.error, context);
+    return savedJobPost(added.data, 201);
+  } catch (error) {
+    return jobPostChangeFailure(error as Error, context);
+  }
+}
+
+function savedJobPost(row: unknown, status = 200) {
+  const job = employerJobPostFromRow(row);
+  if (job) return privateNextResponse.json({ ok: true, job }, { status });
+  logJobPostError("invalid_saved_job_record");
+  return apiFailure(
+    "The job post was saved, but it could not be shown. Please reload the page.",
+    500,
+  );
+}
+
+function isVersion(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }

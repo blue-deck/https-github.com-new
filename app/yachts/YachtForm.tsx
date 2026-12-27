@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { ImagePlus, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { CountryFlagField } from "../components/CountryFlagField";
+import { CountryField } from "../components/CountryField";
 import { useLanguage } from "../components/LanguageProvider";
 import { Button, TextButton } from "../components/ui/Button";
 import { Dialog } from "../components/ui/Dialog";
@@ -40,9 +40,6 @@ const copy = {
     crewSize: "Crew size",
     crewPlaceholder: "e.g. 8",
     flag: "Flag",
-    selectFlag: "Search country",
-    clearFlag: "Clear flag",
-    noCountries: "No countries found",
     currentFlag: "Current flag",
     legacyFlagHelp: "Select a country to update it.",
     photo: "Photo",
@@ -68,9 +65,6 @@ const copy = {
     crewSize: "Mürettebat sayısı",
     crewPlaceholder: "Örn. 8",
     flag: "Bayrak",
-    selectFlag: "Ülke ara",
-    clearFlag: "Bayrağı temizle",
-    noCountries: "Ülke bulunamadı",
     currentFlag: "Mevcut bayrak",
     legacyFlagHelp: "Değiştirmek için bir ülke seçin.",
     photo: "Fotoğraf",
@@ -329,21 +323,24 @@ export function YachtForm({
               />
             )}
           </Field>
-          <div ref={flagRef} className={styles.flagField}>
-            <CountryFlagField
+          <div ref={flagRef}>
+            <Field
               label={c.flag}
-              value={flag}
-              placeholder={c.selectFlag}
-              clearLabel={c.clearFlag}
-              noResults={c.noCountries}
-              disabled={saving}
-              onChange={setFlag}
-            />
-            {legacyFlag ? (
-              <p className={styles.legacyFlag}>
-                {c.currentFlag}: {flag}. {c.legacyFlagHelp}
-              </p>
-            ) : null}
+              hint={
+                legacyFlag
+                  ? `${c.currentFlag}: ${flag}. ${c.legacyFlagHelp}`
+                  : undefined
+              }
+            >
+              {(control) => (
+                <CountryField
+                  control={control}
+                  value={flag}
+                  disabled={saving}
+                  onChange={setFlag}
+                />
+              )}
+            </Field>
           </div>
         </FieldPair>
         <div>

@@ -35,7 +35,7 @@ test("signed-in crew and captains go directly to the My Profile CV Studio", () =
   }
 });
 
-test("signed-in posting roles open My Job Postings & Hiring, not a new-post editor", () => {
+test("signed-in posting roles open their job posts, not a new-post editor", () => {
   for (const role of ["captain", "owner", "management"]) {
     const { hiringHref } = getHomeAudienceNavigation({ kind: "signed-in", role });
     assert.equal(hiringHref, "/hiring", role);

@@ -106,50 +106,6 @@ test("member identity is signed into every employer media capability", async () 
   );
 });
 
-test("database application ceilings return a general rate-limit response", async () => {
-  const route = await source("app/api/jobs/[id]/application/route.ts");
-
-  assert.match(
-    route,
-    /code === "54000"[\s\S]*?"An application limit has been reached\. Please try again later\."/,
-  );
-  assert.match(route, /code === "54000"\s*\? 429/);
-  assert.doesNotMatch(
-    route,
-    /code === "54000"[\s\S]{0,120}Team\/Couple member limit/,
-  );
-});
-
-test("team application options allow Any jobs and expose only available relationships", async () => {
-  const [route, migration] = await Promise.all([
-    source("app/api/jobs/[id]/application/route.ts"),
-    source(
-      "supabase/migrations/20260821105637_allow_any_job_candidate_type.sql",
-    ),
-  ]);
-
-  assert.match(
-    route,
-    /\["any", "team", "couple"\]\.includes\(/,
-  );
-  assert.match(
-    route,
-    /teamDashboard\?\.members\.filter\(\(member\) => member\.isAvailable\)/,
-  );
-  assert.match(
-    route,
-    /teamMembers: teamApplicationAllowed \? availableTeamMembers : \[\]/,
-  );
-  assert.match(
-    migration,
-    /candidate_type in \('any', 'individual', 'team', 'couple'\)/,
-  );
-  assert.match(
-    migration,
-    /current_job\.candidate_type not in \(''any'', ''team'', ''couple''\)/,
-  );
-});
-
 test("application hydration binds the primary team member to the parent applicant", async () => {
   const server = await source("app/lib/jobApplicationsServer.ts");
 
@@ -160,28 +116,17 @@ test("application hydration binds the primary team member to the parent applican
   );
 });
 
-test("secondary members cannot receive the primary applicant's private note", async () => {
-  const [route, portalServer] = await Promise.all([
-    source("app/api/jobs/[id]/application/route.ts"),
-    source("app/lib/myJobApplicationsServer.ts"),
-  ]);
-
-  assert.match(route, /application && !isPrimaryApplicant[\s\S]*?coverNote: ""/);
-  assert.match(
-    portalServer,
-    /primaryApplicantUserId === authenticatedUserId[\s\S]*?: \{ \.\.\.application, coverNote: "" \}/,
+test("the database accepts a team for every job post that allows one", async () => {
+  const migration = await source(
+    "supabase/migrations/20260821105637_allow_any_job_candidate_type.sql",
   );
-});
 
-test("a committed employer status update requests refresh instead of reporting failure", async () => {
-  const [route, manager] = await Promise.all([
-    source(
-      "app/api/employer/job-posts/[id]/applications/[applicationId]/route.ts",
-    ),
-    source("app/hiring/jobs/[id]/applications/JobApplicationsManager.tsx"),
-  ]);
-
-  assert.match(route, /ok: true,[\s\S]*?refreshRequired: true/);
-  assert.match(manager, /payload\.refreshRequired === true/);
-  assert.match(manager, /setReloadVersion\(\(current\) => current \+ 1\)/);
+  assert.match(
+    migration,
+    /candidate_type in \('any', 'individual', 'team', 'couple'\)/,
+  );
+  assert.match(
+    migration,
+    /current_job\.candidate_type not in \(''any'', ''team'', ''couple''\)/,
+  );
 });

@@ -199,6 +199,37 @@
   color: var(--bluedeck-danger-ink);
 }
 
+.iconButton {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--bluedeck-muted);
+  cursor: pointer;
+}
+.iconButton:hover:not(:disabled) {
+  background: #f1f5f8;
+  color: var(--bluedeck-ink);
+}
+.iconButton[data-outlined] {
+  border-color: var(--bluedeck-control-border);
+  background: #fff;
+}
+.iconButton[aria-pressed="true"] {
+  color: var(--bluedeck-accent-on-light);
+}
+.button[aria-pressed="true"] svg,
+.iconButton[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.iconButton svg {
+  width: 20px;
+  height: 20px;
+}
+
 .spinner {
   animation: spin 900ms linear infinite;
 }
@@ -235,6 +266,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+.actionRow:has(> .textButton) {
+  gap: 4px 22px;
 }
 .facts .actionRow {
   justify-content: flex-end;
@@ -367,7 +401,13 @@ button.row:hover {
   font-weight: 700;
 }
 .rowLeading[data-shape="round"] {
+  overflow: hidden;
   border-radius: 50%;
+}
+.rowLeading img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .rowLeading[data-tone="success"] {
   background: var(--bluedeck-success-bg);
@@ -470,6 +510,30 @@ button.row:hover {
   text-underline-offset: 4px;
 }
 
+.tagsLabel {
+  color: var(--bluedeck-muted);
+  font-size: 14px;
+  font-weight: 650;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tags li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--bluedeck-tint);
+  color: #21475a;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .sectionTitle {
   color: var(--bluedeck-ink);
   font-size: 15px;
@@ -562,6 +626,10 @@ button.row:hover {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 18px;
+}
+.noteActions:has(> .button) {
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .empty {
@@ -797,6 +865,9 @@ button.row:hover {
   font-size: 15px;
   line-height: 1.5;
 }
+.field :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--bluedeck-danger-ink);
+}
 .field select {
   appearance: none;
   padding-right: 40px;
@@ -833,6 +904,231 @@ button.row:hover {
 }
 .field[data-invalid="true"] :is(input, select, textarea) {
   border-color: #c8556a !important;
+}
+
+.moreFields > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  border-radius: 8px;
+  color: var(--bluedeck-accent-on-light);
+  font-size: 14px;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+.moreFields > summary::-webkit-details-marker {
+  display: none;
+}
+.moreFields > summary svg {
+  transition: transform 180ms;
+}
+.moreFields[open] > summary svg {
+  transform: rotate(180deg);
+}
+.moreFields > .form {
+  margin-top: 14px;
+}
+
+/* Several controls that make one answer, such as an amount and its currency. */
+.inputGroup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(92px, 0.45fr);
+  gap: 8px;
+}
+.inputGroup[data-parts="3"] {
+  grid-template-columns: minmax(0, 1.2fr) minmax(104px, 1fr) minmax(88px, 0.8fr);
+}
+
+.combobox {
+  position: relative;
+  margin-top: 7px;
+}
+.field .combobox input {
+  margin-top: 0;
+  padding-right: 42px;
+}
+.field .combobox input[data-marked] {
+  padding-left: 43px;
+}
+.comboboxMark {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  display: grid;
+  width: 43px;
+  height: 48px;
+  place-items: center;
+  color: var(--bluedeck-muted);
+  font-size: 18px;
+  pointer-events: none;
+}
+.comboboxClear {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--bluedeck-muted);
+  cursor: pointer;
+}
+.comboboxClear:hover {
+  color: var(--bluedeck-ink);
+}
+.comboboxPopup {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  max-height: 268px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border: 1px solid #d5e1ea;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 14px 40px rgba(4, 22, 43, 0.17);
+}
+.comboboxPopup ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.comboboxPopup p {
+  padding: 12px;
+  color: var(--bluedeck-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.comboboxOption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--bluedeck-ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.comboboxOption[aria-selected="true"] {
+  background: var(--bluedeck-tint-strong);
+}
+.comboboxOption > span[aria-hidden] {
+  font-size: 18px;
+}
+.comboboxOption small {
+  display: block;
+  color: var(--bluedeck-muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+/* A card cuts off its corners; an open list may hang over its edge. */
+.card:has(.comboboxPopup) {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 15px;
+  border: 1px solid var(--bluedeck-control-border);
+  border-radius: 999px;
+  background: #fff;
+  color: #40566f;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 140ms,
+    border-color 140ms,
+    color 140ms;
+}
+.chip svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.chip:hover:not(:disabled) {
+  border-color: var(--bluedeck-focus);
+  color: var(--bluedeck-ink);
+}
+.chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.chip[aria-pressed="true"],
+.chip[data-chosen] {
+  border-color: #8fcbd8;
+  background: var(--bluedeck-tint-strong);
+  color: #0a4f60;
+}
+.chip[data-add] {
+  border-style: dashed;
+  color: var(--bluedeck-accent-on-light);
+}
+
+.choiceList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--bluedeck-hairline);
+  border-radius: 10px;
+  color: var(--bluedeck-ink);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.choice:has(input:checked) {
+  border-color: #8fcbd8;
+  background: var(--bluedeck-tint);
+}
+.choice:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.choice input {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: #0b7f73;
+}
+.choiceCount {
+  margin-right: auto;
+  align-self: center;
+  color: var(--bluedeck-muted);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .formError {
@@ -976,20 +1272,8 @@ button.row:hover {
   font-size: 14px;
   line-height: 1.6;
 }
-.close {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
+.dialogHeader > .iconButton {
   margin: -8px -8px 0 0;
-  place-items: center;
-  border-radius: 10px;
-  color: var(--bluedeck-muted);
-  cursor: pointer;
-}
-.close:hover {
-  background: #f1f5f8;
-  color: var(--bluedeck-ink);
 }
 .dialogForm {
   display: flex;
@@ -1107,7 +1391,8 @@ button.row:hover {
   .stack > .actionRow > * {
     flex: 1 1 auto;
   }
-  .fieldGrid {
+  .fieldGrid,
+  .choiceList {
     grid-template-columns: minmax(0, 1fr);
   }
   .field input:not([type="checkbox"], [type="radio"]),
@@ -1149,6 +1434,9 @@ button.row:hover {
   .formActions > * {
     flex: 1;
   }
+  .dialogFooter > .choiceCount {
+    flex: 0 1 auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1160,7 +1448,8 @@ button.row:hover {
   }
   .progress > span,
   .switch,
-  .switch::after {
+  .switch::after,
+  .moreFields > summary svg {
     transition: none;
   }
 }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  Bookmark,
   ChevronDown,
   LoaderCircle,
   Search,
@@ -10,7 +11,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CrewCandidatePassportCard } from "../components/CrewCandidatePresentation";
+import { CrewCandidateCard } from "../components/CrewCandidatePresentation";
+import { crewAvailabilityLabel } from "../components/crewProfileTexts";
 import {
   CrewKeywordSearchField,
   CrewNationalitySearchField,
@@ -21,6 +23,7 @@ import {
 } from "../components/CrewSearchFields";
 import { PublicFooter } from "../components/PublicSiteChrome";
 import { useLanguage } from "../components/LanguageProvider";
+import { ButtonLink } from "../components/ui/Button";
 import { useAccountAccess } from "../lib/accountAccess";
 import { crewDirectoryAvailabilityStatuses } from "../lib/crewDiscovery";
 import type { DiscoverableCrewPreview } from "../lib/findCrewData";
@@ -576,6 +579,15 @@ export function FindCrewClient({
                       ) : null}
                     </h2>
                   </div>
+                  {account.capabilities?.canManageYachts ? (
+                    <ButtonLink
+                      href="/find-crew/saved"
+                      size="small"
+                      icon={Bookmark}
+                    >
+                      {c.saved}
+                    </ButtonLink>
+                  ) : null}
                 </div>
 
                 <div className="pb-5 sm:pl-5 sm:pr-7">
@@ -602,14 +614,12 @@ export function FindCrewClient({
                       aria-busy={searching}
                     >
                       {profiles.map((profile) => (
-                        <CrewCandidatePassportCard
+                        <CrewCandidateCard
                           key={profile.crewId}
-                          layout="navy-ticket"
-                          compact={advancedOpen}
                           candidate={profile}
                           availabilityValue={
                             profile.availabilityStatus
-                              ? candidateAvailabilityLabel(
+                              ? crewAvailabilityLabel(
                                   profile.availabilityStatus,
                                   language,
                                 )
@@ -617,7 +627,7 @@ export function FindCrewClient({
                           }
                           copy={c}
                           profileHref={`/find-crew/${encodeURIComponent(profile.crewId)}`}
-                          experienceLanguage={language}
+                          language={language}
                         />
                       ))}
                     </div>
@@ -936,18 +946,6 @@ function countAdvancedCrewFilters(filters: CrewSearchFilters) {
   return crewSearchFilterCount(advanced);
 }
 
-function candidateAvailabilityLabel(value: string, language: Language) {
-  const labels: Record<string, { en: string; tr: string }> = {
-    Available: { en: "Available", tr: "Müsait" },
-    "In 1 week": { en: "In 1 week", tr: "1 hafta içinde" },
-    "In 1 month": { en: "In 1 month", tr: "1 ay içinde" },
-    "Open to offers": { en: "Open to offers", tr: "Tekliflere açık" },
-    "Not available": { en: "Not available", tr: "Müsait değil" },
-  };
-
-  return labels[value]?.[language] || translatePhrase(value, language);
-}
-
 function isCrewPageResponse(value: unknown): value is {
   ok: true;
   profiles: DiscoverableCrewPreview[];
@@ -1072,36 +1070,36 @@ const copy = {
     visibleTattoos: "Visible tattoos",
     experienceType: "Experience type",
     minimumExperience: "Minimum experience",
-    premiumOnly: "Premium profiles",
+    premiumOnly: "Complete profiles",
     hasPhoto: "Profile photo",
-    hasGallery: "Blue gallery",
-    hasTeamCouple: "Team/Couple",
+    hasGallery: "Blue Gallery",
+    hasTeamCouple: "Couple or team",
     fairHiringNote:
       "Use all personal filters responsibly and only where relevant and lawful.",
     personalFiltersNote:
       "Gender, marital status, smoking and tattoo filters are for captain and yacht accounts.",
     logIn: "Log in",
     results: "Matching crew",
+    saved: "Saved",
     profiles: "crew profiles",
     searching: "Searching crew",
     clear: "Clear filters",
-    nameLocked: "Crew member name protected",
+    nameLocked: "Full name hidden",
     crewMember: "Yacht crew",
-    premium: "Premium",
+    premium: "Complete profile",
     nationality: "Nationality",
     notProvided: "Not provided",
     availableToStart: "Available to start",
     experience: "Experience",
     lessThanOneYear: "Less than 1 year",
     years: "years",
-    noExperience: "Not added",
+    noExperience: "Not provided",
     viewProfile: "View profile",
     noMatchesTitle: "No profiles match these filters",
     noMatchesText:
-      "Broaden one or more criteria to see other active Crew and Captain profiles.",
-    emptyTitle: "No active crew profiles yet",
-    emptyText:
-      "Email-confirmed Crew and Captain accounts will appear here as the network grows.",
+      "Remove one or more filters to see other profiles.",
+    emptyTitle: "No crew profiles yet",
+    emptyText: "Crew and captains appear here as they join BlueDeck.",
     createCrewAccount: "Create a crew account",
     loadMore: "Load more crew",
     loadingMore: "Loading crew…",
@@ -1119,49 +1117,50 @@ const copy = {
     applyFilters: "Ara",
     applyFiltersLabel: "Seçili filtrelerle ara",
     any: "Herhangi",
-    availability: "Müsaitlik durumları",
-    selectAvailability: "Müsaitlik durumu seçin",
-    maritalStatus: "Medeni durumlar",
+    availability: "Müsaitlik",
+    selectAvailability: "Müsaitlik seçin",
+    maritalStatus: "Medeni durum",
     gender: "Cinsiyet",
-    smoker: "Sigara kullanımı",
+    smoker: "Sigara",
     visibleTattoos: "Görünür dövme",
     experienceType: "Deneyim türü",
     minimumExperience: "Minimum deneyim",
-    premiumOnly: "Premium profiller",
+    premiumOnly: "Eksiksiz profiller",
     hasPhoto: "Profil fotoğrafı",
-    hasGallery: "Blue gallery",
-    hasTeamCouple: "Team/Couple",
+    hasGallery: "Blue Gallery",
+    hasTeamCouple: "Çift veya ekip",
     fairHiringNote:
       "Kişisel filtreleri yalnızca ilgili ve hukuka uygun olduğunda sorumlu biçimde kullanın.",
     personalFiltersNote:
       "Cinsiyet, medeni durum, sigara ve dövme filtreleri kaptan ve yat hesapları içindir.",
     logIn: "Giriş yap",
-    results: "Eşleşen crew",
-    profiles: "crew profili",
-    searching: "Crew aranıyor",
+    results: "Sonuçlar",
+    saved: "Kaydedilenler",
+    profiles: "mürettebat profili",
+    searching: "Mürettebat aranıyor",
     clear: "Filtreleri temizle",
-    nameLocked: "Crew üyesinin adı korumalı",
+    nameLocked: "Tam adı gizli",
     crewMember: "Yat mürettebatı",
-    premium: "Premium",
+    premium: "Eksiksiz profil",
     nationality: "Uyruk",
     notProvided: "Belirtilmedi",
-    availableToStart: "İşe başlama müsaitliği",
+    availableToStart: "İşe başlayabilir",
     experience: "Deneyim",
     lessThanOneYear: "1 yıldan az",
     years: "yıl",
-    noExperience: "Eklenmedi",
+    noExperience: "Belirtilmedi",
     viewProfile: "Profili görüntüle",
     noMatchesTitle: "Bu filtrelerle eşleşen profil yok",
     noMatchesText:
-      "Diğer aktif Crew ve Captain profillerini görmek için bazı kriterleri genişletin.",
-    emptyTitle: "Henüz aktif crew profili yok",
+      "Diğer profilleri görmek için bazı filtreleri kaldırın.",
+    emptyTitle: "Henüz mürettebat profili yok",
     emptyText:
-      "E-posta adresi onaylanmış Crew ve Captain hesapları ağ büyüdükçe burada görünecek.",
-    createCrewAccount: "Crew hesabı oluştur",
-    loadMore: "Daha fazla crew yükle",
-    loadingMore: "Crew profilleri yükleniyor…",
-    loadMoreError: "Diğer crew profilleri yüklenemedi. Lütfen tekrar deneyin.",
-    searchErrorTitle: "Crew araması geçici olarak kullanılamıyor",
+      "Mürettebat ve kaptanlar BlueDeck’e katıldıkça burada görünecek.",
+    createCrewAccount: "Mürettebat hesabı oluştur",
+    loadMore: "Daha fazla göster",
+    loadingMore: "Yükleniyor…",
+    loadMoreError: "Devamı yüklenemedi. Lütfen tekrar deneyin.",
+    searchErrorTitle: "Arama şu anda çalışmıyor",
     searchErrorText: "Filtreleriniz korundu. Lütfen aramayı tekrar deneyin.",
     retry: "Aramayı tekrar dene",
   },

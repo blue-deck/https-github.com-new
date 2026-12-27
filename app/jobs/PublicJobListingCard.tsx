@@ -13,18 +13,18 @@ import {
 } from "../lib/jobPosts";
 import { formatJobDate, formatJobSalary, type PublicJobCard } from "./job-data";
 import { getJobListingAction, type JobListingViewer } from "./JobListingAction";
+import { SaveButton } from "../components/SaveButton";
+import { positionLabel } from "../lib/yachtLabels";
 
 export function PublicJobListingCard({
   job,
   language,
   viewer,
-  compact = false,
   appearance = "default",
 }: {
   job: PublicJobCard;
   language: "en" | "tr";
   viewer: JobListingViewer;
-  compact?: boolean;
   appearance?: "default" | "homepage";
 }) {
   const c = cardCopy[language];
@@ -49,14 +49,13 @@ export function PublicJobListingCard({
     <article
       aria-labelledby={titleId}
       data-job-card-layout="compact-porcelain"
-      data-compact={compact}
       data-appearance={appearance}
       className={`bd-listing-card ${styles.card}`}
     >
       <div className={styles.layout}>
         <div className={styles.header}>
           <h3 id={titleId} data-i18n-ignore className={styles.title}>
-            {job.position}
+            {positionLabel(job.position, language)}
           </h3>
           <p data-i18n-ignore className={styles.salary}>
             {salary || c.salaryNotSpecified}
@@ -88,10 +87,15 @@ export function PublicJobListingCard({
         </dl>
 
         <div className={styles.actions} data-single-action={action.intent === "view"}>
-          <Link href={action.detailHref} className={`bd-focus bd-primary-action ${styles.primaryAction}`}>
-            <span>{c.viewRole}</span>
-            <ArrowRight aria-hidden />
-          </Link>
+          <div className={styles.mainActions}>
+            <Link href={action.detailHref} className={`bd-focus bd-primary-action ${styles.primaryAction}`}>
+              <span>{c.viewRole}</span>
+              <ArrowRight aria-hidden />
+            </Link>
+            {appearance === "default" ? (
+              <SaveButton kind="jobs" id={job.id} page={action.detailHref} look="icon" />
+            ) : null}
+          </div>
           {action.intent !== "view" ? (
             <Link href={action.href} className={`bd-focus ${styles.secondaryAction}`}>
               {action.label}
@@ -107,14 +111,12 @@ export function PublicJobListingCard({
 }
 
 export function PublicJobListingSkeleton({
-  compact = false,
   appearance = "default",
 }: {
-  compact?: boolean;
   appearance?: "default" | "homepage";
 }) {
   return (
-    <div className={`bd-listing-card ${styles.card} ${styles.skeleton}`} data-compact={compact} data-appearance={appearance} aria-hidden="true">
+    <div className={`bd-listing-card ${styles.card} ${styles.skeleton}`} data-appearance={appearance} aria-hidden="true">
       <div className={styles.layout}>
         <div className={styles.header}>
           <div className={styles.titlePlaceholder} />
@@ -160,21 +162,21 @@ const cardCopy = {
   en: {
     vessel: "Vessel",
     program: "Use",
-    teamCouple: "Team/Couple",
+    teamCouple: "Couple or team",
     start: "Start",
     posted: "Posted",
     notSpecified: "Not specified",
     salaryNotSpecified: "Salary not specified",
-    viewRole: "View role details",
+    viewRole: "View job post",
   },
   tr: {
     vessel: "Tekne",
     program: "Kullanım",
-    teamCouple: "Team/Couple",
+    teamCouple: "Çift veya ekip",
     start: "Başlangıç",
     posted: "Yayınlandı",
     notSpecified: "Belirtilmedi",
     salaryNotSpecified: "Maaş belirtilmedi",
-    viewRole: "İlan detaylarını görüntüle",
+    viewRole: "İlanı gör",
   },
 } as const;

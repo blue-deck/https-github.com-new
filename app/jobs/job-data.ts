@@ -1,9 +1,4 @@
 import {
-  formatJobMinimumYachtExperience,
-  formatJobYachtLength,
-  formatJobYachtBuildYear,
-  formatJobYachtProgram,
-  formatJobYachtType,
   isJobEmploymentType,
   isJobYachtLengthUnit,
   isJobYachtProgram,
@@ -38,10 +33,7 @@ import {
   type JobVisa,
   type JobVisibleTattooPolicy,
 } from "../lib/jobPosts";
-import {
-  countryOptionFromCode,
-  formatCountryWithFlag,
-} from "../lib/countries";
+import { countryOptionFromCode } from "../lib/countries";
 
 export type PublicJobSalary = {
   min: number | null;
@@ -244,13 +236,6 @@ export function parsePublicJob(value: unknown): PublicJob | null {
   };
 }
 
-export function parsePublicJobs(value: unknown) {
-  if (!Array.isArray(value)) return null;
-  return value
-    .map(parsePublicJob)
-    .filter((job): job is PublicJob => Boolean(job));
-}
-
 export function parsePublicJobCard(value: unknown): PublicJobCard | null {
   if (!isRecord(value)) return null;
   const id = readString(value, "id");
@@ -408,50 +393,6 @@ export function formatJobSalary(
 
   const period = formatSalaryPeriod(salary.period, language);
   return period ? `${amount} / ${period}` : amount;
-}
-
-export function yachtSpecificationLabel(
-  job: PublicJob,
-  language: "en" | "tr",
-) {
-  const type = job.yachtType
-    ? formatJobYachtType(job.yachtType, language)
-    : "";
-  const length =
-    job.yachtLength !== null && job.yachtLengthUnit
-      ? formatJobYachtLength(
-          job.yachtLength,
-          job.yachtLengthUnit,
-          language,
-        )
-      : "";
-  const program = job.yachtProgram
-    ? formatJobYachtProgram(job.yachtProgram, language)
-    : "";
-
-  const flag = job.yachtFlagCountryCode
-    ? formatCountryWithFlag(job.yachtFlagCountryCode)
-    : "";
-  const buildYear =
-    job.yachtBuildYear === null
-      ? ""
-      : formatJobYachtBuildYear(job.yachtBuildYear, language);
-
-  return [job.yachtBrand, flag, buildYear, type, program, length]
-    .filter(Boolean)
-    .join(" · ");
-}
-
-export function minimumYachtExperienceLabel(
-  job: PublicJob,
-  language: "en" | "tr",
-) {
-  return job.minimumYachtExperience === null
-    ? ""
-    : formatJobMinimumYachtExperience(
-        job.minimumYachtExperience,
-        language,
-      );
 }
 
 function parseSalary(value: unknown): PublicJobSalary | null {

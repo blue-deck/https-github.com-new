@@ -141,14 +141,14 @@ const statusCopy = {
   en: {
     checking: "Checking access…",
     notFound: "This Crew Portal / CV is not available.",
-    error: "The Crew Portal / CV could not be loaded. Please try again.",
+    error: "The CV could not be opened. Please try again.",
     back: "Back to Find Crew",
   },
   tr: {
     checking: "Erişim kontrol ediliyor…",
-    notFound: "Bu Crew Portal / CV kullanılamıyor.",
-    error: "Crew Portal / CV yüklenemedi. Lütfen yeniden deneyin.",
-    back: "Find Crew’a dön",
+    notFound: "Bu CV açılamıyor.",
+    error: "CV açılamadı. Yeniden deneyin.",
+    back: "Mürettebat Bul’a dön",
   },
 } as const;
 

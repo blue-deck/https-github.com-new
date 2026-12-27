@@ -168,9 +168,3 @@ export function isMarketplaceSchemaUnavailable(error: unknown) {
         message.includes("could not find")))
   );
 }
-
-export function entitlementRole(
-  entitlement: MarketplaceEntitlement | null,
-): MarketplaceAccountRole {
-  return entitlement?.role || "crew";
-}

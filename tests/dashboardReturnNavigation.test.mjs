@@ -9,7 +9,8 @@ test("the pages behind the dashboard lead back to it", async () => {
     "app/yachts/page.tsx",
     "app/crew/tasks/page.tsx",
     "app/admin/page.tsx",
-    "app/portal/applications/MyJobApplicationsPortal.tsx",
+    "app/portal/applications/MyApplications.tsx",
+    "app/hiring/JobPosts.tsx",
   ]) {
     const source = await readFile(new URL(path, root), "utf8");
     assert.match(

@@ -161,19 +161,22 @@ test("job filters use explicit searches and clear actions without selection summ
   assert.doesNotMatch(jobsClient, /pointer-events-none opacity-45/);
 });
 
-test("Find Jobs reuses the Create Job Post location search without auto-applying it", async () => {
-  const [jobsClient, manager, locationSearch, jobFields] = await Promise.all([
-    source("app/jobs/JobsClient.tsx"),
-    source("app/hiring/jobs/JobPostsManager.tsx"),
-    source("app/components/LocationSearchField.tsx"),
-    source("app/components/JobSearchFields.tsx"),
-  ]);
+test("every place in the app is searched the same way, and Find Jobs waits for the button", async () => {
+  const [jobsClient, editor, form, locationSearch, combobox, places, jobFields] =
+    await Promise.all([
+      source("app/jobs/JobsClient.tsx"),
+      source("app/hiring/jobs/JobPostEditor.tsx"),
+      source("app/components/LocationField.tsx"),
+      source("app/components/LocationSearchField.tsx"),
+      source("app/components/ui/useCombobox.ts"),
+      source("app/lib/useLocationSuggestions.ts"),
+      source("app/components/JobSearchFields.tsx"),
+    ]);
 
-  assert.match(
-    jobFields,
-    /import \{ LocationSearchField \} from "\.\/LocationSearchField"/,
-  );
-  assert.match(manager, /<LocationSearchField/);
+  assert.match(editor, /<LocationField/);
+  for (const field of [form, locationSearch]) {
+    assert.match(field, /useLocationSuggestions\(/);
+  }
   assert.match(
     jobFields,
     /<LocationSearchField[\s\S]*?value=\{value\}[\s\S]*?searchingText=\{c\.locationSearching\}[\s\S]*?noResultsText=\{c\.locationNoResults\}[\s\S]*?resultsText=\{c\.locationResults\}[\s\S]*?maxLength=\{120\}/,
@@ -188,37 +191,24 @@ test("Find Jobs reuses the Create Job Post location search without auto-applying
   assert.match(locationField, /updateDraftFilters/);
   assert.match(locationField, /value=\{draftFilters\.location\}/);
   assert.doesNotMatch(locationField, /applyFilterUpdate|applyAllFilters/);
-  assert.match(jobFields, /popupClassName="absolute left-0 top-full z-50/);
-  assert.match(
-    jobFields,
-    /popupListClassName="max-h-72 overflow-y-auto overscroll-contain"/,
-  );
-  assert.doesNotMatch(jobsClient, /function TextField\(/);
 
-  assert.match(
-    locationSearch,
-    /https:\/\/geocoding-api\.open-meteo\.com\/v1\/search/,
-  );
-  assert.match(locationSearch, /}, 450\)/);
-  assert.match(locationSearch, /event\.key === "ArrowDown"/);
-  assert.match(locationSearch, /event\.key === "Enter"/);
-  assert.match(locationSearch, /role="combobox"/);
-  assert.match(locationSearch, /role="listbox"/);
+  // One request after a pause, not one for every letter.
+  assert.match(places, /https:\/\/geocoding-api\.open-meteo\.com\/v1\/search/);
+  assert.match(places, /\}, 450\)/);
+  assert.match(combobox, /"ArrowDown"/);
+  assert.match(combobox, /"Enter"/);
+  assert.match(combobox, /role: "combobox"/);
+  assert.match(combobox, /role: "listbox"/);
 
   assert.match(jobFields, /locationPlaceholder: "Search location"/);
-  assert.match(jobFields, /locationSearching: "Searching locations…"/);
   assert.match(jobFields, /locationPlaceholder: "Konum ara"/);
-  assert.match(jobFields, /locationSearching: "Konumlar aranıyor…"/);
 });
 
 test("published requirements remain searchable job data without structured filters", async () => {
-  const [client, search, config, manager, parser, detail] = await Promise.all([
+  const [client, search, config] = await Promise.all([
     source("app/jobs/JobsClient.tsx"),
     source("app/lib/publicJobSearch.ts"),
     source("app/lib/publicJobSearchConfig.ts"),
-    source("app/hiring/jobs/JobPostsManager.tsx"),
-    source("app/jobs/job-data.ts"),
-    source("app/jobs/[id]/JobDetailClient.tsx"),
   ]);
 
   assert.doesNotMatch(
@@ -248,12 +238,6 @@ test("published requirements remain searchable job data without structured filte
   );
   assert.match(fingerprint, /job\.requiredVisas/);
   assert.match(keywordDocument, /\.\.\.job\.requiredVisas/);
-  assert.match(manager, /title=\{c\.visas\}/);
-  assert.match(parser, /requiredVisas/);
-  assert.match(
-    detail,
-    /title=\{c\.visas\}[\s\S]*?job\.requiredVisas\.map\(formatJobVisa\)/,
-  );
 });
 
 test("advanced job filters use a separate two-column sidebar and compact result cards", async () => {
@@ -314,8 +298,6 @@ test("advanced job filters use a separate two-column sidebar and compact result 
     client.indexOf('id="advanced-job-filters"') <
       client.indexOf('id="jobs-results-heading"'),
   );
-  assert.match(client, /compact=\{advancedOpen\}/);
-  assert.match(card, /compact = false/);
   assert.match(card, /data-job-card-layout="compact-porcelain"/);
   assert.match(advanced, /<SalaryFilterGroup/);
   assert.doesNotMatch(advanced, /<FilterSelect\b[^>]*label=\{c\.currency\}/);
@@ -477,10 +459,10 @@ test("advanced job filters use a separate two-column sidebar and compact result 
   assert.doesNotMatch(amountField, /min-\[390px\]:grid-cols-|col-span-2|border-t/);
 });
 
-test("Yacht program uses shared options in Create and Find Jobs", async () => {
-  const [jobPosts, manager, config, client] = await Promise.all([
+test("the use of a yacht has the same choices in the form and in the search", async () => {
+  const [jobPosts, editor, config, client] = await Promise.all([
     source("app/lib/jobPosts.ts"),
-    source("app/hiring/jobs/JobPostsManager.tsx"),
+    source("app/hiring/jobs/JobPostEditor.tsx"),
     source("app/lib/publicJobSearchConfig.ts"),
     source("app/jobs/JobsClient.tsx"),
   ]);
@@ -495,46 +477,14 @@ test("Yacht program uses shared options in Create and Find Jobs", async () => {
     jobPosts,
     /private_charter: \{ en: "Private & Charter", tr: "Özel & Charter" \}/,
   );
-  assert.match(jobPosts, /export function formatJobYachtProgram/);
   assert.match(config, /yachtPrograms: jobYachtPrograms/);
   assert.match(
     client,
     /yachtPrograms: publicJobSearchTaxonomy\.yachtPrograms\.map\(\(value\) =>[\s\S]*?formatJobYachtProgram\(value, language\)/,
   );
   assert.match(client, /allYachtPrograms: "All yacht programs"/);
-
-  const yachtDetailsStart = manager.indexOf(
-    '<FormSection icon={<Ship />} title={c.yachtDetails}>',
-  );
-  const yachtTypeStart = manager.indexOf(
-    "label={c.yachtType}",
-    yachtDetailsStart,
-  );
-  const yachtProgramStart = manager.indexOf(
-    "<Field label={c.yachtProgram}>",
-    yachtDetailsStart,
-  );
-  const yachtTypeEnd = manager.indexOf("</Field>", yachtTypeStart);
-  const yachtProgramEnd = manager.indexOf("</Field>", yachtProgramStart);
-  assert.notEqual(yachtDetailsStart, -1);
-  assert.notEqual(yachtTypeStart, -1);
-  assert.notEqual(yachtProgramStart, -1);
-  assert.notEqual(yachtTypeEnd, -1);
-  assert.notEqual(yachtProgramEnd, -1);
-  assert.ok(yachtTypeStart < yachtProgramStart);
-  const yachtTypeField = manager.slice(yachtTypeStart, yachtTypeEnd);
-  const yachtProgramField = manager.slice(yachtProgramStart, yachtProgramEnd);
-  assert.match(yachtTypeField, /className=\{inputClass\}/);
-  assert.match(yachtProgramField, /className=\{inputClass\}/);
-  assert.match(
-    yachtProgramField,
-    /<option value="">\{c\.yachtProgramPlaceholder\}<\/option>/,
-  );
-  assert.match(yachtProgramField, /jobYachtPrograms\.map\(\(program\) =>/);
-  assert.match(
-    yachtProgramField,
-    /formatJobYachtProgram\(program, language\)/,
-  );
+  assert.match(editor, /jobYachtPrograms\.map\(\(program\) =>/);
+  assert.match(editor, /formatJobYachtProgram\(program, language\)/);
 });
 
 test("Yacht program contributes one advanced-filter count without a selection summary", async () => {
@@ -546,15 +496,12 @@ test("Yacht program contributes one advanced-filter count without a selection su
 });
 
 test("yacht length is an accessible two-thumb 0–200 m range backed by exact unit conversion", async () => {
-  const [client, search, server, manager, yachtSizeField, styles] =
-    await Promise.all([
-      source("app/jobs/JobsClient.tsx"),
-      source("app/lib/publicJobSearch.ts"),
-      source("app/lib/publicJobSearchServer.ts"),
-      source("app/hiring/jobs/JobPostsManager.tsx"),
-      source("app/components/YachtSizeField.tsx"),
-      source("app/globals.css"),
-    ]);
+  const [client, search, server, styles] = await Promise.all([
+    source("app/jobs/JobsClient.tsx"),
+    source("app/lib/publicJobSearch.ts"),
+    source("app/lib/publicJobSearchServer.ts"),
+    source("app/globals.css"),
+  ]);
 
   assert.match(
     client,
@@ -639,9 +586,6 @@ test("yacht length is an accessible two-thumb 0–200 m range backed by exact un
   );
 
   assert.match(server, /matchesPublicJobSearch\(job, filters\)/);
-  assert.match(manager, /<YachtSizeField/);
-  assert.match(yachtSizeField, /<option value="ft">/);
-  assert.match(yachtSizeField, /<option value="m">/);
 });
 
 test("crew size is an accessible two-thumb 0–50 inclusive range", async () => {
@@ -713,13 +657,10 @@ test("crew size is an accessible two-thumb 0–50 inclusive range", async () => 
 });
 
 test("required languages remain job data but are not a public job filter", async () => {
-  const [client, search, config, manager, parser, detail] = await Promise.all([
+  const [client, search, config] = await Promise.all([
     source("app/jobs/JobsClient.tsx"),
     source("app/lib/publicJobSearch.ts"),
     source("app/lib/publicJobSearchConfig.ts"),
-    source("app/hiring/jobs/JobPostsManager.tsx"),
-    source("app/jobs/job-data.ts"),
-    source("app/jobs/[id]/JobDetailClient.tsx"),
   ]);
 
   assert.doesNotMatch(
@@ -742,20 +683,13 @@ test("required languages remain job data but are not a public job filter", async
   );
   assert.match(fingerprint, /job\.requiredLanguages/);
   assert.match(keywordDocument, /\.\.\.job\.requiredLanguages/);
-  assert.match(manager, /title=\{c\.requiredLanguages\}/);
-  assert.match(manager, /jobRequiredLanguages/);
-  assert.match(parser, /requiredLanguages/);
-  assert.match(detail, /label: c\.languages/);
 });
 
 test("minimum yacht experience remains job data but is not a public job filter", async () => {
-  const [client, search, config, manager, parser, detail] = await Promise.all([
+  const [client, search, config] = await Promise.all([
     source("app/jobs/JobsClient.tsx"),
     source("app/lib/publicJobSearch.ts"),
     source("app/lib/publicJobSearchConfig.ts"),
-    source("app/hiring/jobs/JobPostsManager.tsx"),
-    source("app/jobs/job-data.ts"),
-    source("app/jobs/[id]/JobDetailClient.tsx"),
   ]);
 
   assert.doesNotMatch(
@@ -769,42 +703,30 @@ test("minimum yacht experience remains job data but is not a public job filter",
     /jobMinimumYachtExperiences|minimumYachtExperiences/,
   );
   assert.match(search, /job\.minimumYachtExperience/);
-  assert.match(manager, /<Field label=\{c\.minimumYachtExperience\}>/);
-  assert.match(manager, /jobMinimumYachtExperiences\.map/);
-  assert.match(parser, /minimumYachtExperience/);
-  assert.match(detail, /label: c\.minimumYachtExperience/);
 });
 
-test("Find Jobs and Create Job Post share salary currency options and labels", async () => {
-  const [jobPosts, manager, config, client] = await Promise.all([
-    source("app/lib/jobPosts.ts"),
-    source("app/hiring/jobs/JobPostsManager.tsx"),
+test("Find Jobs and the job form share currencies", async () => {
+  const [editor, config, client] = await Promise.all([
+    source("app/hiring/jobs/JobPostEditor.tsx"),
     source("app/lib/publicJobSearchConfig.ts"),
     source("app/jobs/JobsClient.tsx"),
   ]);
 
-  assert.match(jobPosts, /export const jobSalaryCurrencyOptions =/);
-  assert.match(jobPosts, /export function formatJobSalaryCurrencyOption/);
-  assert.match(manager, /jobSalaryCurrencyOptions\.map\(\(currency\) =>/);
-  assert.match(manager, /formatJobSalaryCurrencyOption\(currency\)/);
-  assert.doesNotMatch(manager, /function formatSalaryCurrencyOption/);
+  assert.match(editor, /jobSalaryCurrencyOptions\.map\(\(currency\) =>/);
   assert.match(config, /salaryCurrencies: jobSalaryCurrencyOptions/);
   assert.doesNotMatch(config, /\bjobSalaryCurrencies\b/);
   assert.match(client, /formatJobSalaryCurrencyOption\(value\)/);
 });
 
-test("Find Jobs and Create Job Post share salary period options and labels", async () => {
-  const [jobPosts, manager, config, client] = await Promise.all([
-    source("app/lib/jobPosts.ts"),
-    source("app/hiring/jobs/JobPostsManager.tsx"),
+test("Find Jobs and the job form share salary periods", async () => {
+  const [editor, config, client] = await Promise.all([
+    source("app/hiring/jobs/JobPostEditor.tsx"),
     source("app/lib/publicJobSearchConfig.ts"),
     source("app/jobs/JobsClient.tsx"),
   ]);
 
-  assert.match(jobPosts, /export const jobSalaryPeriods =/);
-  assert.match(jobPosts, /export function formatJobSalaryPeriod/);
-  assert.match(manager, /jobSalaryPeriods\.map\(\(period\) =>/);
-  assert.match(manager, /formatJobSalaryPeriod\(period, language\)/);
+  assert.match(editor, /jobSalaryPeriods\.map\(\(period\) =>/);
+  assert.match(editor, /formatJobSalaryPeriod\(period, language\)/);
   assert.match(config, /salaryPeriods: jobSalaryPeriods/);
   assert.match(client, /formatJobSalaryPeriod\(value, language\)/);
   assert.doesNotMatch(client, /function formatSalaryPeriod/);

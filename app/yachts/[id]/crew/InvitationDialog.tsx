@@ -2,6 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { invitationProblem } from "../../../components/invitations/invitationTexts";
 import { useLanguage } from "../../../components/LanguageProvider";
 import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
@@ -12,7 +13,6 @@ import { notify } from "../../../lib/feedback";
 import { memberApi, MemberApiError } from "../../../lib/memberApi";
 import type { YachtInvitation } from "../../../lib/yachtCrew";
 import { positionLabel } from "../../../lib/yachtLabels";
-import { invitationProblem } from "./invitationTexts";
 
 const copy = {
   en: {

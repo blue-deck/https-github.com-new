@@ -1,305 +1,216 @@
-import { NextRequest } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { NextRequest } from "next/server";
+import { isCanonicalUuid } from "../../../../../../lib/activeBearerClaims";
 import {
-  cleanText,
-  isUuid,
-} from "../../../../../../lib/employerAccessServer";
-import { isEmployerJobApplicationStatus } from "../../../../../../lib/jobApplications";
+  isEmployerJobApplicationStatus,
+  type JobApplicationJobSummary,
+} from "../../../../../../lib/jobApplications";
 import {
-  applicationResponse,
-  authenticatedApplicationClients,
   canManageJobApplications,
   employerJobApplicationFromRow,
+  jobApplicationSummaryFromRow,
+  jobApplicationSummarySelect,
   loadApplicationCandidateDetails,
   loadApplicationTeamMembers,
   logJobApplicationError,
-  readApplicationBody,
+  ownJobApplicationFromRow,
 } from "../../../../../../lib/jobApplicationsServer";
-import { consumeRequestRateLimit } from "../../../../../../lib/requestRateLimitServer";
-import { getClientIp } from "../../../../../../lib/turnstileServer";
+import {
+  apiFailure,
+  authenticateMember,
+  memberRateLimit,
+  readMemberJson,
+} from "../../../../../../lib/memberRequestServer";
+import { privateNextResponse } from "../../../../../../lib/privateApiResponse";
 
-export const dynamic = "force-dynamic";
+type RouteContext = {
+  params: Promise<{ id: string; applicationId: string }>;
+};
 
-export async function GET(
-  request: NextRequest,
-  context: { params: Promise<{ id: string; applicationId: string }> },
-) {
-  const ipLimit = consumeRequestRateLimit(
-    `managed-application:get:ip:${getClientIp(request) || "unknown"}`,
-    180,
-    10 * 60 * 1_000,
+/** One application with the profile the candidate sent along. */
+export async function GET(request: NextRequest, context: RouteContext) {
+  const opened = await openApplication(request, context, "read", 300);
+  if ("response" in opened) return opened.response;
+  const { service, userId, job, row } = opened;
+
+  // A joint application has several people; without a choice the first counts.
+  const memberId = request.nextUrl.searchParams.get("member") || "";
+  if (memberId && !isCanonicalUuid(memberId)) return applicationNotFound();
+
+  const [members, details] = await Promise.all([
+    loadApplicationTeamMembers(service, [row]),
+    loadApplicationCandidateDetails(service, row, memberId),
+  ]);
+  const application = employerJobApplicationFromRow(
+    row,
+    (members.ok && members.members.get(row.id)) || [],
   );
-  if (!ipLimit.allowed) return rateLimitedResponse(ipLimit.retryAfterSeconds);
-
-  const params = await context.params;
-  const jobPostId = params.id.trim().toLowerCase();
-  const applicationId = params.applicationId.trim().toLowerCase();
-  if (!isUuid(jobPostId) || !isUuid(applicationId)) {
-    return applicationResponse({ ok: false, error: "Application not found." }, 404);
-  }
-  const requestedMemberId = parseRequestedMemberId(request.nextUrl.searchParams);
-  if (requestedMemberId === null) {
-    return applicationResponse({ ok: false, error: "Invalid profile query." }, 400);
-  }
-
-  const clients = await authenticatedApplicationClients(request);
-  if ("error" in clients) {
-    return applicationResponse(
-      { ok: false, error: clients.error },
-      clients.status,
-    );
-  }
-  const userLimit = consumeRequestRateLimit(
-    `managed-application:get:user:${clients.user.id}`,
-    120,
-    10 * 60 * 1_000,
-  );
-  if (!userLimit.allowed) return rateLimitedResponse(userLimit.retryAfterSeconds);
-
-  const authority = await canManageJobApplications(
-    clients.serviceClient,
-    clients.user.id,
-    jobPostId,
-  );
-  if (!authority.ok) {
-    return applicationResponse(
-      { ok: false, error: "The application could not be loaded." },
+  if (!application || !details.ok) {
+    logJobApplicationError("managed_application_load_failed", undefined, {
+      actorUserId: userId,
+      jobPostId: job.id,
+      applicationId: row.id,
+    });
+    return apiFailure(
+      "The application could not be loaded. Please try again.",
       500,
     );
   }
-  if (!authority.allowed) {
-    return applicationResponse(
-      { ok: false, error: "You cannot manage this application." },
-      403,
-    );
-  }
-
-  const { data: applicationRow, error: applicationError } =
-    await clients.serviceClient
-      .from("job_applications")
-      .select(
-        "id,job_post_id,application_mode,applicant_user_id,crew_profile_id,applicant_name_snapshot,applicant_position_snapshot",
-      )
-      .eq("id", applicationId)
-      .eq("job_post_id", jobPostId)
-      .neq("status", "withdrawn")
-      .maybeSingle();
-
-  if (applicationError) {
-    logJobApplicationError(
-      "candidate_detail_application_load_failed",
-      applicationError,
-      { actorUserId: clients.user.id, jobPostId, applicationId },
-    );
-    return applicationResponse(
-      { ok: false, error: "The application could not be loaded." },
-      500,
-    );
-  }
-  if (!applicationRow) {
-    return applicationResponse({ ok: false, error: "Application not found." }, 404);
-  }
-
-  const candidateDetails = await loadApplicationCandidateDetails(
-    clients.serviceClient,
-    applicationRow,
-    requestedMemberId,
-  );
-  if (!candidateDetails.ok) {
-    return applicationResponse(
-      { ok: false, error: candidateDetails.error },
-      500,
-    );
-  }
-
-  return applicationResponse({
+  return privateNextResponse.json({
     ok: true,
-    details: candidateDetails.details,
+    job,
+    application,
+    memberId: details.details.memberId,
+    candidate: details.details.candidate,
   });
 }
 
-export async function PATCH(
-  request: NextRequest,
-  context: { params: Promise<{ id: string; applicationId: string }> },
-) {
-  const ipLimit = consumeRequestRateLimit(
-    `managed-application:patch:ip:${getClientIp(request) || "unknown"}`,
-    90,
-    10 * 60 * 1_000,
+/** The employer's decision. Every step can be taken back. */
+export async function PATCH(request: NextRequest, context: RouteContext) {
+  const opened = await openApplication(request, context, "change", 200);
+  if ("response" in opened) return opened.response;
+  const { service, userId, job, row } = opened;
+
+  const body = await readMemberJson(request, 4 * 1024);
+  if ("response" in body) return body.response;
+  const { status, version } = body.value;
+  if (
+    !isEmployerJobApplicationStatus(status) ||
+    typeof version !== "number" ||
+    !Number.isSafeInteger(version) ||
+    version < 1
+  ) {
+    return apiFailure("The request is not valid.", 400, "invalid_request");
+  }
+
+  const { data, error } = await service.rpc(
+    "bluedeck_update_job_application_status",
+    {
+      p_application_id: row.id,
+      p_publisher_user_id: userId,
+      p_status: status,
+      p_expected_version: version,
+    },
   );
-  if (!ipLimit.allowed) return rateLimitedResponse(ipLimit.retryAfterSeconds);
+  if (error) {
+    if (error.code === "40001") {
+      return apiFailure(
+        "This application was changed somewhere else. Please look at it again.",
+        409,
+        "stale",
+      );
+    }
+    if (error.code === "23514") {
+      return apiFailure(
+        "This application can no longer be reopened. Its details were deleted 30 days after the rejection.",
+        409,
+        "details_deleted",
+      );
+    }
+    if (error.code === "42501") return postingUnavailable();
+    logJobApplicationError("managed_application_update_failed", error, {
+      actorUserId: userId,
+      jobPostId: job.id,
+      applicationId: row.id,
+    });
+    return apiFailure(
+      "The decision could not be saved. Please try again.",
+      500,
+    );
+  }
+
+  const application = ownJobApplicationFromRow(
+    Array.isArray(data) ? data[0] : data,
+  );
+  return privateNextResponse.json({
+    ok: true,
+    status: application?.status ?? status,
+    version: application?.version ?? version + 1,
+  });
+}
+
+type ApplicationRow = { id: string } & Record<string, unknown>;
+
+async function openApplication(
+  request: NextRequest,
+  context: RouteContext,
+  purpose: string,
+  limit: number,
+): Promise<
+  | {
+      service: SupabaseClient;
+      userId: string;
+      job: JobApplicationJobSummary;
+      row: ApplicationRow;
+    }
+  | { response: Response }
+> {
+  const member = await authenticateMember(request);
+  if ("response" in member) return member;
+  const { service, user } = member;
+  const limited = memberRateLimit(
+    `application:${purpose}:${user.id}`,
+    limit,
+    600_000,
+  );
+  if (limited) return { response: limited };
 
   const params = await context.params;
   const jobPostId = params.id.trim().toLowerCase();
   const applicationId = params.applicationId.trim().toLowerCase();
-  if (!isUuid(jobPostId) || !isUuid(applicationId)) {
-    return applicationResponse({ ok: false, error: "Application not found." }, 404);
+  if (!isCanonicalUuid(jobPostId) || !isCanonicalUuid(applicationId)) {
+    return { response: applicationNotFound() };
   }
 
-  const clients = await authenticatedApplicationClients(request);
-  if ("error" in clients) {
-    return applicationResponse(
-      { ok: false, error: clients.error },
-      clients.status,
-    );
-  }
-  const userLimit = consumeRequestRateLimit(
-    `managed-application:patch:user:${clients.user.id}`,
-    60,
-    10 * 60 * 1_000,
-  );
-  if (!userLimit.allowed) return rateLimitedResponse(userLimit.retryAfterSeconds);
-
-  const body = await readApplicationBody(request);
-  if (!body.ok) {
-    return applicationResponse({ ok: false, error: body.error }, body.status);
-  }
-  if (
-    Object.keys(body.value).some(
-      (key) => key !== "status" && key !== "version",
-    ) ||
-    !isEmployerJobApplicationStatus(body.value.status) ||
-    typeof body.value.version !== "number" ||
-    !Number.isSafeInteger(body.value.version) ||
-    body.value.version < 1
-  ) {
-    return applicationResponse(
-      { ok: false, error: "Select a valid application status." },
-      400,
-    );
-  }
-
-  const [applicationResult, authority] = await Promise.all([
-    clients.serviceClient
+  const [authority, post, stored] = await Promise.all([
+    canManageJobApplications(service, user.id, jobPostId),
+    service
+      .from("job_posts")
+      .select(jobApplicationSummarySelect)
+      .eq("id", jobPostId)
+      .eq("created_by", user.id)
+      .maybeSingle(),
+    service
       .from("job_applications")
-      .select("id,job_post_id,version,status")
+      .select("*")
       .eq("id", applicationId)
       .eq("job_post_id", jobPostId)
       .neq("status", "withdrawn")
       .maybeSingle(),
-    canManageJobApplications(
-      clients.serviceClient,
-      clients.user.id,
-      jobPostId,
-    ),
   ]);
-
-  if (applicationResult.error || !authority.ok) {
-    logJobApplicationError(
-      "managed_application_update_lookup_failed",
-      applicationResult.error,
-      { actorUserId: clients.user.id, jobPostId, applicationId },
-    );
-    return applicationResponse(
-      { ok: false, error: "The application could not be loaded." },
-      500,
-    );
-  }
-  if (!applicationResult.data) {
-    return applicationResponse({ ok: false, error: "Application not found." }, 404);
-  }
-  if (!authority.allowed) {
-    return applicationResponse(
-      { ok: false, error: "You cannot manage this application." },
-      403,
-    );
-  }
-  if (applicationResult.data.version !== body.value.version) {
-    return applicationResponse(
-      {
-        ok: false,
-        error: "This application changed in another session. Refresh and try again.",
-      },
-      409,
-    );
-  }
-
-  const { data, error } = await clients.serviceClient.rpc(
-    "bluedeck_update_job_application_status",
-    {
-      p_application_id: applicationId,
-      p_publisher_user_id: clients.user.id,
-      p_status: body.value.status,
-      p_expected_version: body.value.version,
-    },
-  );
-
-  if (error) {
-    const code = cleanText(error.code);
-    logJobApplicationError("managed_application_update_failed", error, {
-      actorUserId: clients.user.id,
+  const job = jobApplicationSummaryFromRow(post.data);
+  if (!authority.ok || post.error || stored.error || (post.data && !job)) {
+    const error = post.error || stored.error;
+    logJobApplicationError("managed_application_lookup_failed", error, {
+      actorUserId: user.id,
       jobPostId,
       applicationId,
     });
-    return applicationResponse(
-      {
-        ok: false,
-        error:
-          code === "40001"
-            ? "This application changed in another session. Refresh and try again."
-            : code === "42501"
-              ? "You cannot manage this application."
-              : code === "22023" || code === "23514"
-                ? "This application cannot move to the selected status."
-                : "The application status could not be updated.",
-      },
-      code === "40001"
-        ? 409
-        : code === "42501"
-          ? 403
-          : code === "22023" || code === "23514"
-            ? 409
-            : 500,
-    );
+    return {
+      response: apiFailure(
+        "The application could not be loaded. Please try again.",
+        500,
+      ),
+    };
   }
-
-  const updatedRows = Array.isArray(data) ? data : [];
-  const candidateMembers = await loadApplicationTeamMembers(
-    clients.serviceClient,
-    updatedRows,
-  );
-
-  const updatedRow = updatedRows[0] || null;
-  const application = employerJobApplicationFromRow(
-    updatedRow,
-    candidateMembers.ok && updatedRow
-      ? candidateMembers.members.get(cleanText(updatedRow.id)) || []
-      : [],
-  );
-  if (!application) {
-    logJobApplicationError(
-      "invalid_managed_application_update_record",
-      undefined,
-      { actorUserId: clients.user.id, jobPostId, applicationId },
-    );
-    return applicationResponse(
-      {
-        ok: true,
-        refreshRequired: true,
-        message:
-          "The application status was updated. Refresh to load the latest candidate preview.",
-      },
-      202,
-    );
-  }
-
-  return applicationResponse({ ok: true, application });
+  // Strangers cannot tell a hidden application from one that does not exist.
+  if (!job || !stored.data) return { response: applicationNotFound() };
+  if (!authority.allowed) return { response: postingUnavailable() };
+  return { service, userId: user.id, job, row: stored.data as ApplicationRow };
 }
 
-function parseRequestedMemberId(searchParams: URLSearchParams) {
-  if (Array.from(searchParams.keys()).some((key) => key !== "member")) {
-    return null;
-  }
-  const values = searchParams.getAll("member");
-  if (values.length === 0) return "";
-  if (values.length !== 1) return null;
-  const memberId = values[0].trim().toLowerCase();
-  return isUuid(memberId) ? memberId : null;
+function applicationNotFound() {
+  return apiFailure(
+    "This application no longer exists. The candidate may have withdrawn it.",
+    404,
+    "application_not_found",
+  );
 }
 
-function rateLimitedResponse(retryAfterSeconds: number) {
-  return applicationResponse(
-    { ok: false, error: "Too many application review requests." },
-    429,
-    { "Retry-After": String(retryAfterSeconds) },
+function postingUnavailable() {
+  return apiFailure(
+    "This account cannot manage applications at the moment.",
+    403,
+    "posting_unavailable",
   );
 }

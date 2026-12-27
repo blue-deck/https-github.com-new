@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
-  BadgeCheck,
   BriefcaseBusiness,
   CalendarDays,
   Check,
@@ -12,41 +11,46 @@ import {
   LoaderCircle,
   MapPin,
   RefreshCw,
+  Share2,
 } from "lucide-react";
 import { PublicFooter } from "../../components/PublicSiteChrome";
 import { useLanguage } from "../../components/LanguageProvider";
+import { SaveButton } from "../../components/SaveButton";
+import { Button } from "../../components/ui/Button";
+import { ActionRow, Stack } from "../../components/ui/Page";
+import { useShare } from "../../components/ui/useShare";
 import { formatCountryWithFlag } from "../../lib/countries";
 import {
   formatJobEmploymentType,
   formatJobTeamCoupleAnswer,
   formatJobMinimumYachtExperience,
-  formatJobCrewMemberCount,
   formatJobListingNumber,
   formatJobRequiredLanguage,
   formatJobSmokerPolicy,
   formatJobVisa,
   formatJobVisibleTattooPolicy,
   formatJobYachtLength,
+  formatJobYachtProgram,
   formatJobYachtType,
 } from "../../lib/jobPosts";
+import { jobOptionLabel } from "../../lib/jobLabels";
+import { departmentLabel, positionLabel } from "../../lib/yachtLabels";
 import {
   formatJobDate,
   formatJobSalary,
   parsePublicJob,
   type PublicJob,
 } from "../job-data";
-import { JobApplicationPanel } from "./JobApplicationPanel";
+import { ApplyShortcut, JobApplicationPanel } from "./JobApplicationPanel";
 
 type LoadState = "loading" | "ready" | "not-found" | "error";
 
 export function JobDetailClient({
   jobId,
   initialJob = null,
-  embedded = false,
 }: {
   jobId: string;
   initialJob?: PublicJob | null;
-  embedded?: boolean;
 }) {
   const { language } = useLanguage();
   const c = copy[language];
@@ -139,12 +143,8 @@ export function JobDetailClient({
         onAction={() => setRequestVersion((current) => current + 1)}
       />
     ) : job ? (
-      <JobDetail job={job} language={language} embedded={embedded} />
+      <JobDetail job={job} language={language} />
     ) : null;
-
-  if (embedded) {
-    return <div className="min-h-full text-[#071f3c]">{content}</div>;
-  }
 
   return (
     <>
@@ -159,13 +159,14 @@ export function JobDetailClient({
 function JobDetail({
   job,
   language,
-  embedded,
 }: {
   job: PublicJob;
   language: "en" | "tr";
-  embedded: boolean;
 }) {
   const c = copy[language];
+  const { copied, share } = useShare();
+  const page = `/jobs/${encodeURIComponent(job.id)}`;
+  const position = positionLabel(job.position, language) || job.title;
   const salary = formatJobSalary(job.salary, language);
   const yachtType = job.yachtType
     ? formatJobYachtType(job.yachtType, language)
@@ -182,9 +183,7 @@ function JobDetail({
       ? ""
       : formatJobMinimumYachtExperience(job.minimumYachtExperience, language);
   const crewMemberCount =
-    job.crewMemberCount === null
-      ? ""
-      : formatJobCrewMemberCount(job.crewMemberCount, language);
+    job.crewMemberCount === null ? "" : String(job.crewMemberCount);
   const smokerPolicy = formatJobSmokerPolicy(job.smokerPolicy, language);
   const visibleTattooPolicy = formatJobVisibleTattooPolicy(
     job.visibleTattooPolicy,
@@ -222,12 +221,13 @@ function JobDetail({
     });
   }
 
-  const candidateDetails: DefinitionItem[] = [
-    {
+  const candidateDetails: DefinitionItem[] = [];
+  if (job.candidateType !== "any") {
+    candidateDetails.push({
       label: c.teamCouple,
       value: formatJobTeamCoupleAnswer(job.candidateType, language),
-    },
-  ];
+    });
+  }
   if (minimumYachtExperience) {
     candidateDetails.push({
       label: c.minimumYachtExperience,
@@ -257,6 +257,12 @@ function JobDetail({
   if (yachtLength) {
     yachtDetails.push({ label: c.yachtLength, value: yachtLength });
   }
+  if (job.yachtProgram) {
+    yachtDetails.push({
+      label: c.yachtProgram,
+      value: formatJobYachtProgram(job.yachtProgram, language),
+    });
+  }
   if (yachtFlag) {
     yachtDetails.push({ label: c.yachtFlag, value: yachtFlag });
   }
@@ -285,44 +291,33 @@ function JobDetail({
     <>
       <section className="border-b border-[var(--bluedeck-tint-line)] bg-[var(--bluedeck-tint)]">
         <div className="bd-page-frame bd-page-gutter mx-auto max-w-[1180px] px-5 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">
-          {!embedded ? (
-            <Link
-              href="/jobs"
-              className="bd-focus inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-bold text-slate-600 transition hover:text-cyan-800"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden />
-              {c.back}
-            </Link>
-          ) : null}
+          <Link
+            href="/jobs"
+            className="bd-focus inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm font-bold text-slate-600 transition hover:text-cyan-800"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden />
+            {c.back}
+          </Link>
 
-          <div className={`${embedded ? "" : "mt-7"} max-w-4xl`}>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-100 bg-cyan-50 px-3 py-1 text-[10px] font-black uppercase tracking-[0.13em] text-cyan-800">
-                <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
-                {c.publishedRole}
-              </span>
-              <span
-                data-i18n-ignore
-                aria-label={`${c.listingNumber} ${formatJobListingNumber(job.listingNumber)}`}
-                className="font-mono text-xs font-black tracking-[0.12em] text-slate-500"
-              >
-                {formatJobListingNumber(job.listingNumber)}
-              </span>
-            </div>
+          <div className="mt-5 max-w-4xl">
             <h1
               data-i18n-ignore
-              className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-slate-950 sm:text-5xl lg:text-[3.5rem]"
+              className="text-4xl font-semibold leading-[1.02] tracking-[-0.045em] text-slate-950 sm:text-5xl lg:text-[3.5rem]"
             >
-              {job.position || job.title}
+              {position}
             </h1>
-            {job.department ? (
-              <p
-                data-i18n-ignore
-                className="mt-3 text-sm font-semibold text-cyan-800"
-              >
-                {job.department}
-              </p>
-            ) : null}
+            <p
+              data-i18n-ignore
+              className="mt-3 text-sm font-semibold text-slate-600"
+            >
+              {[
+                departmentLabel(job.department, language),
+                `${c.listingNumber} ${formatJobListingNumber(job.listingNumber)}`,
+                `${c.published} ${formatJobDate(job.publishedAt, language)}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
 
             {essentialFacts.length > 0 ? (
               <dl className="mt-7 grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-4">
@@ -331,6 +326,20 @@ function JobDetail({
                 ))}
               </dl>
             ) : null}
+            <div className="mt-7">
+              <Stack>
+                <ApplyShortcut jobId={job.id} language={language} />
+                <ActionRow>
+                  <SaveButton kind="jobs" id={job.id} page={page} />
+                  <Button
+                    icon={copied ? Check : Share2}
+                    onClick={() => void share({ title: position, path: page })}
+                  >
+                    {copied ? c.copied : c.share}
+                  </Button>
+                </ActionRow>
+              </Stack>
+            </div>
           </div>
         </div>
       </section>
@@ -368,18 +377,29 @@ function JobDetail({
               >
                 <DefinitionGrid items={candidateDetails} />
                 <div className="mt-7 grid gap-7 md:grid-cols-2">
-                  <JobTagList title={c.skills} items={job.requiredSkills} />
+                  <JobTagList
+                    title={c.skills}
+                    items={job.requiredSkills.map((skill) =>
+                      jobOptionLabel(skill, language),
+                    )}
+                  />
                   <JobTagList
                     title={c.characteristics}
-                    items={job.requiredCharacteristics}
+                    items={job.requiredCharacteristics.map((strength) =>
+                      jobOptionLabel(strength, language),
+                    )}
                   />
                   <JobList
                     title={c.certificatesDocuments}
-                    items={job.requiredCertificates}
+                    items={job.requiredCertificates.map((certificate) =>
+                      jobOptionLabel(certificate, language),
+                    )}
                   />
                   <JobList
                     title={c.visas}
-                    items={job.requiredVisas.map(formatJobVisa)}
+                    items={job.requiredVisas.map((visa) =>
+                      formatJobVisa(visa, language),
+                    )}
                   />
                 </div>
               </DetailSection>
@@ -409,17 +429,16 @@ function JobDetail({
               aria-labelledby="apply-title"
               className="bd-filter-panel min-w-0 scroll-mt-6 rounded-2xl border p-5 sm:p-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-gutter:stable]"
             >
-              <p className="text-[10px] font-black uppercase tracking-[0.14em] text-cyan-700">
-                {c.applicationEyebrow}
-              </p>
               <h2
                 id="apply-title"
                 tabIndex={-1}
-                className="bd-focus mt-2 rounded-sm text-2xl font-semibold tracking-[-0.03em] text-slate-950"
+                className="bd-focus mb-4 rounded-sm text-2xl font-semibold tracking-[-0.03em] text-slate-950"
               >
-                {c.secureTitle}
+                {c.application}
               </h2>
-              <JobApplicationPanel jobId={job.id} language={language} />
+              <div data-i18n-ignore>
+                <JobApplicationPanel jobId={job.id} language={language} />
+              </div>
             </section>
           </aside>
         </div>
@@ -657,80 +676,82 @@ function plainJobText(value: string) {
 const copy = {
   en: {
     back: "Back to jobs",
-    publishedRole: "Open BlueDeck role",
-    listingNumber: "Listing no.",
-    yachtBrand: "Yacht brand",
-    yachtFlag: "Yacht flag",
-    yachtBuildYear: "Yacht build year",
-    yachtType: "Yacht type",
-    yachtLength: "Yacht length",
-    crewMemberCount: "Crew members",
-    minimumYachtExperience: "Minimum yacht experience",
+    published: "Published",
+    share: "Share",
+    copied: "Link copied",
+    listingNumber: "Job no.",
+    yachtBrand: "Brand and model",
+    yachtFlag: "Flag",
+    yachtBuildYear: "Build year",
+    yachtType: "Type",
+    yachtLength: "Length",
+    yachtProgram: "Use",
+    crewMemberCount: "Crew",
+    minimumYachtExperience: "Yacht experience",
     location: "Location",
     employmentType: "Employment",
-    teamCouple: "Team/Couple",
+    teamCouple: "Couple or team",
     smoker: "Smoking",
     visibleTattoos: "Visible tattoos",
-    languages: "Required languages",
+    languages: "Languages",
     start: "Start date",
     salary: "Salary",
-    description: "About the role",
-    roleDetails: "Role details",
+    description: "About the job",
+    roleDetails: "The work",
     responsibilities: "Responsibilities",
     requirements: "Requirements",
-    candidateRequirements: "Candidate requirements",
-    yachtDetails: "Yacht details",
+    candidateRequirements: "Who they are looking for",
+    yachtDetails: "The yacht",
     skills: "Skills",
-    characteristics: "Characteristics",
-    certificatesDocuments: "Certificates & documents",
-    visas: "Required visas",
-    benefits: "Benefits",
-    applicationEyebrow: "Private application",
-    secureTitle: "Apply for this role",
-    loading: "Loading role details…",
-    notFoundTitle: "This role is no longer available",
-    notFoundText:
-      "The listing may have closed or been removed. Browse the current opportunities instead.",
-    errorTitle: "The role could not be loaded",
+    characteristics: "Strengths",
+    certificatesDocuments: "Certificates",
+    visas: "Visas",
+    benefits: "What they offer",
+    application: "Your application",
+    loading: "Loading the job post…",
+    notFoundTitle: "This job post is no longer online",
+    notFoundText: "It was closed or has expired. Have a look at the others.",
+    errorTitle: "The job post could not be loaded",
     errorText: "Check your connection and try again.",
     retry: "Try again",
   },
   tr: {
     back: "İş ilanlarına dön",
-    publishedRole: "Açık BlueDeck ilanı",
-    listingNumber: "İlan no:",
-    yachtBrand: "Yat markası",
-    yachtFlag: "Yat bayrağı",
-    yachtBuildYear: "Yat yapım yılı",
-    yachtType: "Yat türü",
-    yachtLength: "Yat uzunluğu",
+    published: "Yayın tarihi",
+    share: "Paylaş",
+    copied: "Bağlantı kopyalandı",
+    listingNumber: "İlan no",
+    yachtBrand: "Marka ve model",
+    yachtFlag: "Bayrak",
+    yachtBuildYear: "Yapım yılı",
+    yachtType: "Tür",
+    yachtLength: "Uzunluk",
+    yachtProgram: "Kullanım",
     crewMemberCount: "Mürettebat sayısı",
-    minimumYachtExperience: "Minimum yat deneyimi",
+    minimumYachtExperience: "Yat deneyimi",
     location: "Konum",
-    employmentType: "Çalışma biçimi",
-    teamCouple: "Team/Couple",
+    employmentType: "Çalışma türü",
+    teamCouple: "Çift veya ekip",
     smoker: "Sigara",
     visibleTattoos: "Görünür dövme",
-    languages: "Gerekli diller",
+    languages: "Diller",
     start: "Başlangıç tarihi",
     salary: "Maaş",
-    description: "Pozisyon hakkında",
-    roleDetails: "Pozisyon detayları",
+    description: "İş hakkında",
+    roleDetails: "Yapılacak iş",
     responsibilities: "Sorumluluklar",
-    requirements: "Gereksinimler",
-    candidateRequirements: "Aday gereksinimleri",
-    yachtDetails: "Yat detayları",
+    requirements: "Beklentiler",
+    candidateRequirements: "Aranan kişi",
+    yachtDetails: "Yat",
     skills: "Beceriler",
-    characteristics: "Karakter özellikleri",
-    certificatesDocuments: "Sertifikalar ve evraklar",
-    visas: "Gerekli vizeler",
-    benefits: "Yan haklar",
-    applicationEyebrow: "Özel başvuru",
-    secureTitle: "Bu ilana başvur",
-    loading: "İlan ayrıntıları yükleniyor…",
-    notFoundTitle: "Bu pozisyon artık açık değil",
-    notFoundText:
-      "İlan kapanmış veya kaldırılmış olabilir. Bunun yerine güncel fırsatlara göz atın.",
+    characteristics: "Güçlü yönler",
+    certificatesDocuments: "Sertifikalar",
+    visas: "Vizeler",
+    benefits: "Sunulanlar",
+    application: "Başvurunuz",
+    loading: "İlan yükleniyor…",
+    notFoundTitle: "Bu ilan artık yayında değil",
+    notFoundText: "İlan kapatılmış ya da süresi dolmuş. Diğer ilanlara bakın.",
     errorTitle: "İlan yüklenemedi",
     errorText: "Bağlantınızı kontrol edip yeniden deneyin.",
     retry: "Tekrar dene",

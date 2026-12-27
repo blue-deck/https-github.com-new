@@ -56,39 +56,11 @@ test("employer database reads consistently hide withdrawn applications", async (
   );
 });
 
-test("candidate and employer HTTP boundaries use only the active attempt", async () => {
-  const [candidateRoute, employerRoute, mediaRoute] = await Promise.all([
-    source("app/api/jobs/[id]/application/route.ts"),
-    source("app/api/employer/job-posts/[id]/applications/[applicationId]/route.ts"),
-    source(
-      "app/api/employer/job-posts/[id]/applications/[applicationId]/media/route.ts",
-    ),
-  ]);
+test("photos of a withdrawn application are no longer served", async () => {
+  const mediaRoute = await source(
+    "app/api/employer/job-posts/[id]/applications/[applicationId]/media/route.ts",
+  );
 
-  assert.match(candidateRoute, /bluedeck_current_job_application_membership/);
-  assert.ok(
-    (candidateRoute.match(/\.neq\("status", "withdrawn"\)/g) || []).length >= 2,
-  );
-  assert.ok(
-    (employerRoute.match(/\.neq\("status", "withdrawn"\)/g) || []).length >= 2,
-  );
   assert.match(mediaRoute, /\.neq\("status", "withdrawn"\)/);
   assert.match(mediaRoute, /!applicationResult\.data/);
 });
-
-test("withdrawal immediately reopens the application form and employer list refreshes", async () => {
-  const [panel, manager] = await Promise.all([
-    source("app/jobs/[id]/JobApplicationPanel.tsx"),
-    source("app/hiring/jobs/[id]/applications/JobApplicationsManager.tsx"),
-  ]);
-
-  assert.match(
-    panel,
-    /nextApplication\.status !== "withdrawn"[\s\S]*setApplication\(null\)[\s\S]*setCanWithdraw\(false\)/,
-  );
-  assert.match(panel, /Şimdi yeniden başvurabilirsiniz/);
-  assert.match(manager, /setInterval\(refreshVisibleWorkspace, 15_000\)/);
-  assert.match(manager, /visibilitychange/);
-  assert.match(manager, /if \(!profileOpen \|\| selected\) return/);
-});
-

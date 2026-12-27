@@ -6,7 +6,9 @@ import {
   isJobEmploymentType,
   isJobPostStatus,
   isSupportedJobListingNumber,
+  type JobClosureReason,
 } from "./jobPosts";
+import type { JobApplicationJobAvailability } from "./jobApplications";
 import {
   logJobApplicationError,
   ownJobApplicationFromRow,
@@ -14,7 +16,6 @@ import {
 } from "./jobApplicationsServer";
 import type {
   MyJobApplication,
-  MyJobAvailability,
   MyJobApplicationJob,
 } from "./myJobApplications";
 import { cleanText, isRecord, isUuid } from "./employerAccessServer";
@@ -105,14 +106,17 @@ export async function listOwnJobApplications(
 
   const applications = (applicationRows || []).map((row) => {
     const application = ownJobApplicationFromRow(row);
-    if (!application || !isRecord(row)) return application;
+    if (!application || !isRecord(row)) return null;
     const primaryApplicantUserId = cleanText(
       row.applicant_user_id,
     ).toLowerCase();
     if (!isUuid(primaryApplicantUserId)) return null;
-    return primaryApplicantUserId === authenticatedUserId
-      ? application
-      : { ...application, coverNote: "" };
+    const isOwn = primaryApplicantUserId === authenticatedUserId;
+    return {
+      ...application,
+      isOwn,
+      coverNote: isOwn ? application.coverNote : "",
+    };
   });
   if (applications.some((application) => !application)) {
     logJobApplicationError("invalid_own_application_portal_record", undefined, {
@@ -255,12 +259,10 @@ function deriveJobAvailability({
 }: {
   status: "draft" | "published" | "closed";
   closesAt: string | null;
-  closureReason: string | null;
+  closureReason: JobClosureReason | null;
   availabilityReferenceTime: number;
-}): MyJobAvailability {
-  if (closureReason === "expired") return "expired";
-  if (closureReason === "cancelled") return "cancelled";
-
+}): JobApplicationJobAvailability {
+  if (closureReason) return closureReason;
   if (status !== "published" || !closesAt) return "unavailable";
 
   return Date.parse(closesAt) <= availabilityReferenceTime
@@ -283,7 +285,7 @@ function optionalTimestamp(value: unknown): string | null | undefined {
 
 function optionalClosureReason(
   value: unknown,
-): "expired" | "cancelled" | null | undefined {
+): JobClosureReason | null | undefined {
   if (value === null || value === undefined || value === "") return null;
   return isJobClosureReason(value) ? value : undefined;
 }

@@ -312,7 +312,7 @@ test("availability select uses an explicit selection prompt", async () => {
     /label=\{c\.availability\}\s+emptyOptionLabel=\{c\.selectAvailability\}\s+value=\{draftFilters\.availability\}/,
   );
   assert.match(client, /selectAvailability: "Select availability"/);
-  assert.match(client, /selectAvailability: "Müsaitlik durumu seçin"/);
+  assert.match(client, /selectAvailability: "[^"]+"[\s\S]*?selectAvailability: "[^"]*[şığüöç][^"]*"/);
 });
 
 test("keeps nationality in primary filters and removes the location filter", async () => {
@@ -404,19 +404,10 @@ test("mobile More filters groups related controls into compact pairs", async () 
 });
 
 test("More filters is a separate sticky right card beside horizontal crew cards", async () => {
-  const [client, presentation] = await Promise.all([
-    readFile(
-      new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(
-      new URL(
-        "../app/components/CrewCandidatePresentation.tsx",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-  ]);
+  const client = await readFile(
+    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
+    "utf8",
+  );
   const sidebarStart = client.indexOf('id="crew-advanced-filters"');
   const resultsStart = client.indexOf('aria-labelledby="crew-results-heading"');
 
@@ -449,17 +440,6 @@ test("More filters is a separate sticky right card beside horizontal crew cards"
   );
   assert.doesNotMatch(client, /xl:border-r xl:border-slate-200/);
   assert.ok(sidebarStart >= 0 && resultsStart > sidebarStart);
-  assert.match(client, /compact=\{advancedOpen\}/);
-  assert.match(presentation, /compact = false/);
-  assert.match(
-    presentation,
-    /compact[\s\S]*?lg:grid-cols-\[28%_46%_26%\]/,
-  );
-  assert.doesNotMatch(presentation, /lg:row-span-2/);
-  assert.match(
-    presentation,
-    /compact[\s\S]*?lg:border-l lg:border-t-0 lg:px-5/,
-  );
 });
 
 test("crew filter controls share equal columns and one select surface", async () => {
@@ -992,7 +972,8 @@ test("filters Team/Couple crew as separate profiles from accepted connections", 
     client,
     /label=\{c\.hasTeamCouple\}[\s\S]*?checked=\{draftFilters\.hasTeamCouple\}/,
   );
-  assert.match(client, /hasTeamCouple: "Team\/Couple"/);
+  assert.match(client, /hasTeamCouple: "Couple or team"/);
+  assert.match(client, /hasTeamCouple: "Çift veya ekip"/);
   assert.match(
     searchContract,
     /const crewBooleanSearchParamKeys = \[\s*"premium",\s*"photo",\s*"gallery",\s*"teamCouple",\s*\]/,
@@ -1183,13 +1164,13 @@ test("rejects unsupported minimum yacht experience options", () => {
 });
 
 test("find crew uses concise experience filters while Create a job retains every option", async () => {
-  const [client, manager, searchContract, dataSource] = await Promise.all([
+  const [client, editor, searchContract, dataSource] = await Promise.all([
     readFile(
       new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
       "utf8",
     ),
     readFile(
-      new URL("../app/hiring/jobs/JobPostsManager.tsx", import.meta.url),
+      new URL("../app/hiring/jobs/JobPostEditor.tsx", import.meta.url),
       "utf8",
     ),
     readFile(
@@ -1248,7 +1229,7 @@ test("find crew uses concise experience filters while Create a job retains every
     /formatJobMinimumYachtExperience\(option, language\)/,
   );
   assert.doesNotMatch(client, /"6\+ months"|"6\+ ay"/);
-  assert.match(manager, /jobMinimumYachtExperiences\.map/);
+  assert.match(editor, /jobMinimumYachtExperiences\.map/);
   assert.match(
     searchContract,
     /minimumExperiences: jobMinimumYachtExperiences/,

@@ -312,7 +312,7 @@ test("a yacht is deleted only with its name and without an open question", async
 test("every refusal of an invitation has its own explanation", async () => {
   const { invitationFailure } = loadModule("app/lib/crewInvitationServer.ts");
   const { invitationProblem } = loadModule(
-    "app/yachts/[id]/crew/invitationTexts.ts",
+    "app/components/invitations/invitationTexts.ts",
   );
   const limit = (message) => ({ code: "54000", message });
   const expected = [

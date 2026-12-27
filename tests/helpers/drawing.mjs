@@ -1,0 +1,119 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { loadModule } from "./loadModule.mjs";
+
+const nothing = () => {};
+
+/**
+ * Draws parts of the app as plain HTML, the way the server would.
+ *
+ * `account` is the signed-in account. `answers` are what BlueDeck's own
+ * addresses have answered: data, or an error to show. An address without an
+ * answer is still loading.
+ */
+export function drawing({
+  language = "en",
+  account = null,
+  answers = {},
+  mocks = {},
+} = {}) {
+  const requested = [];
+  const database = { "app/lib/supabase.ts": { supabase: {} } };
+  const memberApi = loadModule("app/lib/memberApi.ts", database);
+  const shared = {
+    ...database,
+    "next/link": {
+      __esModule: true,
+      default: ({ children, href, ...rest }) =>
+        React.createElement("a", { ...rest, href }, children),
+    },
+    "next/navigation": {
+      useRouter: () => ({ push: nothing, replace: nothing }),
+      usePathname: () => "/",
+      useSearchParams: () => new URLSearchParams(),
+    },
+    "app/components/LanguageProvider.tsx": {
+      useLanguage: () => ({ language, setLanguage: nothing }),
+    },
+    "app/lib/accountAccess.ts": {
+      useAccountAccess: () => account || { status: "signed-out" },
+    },
+    "app/lib/memberApi.ts": {
+      ...memberApi,
+      useMemberData: (address) => {
+        requested.push(address);
+        const answer = address === null ? undefined : answers[address];
+        const failed = answer instanceof Error;
+        return {
+          data: failed || answer === undefined ? null : answer,
+          error: failed ? answer : null,
+          loading: address !== null && answer === undefined,
+          reload: nothing,
+          change: nothing,
+        };
+      },
+    },
+    ...mocks,
+  };
+
+  return {
+    /** Every address the drawn parts asked for. */
+    requested,
+    MemberApiError: memberApi.MemberApiError,
+    draw(path, name, props = {}) {
+      return renderToStaticMarkup(
+        React.createElement(loadModule(path, shared)[name], props),
+      );
+    },
+  };
+}
+
+/** An account the way `useAccountAccess` reports it. */
+export function signedIn(role, more = {}) {
+  const hires = ["captain", "owner", "management"].includes(role);
+  const works = ["crew", "captain"].includes(role);
+  return {
+    status: "ready",
+    userId: "90000000-0000-4000-8000-000000000001",
+    capabilities: {
+      role,
+      position: "",
+      canManageYachts: hires,
+      canPostJobs: hires,
+      canApplyToJobs: works,
+      canUseCrewWorkspace: works,
+      canSeeCrewPersonalDetails: hires,
+      ...more,
+    },
+  };
+}
+
+/** What a member reads on the page, one space between the parts. */
+export function readable(html) {
+  return html
+    .replace(/<(style|script|svg)\b[\s\S]*?<\/\1>/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** The links on the page as [text, address]. */
+export function links(html) {
+  return [
+    ...html.matchAll(/<a\b[^>]*\bhref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g),
+  ].map(([, href, content]) => [
+    readable(content),
+    href.replace(/&amp;/g, "&"),
+  ]);
+}
+
+/** The texts of the buttons on the page. */
+export function buttons(html) {
+  return [...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].map(
+    ([, attributes, content]) =>
+      readable(content) || attributes.match(/aria-label="([^"]*)"/)?.[1] || "",
+  );
+}

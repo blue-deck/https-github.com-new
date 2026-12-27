@@ -1,15 +1,12 @@
-import type { OwnJobApplication } from "./jobApplications";
+import type {
+  JobApplicationJobAvailability,
+  OwnJobApplication,
+} from "./jobApplications";
 import type {
   JobEmploymentType,
   JobPostStatus,
 } from "./jobPosts";
 import type { MarketplaceAccountRole } from "./marketplaceCapabilities";
-
-export type MyJobAvailability =
-  | "active"
-  | "expired"
-  | "cancelled"
-  | "unavailable";
 
 export type MyJobApplicationJob = {
   id: string;
@@ -21,10 +18,12 @@ export type MyJobApplicationJob = {
   location: string;
   startDate: string | null;
   status: JobPostStatus;
-  jobAvailability: MyJobAvailability;
+  jobAvailability: JobApplicationJobAvailability;
 };
 
 export type MyJobApplication = OwnJobApplication & {
+  /** False for the partner in a joint application of two people. */
+  isOwn: boolean;
   job: MyJobApplicationJob;
 };
 
