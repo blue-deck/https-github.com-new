@@ -159,7 +159,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "storage",
         title: "Cookies and browser storage",
         paragraphs: [
-          "BlueDeck keeps your sign-in session, your language, the time of your last activity and your choice about notifications on this device in your browser, and uses a strictly necessary cookie while you reset your password. A small offline page is stored so the site can tell you when the connection is lost. There are no advertising or tracking cookies.",
+          "BlueDeck keeps your sign-in session, your language, the time of your last activity and your choices for this device (staying signed in, notifications) in your browser, and uses a strictly necessary cookie while you reset your password. A small offline page is stored so the site can tell you when the connection is lost. There are no advertising or tracking cookies.",
         ],
       },
       {
@@ -327,7 +327,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "storage",
         title: "Çerezler ve tarayıcı kayıtları",
         paragraphs: [
-          "BlueDeck oturumunuzu, dilinizi, son işlem zamanınızı ve bu cihazdaki bildirim tercihinizi tarayıcınızda tutar. Şifrenizi yenilerken yalnızca bu iş için gerekli bir çerez kullanır. Bağlantı kesildiğinde sizi bilgilendirebilmek için küçük bir çevrimdışı sayfa saklanır. Reklam veya takip çerezi yoktur.",
+          "BlueDeck oturumunuzu, dilinizi, son işlem zamanınızı ve bu cihazla ilgili tercihlerinizi (oturumun açık kalması, bildirimler) tarayıcınızda tutar. Şifrenizi yenilerken yalnızca bu iş için gerekli bir çerez kullanır. Bağlantı kesildiğinde sizi bilgilendirebilmek için küçük bir çevrimdışı sayfa saklanır. Reklam veya takip çerezi yoktur.",
         ],
       },
       {

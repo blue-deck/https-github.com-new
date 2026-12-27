@@ -105,9 +105,9 @@ export function invitationMail(
   const { name, yacht, position, link } = invitation;
   const line = {
     title: c.invited(name || "BlueDeck", yacht),
-    body: [positionLabel(position, language), c.about]
+    body: [position && c.position(positionLabel(position, language)), c.about]
       .filter(Boolean)
-      .join(". "),
+      .join(" "),
     link,
   };
   return {
@@ -133,6 +133,7 @@ const copy = {
     change: "Change which e-mails you get",
     invited: (name: string, yacht: string) =>
       `${name} invites you to join ${yacht}`,
+    position: (position: string) => `Position: ${position}.`,
     about:
       "BlueDeck is where yacht captains and crew work together. Create an account with this e-mail address to answer.",
     unexpected:
@@ -146,6 +147,7 @@ const copy = {
     change: "Hangi e-postaları alacağınızı değiştirin",
     invited: (name: string, yacht: string) =>
       `${name} sizi mürettebatına davet ediyor: ${yacht}`,
+    position: (position: string) => `Pozisyon: ${position}.`,
     about:
       "BlueDeck, yat kaptanlarıyla mürettebatın birlikte çalıştığı yerdir. Yanıtlamak için bu e-posta adresiyle hesap açın.",
     unexpected:

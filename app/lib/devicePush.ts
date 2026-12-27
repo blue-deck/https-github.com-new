@@ -5,6 +5,7 @@ import type { Language } from "./i18n";
 import { readLanguage } from "./languageStore";
 import { memberApi } from "./memberApi";
 import { pushDeviceAddress } from "./notifications";
+import { chooseOwnDevice } from "./ownDevice";
 import { supabase } from "./supabase";
 import { resolveWebSessionId } from "./webSessionInactivity";
 
@@ -90,6 +91,8 @@ export async function turnOnDevicePush() {
   const answer = await Notification.requestPermission();
   if (answer === "granted") {
     await register(member, await subscribeBrowser());
+    // Signing out would end the notifications with it.
+    chooseOwnDevice(true);
     publish("on");
   } else {
     publish(answer === "denied" ? "blocked" : "off");

@@ -145,6 +145,8 @@ test("a device that was switched on stays on quietly", async (t) => {
     ["GET"],
     ["PUT", { address: `${push}/1`, p256dh: "p", auth: "a", language: "tr" }],
   ]);
+  // Being signed out after two hours would end the notifications as well.
+  assert.equal(device.memory.get("bluedeck.own-device"), "yes");
 
   // Page after page nothing has to be said again.
   assert.equal(await device.visit(mert), "on");
@@ -178,7 +180,7 @@ test("somebody else on the same device does not get the notifications", async (t
 
   assert.equal(await device.visit(elif), "off");
   assert.equal(device.subscription, null);
-  assert.equal(device.memory.size, 0);
+  assert.equal(device.memory.has("bluedeck.push"), false);
   assert.deepEqual(device.requests, []);
   // Coming back later, the first one decides anew.
   assert.equal(await device.visit(mert), "off");

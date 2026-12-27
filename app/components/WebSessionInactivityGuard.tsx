@@ -3,6 +3,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { clearLegacySensitiveClientStorage } from "../lib/clientStorageSecurity";
+import { isOwnDevice } from "../lib/ownDevice";
 import {
   getWebSessionLogoutHref,
   createWebSessionActivityRecord,
@@ -43,6 +44,10 @@ const activityEvents = [
 const idleLockConfirmationDelayMs = 100;
 const crossTabLogoutSettlementDelayMs = 150;
 
+/**
+ * Signs out after two hours without use, so that nobody finds an open account
+ * on a shared computer. On somebody's own device the session stays.
+ */
 export function WebSessionInactivityGuard() {
   const [locked, setLocked] = useState(false);
 
@@ -50,6 +55,8 @@ export function WebSessionInactivityGuard() {
     let disposed = false;
     let authenticated = false;
     let logoutInFlight = false;
+    /** True as long as nobody has used this page since it was opened. */
+    let justOpened = false;
     let currentSessionId = "";
     let currentAccessToken = "";
     let currentRefreshToken = "";
@@ -127,9 +134,18 @@ export function WebSessionInactivityGuard() {
       }
     }
 
+    function readIdleLock(now: number) {
+      if (isOwnDevice()) return null;
+      return parseWebSessionIdleLock(
+        readStorage(WEB_SESSION_IDLE_LOCK_STORAGE_KEY),
+        now,
+      );
+    }
+
     function scheduleExpiryCheck(now = Date.now()) {
       clearTimer();
       if (!authenticated || logoutInFlight || !activity) return;
+      if (isOwnDevice()) return;
 
       const remaining = remainingWebSessionIdleTime(
         activity,
@@ -149,12 +165,10 @@ export function WebSessionInactivityGuard() {
 
     function checkExpiry(now = Date.now()) {
       if (!authenticated || logoutInFlight || !activity) return false;
+      if (isOwnDevice()) return false;
 
       adoptNewerStoredActivity(now);
-      const idleLock = parseWebSessionIdleLock(
-        readStorage(WEB_SESSION_IDLE_LOCK_STORAGE_KEY),
-        now,
-      );
+      const idleLock = readIdleLock(now);
       if (
         idleLock &&
         webSessionIdleLockApplies(idleLock, activity, currentSessionId)
@@ -333,7 +347,10 @@ export function WebSessionInactivityGuard() {
         return;
       }
 
-      window.location.replace(redirectHref);
+      // Whoever opens a link after a long time gets to that page; a private
+      // one asks for the login first.
+      if (justOpened) window.location.reload();
+      else window.location.replace(redirectHref);
     }
 
     function establishSession(session: Session) {
@@ -345,6 +362,7 @@ export function WebSessionInactivityGuard() {
 
       const now = Date.now();
       const sessionChanged = nextSessionId !== currentSessionId;
+      if (sessionChanged) justOpened = true;
       currentSessionId = nextSessionId;
       currentAccessToken = session.access_token;
       currentRefreshToken = session.refresh_token;
@@ -370,10 +388,7 @@ export function WebSessionInactivityGuard() {
         return;
       }
 
-      const idleLock = parseWebSessionIdleLock(
-        readStorage(WEB_SESSION_IDLE_LOCK_STORAGE_KEY),
-        now,
-      );
+      const idleLock = readIdleLock(now);
       const stored = storedActivity(now);
       if (
         idleLock &&
@@ -405,15 +420,13 @@ export function WebSessionInactivityGuard() {
       }
 
       checkExpiry(now);
+      if (!logoutInFlight) justOpened = false;
     }
 
     function clearEndedSession() {
       const endedSessionId = currentSessionId;
       const now = Date.now();
-      const idleLock = parseWebSessionIdleLock(
-        readStorage(WEB_SESSION_IDLE_LOCK_STORAGE_KEY),
-        now,
-      );
+      const idleLock = readIdleLock(now);
       adoptNewerStoredActivity(now);
       if (
         !logoutInFlight &&
@@ -485,7 +498,7 @@ export function WebSessionInactivityGuard() {
         return;
       }
 
-      if (event.key === WEB_SESSION_IDLE_LOCK_STORAGE_KEY) {
+      if (event.key === WEB_SESSION_IDLE_LOCK_STORAGE_KEY && !isOwnDevice()) {
         const idleLock = parseWebSessionIdleLock(event.newValue, Date.now());
         adoptNewerStoredActivity(Date.now());
         if (

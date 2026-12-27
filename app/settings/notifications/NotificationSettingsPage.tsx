@@ -35,8 +35,8 @@ const copy = {
     device: "On this device",
     deviceStates: {
       checking: "",
-      on: "Notifications arrive even when BlueDeck is closed.",
-      off: "Notifications even when BlueDeck is closed.",
+      on: "Notifications arrive even when BlueDeck is closed. You stay signed in here.",
+      off: "Notifications even when BlueDeck is closed. You stay signed in here.",
       blocked:
         "Your browser blocks notifications. Allow them for BlueDeck in the settings of the browser, then load this page again.",
       "needs-install":
@@ -66,8 +66,8 @@ const copy = {
     device: "Bu cihazda",
     deviceStates: {
       checking: "",
-      on: "BlueDeck kapalıyken de bildirim gelir.",
-      off: "BlueDeck kapalıyken de bildirim gelsin.",
+      on: "BlueDeck kapalıyken de bildirim gelir. Bu cihazda oturumunuz açık kalır.",
+      off: "BlueDeck kapalıyken de bildirim gelsin. Bu cihazda oturumunuz açık kalır.",
       blocked:
         "Tarayıcınız bildirimleri engelliyor. Tarayıcı ayarlarından BlueDeck’e izin verip bu sayfayı yenileyin.",
       "needs-install":

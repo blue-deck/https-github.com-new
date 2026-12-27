@@ -249,8 +249,8 @@ test("somebody without an account is told who invites them and what to do", () =
     mail("tr").subject,
     "Kaan Demir sizi mürettebatına davet ediyor: M/Y Deniz",
   );
-  assert.match(mail("tr").text, /Baş Hostes\. BlueDeck, /);
-  assert.match(mail("en").text, /Chief Stewardess\. BlueDeck is /);
+  assert.match(mail("tr").text, /Pozisyon: Baş Hostes\. BlueDeck, /);
+  assert.match(mail("en").text, /Position: Chief Stewardess\. BlueDeck is /);
   assert.match(
     mail("en").html,
     /href="https:\/\/www\.bluedeck\.app\/invitations\/token"/,
