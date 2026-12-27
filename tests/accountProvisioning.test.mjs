@@ -38,6 +38,8 @@ function clients({
   outage = null,
   amr = [{ method: "password", timestamp: 1 }],
   userId = "11111111-1111-4111-8111-111111111111",
+  userProblem = null,
+  claimsProblem = null,
 } = {}) {
   const calls = [];
   const user = { id: userId };
@@ -48,15 +50,20 @@ function clients({
       token: "test-token",
       authClient: {
         auth: {
-          getUser: async () => ({ data: { user }, error: null }),
-          getClaims: async () => ({
-            data: { claims: {
-              sub: userId,
-              session_id: "22222222-2222-4222-8222-222222222222",
-              amr,
-            } },
-            error: null,
-          }),
+          getUser: async () => userProblem
+            ? { data: { user: null }, error: userProblem }
+            : { data: { user }, error: null },
+          getClaims: async () => {
+            if (claimsProblem) throw claimsProblem;
+            return {
+              data: { claims: {
+                sub: userId,
+                session_id: "22222222-2222-4222-8222-222222222222",
+                amr,
+              } },
+              error: null,
+            };
+          },
         },
       },
       serviceClient: {
@@ -95,6 +102,36 @@ test("a database outage is retryable rather than blaming account setup", async (
   assert.equal(result.reason, "session_check_unavailable");
   assert.equal(result.cause, cause);
   assert.equal(calls.length, 1);
+});
+
+test("only a real answer of the sign-in service ends a session", async () => {
+  const problem = (name, status) => Object.assign(new Error(name), { name, status });
+  for (const unanswered of [
+    problem("AuthRetryableFetchError", 0),
+    problem("AuthRetryableFetchError", 503),
+    problem("AuthUnknownError"),
+    problem("AuthApiError", 500),
+    problem("AuthApiError", 429),
+  ]) {
+    for (const outage of [{ userProblem: unanswered }, { claimsProblem: unanswered }]) {
+      const { input, calls } = clients(outage);
+      const result = await authenticateActiveBearer(input);
+      assert.deepEqual([result.status, result.reason], [503, "session_check_unavailable"]);
+      assert.equal(result.cause, unanswered);
+      assert.equal(calls.length, 0);
+    }
+  }
+  for (const ended of [
+    { userProblem: problem("AuthSessionMissingError", 400) },
+    { userProblem: problem("AuthApiError", 403) },
+    // The library throws this one instead of returning it.
+    { claimsProblem: new Error("JWT has expired") },
+  ]) {
+    const { input, calls } = clients(ended);
+    const result = await authenticateActiveBearer(input);
+    assert.deepEqual([result.status, result.reason], [401, "invalid_session"]);
+    assert.equal(calls.length, 0);
+  }
 });
 
 test("an incomplete account remains blocked when safe recovery is not possible", async () => {

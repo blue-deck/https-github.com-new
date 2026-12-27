@@ -90,7 +90,7 @@ export function signedIn(role, more = {}) {
       canUseCrewWorkspace: works,
       canSeeCrewPersonalDetails: hires,
       profileHidden: false,
-      hidesPeople: false,
+      blocksPeople: false,
       ...more,
     },
   };

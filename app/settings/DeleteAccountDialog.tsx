@@ -104,6 +104,7 @@ export function DeleteAccountDialog({
       await memberApi("/api/account/deletion", {
         method: "POST",
         body: { password },
+        seconds: 70,
       });
     } catch (error) {
       setProblem(translatePhrase(memberApiMessage(error), language));

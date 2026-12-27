@@ -102,8 +102,9 @@ export function JobsClient({
   const { language } = useLanguage();
   const c = copy[language];
   const viewer = useJobListingViewer();
-  // The first list is the same for everyone; employers behind a block leave it.
-  const asMember = useAccountAccess().capabilities?.hidesPeople === true;
+  // The first list is the same for everyone. The one for a member leaves out
+  // employers behind a block, so it is asked for once the member is known.
+  const asMember = useAccountAccess().status === "ready";
   const parsedInitialJobs = initialJobs
     ? parsePublicJobCards(initialJobs)
     : null;
@@ -125,6 +126,7 @@ export function JobsClient({
   const initialPageRef = useRef(suppliedInitialPage);
   const initialLoadErrorRef = useRef(initialLoadError);
   const skipInitialFetch = useRef(false);
+  const shownFilters = useRef<PublicJobSearchFilters | null>(null);
   const requestSequence = useRef(0);
   const hasInitialPage = Boolean(initialFilters && suppliedInitialPage);
   const hasInitialError = Boolean(initialFilters && initialLoadError);
@@ -230,6 +232,7 @@ export function JobsClient({
         setLoadState("ready");
         setRefreshing(false);
         skipInitialFetch.current = true;
+        shownFilters.current = nextFilters;
       } else {
         setJobs([]);
         setTotal(0);
@@ -261,6 +264,8 @@ export function JobsClient({
       skipInitialFetch.current = false;
       if (!asMember) return;
     }
+    // The list that is already there stays when its second look fails.
+    const unnoticed = shownFilters.current === filters;
     const requestId = ++requestSequence.current;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
@@ -272,6 +277,7 @@ export function JobsClient({
           asMember,
         );
         if (requestId !== requestSequence.current) return;
+        shownFilters.current = filters;
         setJobs(response.jobs);
         setTotal(response.total);
         setNextCursor(response.nextCursor);
@@ -279,7 +285,11 @@ export function JobsClient({
         setLoadMoreFailed(false);
         setLoadState("ready");
       } catch (error) {
-        if (isAbortError(error) || requestId !== requestSequence.current)
+        if (
+          unnoticed ||
+          isAbortError(error) ||
+          requestId !== requestSequence.current
+        )
           return;
         setJobs([]);
         setTotal(0);
@@ -371,6 +381,7 @@ export function JobsClient({
   }
 
   function retry() {
+    shownFilters.current = null;
     setRefreshing(true);
     setLoadState("loading");
     setRequestVersion((current) => current + 1);
@@ -414,6 +425,7 @@ export function JobsClient({
         isCursorRefreshError(error) &&
         requestId === requestSequence.current
       ) {
+        shownFilters.current = null;
         setLoadMoreFailed(false);
         setRefreshing(true);
         setLoadState("loading");

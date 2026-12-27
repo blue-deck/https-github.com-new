@@ -32,7 +32,7 @@ export async function GET(request: Request) {
       canSeeCrewPersonalDetails:
         account.canPublishJobs || isPlatformAdmin(member.user.app_metadata),
       profileHidden: account.profileHidden,
-      hidesPeople: account.hidesPeople,
+      blocksPeople: account.blocksPeople,
     });
   } catch (error) {
     logAccountFailure("account_not_opened", error);

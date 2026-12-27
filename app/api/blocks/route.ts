@@ -55,10 +55,12 @@ export async function GET(request: NextRequest) {
 export async function POST(request: Request) {
   const member = await authenticateMember(request);
   if ("response" in member) return member.response;
+  // Nobody has to block many people at once. Blocking one captain after the
+  // other would tell who is behind a job post: at the right one it disappears.
   const limited = memberRateLimit(
-    `blocks:change:${member.user.id}`,
-    60,
-    10 * 60 * 1_000,
+    `blocks:new:${member.user.id}`,
+    30,
+    60 * 60 * 1_000,
   );
   if (limited) return limited;
 

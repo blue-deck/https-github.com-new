@@ -27,7 +27,14 @@ export type ConversationList = {
   more: boolean;
 };
 
-export type Message = { id: number; mine: boolean; text: string; at: string };
+export type Message = {
+  id: number;
+  mine: boolean;
+  text: string;
+  at: string;
+  /** The key an own message was sent with. */
+  key?: string | null;
+};
 
 export type Conversation = {
   name: string;

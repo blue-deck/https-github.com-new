@@ -53,6 +53,8 @@ const everything = () => ({
       messages: [
         { mine: true, text: "Ne zaman?", at: "2026-12-20T09:00:00Z" },
         { mine: false, text: "Yarın <i>09:00</i>", at: "2026-12-20T09:05:00Z" },
+        { mine: true, text: "2027-01-05", at: "2026-12-20T09:06:00Z" },
+        { mine: false, text: "2027-13-45", at: "2026-12-20T09:07:00Z" },
       ],
     },
   ],
@@ -128,6 +130,16 @@ test("a member gets everything about them, with links to the files", async () =>
         writtenBy: "Mert Işık",
         message: "Yarın <i>09:00</i>",
         sentAt: "2026-12-20T09:05:00Z",
+      },
+      {
+        writtenBy: "me",
+        message: "2027-01-05",
+        sentAt: "2026-12-20T09:06:00Z",
+      },
+      {
+        writtenBy: "Mert Işık",
+        message: "2027-13-45",
+        sentAt: "2026-12-20T09:07:00Z",
       },
     ],
   });
@@ -316,6 +328,9 @@ test("the page in the copy reads like the site and runs no code", async () => {
   assert.match(page, /BlueDeck’e mesajlarınız Hesabım Mesaj Merhaba/);
   assert.match(page, /Mesajlaşmalar Mert Işık İlan Gemici .*Siz Mesaj Ne zam/);
   assert.match(page, /Yarın ‹i›09:00‹\/i›/);
+  // A date that was written into a message stays as it was written.
+  assert.match(page, /Mesaj 2027-01-05 /);
+  assert.match(page, /Mesaj 2027-13-45 /);
   assert.match(page, /Engellediğiniz kişiler 3A77719F .*Gemici İlan numarası/);
   assert.match(page, /Şikâyetleriniz Mesajlaşma Neden Dolandırıcılık/);
   assert.match(html, /<img src="foto%C4%9Fraflar\/01\.jpg"/);

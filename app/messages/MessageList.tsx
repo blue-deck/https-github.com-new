@@ -70,7 +70,7 @@ export function MessageList({
   more: boolean;
   older: "" | "loading" | "failed";
   onLoadOlder: () => void;
-  onSendAgain: (message: OutgoingMessage) => void;
+  onSendAgain: () => void;
   onEdit: (message: OutgoingMessage) => void;
 }) {
   const { language } = useLanguage();
@@ -85,6 +85,10 @@ export function MessageList({
   const latest = useRef(lastId);
   const before = useRef({ first, height: 0 });
   const following = leftAt === null;
+  // What waits leaves together: one reason and one button are enough for it.
+  const lastWaiting = outgoing.findLast(
+    (message) => message.problem && !message.refused,
+  );
 
   // Whoever writes wants to see the message, wherever they were reading.
   const [waiting, setWaiting] = useState(outgoing.length);
@@ -121,10 +125,14 @@ export function MessageList({
   }, []);
 
   useEffect(() => {
-    if (!following) return;
-    // The keyboard of a phone makes the window smaller.
-    window.addEventListener("resize", scrollToEnd);
-    return () => window.removeEventListener("resize", scrollToEnd);
+    // The keyboard of a phone makes the window smaller, and a phone that is
+    // turned gives the same messages another height.
+    const onResize = () => {
+      before.current.height = document.documentElement.scrollHeight;
+      if (following) scrollToEnd();
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, [following]);
 
   return (
@@ -185,14 +193,15 @@ export function MessageList({
             {message.problem ? (
               <div className={styles.problem}>
                 <p role="alert">
-                  {c.failed} {translatePhrase(message.problem, language)}
+                  {c.failed}{" "}
+                  {message.refused || message === lastWaiting
+                    ? translatePhrase(message.problem, language)
+                    : null}
                 </p>
                 <span>
-                  {message.refused ? null : (
-                    <TextButton onClick={() => onSendAgain(message)}>
-                      {c.again}
-                    </TextButton>
-                  )}
+                  {message === lastWaiting ? (
+                    <TextButton onClick={onSendAgain}>{c.again}</TextButton>
+                  ) : null}
                   <TextButton onClick={() => onEdit(message)}>
                     {c.edit}
                   </TextButton>

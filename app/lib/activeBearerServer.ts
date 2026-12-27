@@ -9,6 +9,7 @@ import {
   accountProvisioningIsReady,
   recoverSignupAccount,
 } from "./accountProvisioningServer";
+import { isAuthServiceFailure } from "./authSessionErrors";
 
 export type ActiveBearerFailureReason =
   "invalid_session" | "account_not_ready" | "session_check_unavailable";
@@ -40,19 +41,26 @@ export async function authenticateActiveBearer({
     // Every member request passes here, so the two run at the same time.
     const [userResponse, claimsResponse] = await Promise.all([
       authClient.auth.getUser(token),
-      authClient.auth.getClaims(token),
+      // This one throws for a token that is out of date.
+      authClient.auth
+        .getClaims(token)
+        .catch((error: unknown) => ({ data: null, error })),
     ]);
-    const user = userResponse.data.user;
-    if (userResponse.error || !user || !isCanonicalUuid(user.id)) {
-      return invalidSession(userResponse.error);
+    const problem = userResponse.error || claimsResponse.error;
+    if (problem) {
+      return isAuthServiceFailure(problem)
+        ? sessionUnknown(problem)
+        : invalidSession(problem);
     }
+    const user = userResponse.data.user;
     const claims = claimsResponse.data?.claims;
     if (
-      claimsResponse.error ||
+      !user ||
+      !isCanonicalUuid(user.id) ||
       !claims ||
       !activeBearerClaimsAreValid(claims, user.id)
     ) {
-      return invalidSession(claimsResponse.error);
+      return invalidSession();
     }
 
     const sessionIsLive = () =>

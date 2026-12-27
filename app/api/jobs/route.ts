@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { peopleToHide } from "../../lib/blockedPeopleServer";
+import { jobsToHide } from "../../lib/blockedPeopleServer";
 import { authenticateMember } from "../../lib/memberRequestServer";
 import { parsePublicJobSearchParams } from "../../lib/publicJobSearch";
 import { publicJobSearchTaxonomy } from "../../lib/publicJobSearchConfig";
@@ -33,13 +33,12 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  let hiddenEmployers: ReadonlySet<string>;
+  let isHidden: Awaited<ReturnType<typeof jobsToHide>>;
   try {
-    hiddenEmployers = await peopleToHide(
+    isHidden = await jobsToHide(
       request.headers.has("authorization")
         ? await authenticateMember(request)
         : null,
-      "jobs",
     );
   } catch {
     return publicResponse(
@@ -50,7 +49,7 @@ export async function GET(request: NextRequest) {
   const result = await searchPublicJobs(
     parsed.filters,
     parsed.cursor,
-    hiddenEmployers,
+    isHidden,
   );
   if (!result.ok) {
     return publicResponse(

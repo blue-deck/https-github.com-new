@@ -137,8 +137,8 @@ export async function POST(request: NextRequest) {
   });
 
   // The database refuses these words as well, but only once there is an account.
-  const nameCheck = await adminSupabase.rpc("bluedeck_is_text_refused", {
-    p_text: fullName,
+  const nameCheck = await adminSupabase.rpc("bluedeck_is_name_refused", {
+    p_name: fullName,
   });
   if (nameCheck.error) {
     console.error("BlueDeck signup name check failed", { code: nameCheck.error.code });

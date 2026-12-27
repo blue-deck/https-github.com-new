@@ -193,7 +193,7 @@ begin
     overview = jsonb_build_object(
       'role', 'captain', 'position', 'Relief Captain',
       'canPublishJobs', true, 'complete', true,
-      'profileHidden', false, 'hidesPeople', false,
+      'profileHidden', false, 'blocksPeople', false,
       'crewId', (
         select public_crew_id
         from public.crew_profiles

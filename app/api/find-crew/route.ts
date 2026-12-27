@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { peopleToHide } from "../../lib/blockedPeopleServer";
+import { crewToHide } from "../../lib/blockedPeopleServer";
 import { listDiscoverableCrewPage } from "../../lib/findCrewData";
 import { crewPersonalDetailsAccess } from "../../lib/crewPersonalDetailsServer";
 import { hasPersonalCrewFilters } from "../../lib/crewSearch";
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
   try {
     const page = await listDiscoverableCrewPage(parsed.cursor, parsed.filters, {
       personalFilters,
-      hiddenPeople: await peopleToHide(member, "crew"),
+      hiddenPeople: await crewToHide(member),
     });
     return directoryResponse({ ok: true, ...page });
   } catch (error) {

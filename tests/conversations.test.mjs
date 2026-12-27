@@ -201,6 +201,50 @@ test("older messages are offered while there are some", () => {
   assert.doesNotMatch(readable(html), /burada başlıyor/);
 });
 
+test("one button sends everything that waits again", () => {
+  const offline =
+    "BlueDeck could not be reached. Check your connection and try again.";
+  const refusal = "Some words are not allowed on BlueDeck. Please change them.";
+  const outgoing = (key, problem = "", refused = false) => ({
+    key,
+    text: `Message ${key}`,
+    problem,
+    refused,
+  });
+  const draw = (...waiting) =>
+    drawing({ account: signedIn("crew") }).draw(
+      "app/messages/MessageList.tsx",
+      "MessageList",
+      {
+        name: "Mert Işık",
+        messages: [],
+        outgoing: waiting,
+        more: false,
+        older: "",
+        onLoadOlder() {},
+        onSendAgain() {},
+        onEdit() {},
+      },
+    );
+  const html = draw(
+    outgoing("1", offline),
+    outgoing("2", refusal, true),
+    outgoing("3", offline),
+  );
+  assert.deepEqual(
+    buttons(html).filter(Boolean),
+    ["Edit", "Edit", "Try again", "Edit"],
+    readable(html),
+  );
+  assert.equal(readable(html).match(/could not be reached/g).length, 1);
+  assert.equal(readable(html).match(/Not sent\./g).length, 3);
+  // Trying again does not help when BlueDeck said no.
+  const refused = draw(outgoing("1", refusal, true));
+  assert.deepEqual(buttons(refused).filter(Boolean), ["Edit"]);
+  assert.match(readable(refused), /words are not allowed/);
+  assert.match(readable(draw(outgoing("1"))), /Sending…/);
+});
+
 test("a closed conversation can be read, and only an own block is named", () => {
   const blocked = conversation({ state: "blocked", blockId: jobId });
   assert.match(readable(blocked), /You blocked this person/);
@@ -241,6 +285,7 @@ test("a conversation of somebody else is not found", () => {
 function outbox() {
   const requests = [];
   const written = [];
+  const refreshed = [];
   const memberApi = loadModule("app/lib/memberApi.ts", {
     "app/lib/supabase.ts": { supabase: {} },
   });
@@ -257,7 +302,7 @@ function outbox() {
         ),
       changeMemberData: (target, update) =>
         written.push([target, update({ messages: [], more: false }).messages]),
-      refreshMemberData: () => {},
+      refreshMemberData: (target) => refreshed.push(target),
     },
   });
   const read = box.useOutgoingMessages;
@@ -266,6 +311,7 @@ function outbox() {
     MemberApiError: memberApi.MemberApiError,
     requests,
     written,
+    refreshed,
     waiting: () =>
       read(id).map(({ text, problem, refused }) => [text, problem, refused]),
     first: () => read(id)[0],
@@ -306,14 +352,16 @@ test("a message that did not arrive waits and is never sent twice", async () => 
   box.requests[0].reject(new box.MemberApiError("No connection", 0, "offline"));
   await box.settle();
   assert.deepEqual(box.waiting(), [["On my way", "No connection", false]]);
+  // Perhaps it did arrive: the conversation is looked at again.
+  assert.deepEqual(box.refreshed, [address]);
 
-  box.sendAgain(id, box.first());
+  box.sendAgain(id);
   await box.settle();
   box.requests[1].reject(new box.MemberApiError("Too fast", 429, "too_many"));
   await box.settle();
   assert.deepEqual(box.waiting(), [["On my way", "Too fast", false]]);
 
-  box.sendAgain(id, box.first());
+  box.sendAgain(id);
   await box.settle();
   // The same key: if the first one did arrive, this is no second message.
   assert.equal(
@@ -328,6 +376,66 @@ test("a message that did not arrive waits and is never sent twice", async () => 
     ["On my way", "Some words are not allowed", true],
   ]);
   box.takeBack(id, box.first());
+  assert.deepEqual(box.waiting(), []);
+});
+
+test("a message that fails holds up what was written after it", async () => {
+  const box = outbox();
+  const lost = () => new box.MemberApiError("No connection", 0, "offline");
+  box.sendMessage(id, "First");
+  box.sendMessage(id, "Second");
+  await box.settle();
+  box.requests[0].reject(lost());
+  await box.settle();
+  assert.equal(box.requests.length, 1);
+  assert.deepEqual(box.waiting(), [
+    ["First", "No connection", false],
+    ["Second", "No connection", false],
+  ]);
+
+  // The next one shows that the connection is back, and none overtakes.
+  box.sendMessage(id, "Third");
+  for (const [index, text] of ["First", "Second", "Third"].entries()) {
+    await box.settle();
+    assert.equal(box.requests.length, index + 2);
+    assert.equal(box.requests[index + 1].body.text, text);
+    box.requests[index + 1].resolve({
+      message: message(index + 1, { mine: true }),
+    });
+  }
+  await box.settle();
+  assert.deepEqual(box.waiting(), []);
+});
+
+test("a refused message does not stop the others", async () => {
+  const box = outbox();
+  box.sendMessage(id, "Bad words");
+  box.sendMessage(id, "Good words");
+  await box.settle();
+  box.requests[0].reject(
+    new box.MemberApiError("Not allowed", 400, "refused_words"),
+  );
+  await box.settle();
+  assert.equal(box.requests[1].body.text, "Good words");
+  box.requests[1].resolve({ message: message(1, { mine: true }) });
+  await box.settle();
+  assert.deepEqual(box.waiting(), [["Bad words", "Not allowed", true]]);
+  // Trying again is for what can still arrive.
+  box.sendAgain(id);
+  await box.settle();
+  assert.equal(box.requests.length, 2);
+});
+
+test("a message whose answer got lost is not offered again once it is there", async () => {
+  const box = outbox();
+  box.sendMessage(id, "Hello");
+  await box.settle();
+  box.requests[0].reject(new box.MemberApiError("Lost", 0, "offline"));
+  await box.settle();
+  const { key } = box.requests[0].body;
+  box.noteArrived(id, [message(1), message(2, { mine: true, key: "other" })]);
+  assert.equal(box.waiting().length, 1);
+  box.noteArrived(id, [message(1), message(2, { mine: true, key })]);
   assert.deepEqual(box.waiting(), []);
 });
 

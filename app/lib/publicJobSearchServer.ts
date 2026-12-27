@@ -38,8 +38,8 @@ export type PublicJobSearchServerResult =
 export async function searchPublicJobs(
   filters: PublicJobSearchFilters,
   cursorToken: string | null,
-  /** Employers this member does not meet, because one of them blocked the other. */
-  hiddenEmployers?: ReadonlySet<string>,
+  /** Left out for this member, because of a block between two people. */
+  isHidden?: (jobPostId: string, employer: string) => boolean,
 ): Promise<PublicJobSearchServerResult> {
   const service = jobPostServiceClient();
   if (!service.ok) {
@@ -186,7 +186,7 @@ export async function searchPublicJobs(
   for (const row of scannedRecords) {
     const id = recordId(row);
     if (!id || !authorizedIds.has(id)) continue;
-    if (hiddenEmployers?.has(recordEmployer(row))) continue;
+    if (isHidden?.(id, recordEmployer(row))) continue;
     const job = publicJobPostFromRow(row);
     if (!job) {
       logJobPostError("invalid_public_job_search_record", undefined, {

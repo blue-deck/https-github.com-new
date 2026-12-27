@@ -70,7 +70,7 @@ const opened = (change) => ({
     crewId: "3A77719F",
     canPublishJobs: false,
     profileHidden: false,
-    hidesPeople: false,
+    blocksPeople: false,
     complete: true,
     ...change,
   }),
@@ -98,7 +98,7 @@ test("an account may do what its type allows", async () => {
     canUseCrewWorkspace: true,
     canSeeCrewPersonalDetails: false,
     profileHidden: false,
-    hidesPeople: false,
+    blocksPeople: false,
   });
 
   const captain = await abilities(
@@ -118,10 +118,10 @@ test("an account may do what its type allows", async () => {
 
 test("a member learns that the profile was taken down and that people are hidden", async () => {
   const told = await abilities(
-    opened({ profileHidden: true, hidesPeople: true }),
+    opened({ profileHidden: true, blocksPeople: true }),
   );
   assert.equal(told.profileHidden, true);
-  assert.equal(told.hidesPeople, true);
+  assert.equal(told.blocksPeople, true);
   // An account without a crew profile has no number.
   const owner = await abilities(opened({ role: "owner", crewId: null }));
   assert.equal(owner.crewId, "");

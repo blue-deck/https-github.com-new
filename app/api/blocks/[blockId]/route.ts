@@ -20,7 +20,7 @@ export async function DELETE(request: Request, context: RouteContext) {
   const member = await authenticateMember(request);
   if ("response" in member) return member.response;
   const limited = memberRateLimit(
-    `blocks:change:${member.user.id}`,
+    `blocks:end:${member.user.id}`,
     60,
     10 * 60 * 1_000,
   );

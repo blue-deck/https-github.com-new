@@ -217,6 +217,9 @@ const vocabulary: Record<
   ),
 };
 
+/** Days and moments. A date somebody typed into a text stays as it is. */
+const datedFacts = /(?:On|At|Expiry|Date)$|^(?:at|since|from|to|dateOfBirth)$/;
+
 /** Sections whose names are chosen from a list, so they have a translation. */
 const listedNames: Record<string, string> = {
   documents: "name",
@@ -332,10 +335,12 @@ function word(name: string, value: unknown, language: Language): string {
       .join(" – ");
   }
   const text = String(value ?? "").trim();
-  if (/^\d{4}-\d{2}-\d{2}T/.test(text)) {
-    return longMoment(new Date(text), language);
+  if (datedFacts.test(name) && !Number.isNaN(Date.parse(text))) {
+    if (/^\d{4}-\d{2}-\d{2}T/.test(text)) {
+      return longMoment(new Date(text), language);
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return longDay(text, language);
   }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return longDay(text, language);
   return vocabulary[name]?.(text, language) || text;
 }
 

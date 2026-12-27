@@ -186,7 +186,7 @@ export async function listDiscoverableCrewPage(
   }
 
   const everyone = await cachedCrewSearchRecords();
-  const safeRecords = hiddenPeople?.size
+  const safeRecords = hiddenPeople
     ? everyone.filter((record) => !hiddenPeople.has(record.userId))
     : everyone;
 

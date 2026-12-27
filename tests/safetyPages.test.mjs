@@ -14,7 +14,7 @@ const jobId = "50000000-0000-4000-8000-000000000001";
 const blockId = "70000000-0000-4000-8000-000000000001";
 const safety = "app/components/safety";
 /** An account with at least one block. */
-const cautious = (role) => signedIn(role, { hidesPeople: true });
+const cautious = (role) => signedIn(role, { blocksPeople: true });
 
 test("a report asks what is wrong and offers the block with it", () => {
   const dialog = (props, language = "en") =>

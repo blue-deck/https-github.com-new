@@ -41,7 +41,7 @@ const copy = {
     blockText: "You no longer hear from or see each other.",
     blockJob: "Also block this employer",
     blockJobText:
-      "You no longer see their job posts. Open applications are withdrawn.",
+      "You no longer see their job posts. Your applications to them are withdrawn.",
     send: "Send report",
     sent: "Thank you. We have received your report.",
   },
@@ -57,7 +57,7 @@ const copy = {
     blockText: "Artık birbirinize ulaşamaz ve birbirinizi görmezsiniz.",
     blockJob: "İlan sahibini de engelle",
     blockJobText:
-      "İlanlarını artık görmezsiniz. Açık başvurularınız geri çekilir.",
+      "İlanlarını artık görmezsiniz. Ona yaptığınız başvurular geri çekilir.",
     send: "Şikâyeti gönder",
     sent: "Teşekkür ederiz. Şikâyetiniz bize ulaştı.",
   },

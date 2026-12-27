@@ -30,7 +30,7 @@ function harness(options = {}) {
   let provisioningAttempts = 0;
   const serviceClient = {
     async rpc(name, parameters) {
-      if (name === "bluedeck_is_text_refused") {
+      if (name === "bluedeck_is_name_refused") {
         nameChecks.push(parameters);
         return options.nameCheck ?? { data: false, error: null };
       }
@@ -128,7 +128,7 @@ test("a name with refused words never becomes an account", async () => {
     const response = await api.POST(request());
     assert.equal(response.status, status);
     assert.equal((await response.json()).code, code);
-    assert.deepEqual(api.nameChecks, [{ p_text: "New Crew" }]);
+    assert.deepEqual(api.nameChecks, [{ p_name: "New Crew" }]);
     assert.deepEqual(api.events, []);
   }
 });

@@ -2,13 +2,29 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadModule } from "./helpers/loadModule.mjs";
 
+const refused = Object.assign(new Error("Invalid Refresh Token"), {
+  name: "AuthApiError",
+  status: 400,
+  code: "refresh_token_not_found",
+});
+const unreachable = Object.assign(new Error("Failed to fetch"), {
+  name: "AuthRetryableFetchError",
+  status: 0,
+});
+
 /** The browser side of a member: a session, an address bar and the server. */
 function browser(
   t,
-  { session = { access_token: "token" }, sessionProblem = null, answer } = {},
+  {
+    session = { access_token: "token" },
+    sessionProblem = null,
+    renewed = { data: { session: null }, error: refused },
+    answer,
+  } = {},
 ) {
   const requests = [];
   const visited = [];
+  const renewals = [];
   const previous = { window: globalThis.window, fetch: globalThis.fetch };
   globalThis.window = {
     location: {
@@ -19,8 +35,9 @@ function browser(
   };
   globalThis.fetch = async (path, options) => {
     requests.push({ path, options });
-    if (answer instanceof Error) throw answer;
-    return answer;
+    const given = typeof answer === "function" ? answer(options) : answer;
+    if (given instanceof Error) throw given;
+    return given;
   };
   t.after(() => Object.assign(globalThis, previous));
   const api = loadModule("app/lib/memberApi.ts", {
@@ -31,11 +48,15 @@ function browser(
             data: { session },
             error: sessionProblem,
           }),
+          refreshSession: async () => {
+            renewals.push(true);
+            return renewed;
+          },
         },
       },
     },
   });
-  return { ...api, requests, visited };
+  return { ...api, requests, visited, renewals };
 }
 
 test("a request carries the session of the member and never a cached answer", async (t) => {
@@ -87,6 +108,79 @@ test("an ended session leads to sign-in and back to the same page", async (t) =>
   ]);
 });
 
+test("a pass that ran out unnoticed is renewed once for everything", async (t) => {
+  // The clock of this device is slow, so it still believes in the old pass.
+  const member = browser(t, {
+    renewed: { data: { session: { access_token: "new" } }, error: null },
+    answer: ({ headers }) =>
+      headers.Authorization === "Bearer new"
+        ? Response.json({ ok: true })
+        : Response.json({ ok: false }, { status: 401 }),
+  });
+  assert.deepEqual(
+    await Promise.all([
+      member.memberApi("/api/yachts"),
+      member.memberApi("/api/messages", { method: "POST", body: { a: 1 } }),
+    ]),
+    [{ ok: true }, { ok: true }],
+  );
+  assert.equal(member.renewals.length, 1);
+  assert.equal(member.requests.length, 4);
+  assert.equal(member.requests[3].options.body, '{"a":1}');
+  assert.deepEqual(member.visited, []);
+});
+
+test("nobody has to sign in again because the sign-in service is down", async (t) => {
+  for (const problem of [
+    unreachable,
+    Object.assign(new Error("Bad gateway"), {
+      name: "AuthUnknownError",
+    }),
+    Object.assign(new Error("Too many"), {
+      name: "AuthApiError",
+      status: 429,
+    }),
+  ]) {
+    const member = browser(t, {
+      renewed: { data: { session: null }, error: problem },
+      answer: () => Response.json({ ok: false }, { status: 401 }),
+    });
+    const error = await member.memberApi("/api/yachts").catch((gone) => gone);
+    assert.equal(error.code, "offline");
+    assert.deepEqual(member.visited, []);
+  }
+});
+
+test("an answer that never comes is given up after a while", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const member = browser(t, {
+    answer: ({ signal }) =>
+      new Promise((_, reject) =>
+        signal.addEventListener("abort", () => reject(signal.reason)),
+      ),
+  });
+  const waitFor = async (request, seconds) => {
+    let ended = null;
+    const waiting = member
+      .memberApi("/api/messages/1", request)
+      .catch((problem) => {
+        ended = problem;
+      });
+    await new Promise((resolve) => setImmediate(resolve));
+    t.mock.timers.tick(seconds * 1_000 - 1);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(ended, null, `gave up before ${seconds} seconds`);
+    t.mock.timers.tick(1);
+    await waiting;
+    assert.equal(ended.code, "offline");
+  };
+  await waitFor({}, 30);
+  await waitFor({ method: "POST", body: { text: "Hi" } }, 30);
+  // A file on a slow connection, and what takes the server longer.
+  await waitFor({ method: "POST", body: new FormData() }, 300);
+  await waitFor({ method: "POST", seconds: 70 }, 70);
+});
+
 test("without a session only an invitation link asks the server", async (t) => {
   const visitor = browser(t, {
     session: null,
@@ -108,10 +202,7 @@ test("without a session only an invitation link asks the server", async (t) => {
 test("a session that cannot be renewed without a connection has not ended", async (t) => {
   const lost = browser(t, {
     session: null,
-    sessionProblem: Object.assign(new Error("Failed to fetch"), {
-      name: "AuthRetryableFetchError",
-      status: 0,
-    }),
+    sessionProblem: unreachable,
   });
   const error = await lost.memberApi("/api/yachts").catch((problem) => problem);
   assert.equal(error.code, "offline");
@@ -119,11 +210,7 @@ test("a session that cannot be renewed without a connection has not ended", asyn
 
   const expired = browser(t, {
     session: null,
-    sessionProblem: Object.assign(new Error("Invalid Refresh Token"), {
-      name: "AuthApiError",
-      status: 400,
-      code: "refresh_token_not_found",
-    }),
+    sessionProblem: refused,
   });
   await assert.rejects(expired.memberApi("/api/yachts"));
   assert.equal(expired.visited.length, 1);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { memberApi, useMemberData } from "../lib/memberApi";
 import {
   conversationAddress,
@@ -9,17 +9,18 @@ import {
   type Conversation,
   type ShownMessages,
 } from "../lib/messages";
-import { useOutgoingMessages } from "./outbox";
+import { noteArrived, useOutgoingMessages } from "./outbox";
 
 /** A conversation that keeps itself up to date and grows upwards on request. */
 export function useConversation(id: string) {
   const address = conversationAddress(id);
   const outgoing = useOutgoingMessages(id);
-  const sending = outgoing.some((message) => !message.problem);
   const { data, error, reload } = useMemberData<Conversation>(address, {
-    // The answer to a message that is on its way brings the newest state.
-    refreshSeconds: sending ? 0 : 5,
+    refreshSeconds: 5,
   });
+  useLayoutEffect(() => {
+    if (data) noteArrived(id, data.messages);
+  }, [id, data]);
 
   const [newest, setNewest] = useState<Conversation>();
   const [shown, setShown] = useState<ShownMessages>({

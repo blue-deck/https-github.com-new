@@ -40,7 +40,6 @@ import {
   crewSearchParams,
   crewYesNoOptions,
   defaultCrewSearchFilters,
-  hasPersonalCrewFilters,
   normalizeCrewSearchFilters,
   withoutPersonalCrewFilters,
   type CrewExperienceType,
@@ -114,10 +113,9 @@ export function FindCrewClient({
   const appliedFilters = personalFiltersAllowed
     ? filters
     : withoutPersonalCrewFilters(filters);
-  const personalFiltersApplied = hasPersonalCrewFilters(appliedFilters);
-  // The first list is the same for everyone; people behind a block leave it.
-  const hidesPeople = account.capabilities?.hidesPeople === true;
-  const asMember = personalFiltersApplied || hidesPeople;
+  // The first list is the same for everyone. The one for a member leaves out
+  // people behind a block, so it is asked for as soon as the member is known.
+  const asMember = account.status === "ready";
   const initialFingerprint = crewSearchParams(
     withoutPersonalCrewFilters(initialFilters),
   ).toString();
@@ -164,19 +162,18 @@ export function FindCrewClient({
     loadMoreController.current = null;
     setLoadingMore(false);
 
-    if (
-      filterFingerprint === loadedFingerprint.current &&
-      refreshVersion === 0 &&
-      !hidesPeople
-    ) {
-      return;
-    }
+    // For the list that is already there nothing moves, whatever comes back.
+    const unnoticed =
+      filterFingerprint === loadedFingerprint.current && refreshVersion === 0;
+    if (unnoticed && !asMember) return;
 
     const requestId = ++requestSequence.current;
     const controller = new AbortController();
-    setSearching(true);
-    setSearchFailed(false);
-    setLoadMoreFailed(false);
+    if (!unnoticed) {
+      setSearching(true);
+      setSearchFailed(false);
+      setLoadMoreFailed(false);
+    }
 
     const timer = window.setTimeout(async () => {
       try {
@@ -201,6 +198,7 @@ export function FindCrewClient({
         loadedFingerprint.current = filterFingerprint;
       } catch (error) {
         if (
+          unnoticed ||
           controller.signal.aborted ||
           requestId !== requestSequence.current
         ) {
@@ -224,7 +222,7 @@ export function FindCrewClient({
       controller.abort();
       loadMoreController.current?.abort();
     };
-  }, [asMember, filterFingerprint, hidesPeople, refreshVersion]);
+  }, [asMember, filterFingerprint, refreshVersion]);
 
   function setDraftFilter<Key extends keyof CrewSearchFilters>(
     key: Key,

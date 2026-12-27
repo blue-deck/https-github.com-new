@@ -203,13 +203,18 @@ test("the lists ask about blocks only for a member who is signed in", async (t) 
       "next/server": { NextResponse: { json: Response.json } },
       "app/lib/findCrewData.ts": {
         listDiscoverableCrewPage: async (_cursor, _filters, options) => ({
-          hidden: [...options.hiddenPeople],
+          hidden: [...(options.hiddenPeople || [])],
         }),
       },
       "app/lib/publicJobSearchServer.ts": {
-        searchPublicJobs: async (_filters, _cursor, hiddenEmployers) => ({
+        searchPublicJobs: async (_filters, _cursor, isHidden) => ({
           ok: true,
-          jobs: [...hiddenEmployers],
+          jobs: [
+            ["a post", crewUserId],
+            ["a post", crewProfileId],
+            // This member knows already whose post it is.
+            ["a known post", crewProfileId],
+          ].filter(([post, employer]) => isHidden?.(post, employer)),
         }),
       },
     });
@@ -223,13 +228,17 @@ test("the lists ask about blocks only for a member who is signed in", async (t) 
     return [response.status, hidden || jobs, asked];
   };
   const blocks = {
-    data: { crew: [crewUserId], jobs: [crewProfileId] },
+    data: {
+      crew: [crewUserId],
+      employers: [crewProfileId],
+      exceptJobs: ["a known post"],
+    },
     error: null,
   };
   const question = [["bluedeck_people_to_hide", { p_user_id: viewerId }]];
   for (const [path, hidden] of [
     ["find-crew", crewUserId],
-    ["jobs", crewProfileId],
+    ["jobs", ["a post", crewProfileId]],
   ]) {
     assert.deepEqual(await ask(path), [200, [], []], path);
     // A session that has just ended still shows the public list.

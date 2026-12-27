@@ -20,7 +20,7 @@ export type OpenedAccount = {
   /** True while the administrator has taken the profile out of Find Crew. */
   profileHidden: boolean;
   /** True when a block stands between this member and somebody else. */
-  hidesPeople: boolean;
+  blocksPeople: boolean;
 };
 
 /**
@@ -44,7 +44,7 @@ export async function openAccount(
     crewId: text(data.crewId),
     canPublishJobs: data.canPublishJobs === true,
     profileHidden: data.profileHidden === true,
-    hidesPeople: data.hidesPeople === true,
+    blocksPeople: data.blocksPeople === true,
   };
 }
 

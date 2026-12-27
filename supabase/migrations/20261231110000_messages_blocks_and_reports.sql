@@ -4,7 +4,7 @@
 -- 2. A member can block another one. From then on the two neither find nor
 --    reach each other on BlueDeck.
 -- 3. Conversations: an employer with the people who applied, a captain with
---    the crew on board and with the people invited to join it.
+--    the crew on board, and somebody who was invited with whoever invited.
 -- 4. A member can report a profile, a job post, a conversation or a person.
 -- 5. The administrator decides about a report: nothing wrong, content taken
 --    down or account suspended. The last two can be taken back.
@@ -21,17 +21,36 @@ values ('2026-12-31', true);
 
 -- 1. Words that are refused -------------------------------------------------
 
--- Only words without a harmless meaning in the languages spoken on board or as
--- a name: somebody who is called Pornchai or Fuckar must be able to join, and
--- "slut" is Swedish for the end. Everything else is for the reports.
-create function private.bluedeck_is_objectionable(p_text text)
+-- Only words without a harmless meaning in the languages spoken on board:
+-- somebody who is called Pornchai or Fuckar must be able to join, and "slut"
+-- is Swedish for the end. Three of the words are harmless when they are
+-- written like a name or a title: Ibne (a Turk writes İbne) and Kaltak are
+-- names, and AMK follows a Finnish degree. In a text without a small letter,
+-- which may be shouting, only a field for a name lets them pass. Everything
+-- else is for the reports.
+create function private.bluedeck_is_objectionable(
+  p_text text,
+  p_is_name boolean default false
+)
 returns boolean
 language sql
 immutable
 set search_path to ''
 as $function$
   select coalesce(
-    lower(translate(p_text, 'İIŞÇĞÜÖ' || chr(775), 'iişçğüö')) ~ (
+    lower(translate(
+      regexp_replace(
+        p_text,
+        case
+          when p_is_name or p_text ~ '[a-zçğıöşü]'
+            then '\m(Ibne|IBNE|Kaltak|KALTAK|AMK)\M'
+          else '\m(Ibne|Kaltak)\M'
+        end,
+        '',
+        'g'
+      ),
+      'İIŞÇĞÜÖ' || chr(775), 'iişçğüö'
+    )) ~ (
       '(^|[^a-zçğıöşü])('
       || 'orospu[a-zçğıöşü]*'
       || '|siktir[a-zçğıöşü]*|sike(yim|rim|cem|ceğim)|sikik(ler)?'
@@ -53,14 +72,14 @@ as $function$
 $function$;
 
 -- For the server, which has to know before it creates an account.
-create function public.bluedeck_is_text_refused(p_text text)
+create function public.bluedeck_is_name_refused(p_name text)
 returns boolean
 language sql
 immutable
 security definer
 set search_path to ''
 as $function$
-  select private.bluedeck_is_objectionable(p_text);
+  select private.bluedeck_is_objectionable(p_name, true);
 $function$;
 
 -- The columns to look at are the arguments of the trigger. Only a text that
@@ -80,7 +99,9 @@ declare
 begin
   foreach field in array tg_argv loop
     if changed -> field is distinct from earlier -> field
-      and private.bluedeck_is_objectionable(changed ->> field)
+      and private.bluedeck_is_objectionable(
+        changed ->> field, field in ('full_name', 'name')
+      )
     then
       raise exception using
         errcode = 'BD010',
@@ -214,6 +235,37 @@ create index bluedeck_messages_conversation_idx
 create index bluedeck_messages_sender_idx
   on private.bluedeck_messages (sender_user_id, created_at desc);
 
+-- What somebody opened a conversation from. With their next message it becomes
+-- the heading for both; until then the other person hears nothing of it.
+create table private.bluedeck_conversation_openings (
+  conversation_id uuid not null,
+  user_id uuid not null,
+  job_post_id uuid references public.job_posts (id) on delete cascade,
+  yacht_id uuid references public.yachts (id) on delete cascade,
+  -- The newest message at that moment: once somebody writes in between, the
+  -- two are talking about something else.
+  after_message_id bigint not null,
+  opened_at timestamptz not null default statement_timestamp(),
+  primary key (conversation_id, user_id),
+  foreign key (conversation_id, user_id)
+    references private.bluedeck_conversation_members (conversation_id, user_id)
+    on delete cascade
+);
+create index bluedeck_conversation_openings_job_post_idx
+  on private.bluedeck_conversation_openings (job_post_id);
+create index bluedeck_conversation_openings_yacht_idx
+  on private.bluedeck_conversation_openings (yacht_id);
+
+-- Who knows the employer behind a job post: the employer wrote to them about
+-- it.
+create table private.bluedeck_known_employers (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  job_post_id uuid not null references public.job_posts (id) on delete cascade,
+  primary key (user_id, job_post_id)
+);
+create index bluedeck_known_employers_job_post_idx
+  on private.bluedeck_known_employers (job_post_id);
+
 create trigger bluedeck_messages_words
 before insert on private.bluedeck_messages
 for each row execute function private.bluedeck_refuse_objectionable_text(
@@ -255,11 +307,6 @@ create table private.bluedeck_reports (
     and (lifted_at is null or outcome in ('content_removed', 'account_suspended'))
   )
 );
-create unique index bluedeck_reports_open_once_idx
-  on private.bluedeck_reports (
-    reporter_user_id, kind, subject_id, reported_user_id
-  )
-  where status = 'open';
 create index bluedeck_reports_status_idx
   on private.bluedeck_reports (status, created_at);
 create index bluedeck_reports_reported_idx
@@ -278,6 +325,8 @@ alter table private.bluedeck_member_blocks enable row level security;
 alter table private.bluedeck_conversations enable row level security;
 alter table private.bluedeck_conversation_members enable row level security;
 alter table private.bluedeck_messages enable row level security;
+alter table private.bluedeck_conversation_openings enable row level security;
+alter table private.bluedeck_known_employers enable row level security;
 alter table private.bluedeck_reports enable row level security;
 alter table private.bluedeck_hidden_profiles enable row level security;
 revoke all on table
@@ -285,6 +334,8 @@ revoke all on table
   private.bluedeck_conversations,
   private.bluedeck_conversation_members,
   private.bluedeck_messages,
+  private.bluedeck_conversation_openings,
+  private.bluedeck_known_employers,
   private.bluedeck_reports,
   private.bluedeck_hidden_profiles
   from public, anon, authenticated, service_role;
@@ -358,6 +409,43 @@ as $function$
     );
 $function$;
 
+-- True when a block keeps a member from a job post. A block on an unnamed post
+-- leaves out the posts whose employer the member knows: if these went as well,
+-- the member would know who is behind the unnamed one.
+create function private.bluedeck_is_behind_block(
+  p_user_id uuid,
+  p_job_post_id uuid,
+  p_employer_user_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select exists (
+    select 1
+    from private.bluedeck_member_blocks as block
+    where (
+        block.blocker_user_id = p_employer_user_id
+        and block.blocked_user_id = p_user_id
+      )
+      or (
+        block.blocker_user_id = p_user_id
+        and block.blocked_user_id = p_employer_user_id
+        and (
+          block.known_from in ('person', 'job:' || p_job_post_id::text)
+          or not exists (
+            select 1
+            from private.bluedeck_known_employers as known
+            where known.user_id = p_user_id
+              and known.job_post_id = p_job_post_id
+          )
+        )
+      )
+  );
+$function$;
+
 -- The person behind something a member has in front of them, or nobody when
 -- the member may not see it. A page never learns the number of an account; it
 -- names what it shows:
@@ -369,7 +457,8 @@ $function$;
 --   invitation   the code of an invitation this member received
 --   team         an own team link or request
 --   captain      a yacht this member works on
---   crew_member  a place on an own yacht
+--   crew_member  a place on an own yacht. Not one that was only offered: with
+--                an invitation anybody could be written to
 create function private.bluedeck_person_behind(
   p_viewer_user_id uuid,
   p_kind text,
@@ -427,13 +516,25 @@ begin
         post.id,
         post.id,
         null::uuid,
-        'job:' || post.id::text,
-        jsonb_build_object(
-          'kind', 'job',
-          'title', coalesce(nullif(btrim(post.position), ''), post.title),
-          'number', post.listing_number
-        )
+        case
+          when known.user_id is null then 'job:' || post.id::text
+          else 'person'
+        end,
+        case
+          when known.user_id is null then jsonb_build_object(
+            'kind', 'job',
+            'title', coalesce(nullif(btrim(post.position), ''), post.title),
+            'number', post.listing_number
+          )
+          else jsonb_build_object(
+            'kind', 'person',
+            'name', private.bluedeck_person_name(post.created_by)
+          )
+        end
       from public.job_posts as post
+      left join private.bluedeck_known_employers as known
+        on known.job_post_id = post.id
+       and known.user_id = p_viewer_user_id
       where post.id = subject
         and (
           exists (
@@ -609,6 +710,9 @@ $function$;
 
 -- Blocking and its effects --------------------------------------------------
 
+-- What two people do with each other waits for the same lock, the one of a team
+-- request: a block, an application, an invitation, a message. So a block at the
+-- same moment either comes first or finds the other thing.
 create function public.bluedeck_block_member(
   p_user_id uuid,
   p_kind text,
@@ -645,6 +749,7 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'too_many');
   end if;
 
+  perform private.bluedeck_lock_team_couple_pair(p_user_id, person.person_id);
   insert into private.bluedeck_member_blocks as block (
     blocker_user_id, blocked_user_id, known_from, known_as
   )
@@ -671,6 +776,7 @@ begin
       on target.invitation_id = invitation.id
     where by_name
       and invitation.status = 'pending'
+      and invitation.expires_at > statement_timestamp()
       and (
         (
           invitation.invited_by = p_user_id
@@ -714,44 +820,63 @@ begin
   using public.job_posts as post
   where post.id = saved.job_post_id
     and (
-      (saved.user_id = p_user_id and post.created_by = person.person_id)
+      (
+        saved.user_id = p_user_id
+        and post.created_by = person.person_id
+        and private.bluedeck_is_behind_block(
+          p_user_id, post.id, post.created_by
+        )
+      )
       or (saved.user_id = person.person_id and post.created_by = p_user_id)
     );
 
-  -- An own application is withdrawn, one at an own job post turned down.
-  -- Somebody who was hired already stays hired.
+  -- An application by this member, alone or together with others, is withdrawn,
+  -- also one that was turned down: the employer no longer sees the CV. One at
+  -- an own job post is turned down. Somebody who was hired stays hired.
   for waiting in
     select
       application.id,
-      application.job_post_id,
-      application.applicant_user_id = p_user_id as own
-    from public.job_applications as application
+      application.applicant_user_id,
+      applicant.user_id = p_user_id as own
+    from (
+      select sent.id as application_id, sent.applicant_user_id as user_id
+      from public.job_applications as sent
+      where sent.applicant_user_id in (p_user_id, person.person_id)
+      union
+      select partner.application_id, partner.member_user_id
+      from public.job_application_team_members as partner
+      where partner.member_user_id in (p_user_id, person.person_id)
+    ) as applicant
+    inner join public.job_applications as application
+      on application.id = applicant.application_id
     inner join public.job_posts as post
       on post.id = application.job_post_id
-    where application.status in ('submitted', 'reviewing', 'shortlisted')
-      and (
-        (
-          application.applicant_user_id = p_user_id
-          and post.created_by = person.person_id
+    where (
+        applicant.user_id = p_user_id
+        and post.created_by = person.person_id
+        and application.status in (
+          'submitted', 'reviewing', 'shortlisted', 'rejected'
         )
-        or (
-          by_name
-          and application.applicant_user_id = person.person_id
-          and public.bluedeck_can_manage_job(p_user_id, post.id)
+        and private.bluedeck_is_behind_block(
+          p_user_id, post.id, post.created_by
         )
       )
-    order by application.job_post_id, application.id
+      or (
+        by_name
+        and applicant.user_id = person.person_id
+        and application.status in ('submitted', 'reviewing', 'shortlisted')
+        and public.bluedeck_can_manage_job(p_user_id, post.id)
+      )
+    order by application.id
+    for update of application
   loop
-    perform pg_catalog.pg_advisory_xact_lock(
-      pg_catalog.hashtextextended(
-        'bluedeck-job-application:' || waiting.job_post_id::text, 0
-      )
-    );
     update public.job_applications as application
     set status = case when waiting.own then 'withdrawn' else 'rejected' end,
-        updated_by = p_user_id
-    where application.id = waiting.id
-      and application.status in ('submitted', 'reviewing', 'shortlisted');
+        -- Only the one who sent it can withdraw it.
+        updated_by = case
+          when waiting.own then waiting.applicant_user_id else p_user_id
+        end
+    where application.id = waiting.id;
   end loop;
 
   return jsonb_build_object('ok', true, 'blockId', new_block_id);
@@ -819,7 +944,15 @@ as $function$
   inner join private.bluedeck_member_blocks as block
     on block.blocker_user_id = p_user_id
    and block.blocked_user_id = behind.person_id
-   and block.known_from = behind.known_from
+   and (
+     block.known_from = behind.known_from
+     -- Made on this post before the employer was known.
+     or (
+       p_kind = 'job'
+       and block.known_from = 'job:' || behind.job_post_id::text
+     )
+   )
+  order by block.known_from = 'person' desc
   limit 1;
 $function$;
 
@@ -837,8 +970,9 @@ as $function$
 $function$;
 
 -- Whose profile and whose job posts a member does not meet in the lists. The
--- profile of an employer who was only blocked on a job post stays visible:
--- its absence would tell who the employer is.
+-- profile of an employer who was only blocked on a job post stays visible, and
+-- so do the posts whose employer the member knows: their absence would tell who
+-- the employer is.
 create function public.bluedeck_people_to_hide(p_user_id uuid)
 returns jsonb
 language sql
@@ -851,7 +985,16 @@ as $function$
       jsonb_agg(distinct person.id) filter (where person.by_name),
       '[]'::jsonb
     ),
-    'jobs', coalesce(jsonb_agg(distinct person.id), '[]'::jsonb)
+    'employers', coalesce(jsonb_agg(distinct person.id), '[]'::jsonb),
+    'exceptJobs', (
+      select coalesce(jsonb_agg(post.id), '[]'::jsonb)
+      from private.bluedeck_known_employers as known
+      inner join public.job_posts as post on post.id = known.job_post_id
+      where known.user_id = p_user_id
+        and not private.bluedeck_is_behind_block(
+          p_user_id, post.id, post.created_by
+        )
+    )
   )
   from (
     select
@@ -900,10 +1043,42 @@ as $function$
         and post.closes_at > statement_timestamp()
         and post.created_by <> p_actor_user_id
         and private.bluedeck_has_job_publisher_authority(post.created_by)
-        and not private.bluedeck_is_out_of_reach(p_actor_user_id, post.created_by)
-        and not private.bluedeck_is_out_of_reach(post.created_by, p_actor_user_id)
+        and not private.bluedeck_is_behind_block(
+          p_actor_user_id, post.id, post.created_by
+        )
     );
 $function$;
+
+-- Whether they may apply was asked before; here once more with the lock, for
+-- everybody in the application.
+create function private.bluedeck_guard_application_blocks()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  employer uuid;
+begin
+  select post.created_by
+  into employer
+  from public.job_posts as post
+  where post.id = new.job_post_id;
+  perform private.bluedeck_lock_team_couple_pair(new.member_user_id, employer);
+  if private.bluedeck_is_behind_block(
+    new.member_user_id, new.job_post_id, employer
+  ) then
+    raise exception using
+      errcode = '42501',
+      message = 'This role is not accepting an application from this account.';
+  end if;
+  return new;
+end;
+$function$;
+
+create trigger job_application_team_members_03_blocked_people
+before insert on public.job_application_team_members
+for each row execute function private.bluedeck_guard_application_blocks();
 
 -- Nobody is invited across a block, whichever way the invitation is made.
 -- BD002 tells a member about the own block; the other person's stays secret.
@@ -913,11 +1088,17 @@ create function private.bluedeck_refuse_blocked_pair(
 )
 returns void
 language plpgsql
-stable
 security definer
 set search_path to ''
 as $function$
 begin
+  -- A captain can put the own profile on board.
+  if p_actor_user_id = p_other_user_id then
+    return;
+  end if;
+  perform private.bluedeck_lock_team_couple_pair(
+    p_actor_user_id, p_other_user_id
+  );
   if exists (
     select 1
     from private.bluedeck_member_blocks as block
@@ -1012,6 +1193,27 @@ as $function$
   end;
 $function$;
 
+-- What this member opened the conversation from, until somebody writes.
+create function private.bluedeck_current_opening(
+  p_user_id uuid,
+  p_conversation_id uuid
+)
+returns setof private.bluedeck_conversation_openings
+language sql
+stable
+security definer
+set search_path to ''
+rows 1
+as $function$
+  select opening.*
+  from private.bluedeck_conversation_openings as opening
+  inner join private.bluedeck_conversations as conversation
+    on conversation.id = opening.conversation_id
+  where opening.conversation_id = p_conversation_id
+    and opening.user_id = p_user_id
+    and opening.after_message_id = coalesce(conversation.last_message_id, 0);
+$function$;
+
 create function public.bluedeck_open_conversation(
   p_user_id uuid,
   p_kind text,
@@ -1050,53 +1252,58 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'yourself');
   end if;
 
-  perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended(
-      'bluedeck-conversation:'
-        || least(p_user_id, person.person_id)::text || ':'
-        || greatest(p_user_id, person.person_id)::text,
-      0
-    )
-  );
-
+  perform private.bluedeck_lock_team_couple_pair(p_user_id, person.person_id);
   select membership.conversation_id
   into found_id
   from private.bluedeck_conversation_members as membership
   where membership.user_id = p_user_id
     and membership.other_user_id = person.person_id;
-  if found then
-    -- The heading names what connects the two at present.
-    update private.bluedeck_conversations as conversation
-    set job_post_id = person.job_post_id,
-        yacht_id = person.yacht_id
-    where conversation.id = found_id;
-    return jsonb_build_object('ok', true, 'conversationId', found_id);
+  if not found then
+    state := private.bluedeck_conversation_state(p_user_id, person.person_id);
+    if state = 'open'
+      and private.bluedeck_is_out_of_reach(p_user_id, person.person_id)
+    then
+      state := 'unavailable';
+    end if;
+    if state <> 'open' then
+      return jsonb_build_object('ok', false, 'reason', state);
+    end if;
+    if (
+      select count(*)
+      from private.bluedeck_conversations as conversation
+      where conversation.started_by = p_user_id
+        and conversation.created_at > statement_timestamp() - interval '1 day'
+    ) >= 50 then
+      return jsonb_build_object('ok', false, 'reason', 'too_many');
+    end if;
+
+    insert into private.bluedeck_conversations as conversation (started_by)
+    values (p_user_id)
+    returning conversation.id into found_id;
+    insert into private.bluedeck_conversation_members (
+      conversation_id, user_id, other_user_id
+    )
+    values
+      (found_id, p_user_id, person.person_id),
+      (found_id, person.person_id, p_user_id);
   end if;
 
-  state := private.bluedeck_conversation_state(p_user_id, person.person_id);
-  if state <> 'open' then
-    return jsonb_build_object('ok', false, 'reason', state);
-  end if;
-  if (
-    select count(*)
-    from private.bluedeck_conversations as conversation
-    where conversation.started_by = p_user_id
-      and conversation.created_at > statement_timestamp() - interval '1 day'
-  ) >= 50 then
-    return jsonb_build_object('ok', false, 'reason', 'too_many');
-  end if;
-
-  insert into private.bluedeck_conversations as conversation (
-    started_by, job_post_id, yacht_id
+  insert into private.bluedeck_conversation_openings as opening (
+    conversation_id, user_id, job_post_id, yacht_id, after_message_id
   )
-  values (p_user_id, person.job_post_id, person.yacht_id)
-  returning conversation.id into found_id;
-  insert into private.bluedeck_conversation_members (
-    conversation_id, user_id, other_user_id
-  )
-  values
-    (found_id, p_user_id, person.person_id),
-    (found_id, person.person_id, p_user_id);
+  select
+    conversation.id,
+    p_user_id,
+    person.job_post_id,
+    person.yacht_id,
+    coalesce(conversation.last_message_id, 0)
+  from private.bluedeck_conversations as conversation
+  where conversation.id = found_id
+  on conflict (conversation_id, user_id) do update
+    set job_post_id = excluded.job_post_id,
+        yacht_id = excluded.yacht_id,
+        after_message_id = excluded.after_message_id,
+        opened_at = excluded.opened_at;
   return jsonb_build_object('ok', true, 'conversationId', found_id);
 end;
 $function$;
@@ -1117,6 +1324,8 @@ declare
     regexp_replace(coalesce(p_body, ''), E'\r\n?', E'\n', 'g'), E' \n\t'
   );
   other_person uuid;
+  about record;
+  opened record;
   state text;
   sent record;
 begin
@@ -1128,12 +1337,25 @@ begin
 
   select membership.other_user_id
   into other_person
+  from private.bluedeck_conversation_members as membership
+  where membership.conversation_id = p_conversation_id
+    and membership.user_id = p_user_id;
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+  perform private.bluedeck_lock_team_couple_pair(p_user_id, other_person);
+  -- The two people first and then the conversation, as when an account is
+  -- deleted: otherwise the one could wait for the other for ever.
+  perform 1
+  from auth.users as account
+  where account.id in (p_user_id, other_person)
+  order by account.id
+  for key share;
+  select conversation.job_post_id, conversation.yacht_id
+  into about
   from private.bluedeck_conversations as conversation
-  inner join private.bluedeck_conversation_members as membership
-    on membership.conversation_id = conversation.id
-   and membership.user_id = p_user_id
   where conversation.id = p_conversation_id
-  for update of conversation;
+  for update;
   if not found then
     return jsonb_build_object('ok', false, 'reason', 'not_found');
   end if;
@@ -1170,14 +1392,31 @@ begin
     )
     values (p_conversation_id, p_user_id, p_key, message_text)
     returning message.id, message.body, message.created_at into sent;
+
+    -- The heading for both is what the sender opened the conversation from.
+    select opening.job_post_id, opening.yacht_id
+    into opened
+    from private.bluedeck_current_opening(p_user_id, p_conversation_id)
+      as opening;
+    if found then
+      about := opened;
+    end if;
+    delete from private.bluedeck_conversation_openings as opening
+    where opening.conversation_id = p_conversation_id
+      and opening.user_id = p_user_id;
     update private.bluedeck_conversations as conversation
     set last_message_id = sent.id,
-        last_message_at = sent.created_at
+        last_message_at = sent.created_at,
+        job_post_id = about.job_post_id,
+        yacht_id = about.yacht_id
     where conversation.id = p_conversation_id;
-    update private.bluedeck_conversation_members as membership
-    set last_read_message_id = sent.id
-    where membership.conversation_id = p_conversation_id
-      and membership.user_id = p_user_id;
+    -- An employer who writes about a job post is no longer unnamed there.
+    insert into private.bluedeck_known_employers (user_id, job_post_id)
+    select other_person, post.id
+    from public.job_posts as post
+    where post.id = about.job_post_id
+      and post.created_by = p_user_id
+    on conflict (user_id, job_post_id) do nothing;
   end if;
 
   return jsonb_build_object('ok', true, 'message', jsonb_build_object(
@@ -1320,14 +1559,23 @@ declare
   has_more boolean;
 begin
   select
-    conversation.job_post_id,
-    conversation.yacht_id,
+    case
+      when opening.user_id is null then conversation.job_post_id
+      else opening.job_post_id
+    end as job_post_id,
+    case
+      when opening.user_id is null then conversation.yacht_id
+      else opening.yacht_id
+    end as yacht_id,
     membership.other_user_id,
     membership.cleared_message_id
   into entry
   from private.bluedeck_conversation_members as membership
   inner join private.bluedeck_conversations as conversation
     on conversation.id = membership.conversation_id
+  left join private.bluedeck_current_opening(p_user_id, p_conversation_id)
+    as opening
+    on opening.conversation_id = membership.conversation_id
   where membership.conversation_id = p_conversation_id
     and membership.user_id = p_user_id;
   if not found then
@@ -1341,7 +1589,11 @@ begin
           'id', page.id,
           'mine', page.sender_user_id = p_user_id,
           'text', page.body,
-          'at', page.created_at
+          'at', page.created_at,
+          -- By this the sender's device knows that the message arrived.
+          'key', case
+            when page.sender_user_id = p_user_id then page.message_key
+          end
         )
         order by page.id
       ) filter (where page.place <= page_size),
@@ -1353,6 +1605,7 @@ begin
     select
       message.id,
       message.sender_user_id,
+      message.message_key,
       message.body,
       message.created_at,
       row_number() over (order by message.id desc) as place
@@ -1602,6 +1855,7 @@ set search_path to ''
 as $function$
 declare
   person record;
+  note_text text := btrim(coalesce(p_note, ''));
 begin
   select behind.*
   into person
@@ -1614,6 +1868,21 @@ begin
   if person.person_id = p_user_id then
     return jsonb_build_object('ok', false, 'reason', 'yourself');
   end if;
+  -- Sent once more after a lost answer it is no second report. Everything else
+  -- is: what somebody adds later must not replace what was seen before.
+  if exists (
+    select 1
+    from private.bluedeck_reports as report
+    where report.reporter_user_id = p_user_id
+      and report.reported_user_id = person.person_id
+      and report.kind = p_kind
+      and report.subject_id = person.subject_id
+      and report.reason = p_reason
+      and report.note = note_text
+      and report.created_at > statement_timestamp() - interval '10 minutes'
+  ) then
+    return jsonb_build_object('ok', true);
+  end if;
   if (
     select count(*)
     from private.bluedeck_reports as report
@@ -1623,7 +1892,6 @@ begin
     return jsonb_build_object('ok', false, 'reason', 'too_many');
   end if;
 
-  -- Somebody who reports the same once more has something to add.
   insert into private.bluedeck_reports (
     reporter_user_id, reported_user_id, kind, subject_id, reason, note, content
   )
@@ -1633,17 +1901,11 @@ begin
     p_kind,
     person.subject_id,
     p_reason,
-    btrim(coalesce(p_note, '')),
+    note_text,
     private.bluedeck_reported_content(
       p_kind, person.subject_id, person.person_id
     )
-  )
-  on conflict (reporter_user_id, kind, subject_id, reported_user_id)
-    where status = 'open'
-  do update
-    set reason = excluded.reason,
-        note = excluded.note,
-        content = excluded.content;
+  );
   return jsonb_build_object('ok', true);
 end;
 $function$;
@@ -1847,6 +2109,7 @@ as $function$
 declare
   target private.bluedeck_reports%rowtype;
   note_text text := left(btrim(coalesce(p_note, '')), 500);
+  place record;
 begin
   perform private.bluedeck_require_administrator(p_admin_user_id);
   if p_decision is null or p_decision not in (
@@ -1857,6 +2120,15 @@ begin
       message = 'This is not a decision about a report.';
   end if;
 
+  -- The person first and then the reports, as when an account is deleted.
+  perform 1
+  from auth.users as account
+  where account.id = (
+    select report.reported_user_id
+    from private.bluedeck_reports as report
+    where report.id = p_report_id
+  )
+  for no key update;
   select report.*
   into target
   from private.bluedeck_reports as report
@@ -1874,6 +2146,37 @@ begin
       update auth.users as account
       set banned_until = null
       where account.id = target.reported_user_id;
+      -- The suspension took this person off the yachts, so that ends as well.
+      for place in
+        select membership.id, membership.start_date
+        from private.membership_authority_quarantine as note
+        inner join public.yacht_crew_memberships as membership
+          on membership.id = note.membership_id
+        inner join public.crew_profiles as profile
+          on profile.id = membership.crew_profile_id
+        where profile.user_id = target.reported_user_id
+          and membership.status = 'inactive'
+          and note.reason = 'active_membership_account_disabled'
+          and note.quarantined_at >= (
+            select min(report.decided_at)
+            from private.bluedeck_reports as report
+            where report.reported_user_id = target.reported_user_id
+              and report.outcome = 'account_suspended'
+              and report.lifted_at is null
+          )
+        order by membership.id
+        for update of membership
+      loop
+        update public.yacht_crew_memberships as membership
+        set status = 'active'
+        where membership.id = place.id;
+        -- Coming on board sets the day; here it is the same stay as before.
+        update public.yacht_crew_memberships as membership
+        set start_date = place.start_date
+        where membership.id = place.id;
+        delete from private.membership_authority_quarantine as note
+        where note.membership_id = place.id;
+      end loop;
     elsif target.outcome = 'content_removed' and target.kind = 'crew' then
       delete from private.bluedeck_hidden_profiles as hidden
       where hidden.crew_profile_id = target.subject_id;
@@ -1925,6 +2228,14 @@ begin
     ) then
       return jsonb_build_object('ok', false, 'reason', 'administrator');
     end if;
+    -- A note about an earlier time would hide the one about this suspension.
+    delete from private.membership_authority_quarantine as note
+    using public.yacht_crew_memberships as membership,
+      public.crew_profiles as profile
+    where membership.id = note.membership_id
+      and membership.status = 'active'
+      and profile.id = membership.crew_profile_id
+      and profile.user_id = target.reported_user_id;
     -- The sign-in service cannot read "for ever"; a hundred years will do.
     update auth.users as account
     set banned_until = statement_timestamp() + interval '100 years'
@@ -1969,6 +2280,32 @@ as $function$
     from private.bluedeck_hidden_profiles as hidden
     where hidden.crew_profile_id = p_crew_profile_id
   );
+$function$;
+
+-- The sign-in service speaks of a suspended account before it looks at the
+-- password. Only whoever knows the password is told.
+create function public.bluedeck_account_is_suspended(
+  p_email text,
+  p_password text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  suspended_user uuid;
+begin
+  select account.id
+  into suspended_user
+  from auth.users as account
+  where account.email = lower(btrim(p_email))
+    and account.banned_until > statement_timestamp()
+    and account.deleted_at is null;
+  return found
+    and public.bluedeck_check_account_password(suspended_user, p_password)
+      = 'correct';
+end;
 $function$;
 
 -- The directory leaves out hidden profiles.
@@ -2198,11 +2535,11 @@ as $function$
       from private.bluedeck_hidden_profiles as hidden
       where hidden.crew_profile_id = crew.id
     ),
-    -- Then the lists have to be asked for in this member's name.
-    'hidesPeople', exists (
+    -- Only the own blocks: that somebody blocked this member is not told.
+    'blocksPeople', exists (
       select 1
       from private.bluedeck_member_blocks as block
-      where account.id in (block.blocker_user_id, block.blocked_user_id)
+      where block.blocker_user_id = account.id
     ),
     'complete', entitlement.user_id is not null
       and base.id is not null
@@ -2331,6 +2668,8 @@ begin
       where membership.conversation_id = conversation.id
     );
   get diagnostics purged_conversations = row_count;
+  delete from private.bluedeck_conversation_openings as opening
+  where opening.opened_at < statement_timestamp() - interval '2 days';
 
   -- A report stays as long as its measure is in force.
   delete from private.bluedeck_reports as report
@@ -2372,16 +2711,19 @@ $function$;
 -- Rights: every answer goes through the server ------------------------------
 
 revoke all on function
-  private.bluedeck_is_objectionable(text),
+  private.bluedeck_is_objectionable(text, boolean),
   private.bluedeck_refuse_objectionable_text(),
   private.bluedeck_person_name(uuid),
   private.bluedeck_are_apart(uuid, uuid),
   private.bluedeck_is_out_of_reach(uuid, uuid),
+  private.bluedeck_is_behind_block(uuid, uuid, uuid),
   private.bluedeck_person_behind(uuid, text, text, uuid),
+  private.bluedeck_guard_application_blocks(),
   private.bluedeck_refuse_blocked_pair(uuid, uuid),
   private.bluedeck_guard_invitation_blocks(),
   private.bluedeck_guard_team_blocks(),
   private.bluedeck_conversation_state(uuid, uuid),
+  private.bluedeck_current_opening(uuid, uuid),
   private.bluedeck_conversation_occasion(uuid, uuid, uuid, uuid),
   private.bluedeck_reported_content(text, uuid, uuid),
   private.bluedeck_mark_removed_job_post(),
@@ -2393,7 +2735,7 @@ revoke all on function
   from public, anon, authenticated, service_role;
 
 revoke all on function
-  public.bluedeck_is_text_refused(text),
+  public.bluedeck_is_name_refused(text),
   public.bluedeck_block_member(uuid, text, text, uuid),
   public.bluedeck_unblock_member(uuid, uuid),
   public.bluedeck_list_blocks(uuid),
@@ -2412,10 +2754,11 @@ revoke all on function
   public.bluedeck_list_reports_for_admin(uuid, text, integer),
   public.bluedeck_decide_report(uuid, uuid, text, text),
   public.bluedeck_profile_is_hidden(uuid),
+  public.bluedeck_account_is_suspended(text, text),
   public.bluedeck_export_account(uuid)
   from public, anon, authenticated;
 grant execute on function
-  public.bluedeck_is_text_refused(text),
+  public.bluedeck_is_name_refused(text),
   public.bluedeck_block_member(uuid, text, text, uuid),
   public.bluedeck_unblock_member(uuid, uuid),
   public.bluedeck_list_blocks(uuid),
@@ -2434,6 +2777,7 @@ grant execute on function
   public.bluedeck_list_reports_for_admin(uuid, text, integer),
   public.bluedeck_decide_report(uuid, uuid, text, text),
   public.bluedeck_profile_is_hidden(uuid),
+  public.bluedeck_account_is_suspended(text, text),
   public.bluedeck_export_account(uuid)
   to service_role;
 

@@ -30,6 +30,7 @@ function harness(options = {}) {
   let ready = options.ready !== false;
   const serviceClient = { async rpc(name) {
     events.push(name);
+    if (name === "bluedeck_account_is_suspended") return { data: options.suspended ?? null, error: null };
     if (name === "bluedeck_account_is_ready") return { data: ready, error: null };
     if (name === "bluedeck_recover_signup_account") {
       if (options.recoveryError) return { data: null, error: { code: "PGRST002" } };
@@ -110,10 +111,16 @@ test("invalid credentials never reach privileged account provisioning", async ()
   assert.deepEqual(api.events, ["password"]);
 });
 
-test("a suspended person learns why the login does not work", async () => {
-  const api = harness({ invalid: "user_banned" });
-  const response = await api.POST(loginRequest());
-  assert.equal(response.status, 400);
-  assert.equal((await response.json()).code, "account_suspended");
-  assert.deepEqual(api.events, ["password"]);
+test("only whoever knows the password learns of a suspension", async () => {
+  for (const [suspended, code] of [
+    [true, "account_suspended"],
+    [false, "invalid_credentials"],
+    [undefined, "invalid_credentials"],
+  ]) {
+    const api = harness({ invalid: "user_banned", suspended });
+    const response = await api.POST(loginRequest());
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).code, code);
+    assert.deepEqual(api.events, ["password", "bluedeck_account_is_suspended"]);
+  }
 });

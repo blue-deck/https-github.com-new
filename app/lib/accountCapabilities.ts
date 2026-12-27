@@ -20,8 +20,8 @@ export type AccountCapabilities = {
   canSeeCrewPersonalDetails: boolean;
   /** True while BlueDeck has taken the own profile out of Find Crew. */
   profileHidden: boolean;
-  /** True when the lists have to leave somebody out for this member. */
-  hidesPeople: boolean;
+  /** True once this member blocked somebody. Being blocked is not told. */
+  blocksPeople: boolean;
 };
 
 export async function loadAccountCapabilities(
@@ -51,7 +51,7 @@ export async function loadAccountCapabilities(
     canUseCrewWorkspace: value.canUseCrewWorkspace,
     canSeeCrewPersonalDetails: value.canSeeCrewPersonalDetails === true,
     profileHidden: value.profileHidden === true,
-    hidesPeople: value.hidesPeople === true,
+    blocksPeople: value.blocksPeople === true,
   };
 }
 

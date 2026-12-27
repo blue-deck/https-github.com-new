@@ -113,7 +113,7 @@ export function ConversationPage({ id }: { id: string }) {
           more={list.more}
           older={list.older}
           onLoadOlder={() => void list.loadOlder()}
-          onSendAgain={(message) => sendAgain(id, message)}
+          onSendAgain={() => sendAgain(id)}
           onEdit={(message) => {
             takeBack(id, message);
             write([message.text, text].filter(Boolean).join("\n"));

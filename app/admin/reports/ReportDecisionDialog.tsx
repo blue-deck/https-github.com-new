@@ -81,7 +81,7 @@ const copy = {
     saved: "Decision saved.",
     suspendTitle: "Suspend this account?",
     suspendText: (name: string) =>
-      `${name} is signed out at once and cannot sign in until you open the account again.`,
+      `${name} is signed out at once and cannot sign in until you open the account again. Then the places on yachts come back, but not the invitations that were waiting.`,
     suspend: "Suspend",
     cancel: "Cancel",
     decided: "Decided on",
@@ -139,7 +139,7 @@ const copy = {
     saved: "Karar kaydedildi.",
     suspendTitle: "Bu hesap askıya alınsın mı?",
     suspendText: (name: string) =>
-      `${name} hemen çıkış yapar; siz hesabı yeniden açana kadar giriş yapamaz.`,
+      `${name} hemen çıkış yapar; siz hesabı yeniden açana kadar giriş yapamaz. Hesabı açınca yatlardaki yeri geri gelir, bekleyen davetler geri gelmez.`,
     suspend: "Askıya al",
     cancel: "Vazgeç",
     decided: "Karar tarihi",
