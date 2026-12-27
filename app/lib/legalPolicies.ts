@@ -1,5 +1,5 @@
-export const privacyPolicyVersion = "2026-08-08";
-export const termsOfUseVersion = "2026-08-08";
+export const privacyPolicyVersion = "2026-12-27";
+export const termsOfUseVersion = "2026-12-27";
 
 export type LegalAcceptance = {
   accepted: true;
