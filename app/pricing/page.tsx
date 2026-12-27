@@ -13,7 +13,7 @@ const copy = {
       "Find Crew stays open to browse. Full Crew Portal, CV and contact access will soon be available with a paid BlueDeck membership.",
     includesTitle: "What full access will include",
     includes: [
-      "The complete Crew CV with full name, date of birth and personal details",
+      "The complete Crew CV with full name and personal details",
       "The crew member’s phone number and email address",
       "References selected for the CV, with their contact details",
       "All work experience, including experience photos",
@@ -38,7 +38,7 @@ const copy = {
       "Find Crew’a göz atmak açık kalıyor. Tam Crew Portal, CV ve iletişim erişimi yakında ücretli BlueDeck üyeliğiyle açılacak.",
     includesTitle: "Tam erişim neleri kapsayacak",
     includes: [
-      "Tam ad, doğum tarihi ve kişisel bilgilerle eksiksiz Crew CV",
+      "Tam ad ve kişisel bilgilerle eksiksiz Crew CV",
       "Crew üyesinin telefon numarası ve e-posta adresi",
       "CV için seçilmiş referanslar ve iletişim bilgileri",
       "Deneyim fotoğraflarıyla birlikte tüm iş deneyimi",

@@ -64,6 +64,18 @@ export async function canViewCrewCv({
   return { allowed: false, action: "pricing" };
 }
 
+// Bases that may receive the crew member's date of birth. Anything not listed
+// here, including job_application and any future basis such as a paid
+// membership, receives the CV without it.
+const dateOfBirthBases: ReadonlySet<CrewCvAccessBasis> = new Set([
+  "owner",
+  "administrator",
+]);
+
+export function crewCvReleasesDateOfBirth(access: CrewCvAccess) {
+  return access.allowed === true && dateOfBirthBases.has(access.basis);
+}
+
 async function viewerIsPlatformAdministrator(
   serviceClient: SupabaseClient,
   viewerId: string,

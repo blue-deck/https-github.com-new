@@ -24,8 +24,14 @@ export type { CrewCvDocumentData, CrewPortalGalleryData };
 // Full Crew Portal / CV data. Callers must have passed canViewCrewCv first:
 // this includes the crew member's full name, birth date and contact details.
 
+export type CrewCvRelease = {
+  // Only set from crewCvReleasesDateOfBirth (canViewCrewCv basis allowlist).
+  dateOfBirth: boolean;
+};
+
 export async function loadCrewCvDocument(
   context: EligiblePublicCrewContext,
+  release: CrewCvRelease = { dateOfBirth: false },
 ): Promise<CrewCvDocumentData | null> {
   const { crewId: cleanCrewId, serviceClient } = context;
   const profile = context.profile as Row;
@@ -53,9 +59,16 @@ export async function loadCrewCvDocument(
     return null;
   }
 
+  // The birth date is withheld unless this viewer's access basis releases it.
+  const { date_of_birth: dateOfBirth, ...projectedProfile } =
+    projectPublicCrewCvProfile(profile, context.discovery);
+
   return {
     profile: {
-      ...projectPublicCrewCvProfile(profile, context.discovery),
+      ...projectedProfile,
+      ...(release.dateOfBirth === true && dateOfBirth
+        ? { date_of_birth: dateOfBirth }
+        : {}),
       public_crew_id: cleanCrewId,
       profile_photo_url: safeOwnedPublicMediaUrl(profile.profile_photo_url, [
         profileId,
