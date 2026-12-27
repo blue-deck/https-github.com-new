@@ -92,7 +92,8 @@ import {
   preparePhotoUpload,
 } from "../lib/photoUpload";
 import { resolveSupabaseUrl } from "../lib/supabaseConfig";
-import { yachtPositionTitles } from "../lib/yachtOperations";
+import { useUnsavedChangesGuard } from "../lib/useUnsavedChangesGuard";
+import { canonicalPosition, positionTitles } from "../lib/yachtOperations";
 import { downloadCvPages } from "../lib/cvPdfDownload";
 import { assertCvPdfActive, awaitCvPdf, CvPdfTimeoutError, runCvPdfJob } from "../lib/cvPdfAsync";
 
@@ -146,15 +147,6 @@ type Experience = {
   photo_url: string;
 };
 
-type PortfolioPhoto = {
-  id?: string;
-  created_at?: string;
-  title: string;
-  image_url: string;
-  location: string;
-  gallery_order?: number;
-};
-
 type ReferenceEntry = {
   id?: string;
   crew_experience_id?: string | null;
@@ -168,7 +160,7 @@ type ReferenceEntry = {
   show_on_cv: boolean;
 };
 
-type RelatedKind = "document" | "experience" | "reference" | "portfolio";
+type RelatedKind = "document" | "experience" | "reference";
 type CvPreferenceGroup = {
   label: string;
   items: string[];
@@ -326,13 +318,33 @@ const emptyReference: ReferenceEntry = {
   show_on_cv: true,
 };
 
+const leaveQuestion = {
+  en: {
+    title: "Leave without saving?",
+    message: "What you typed here will be lost.",
+    confirmLabel: "Leave",
+    cancelLabel: "Stay here",
+  },
+  tr: {
+    title: "Kaydetmeden çıkılsın mı?",
+    message: "Burada yazdıklarınız kaybolacak.",
+    confirmLabel: "Çık",
+    cancelLabel: "Burada kal",
+  },
+};
+
+/** Each form of this page asks before its own unsaved entries are lost. */
+function useLeaveWarning(dirty: boolean) {
+  const { language } = useLanguage();
+  useUnsavedChangesGuard(dirty, leaveQuestion[language]);
+}
+
 export default function ProfilePage() {
   const { language } = useLanguage();
   const [profile, setProfile] = useState<CrewProfile>({});
   const [documents, setDocuments] = useState<CrewCertificate[]>([]);
   const [experiences, setExperiences] = useState<Experience[]>([]);
   const [references, setReferences] = useState<ReferenceEntry[]>([]);
-  const [portfolio, setPortfolio] = useState<PortfolioPhoto[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -358,12 +370,16 @@ export default function ProfilePage() {
   const uploadRunRef = useRef(0);
   const profileSaveQueueRef = useRef<Promise<boolean>>(Promise.resolve(true));
   const profileSaveSequenceRef = useRef(0);
+  // The profile photo as last loaded or saved. A photo that could not be opened
+  // looks like no photo at all, so only a changed one is ever sent.
+  const storedPhotoRef = useRef("");
 
   const sortedDocuments = useMemo(() => sortCertificates(documents), [documents]);
   const cvDocuments = cvCertificates(documents.filter((item) => item.show_on_cv));
   const cvReferences = references.filter((item) => item.show_on_cv);
   const expiryAlerts = documents.filter((item) => !item.no_expiry && expiryState(item.expiry_date) !== "none");
   const profileDirty = !saveStateEquals(profileSaveState(profile), profileSaveState(savedProfile));
+  useLeaveWarning(profileDirty && !saving);
   const currentPositionValue = getProfileCurrentPosition(profile);
   const discoverySettings = parseCrewDiscoverySettings(profile.notes);
   const skillsCount =
@@ -410,15 +426,11 @@ export default function ProfilePage() {
   );
   const cvCompletionPercent = useMemo(
     () =>
-      calculateCvCompletion({
+      calculateCrewProfileCompletion({
         profile,
-        documents: cvDocuments,
-        yachtExperiences: editableYachtExperiences,
-        otherWorkExperiences: editableOtherWorkExperiences,
-        references: cvReferences,
-        portfolio,
+        experiences: [...editableYachtExperiences, ...editableOtherWorkExperiences],
       }),
-    [profile, cvDocuments, editableYachtExperiences, editableOtherWorkExperiences, cvReferences, portfolio],
+    [profile, editableYachtExperiences, editableOtherWorkExperiences],
   );
   const studioTabs: Array<{
     id: CvStudioTab;
@@ -542,6 +554,7 @@ export default function ProfilePage() {
         [existingProfile.id, user.id],
         resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL),
       );
+      storedPhotoRef.current = normalizedProfile.profile_photo_url || "";
       setProfile(normalizedProfile);
       setSavedProfile(normalizedProfile);
       await loadRelated(existingProfile.id);
@@ -574,7 +587,6 @@ export default function ProfilePage() {
       documents?: CrewCertificate[];
       experiences?: Experience[];
       references?: ReferenceEntry[];
-      portfolio?: PortfolioPhoto[];
     } | null;
 
     if (!response.ok || !result?.ok) {
@@ -585,7 +597,6 @@ export default function ProfilePage() {
     setDocuments(result.documents || []);
     setExperiences((result.experiences || []).map(normalizeExperienceRecord));
     setReferences(result.references || []);
-    setPortfolio(sortPortfolioPhotos((result.portfolio || []).map(normalizePortfolioRecord)));
   }
 
   function saveProfile(
@@ -602,11 +613,8 @@ export default function ProfilePage() {
         } catch (error) {
           if (sequence === profileSaveSequenceRef.current) {
             if (options.notifyOnError !== false) {
-              notify.error(
-                error instanceof Error
-                  ? error.message
-                  : "Your profile could not be saved.",
-              );
+              console.error("The profile could not be saved.", error);
+              notify.error("Your profile could not be saved. Please try again.");
             }
           }
           return false;
@@ -640,13 +648,18 @@ export default function ProfilePage() {
       email: normalizedForSave.email || user.email,
     };
     profilePayload.marital_status = normalizedForSave.marital_status || null;
-    profilePayload.profile_photo_url = normalizedForSave.profile_photo_url
-      ? normalizeCrewPortfolioStoragePath(
-          normalizedForSave.profile_photo_url,
-          [normalizedForSave.id, user.id],
-          resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL),
-        ) || ""
-      : "";
+    const photo = normalizedForSave.profile_photo_url || "";
+    if (photo === storedPhotoRef.current) {
+      delete profilePayload.profile_photo_url;
+    } else {
+      profilePayload.profile_photo_url = photo
+        ? normalizeCrewPortfolioStoragePath(
+            photo,
+            [normalizedForSave.id, user.id],
+            resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL),
+          ) || ""
+        : "";
+    }
     delete profilePayload.id;
     // The database issues the Crew ID once and never changes it.
     delete profilePayload.public_crew_id;
@@ -673,10 +686,12 @@ export default function ProfilePage() {
         sequence === profileSaveSequenceRef.current &&
         options.notifyOnError !== false
       ) {
-        notify.error(error.message);
+        console.error("The profile could not be saved.", error);
+        notify.error("Your profile could not be saved. Please try again.");
       }
       return false;
     }
+    storedPhotoRef.current = photo;
 
     if (options.syncIdentity !== false) {
       const [baseProfileResult, authResult] = await Promise.all([
@@ -701,7 +716,8 @@ export default function ProfilePage() {
           sequence === profileSaveSequenceRef.current &&
           options.notifyOnError !== false
         ) {
-          notify.error(linkedProfileError.message);
+          console.error("The account could not be updated.", linkedProfileError);
+          notify.error("Your profile could not be saved. Please try again.");
         }
         return false;
       }
@@ -722,7 +738,14 @@ export default function ProfilePage() {
 
   async function saveExperience(item: Experience) {
     if (!profile.id) return false;
-    const response = await saveRelatedRecord("experience", { ...item, ...experienceSaveState(item) }, item.id);
+    const record: Partial<Experience> = { ...item, ...experienceSaveState(item) };
+    // An unchanged photo stays out: a missing link may only mean that the photo
+    // could not be opened.
+    const before = experiences.find((experience) => experience.id === item.id);
+    if (before && experienceEditState(before).photo_url === experienceEditState(item).photo_url) {
+      delete record.photo_url;
+    }
+    const response = await saveRelatedRecord("experience", record, item.id);
     if (!response.ok) {
       notify.error(response.error);
       return false;
@@ -1123,7 +1146,7 @@ export default function ProfilePage() {
                     <p className={profileFieldLabelClassName}>Position</p>
                     <DropdownChoiceGroup
                       title="Position"
-                      options={yachtPositionTitles}
+                      options={positionTitles}
                       value={currentPositionValue ? [currentPositionValue] : []}
                       onChange={(value) => {
                         const nextPosition = cleanSaveText(value[0]);
@@ -1472,7 +1495,7 @@ export default function ProfilePage() {
                 />
                 <DropdownChoiceGroup
                   title="Seeking positions"
-                  options={yachtPositionTitles}
+                  options={positionTitles}
                   value={profile.seeking_positions || []}
                   onChange={(value) => {
                     const nextProfile = { ...profile, seeking_positions: value };
@@ -1627,43 +1650,6 @@ function capitalizeFirstCharacter(value: string) {
   const firstLetterIndex = value.search(/\p{L}/u);
   if (firstLetterIndex === -1) return value;
   return `${value.slice(0, firstLetterIndex)}${value.charAt(firstLetterIndex).toLocaleUpperCase("tr-TR")}${value.slice(firstLetterIndex + 1)}`;
-}
-
-const galleryOrderPrefix = "__BLUDECK_GALLERY_ORDER__";
-
-function splitGalleryLocation(value?: string | null) {
-  const location = value || "";
-  if (!location.startsWith(galleryOrderPrefix)) return { location, order: undefined as number | undefined };
-  const lineBreak = location.indexOf("\n");
-  const orderText = location.slice(galleryOrderPrefix.length, lineBreak === -1 ? undefined : lineBreak).trim();
-  const parsedOrder = Number(orderText);
-  return {
-    location: lineBreak === -1 ? "" : location.slice(lineBreak + 1),
-    order: Number.isFinite(parsedOrder) ? parsedOrder : undefined,
-  };
-}
-
-function normalizePortfolioRecord(photo: PortfolioPhoto) {
-  const parsed = splitGalleryLocation(photo.location);
-  return {
-    ...photo,
-    location: parsed.location,
-    gallery_order: typeof photo.gallery_order === "number" ? photo.gallery_order : parsed.order,
-  };
-}
-
-function portfolioSortValue(photo: PortfolioPhoto, index: number) {
-  if (typeof photo.gallery_order === "number" && Number.isFinite(photo.gallery_order)) return photo.gallery_order;
-  const createdAt = photo.created_at ? Date.parse(photo.created_at) : 0;
-  return createdAt ? -createdAt : index;
-}
-
-function sortPortfolioPhotos(photos: PortfolioPhoto[]) {
-  return [...photos].sort((first, second) => {
-    const firstIndex = photos.indexOf(first);
-    const secondIndex = photos.indexOf(second);
-    return portfolioSortValue(first, firstIndex) - portfolioSortValue(second, secondIndex);
-  });
 }
 
 function cvPdfFileName(profile: CrewProfile) {
@@ -1994,8 +1980,10 @@ function splitExperienceDescription(value?: string) {
 
 function normalizeExperienceRecord(experience: Experience) {
   const parsed = splitExperienceDescription(experience.description);
+  const position = cleanSaveText(experience.position);
   return {
     ...experience,
+    position: isOtherWorkExperience(experience) ? position : canonicalPosition(position),
     yacht_type: cleanSaveText(experience.yacht_type) || cleanSaveText(parsed.meta.yacht_type),
     yacht_program: cleanSaveText(experience.yacht_program) || cleanSaveText(parsed.meta.yacht_program),
     yacht_size: normalizeYachtSize(experience.yacht_size) || normalizeYachtSize(parsed.meta.yacht_size),
@@ -2066,25 +2054,7 @@ function mergeUniqueSelections(current: string[], legacy: string[], maxSelected:
 }
 
 function getProfileCurrentPosition(profile: CrewProfile) {
-  return cleanSaveText(profile.current_position) || cleanSaveList(profile.current_positions)[0] || "";
-}
-
-function calculateCvCompletion({
-  profile,
-  yachtExperiences,
-  otherWorkExperiences,
-}: {
-  profile: CrewProfile;
-  documents: CrewCertificate[];
-  yachtExperiences: Experience[];
-  otherWorkExperiences: Experience[];
-  references: ReferenceEntry[];
-  portfolio: PortfolioPhoto[];
-}) {
-  return calculateCrewProfileCompletion({
-    profile,
-    experiences: [...yachtExperiences, ...otherWorkExperiences],
-  });
+  return canonicalPosition(cleanSaveText(profile.current_position) || cleanSaveList(profile.current_positions)[0] || "");
 }
 
 function cvPreferenceGroups(profile: CrewProfile): CvPreferenceGroup[] {
@@ -3692,6 +3662,7 @@ function ExperienceEditor({
   const summaryOngoing = Boolean(draft.start_date && !draft.end_date);
   const hasSummaryMeta = Boolean(draft.position || summaryDate);
   const linkedReferenceCount = referencesForExperience(draft, references).length;
+  useLeaveWarning(dirty);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -3822,7 +3793,7 @@ function ExperienceEditor({
                   <ExperienceCardSelect
                     label="Position"
                     value={draft.position}
-                    options={yachtPositionTitles}
+                    options={positionTitles}
                     mobileFriendly
                     onChange={(value) => setDraft({ ...draft, position: value })}
                   />
@@ -3959,6 +3930,7 @@ function OtherWorkExperienceEditor({
   const summaryOngoing = Boolean(draft.start_date && !draft.end_date);
   const hasSummaryMeta = Boolean(draft.position || summaryDate);
   const linkedReferenceCount = referencesForExperience(draft, references).length;
+  useLeaveWarning(dirty);
 
   useEffect(() => {
     const previousItem = previousItemRef.current;
@@ -4412,6 +4384,7 @@ function ExperienceCardSelect({
         }`}
       >
         <option value="">{label}</option>
+        {value && !options.includes(value) ? <option value={value}>{value}</option> : null}
         {options.map((option) => (
           <option key={option} value={option}>
             {option}
@@ -4512,6 +4485,7 @@ function ExperienceReferenceEditor({
   const dirty = !saveStateEquals(referenceSaveState({ ...draft, name: nameValue }), referenceSaveState(item));
   const saved = !isNew && !dirty;
   const editorLocked = disabled || saving;
+  useLeaveWarning(dirty);
 
   async function handleSave() {
     const saved = await onSave({
@@ -5056,7 +5030,7 @@ function normalizeProfile(profile: CrewProfile) {
     marital_status: cleanSaveText(profile.marital_status),
     current_position: currentPosition,
     current_positions: currentPosition ? [currentPosition] : [],
-    seeking_positions: cleanSaveList(profile.seeking_positions),
+    seeking_positions: Array.from(new Set(cleanSaveList(profile.seeking_positions).map(canonicalPosition))),
     work_preferences: cleanWorkPreferenceSelections(rawWorkPreferences),
     personal_skills: cleanSaveList(profile.personal_skills),
     personal_characteristics: cleanSaveList(profile.personal_characteristics),
@@ -5066,15 +5040,9 @@ function normalizeProfile(profile: CrewProfile) {
 }
 
 function formatUploadError(message: string) {
-  if (message === "Bucket not found") {
-    return "File storage is not ready yet. Please create the required BlueDeck storage bucket in Supabase.";
-  }
-
-  if (/invalid key/i.test(message)) {
-    return "This file name could not be accepted by storage. BlueDeck now creates a safe upload name automatically, so please try the upload again after refreshing the page.";
-  }
-
-  return message;
+  return /limit has been reached/i.test(message)
+    ? "Your photo storage is full. Delete a photo first."
+    : "The photo could not be uploaded. Please try again.";
 }
 
 function formatDateTyping(value: string) {

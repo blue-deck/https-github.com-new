@@ -1,20 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import {
-  crewExperienceMatchesFilters,
-  crewExperienceMatchesYachtExperienceOption,
-  crewPositionsMatchFilters,
-  crewSearchFilterCount,
-  crewSearchParamKeys,
-  crewSearchParams,
-  defaultCrewSearchFilters,
-  isCrewExperienceType,
-  isValidCrewPositionSearchValues,
-  maximumCrewPositionSelections,
-  parseCrewSearchFilters,
-  parseCrewSearchRequestWithOptions,
-} from "../app/lib/crewSearch.ts";
+import { loadModule } from "./helpers/loadModule.mjs";
 import {
   crewAvailabilityStatuses,
   crewDirectoryAvailabilityStatuses,
@@ -28,6 +15,21 @@ import {
   crewExperienceYearsFromDateRanges,
   formatCrewExperienceDuration,
 } from "../app/lib/crewExperience.ts";
+
+const {
+  crewExperienceMatchesFilters,
+  crewExperienceMatchesYachtExperienceOption,
+  crewPositionsMatchFilters,
+  crewSearchFilterCount,
+  crewSearchParamKeys,
+  crewSearchParams,
+  defaultCrewSearchFilters,
+  isCrewExperienceType,
+  isValidCrewPositionSearchValues,
+  maximumCrewPositionSelections,
+  parseCrewSearchFilters,
+  parseCrewSearchRequestWithOptions,
+} = loadModule("app/lib/crewSearch.ts");
 import {
   formatJobMinimumYachtExperience,
   jobMinimumYachtExperiences,
@@ -687,10 +689,10 @@ test("round-trips every public crew search criterion through the URL contract", 
   assert.equal(filters.query, "Chief Stewardess");
   assert.equal(filters.experienceType, "other");
   assert.equal(filters.minimumExperience, "3_5_years");
-  assert.deepEqual(filters.positions, ["Chief Stewardess", "Deckhand"]);
+  assert.deepEqual(filters.positions, ["Chief Steward/ess", "Deckhand"]);
   const canonicalParams = crewSearchParams(filters);
   assert.deepEqual(canonicalParams.getAll("position"), [
-    "Chief Stewardess",
+    "Chief Steward/ess",
     "Deckhand",
   ]);
   assert.equal(canonicalParams.get("q"), "Chief Stewardess");
@@ -750,6 +752,15 @@ test("canonicalizes repeated crew positions and matches any exact selected role"
   );
   assert.equal(
     crewPositionsMatchFilters(["CAPTAIN"], ["Captain"]),
+    true,
+  );
+  // One job, two spellings.
+  assert.equal(
+    crewPositionsMatchFilters(["Chief Stewardess"], ["Chief Steward/ess"]),
+    true,
+  );
+  assert.equal(
+    crewPositionsMatchFilters(["Chief Steward/ess"], ["Chief Stewardess"]),
     true,
   );
 });

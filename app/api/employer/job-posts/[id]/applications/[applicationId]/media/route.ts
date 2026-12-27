@@ -4,7 +4,6 @@ import { createClient } from "@supabase/supabase-js";
 import {
   hasEmployerApplicationMediaSigningSecret,
   employerApplicationMediaRevision,
-  selectEmployerApplicationGallerySources,
   verifyEmployerApplicationMediaCapability,
   type EmployerApplicationMediaKind,
 } from "../../../../../../../lib/jobApplicationMediaServer";
@@ -13,7 +12,10 @@ import {
   crewPortfolioProxySignedUrlLifetimeSeconds,
   signCrewPortfolioReference,
 } from "../../../../../../../lib/crewPortfolioStorage";
-import { safeOwnedPublicMediaUrl } from "../../../../../../../lib/publicCrewSafety";
+import {
+  safeOwnedPublicMediaUrl,
+  selectOwnedPublicCrewGallerySources,
+} from "../../../../../../../lib/publicCrewSafety";
 import { withoutHiddenPhotoDetails } from "../../../../../../../lib/imageMetadataServer";
 import {
   hasExpectedRasterSignature,
@@ -161,11 +163,10 @@ export async function GET(request: Request, context: RouteContext) {
       [crewProfileId, applicantUserId],
     );
   } else {
-    const selected = selectEmployerApplicationGallerySources(
+    const selected = selectOwnedPublicCrewGallerySources(
       Array.isArray(snapshot.media_snapshot.gallery)
         ? snapshot.media_snapshot.gallery
         : [],
-      capability.memberId,
       [crewProfileId, applicantUserId],
     );
     source = capability.slot === null ? "" : selected[capability.slot] || "";

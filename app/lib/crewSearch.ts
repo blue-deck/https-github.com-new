@@ -1,4 +1,5 @@
 import type { JobMinimumYachtExperience } from "./jobPosts";
+import { canonicalPosition } from "./yachtOperations";
 
 const crewSearchAvailabilityStatuses = [
   "Available",
@@ -345,7 +346,7 @@ export function isValidCrewPositionSearchValues(
   const allowed = new Set(allowedPositions);
   return (
     values.length <= maximumCrewPositionSelections &&
-    values.every((value) => allowed.has(value))
+    values.every((value) => allowed.has(canonicalPosition(value)))
   );
 }
 
@@ -409,7 +410,7 @@ function normalizedCrewPositionList(
   const normalized = Array.from(
     new Set(
       values
-        .map((position) => limitedText(position, 120))
+        .map((position) => canonicalPosition(limitedText(position, 120)))
         .filter(Boolean),
     ),
   );
@@ -421,7 +422,7 @@ function normalizedCrewPositionList(
 }
 
 function normalizedCrewPositionComparisonValue(value: string) {
-  return value
+  return canonicalPosition(value.trim())
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLocaleLowerCase("en-US")

@@ -48,7 +48,7 @@ const {
 loader.deregister();
 
 const taxonomy = {
-  positions: ["Captain", "Chief Stewardess"],
+  positions: ["Captain", "Chief Steward/ess"],
   departments: ["Command", "Interior"],
   employmentTypes: ["permanent", "rotation"],
   candidateTypes: ["individual", "team", "couple"],
@@ -631,7 +631,7 @@ test("Team/Couple filters treat an Any listing as a wildcard", () => {
 test("uses OR within a category, AND between categories, inclusive ranges, and fails null fields closed", () => {
   const filters = createDefaultPublicJobSearchFilters();
   Object.assign(filters, {
-    positions: ["Chief Stewardess", "Captain"],
+    positions: ["Chief Steward/ess", "Captain"],
     departments: ["Command"],
     yachtLengthMaxMetres: 50,
     salaryCurrency: "EUR",
@@ -658,6 +658,24 @@ test("uses OR within a category, AND between categories, inclusive ranges, and f
     ),
     false,
   );
+});
+
+test("a job is found under every spelling of its position", () => {
+  const search = (position) => {
+    const parsed = parsePublicJobSearchParams(
+      new URLSearchParams([["position", position]]),
+      taxonomy,
+    );
+    assert.equal(parsed.ok, true, position);
+    return parsed.filters;
+  };
+  for (const wanted of ["Chief Steward/ess", "Chief Stewardess"]) {
+    for (const position of ["Chief Steward/ess", "Chief Stewardess"]) {
+      const job = sampleJob({ position, department: "Interior" });
+      assert.equal(matchesPublicJobSearch(job, search(wanted)), true);
+    }
+    assert.equal(matchesPublicJobSearch(sampleJob(), search(wanted)), false);
+  }
 });
 
 test("department filters follow every job creation position group despite stale stored departments", () => {

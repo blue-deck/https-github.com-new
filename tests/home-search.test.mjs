@@ -74,16 +74,25 @@ test("homepage Careers transfers every field and multiple positions into Find Jo
 test("homepage Crew transfers keyword, multiple positions, and selected country", () => {
   const href = homeCrewSearchHref({
     query: "  Silver   service ",
-    positions: ["Deckhand", "Chief Stewardess"],
+    positions: ["Deckhand", "Chief Steward/ess"],
     nationality: "Turkey",
   });
   assert.ok(href.startsWith("/find-crew?"));
   const filters = parseCrew(href);
   assert.equal(filters.query, "Silver service");
-  assert.deepEqual(filters.positions, ["Chief Stewardess", "Deckhand"]);
+  assert.deepEqual(filters.positions, ["Chief Steward/ess", "Deckhand"]);
   assert.equal(filters.nationality, "Turkey");
   assert.equal(crewSearchParams(filters).toString(), searchParams(href).toString());
   assert.equal(searchParams(href).has("location"), false);
+});
+
+test("a saved search with another spelling of a job still works", () => {
+  for (const parse of [
+    () => parseCrew("/find-crew?position=Chief+Stewardess&position=Boatswain"),
+    () => parseJobs("/jobs?position=Chief+Stewardess&position=Boatswain"),
+  ]) {
+    assert.deepEqual(parse().positions, ["Bosun", "Chief Steward/ess"]);
+  }
 });
 
 test("every nationality picker value produces an accepted crew search", () => {

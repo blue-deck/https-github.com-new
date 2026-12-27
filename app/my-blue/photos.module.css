@@ -1,0 +1,59 @@
+.count {
+  color: var(--bluedeck-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.grid + p {
+  margin-top: 14px;
+}
+
+.photo {
+  display: grid;
+  width: 100%;
+  overflow: hidden;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid var(--bluedeck-hairline);
+  border-radius: 14px;
+  background: #ecf3f6;
+  color: var(--bluedeck-muted);
+  cursor: pointer;
+  font-size: 13px;
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 220ms ease;
+}
+@media (hover: hover) {
+  .photo:hover img {
+    transform: scale(1.03);
+  }
+}
+
+.large {
+  display: block;
+  max-width: 100%;
+  max-height: min(56svh, 520px);
+  margin: 0 auto;
+  border-radius: 14px;
+  object-fit: contain;
+}
+
+@media (max-width: 767px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}

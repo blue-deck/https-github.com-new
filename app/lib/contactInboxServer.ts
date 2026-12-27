@@ -12,27 +12,21 @@ import {
   type ContactInboxMessage,
 } from "./contactInbox";
 
-// This address is deliberately server-only. Dashboard visibility is not authorization.
-const contactInboxOwnerEmail = "uymaxsinan@gmail.com";
 export const contactInboxSelect =
   "id,created_at,updated_at,name,email,topic,message,language,status";
 export const contactInboxPageSize = 50;
 
 type ContactInboxCursor = { createdAt: string; id: string };
 
+/** Only the administrator of BlueDeck reads and answers these messages. */
 export async function contactInboxClients(request: NextRequest) {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const clients = await Promise.race([
+  return Promise.race([
     adminEmployerClients(request),
     new Promise<{ error: string; status: number }>((resolve) => {
       timer = setTimeout(() => resolve({ error: "Contact inbox access could not be verified.", status: 503 }), 12_000);
     }),
   ]).finally(() => clearTimeout(timer));
-  if ("error" in clients) return clients;
-  if (clients.adminUser.email?.trim().toLowerCase() !== contactInboxOwnerEmail) {
-    return { error: "Contact inbox access is restricted.", status: 403 };
-  }
-  return clients;
 }
 
 /** Keep Postgres microseconds intact for pagination and optimistic updates. */

@@ -183,6 +183,43 @@ export function Switch({
   );
 }
 
+/** One answer out of a few that each need a line of explanation. */
+export function OptionList<T extends string>({
+  label,
+  options,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  options: ReadonlyArray<{ value: T; label: string; detail?: ReactNode }>;
+  value: T | null;
+  disabled?: boolean;
+  onChange: (value: T) => void;
+}) {
+  const name = useId();
+  return (
+    <fieldset className={styles.optionList} disabled={disabled}>
+      <legend className={styles.srOnly}>{label}</legend>
+      {options.map((option) => (
+        <label key={option.value} className={styles.choice}>
+          <input
+            type="radio"
+            name={name}
+            value={option.value}
+            checked={option.value === value}
+            onChange={() => onChange(option.value)}
+          />
+          <span className={styles.switchText}>
+            <strong>{option.label}</strong>
+            {option.detail ? <small>{option.detail}</small> : null}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 /** Narrows the list below while somebody types. */
 export function SearchInput({
   label,

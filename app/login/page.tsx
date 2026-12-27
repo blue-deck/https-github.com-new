@@ -15,7 +15,14 @@ import {
 } from "../lib/supabase";
 import { currentLegalAcceptance } from "../lib/legalPolicies";
 import { useTurnstileConfiguration } from "../lib/useTurnstileConfiguration";
-import { getDefaultPositionForAccountType, positionSelectGroups } from "../lib/yachtOperations";
+import { accountType } from "../lib/accountTypes";
+import {
+  isMarketplaceAccountRole,
+  marketplaceAccountRoles,
+} from "../lib/marketplaceCapabilities";
+import { isStrongPassword } from "../lib/passwordRules";
+import { PositionSelect } from "../components/PositionSelect";
+import { getDefaultPositionForAccountType } from "../lib/yachtOperations";
 import {
   parseWebSessionLogoutMarker,
   resolveWebSessionId,
@@ -40,7 +47,7 @@ const employerFeatureBullets = [
 ] satisfies TranslationKey[];
 
 export default function LoginPage() {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const {
     ready: turnstileReady,
     enabled: turnstileEnabled,
@@ -102,7 +109,7 @@ export default function LoginPage() {
       setNextPath(requestedNext);
       setMode("signup");
 
-      if (requestedRole && ["crew", "captain", "owner", "management"].includes(requestedRole)) {
+      if (isMarketplaceAccountRole(requestedRole)) {
         setRole(requestedRole);
         setPosition(getDefaultPositionForAccountType(requestedRole));
       }
@@ -188,7 +195,7 @@ export default function LoginPage() {
       return;
     }
 
-    if (mode === "signup" && !hasSignupPasswordRequirements(password)) {
+    if (mode === "signup" && !isStrongPassword(password)) {
       setNotice(t("login.notice.signupPassword"));
       return;
     }
@@ -491,10 +498,11 @@ export default function LoginPage() {
                     className="min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-950 outline-none focus:border-[var(--bluedeck-action)] focus:ring-4 focus:ring-cyan-100"
                   >
                     <option value="">{t("login.selectAccountType")}</option>
-                    <option value="crew">{t("login.roleCrew")}</option>
-                    <option value="captain">{t("login.roleCaptain")}</option>
-                    <option value="owner">{t("login.roleOwner")}</option>
-                    <option value="management">{t("login.roleManagement")}</option>
+                    {marketplaceAccountRoles.map((value) => (
+                      <option key={value} value={value} data-i18n-ignore>
+                        {accountType(value, language).name}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="block">
@@ -505,24 +513,14 @@ export default function LoginPage() {
                     {t("login.position")}{" "}
                     <span aria-hidden="true" className="text-rose-500">*</span>
                   </label>
-                  <select
-                    id={positionId}
+                  <PositionSelect
+                    control={{ id: positionId }}
                     value={position}
                     required
-                    onChange={(event) => setPosition(event.target.value)}
+                    placeholder={t("login.selectPosition")}
+                    onChange={setPosition}
                     className="min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-950 outline-none focus:border-[var(--bluedeck-action)] focus:ring-4 focus:ring-cyan-100"
-                  >
-                    <option value="">{t("login.selectPosition")}</option>
-                    {positionSelectGroups.map((group) => (
-                      <optgroup key={group.department} label={group.department}>
-                        {group.positions.map((item) => (
-                          <option key={item} value={item}>
-                            {item}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
+                  />
                 </div>
               </>
             )}
@@ -787,16 +785,6 @@ function getPasswordStrength(password: string, t: (key: TranslationKey) => strin
   }
 
   return { visible: true, score: 3, label: t("password.strong"), barClass: "bg-emerald-500", textClass: "text-emerald-600" };
-}
-
-function hasSignupPasswordRequirements(value: string) {
-  return (
-    value.length >= 8 &&
-    /[A-Z]/.test(value) &&
-    /[a-z]/.test(value) &&
-    /\d/.test(value) &&
-    /[^A-Za-z0-9]/.test(value)
-  );
 }
 
 function authNotice(

@@ -18,6 +18,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useLanguage } from "../components/LanguageProvider";
+import { accountType } from "../lib/accountTypes";
 import { isExpiredAuthSession } from "../lib/authSessionErrors";
 import {
   dashboardPhotoFromMetadata,
@@ -59,7 +60,7 @@ type DashboardProfile = {
 const dashboardCopy = {
   en: {
     profileDescription: "Crew ID, documents and CV.",
-    galleryDescription: "Your professional photo gallery.",
+    galleryDescription: "Choose the photos on your profile.",
     captainWorkspaceDescription: "Yachts, crew and onboard operations.",
     openWorkspace: "Open workspace",
     hiringDescription: "Your job posts and the people who applied.",
@@ -76,7 +77,7 @@ const dashboardCopy = {
   },
   tr: {
     profileDescription: "Mürettebat kimliğiniz, belgeleriniz ve CV’niz.",
-    galleryDescription: "Profesyonel fotoğraf galeriniz.",
+    galleryDescription: "Profilinizde görünecek fotoğrafları seçin.",
     captainWorkspaceDescription: "Yatlar, mürettebat ve tekne operasyonları.",
     openWorkspace: "Çalışma alanını aç",
     hiringDescription: "İlanlarınız ve başvuranlar.",
@@ -458,20 +459,12 @@ export default function DashboardPage() {
     );
   }
 
-  const normalizedRole = profile?.role?.trim().toLowerCase() || "crew";
   const canManageYachts = accountCapabilities.canManageYachts;
   const canPostJobs = accountCapabilities.canPostJobs;
   const canApplyToJobs = accountCapabilities.canApplyToJobs;
   const hasCrewWorkspace =
     accountCapabilities?.canUseCrewWorkspace === true;
-  const roleLabel =
-    normalizedRole === "captain"
-      ? t("login.roleCaptain")
-      : normalizedRole === "management"
-        ? t("login.roleManagement")
-          : normalizedRole === "owner"
-            ? t("login.roleOwner")
-            : t("login.roleCrew");
+  const roleLabel = accountType(accountCapabilities.role, language).name;
   return (
     <main
       id="main-content"
@@ -542,7 +535,7 @@ export default function DashboardPage() {
               />
               <DashboardEntry
                 href="/my-blue"
-                title={t("topbar.myBlue")}
+                title={t("topbar.myPhotos")}
                 description={copy.galleryDescription}
                 icon={Camera}
               />

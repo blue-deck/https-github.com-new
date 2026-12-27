@@ -8,7 +8,7 @@ import type {
   PublicJobPost,
 } from "./jobPosts";
 import { maximumJobSalaryAmount } from "./jobSalaryAmount.js";
-import { getPosition } from "./yachtOperations";
+import { canonicalPosition, getPosition } from "./yachtOperations";
 
 export const publicJobSearchSorts = [
   "newest",
@@ -191,6 +191,7 @@ export function parsePublicJobSearchParams(
     searchParams,
     "position",
     taxonomy.positions,
+    canonicalPosition,
   );
   const departments = enumList(
     searchParams,
@@ -415,7 +416,9 @@ export function matchesPublicJobSearch(
   ) {
     return false;
   }
-  if (!includesSelected(filters.positions, job.position)) return false;
+  if (!includesSelected(filters.positions, canonicalPosition(job.position))) {
+    return false;
+  }
   if (filters.departments.length > 0) {
     const department = getPosition(job.position)?.department ?? job.department;
     if (!includesSelected(filters.departments, department)) return false;

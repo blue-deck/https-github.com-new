@@ -123,7 +123,7 @@ test("sections without content are left out", () => {
   );
   assert.doesNotMatch(
     empty,
-    /Personal details|Languages|Skills and wishes|Blue Gallery/,
+    /Personal details|Languages|Skills and wishes|Photos/,
   );
   const full = readable(
     view({

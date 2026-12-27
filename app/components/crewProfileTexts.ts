@@ -26,7 +26,7 @@ export const crewProfileTexts = {
     noExperience: "Not provided",
     summary: "About",
     noSummary: "Nothing written here yet.",
-    gallery: "Blue Gallery",
+    gallery: "Photos",
     photo: (number: number, total: number) => `photo ${number} of ${total}`,
     openPhoto: (number: number, total: number) =>
       `Open photo ${number} of ${total}`,
@@ -62,7 +62,7 @@ export const crewProfileTexts = {
     noExperience: "Belirtilmedi",
     summary: "Hakkında",
     noSummary: "Buraya henüz bir şey yazılmamış.",
-    gallery: "Blue Gallery",
+    gallery: "Fotoğraflar",
     photo: (number: number, total: number) => `fotoğraf ${number} / ${total}`,
     openPhoto: (number: number, total: number) =>
       `Fotoğrafı aç: ${number} / ${total}`,

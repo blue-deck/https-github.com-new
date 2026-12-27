@@ -24,7 +24,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   joinSources(
-    "img-src 'self' data: blob: https://onftggrmmpvvwgxxzywo.supabase.co https://*.tile.openstreetmap.org",
+    "img-src 'self' data: blob: https://onftggrmmpvvwgxxzywo.supabase.co",
     localBackendSource,
   ),
   "media-src 'self' data: blob:",

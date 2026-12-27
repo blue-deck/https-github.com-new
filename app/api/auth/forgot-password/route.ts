@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { isEmailAddress } from "../../../lib/emailAddress";
 import { absoluteSiteUrl } from "../../../lib/site";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
 import { readLimitedJsonObject } from "../../../lib/requestBodyServer";
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  if (!isValidEmail(email)) {
+  if (!isEmailAddress(email)) {
     return forgotPasswordError("invalid_email", 400);
   }
 
@@ -221,8 +222,4 @@ function forgotPasswordError(code: string, status: number) {
     { error: "Password reset could not be requested.", code },
     { status, headers: { "Cache-Control": "no-store" } },
   );
-}
-
-function isValidEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }

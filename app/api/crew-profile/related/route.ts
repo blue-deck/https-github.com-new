@@ -8,13 +8,12 @@ import {
   crewDocumentPath,
   signCrewDocuments,
 } from "../../../lib/crewDocumentStorage";
-import { databaseRefused } from "../../../lib/databaseAnswers";
 import {
-  crewPortfolioBucket,
   normalizeCrewPortfolioStoragePath,
   signCrewPortfolioReference,
   signCrewPortfolioReferences,
 } from "../../../lib/crewPortfolioStorage";
+import { removeCrewPhotoFile } from "../../../lib/crewPhotosServer";
 import { authenticateActiveBearer } from "../../../lib/activeBearerServer";
 import { loadMarketplaceEntitlement } from "../../../lib/marketplaceEntitlementsServer";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
@@ -34,9 +33,9 @@ const maxLongTextLength = 10_000;
 const maxUrlLength = 4_096;
 const maximumRelatedRequestBytes = 64 * 1024;
 
-type RelatedKind = "document" | "experience" | "reference" | "portfolio";
-type RelatedAction = "save" | "delete" | "reorder";
-const relatedActions = new Set<RelatedAction>(["save", "delete", "reorder"]);
+type RelatedKind = "document" | "experience" | "reference";
+type RelatedAction = "save" | "delete";
+const relatedActions = new Set<RelatedAction>(["save", "delete"]);
 
 const relatedTables: Record<RelatedKind, { table: string; columns: string[] }> = {
   document: {
@@ -60,10 +59,6 @@ const relatedTables: Record<RelatedKind, { table: string; columns: string[] }> =
   reference: {
     table: "crew_references",
     columns: ["name", "role", "vessel", "company", "phone", "email", "notes", "show_on_cv", "crew_experience_id"],
-  },
-  portfolio: {
-    table: "crew_portfolio_photos",
-    columns: ["title", "image_url", "location"],
   },
 };
 
@@ -102,7 +97,7 @@ export async function GET(request: NextRequest) {
   }
 
   const { serviceClient } = clients;
-  const [documentRes, experienceRes, referenceRes, portfolioRes] = await Promise.all([
+  const [documentRes, experienceRes, referenceRes] = await Promise.all([
     serviceClient
       .from("crew_documents")
       .select("*")
@@ -121,15 +116,9 @@ export async function GET(request: NextRequest) {
       .eq("crew_profile_id", profileId)
       .order("created_at", { ascending: false })
       .limit(100),
-    serviceClient
-      .from("crew_portfolio_photos")
-      .select("*")
-      .eq("crew_profile_id", profileId)
-      .order("created_at", { ascending: false })
-      .limit(200),
   ]);
 
-  const error = documentRes.error || experienceRes.error || referenceRes.error || portfolioRes.error;
+  const error = documentRes.error || experienceRes.error || referenceRes.error;
   if (error) {
     return jsonError("Crew profile records could not be loaded.", 500);
   }
@@ -141,13 +130,9 @@ export async function GET(request: NextRequest) {
     resolvedSupabaseUrl,
   );
   const experienceRows = experienceRes.data || [];
-  const portfolioRows = portfolioRes.data || [];
   const signedMedia = await signCrewPortfolioReferences(
     serviceClient,
-    [
-      ...experienceRows.map((row) => row.photo_url),
-      ...portfolioRows.map((row) => row.image_url),
-    ],
+    experienceRows.map((row) => row.photo_url),
     [profileId],
     resolvedSupabaseUrl,
   );
@@ -155,17 +140,12 @@ export async function GET(request: NextRequest) {
     ...row,
     photo_url: signedMedia[index] || "",
   }));
-  const portfolio = portfolioRows.map((row, index) => ({
-    ...row,
-    image_url: signedMedia[experienceRows.length + index] || "",
-  }));
 
   return jsonResponse({
     ok: true,
     documents,
     experiences,
     references: referenceRes.data || [],
-    portfolio,
   });
 }
 
@@ -249,58 +229,6 @@ export async function POST(request: NextRequest) {
   const { serviceClient } = clients;
   const config = relatedTables[kind];
 
-  if (action === "reorder") {
-    if (kind !== "portfolio" || !Array.isArray(body.items) || body.items.length > 200) {
-      return jsonError("Invalid gallery order request.", 400);
-    }
-
-    const items = body.items.map((item) =>
-      isPlainRecord(item)
-        ? {
-            id: typeof item.id === "string" ? item.id.trim() : "",
-            location:
-              typeof item.location === "string" ? item.location.trim() : "",
-          }
-        : { id: "", location: "" },
-    );
-    const ids = items.map((item) => item.id);
-    if (
-      ids.some((itemId) => !isUuid(itemId)) ||
-      items.some((item) => item.location.length > maxDefaultTextLength) ||
-      new Set(ids).size !== ids.length
-    ) {
-      return jsonError("Invalid gallery order request.", 400);
-    }
-    if (items.length === 0) return jsonResponse({ ok: true, data: [] });
-
-    const { data: ownedPhotos, error: ownedPhotosError } = await serviceClient
-      .from("crew_portfolio_photos")
-      .select("id,title,image_url,location")
-      .eq("crew_profile_id", profileId)
-      .in("id", ids);
-
-    if (ownedPhotosError) {
-      return jsonError("Gallery order could not be saved.", 500);
-    }
-    if (!ownedPhotos || ownedPhotos.length !== ids.length) {
-      return jsonError("Gallery photo access denied.", 403);
-    }
-
-    const locationById = new Map(items.map((item) => [item.id, item.location]));
-    const rows = ownedPhotos.map((photo) => ({
-      ...photo,
-      crew_profile_id: profileId,
-      location: locationById.get(photo.id) || "",
-    }));
-    const { data, error } = await serviceClient
-      .from("crew_portfolio_photos")
-      .upsert(rows, { onConflict: "id" })
-      .select("*");
-
-    if (error) return jsonError("Gallery order could not be saved.", 500);
-    return jsonResponse({ ok: true, data: data || [] });
-  }
-
   if (action === "delete") {
     if (!id) {
       return jsonError("Record id is required.", 400);
@@ -310,9 +238,7 @@ export async function POST(request: NextRequest) {
       kind === "document"
         ? "file_url"
         : kind === "experience"
-        ? "photo_url"
-        : kind === "portfolio"
-          ? "image_url"
+          ? "photo_url"
           : "";
     const mediaRecord = mediaColumn
       ? await serviceClient
@@ -347,7 +273,7 @@ export async function POST(request: NextRequest) {
         profileId,
       );
       if (storagePath) {
-        await removeRelatedMedia(serviceClient, kind, storagePath);
+        await removeRelatedMedia(serviceClient, kind, storagePath, profileId);
       }
     }
     return jsonResponse({ ok: true });
@@ -404,12 +330,7 @@ export async function POST(request: NextRequest) {
     payload.file_url = storagePath || null;
   }
 
-  const portfolioColumn =
-    kind === "experience"
-      ? "photo_url"
-      : kind === "portfolio"
-        ? "image_url"
-        : "";
+  const portfolioColumn = kind === "experience" ? "photo_url" : "";
   if (portfolioColumn && Object.hasOwn(payload, portfolioColumn)) {
     const rawReference = payload[portfolioColumn];
     if (rawReference !== "" && rawReference !== null) {
@@ -492,15 +413,6 @@ export async function POST(request: NextRequest) {
   }
 
   if (response.error) {
-    // A gallery photo is stored for one attempt only. The other forms keep
-    // their file for the next attempt and clean up after themselves.
-    const rejectedMediaPath =
-      kind === "portfolio" && databaseRefused(response)
-        ? normalizeRelatedMediaPath(kind, payload.image_url, profileId) || ""
-        : "";
-    if (rejectedMediaPath && rejectedMediaPath !== previousMediaPath) {
-      await removeRelatedMedia(serviceClient, kind, rejectedMediaPath);
-    }
     const quotaOrValidationFailure =
       response.error.code === "23514" ||
       /row limit reached|bounded_payload_check/i.test(response.error.message);
@@ -516,7 +428,7 @@ export async function POST(request: NextRequest) {
     ? normalizeRelatedMediaPath(kind, response.data?.[mediaColumn], profileId) || ""
     : "";
   if (previousMediaPath && previousMediaPath !== savedMediaPath) {
-    await removeRelatedMedia(serviceClient, kind, previousMediaPath);
+    await removeRelatedMedia(serviceClient, kind, previousMediaPath, profileId);
   }
 
   let data = response.data;
@@ -550,7 +462,7 @@ function normalizeRelatedMediaPath(
   if (kind === "document") {
     return crewDocumentPath(value, profileId, resolvedSupabaseUrl);
   }
-  if (kind === "experience" || kind === "portfolio") {
+  if (kind === "experience") {
     return normalizeCrewPortfolioStoragePath(
       value,
       [profileId],
@@ -564,21 +476,16 @@ async function removeRelatedMedia(
   serviceClient: SupabaseClient,
   kind: RelatedKind,
   storagePath: string,
+  profileId: string,
 ) {
-  const bucket = kind === "document" ? "crew-documents" : crewPortfolioBucket;
-  if (bucket === crewPortfolioBucket) {
-    const locked = await serviceClient.rpc(
-      "bluedeck_job_application_media_path_locked",
-      { p_storage_path: storagePath },
-    );
-    if (locked.error) {
-      console.error("Crew media retention check failed", locked.error.message);
-      return;
-    }
-    if (locked.data === true) return;
+  if (kind !== "document") {
+    await removeCrewPhotoFile(serviceClient, storagePath, [profileId]);
+    return;
   }
 
-  const { error } = await serviceClient.storage.from(bucket).remove([storagePath]);
+  const { error } = await serviceClient.storage
+    .from("crew-documents")
+    .remove([storagePath]);
   if (error) {
     console.error("Crew media cleanup failed", error.message);
   }
@@ -779,7 +686,7 @@ function isIsoDate(value: string) {
 }
 
 function textLimitForColumn(column: string) {
-  if (["file_url", "image_url", "photo_url"].includes(column)) {
+  if (["file_url", "photo_url"].includes(column)) {
     return maxUrlLength;
   }
   if (["description", "notes"].includes(column)) return maxLongTextLength;

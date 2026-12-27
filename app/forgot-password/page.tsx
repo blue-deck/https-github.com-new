@@ -6,6 +6,7 @@ import { ArrowLeft, CheckCircle2, Mail, Send, ShieldCheck } from "lucide-react";
 import { useLanguage } from "../components/LanguageProvider";
 import { PublicFooter } from "../components/PublicSiteChrome";
 import { TurnstileWidget } from "../components/TurnstileWidget";
+import { isEmailAddress } from "../lib/emailAddress";
 import { useTurnstileConfiguration } from "../lib/useTurnstileConfiguration";
 
 export default function ForgotPasswordPage() {
@@ -43,7 +44,7 @@ export default function ForgotPasswordPage() {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    if (!isValidEmail(normalizedEmail)) {
+    if (!isEmailAddress(normalizedEmail)) {
       setNotice(t("forgot.invalidEmail"));
       return;
     }
@@ -238,10 +239,6 @@ export default function ForgotPasswordPage() {
       <PublicFooter />
     </>
   );
-}
-
-function isValidEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 function forgotPasswordNotice(
