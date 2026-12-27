@@ -18,7 +18,7 @@ export const aboutContent = {
       },
       {
         title: "Software Solutions",
-        text: "Digital tools for careers, recruitment, crew records and daily yacht work. BlueDeck Yacht-OS helps teams organize documents, contract workflows and responsibilities in one shared workspace.",
+        text: "Digital tools for careers, recruitment, crew records and daily yacht work. BlueDeck Yacht-OS helps teams organize documents, checklists and responsibilities in one shared workspace.",
         link: "Explore Yacht-OS",
         href: "/yacht-os",
       },
@@ -55,7 +55,7 @@ export const aboutContent = {
       },
       {
         title: "Yazılım Çözümleri",
-        text: "Kariyer, işe alım, mürettebat kayıtları ve yatlardaki günlük işleyiş için dijital araçlar geliştiriyoruz. BlueDeck Yacht-OS; belgeleri, sözleşme süreçlerini ve sorumlulukları ortak bir çalışma alanında düzenlemeye yardımcı olur.",
+        text: "Kariyer, işe alım, mürettebat kayıtları ve yatlardaki günlük işleyiş için dijital araçlar geliştiriyoruz. BlueDeck Yacht-OS; belgeleri, kontrol listelerini ve sorumlulukları ortak bir çalışma alanında düzenlemeye yardımcı olur.",
         link: "Yacht-OS’u keşfedin",
         href: "/yacht-os",
       },

@@ -9,7 +9,6 @@ export type ScreenKey =
   | "fleet"
   | "overview"
   | "crew"
-  | "contracts"
   | "checklists"
   | "imo"
   | "documents"
@@ -29,7 +28,6 @@ const copy = {
       fleet: "Eklenen yatlar",
       overview: "Yat operasyon özeti",
       crew: "Mürettebat ve davetler",
-      contracts: "Kontrat yönetimi",
       checklists: "Özel kontrol listeleri",
       imo: "IMO mürettebat listesi",
       documents: "Yat belgeleri",
@@ -46,7 +44,6 @@ const copy = {
       fleet: "Added yachts",
       overview: "Yacht operations overview",
       crew: "Crew and invitations",
-      contracts: "Contract management",
       checklists: "Custom checklists",
       imo: "IMO crew list",
       documents: "Yacht documents",

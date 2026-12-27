@@ -6,7 +6,7 @@ import styles from "./yachtOsSection.module.css";
 const copy = {
   en: {
     title: ["Manage your", "own yacht"],
-    description: "Crews, contracts, documents and daily operations in one place.",
+    description: "Crews, checklists, documents and daily operations in one place.",
     action: "Explore Yacht-OS",
     preview: "Yacht-OS checklist preview with before and after task photos",
     module: "Checklist System",
@@ -28,7 +28,7 @@ const copy = {
   },
   tr: {
     title: ["Kendi yatınızı", "yönetin"],
-    description: "Mürettebat, kontratlar, belgeler ve günlük operasyonlar tek yerde.",
+    description: "Mürettebat, kontrol listeleri, belgeler ve günlük operasyonlar tek yerde.",
     action: "Yacht-OS’u keşfet",
     preview: "Öncesi ve sonrası görev fotoğraflarıyla Yacht-OS kontrol listesi önizlemesi",
     module: "Kontrol Listeleri",

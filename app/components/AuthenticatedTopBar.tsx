@@ -7,7 +7,6 @@ import { useEffect, useLayoutEffect, useState } from "react";
 // Private workspace styling remains scoped; navigation is shared by every route.
 const authenticatedAppRoutePrefixes = [
   "/admin",
-  "/contracts",
   "/crew/tasks",
   "/dashboard",
   "/hiring",

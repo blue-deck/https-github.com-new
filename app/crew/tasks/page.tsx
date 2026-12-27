@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { signChecklistTaskPhotoUrls } from "../../lib/privateStorageUrls";
 import { saveCrewTaskCompletion } from "../../lib/crewTaskCompletion";
 import { saveCrewChecklistCompletion } from "../../lib/crewChecklistCompletion";
 import { TaskCompletionControl } from "./TaskCompletionControl";
-import AssignedContractDocument from "../../components/AssignedContractDocument";
 import {
   createSafeStoragePath,
   maximumImageUploadBytes,
@@ -21,7 +19,6 @@ import {
   ChevronRight,
   ClipboardCheck,
   Download,
-  FileText,
   History,
   ListChecks,
   Loader2,
@@ -69,13 +66,9 @@ export default function CrewTasksPage() {
   const [invitations, setInvitations] = useState<any[]>([]);
   const [invitationHistory, setInvitationHistory] = useState<any[]>([]);
   const [memberships, setMemberships] = useState<any[]>([]);
-  const [contracts, setContracts] = useState<any[]>([]);
-  const [contractLoadError, setContractLoadError] = useState(false);
-  const [selectedContractId, setSelectedContractId] = useState("");
-  const selectedContract = contracts.find((contract) => contract.id === selectedContractId) || contracts[0];
   const [yachts, setYachts] = useState<Record<string, any>>({});
   const [activeChecklist, setActiveChecklist] = useState<any>(null);
-  const [portalView, setPortalView] = useState<"home" | "checklists" | "contracts" | "log">("home");
+  const [portalView, setPortalView] = useState<"home" | "checklists" | "log">("home");
   const [checklistView, setChecklistView] = useState<"open" | "completed" | "archive">("open");
   const [loading, setLoading] = useState(true);
   const [acceptingInviteId, setAcceptingInviteId] = useState("");
@@ -160,13 +153,6 @@ export default function CrewTasksPage() {
         detail: `${yachts[membership.yacht_id]?.name || "BlueDeck yacht"} · ${membership.position || "Crew"}`,
         type: "My Deck",
       })),
-      ...contracts.map((contract) => ({
-        id: `contract-${contract.id}`,
-        date: contract.signed_at || contract.sent_at || contract.created_at,
-        title: contract.status === "signed" ? "Contract signed" : "Contract received",
-        detail: yachts[contract.yacht_id]?.name || "Seafarer employment contract",
-        type: "Contract",
-      })),
       ...checklists.map((checklist) => ({
         id: `checklist-${checklist.id}`,
         date: checklist.completed_at || checklist.created_at,
@@ -179,7 +165,7 @@ export default function CrewTasksPage() {
     return events
       .filter((event) => event.date)
       .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
-  }, [checklists, contracts, invitationHistory, memberships, yachts]);
+  }, [checklists, invitationHistory, memberships, yachts]);
 
   async function loadTasks(emailOverride?: string) {
     const targetEmail = (emailOverride || email).trim().toLowerCase();
@@ -211,7 +197,7 @@ export default function CrewTasksPage() {
 
     setProfile(crewProfile);
 
-    const [emailInvites, profileInvites, allProfileInvites, membershipResponse, contractResponse] = await Promise.all([
+    const [emailInvites, profileInvites, allProfileInvites, membershipResponse] = await Promise.all([
       supabase
         .from("crew_invitations")
         .select("*")
@@ -234,12 +220,6 @@ export default function CrewTasksPage() {
         .select("*")
         .eq("crew_profile_id", crewProfile.id)
         .order("created_at", { ascending: false }),
-      supabase
-        .from("yacht_contracts")
-        .select("id,yacht_id,crew_profile_id,membership_id,status,sent_at,signed_at,signed_name")
-        .eq("crew_profile_id", crewProfile.id)
-        .in("status", ["sent_for_signature", "signed"])
-        .order("sent_at", { ascending: false }),
     ]);
 
     if (emailInvites.error || profileInvites.error) {
@@ -259,13 +239,10 @@ export default function CrewTasksPage() {
     setInvitations(mergedInvites);
     setInvitationHistory(allProfileInvites.data || []);
     setMemberships(membershipResponse.data || []);
-    setContracts(contractResponse.data || []);
-    setContractLoadError(Boolean(contractResponse.error));
 
     const yachtIds = Array.from(new Set([
       ...(allProfileInvites.data || []).map((item: any) => item.yacht_id),
       ...(membershipResponse.data || []).map((item: any) => item.yacht_id),
-      ...(contractResponse.data || []).map((item: any) => item.yacht_id),
     ].filter(Boolean)));
 
     let operatorByYacht: Record<string, string> = {};
@@ -661,7 +638,7 @@ export default function CrewTasksPage() {
         <h1 className="bd-kicker mb-5">BlueDeck Crew Workspace</h1>
         {portalView === "home" && (
           <section className="space-y-5">
-          <div className="grid gap-5 md:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2">
             <PortalCard
               icon={ListChecks}
               title="Checklists"
@@ -670,16 +647,9 @@ export default function CrewTasksPage() {
               onClick={() => setPortalView("checklists")}
             />
             <PortalCard
-              icon={FileText}
-              title="My Contract"
-              description="Review contracts sent to your crew profile and open mobile signature."
-              meta={`${contracts.length} contract${contracts.length === 1 ? "" : "s"}`}
-              onClick={() => setPortalView("contracts")}
-            />
-            <PortalCard
               icon={History}
               title="My Yacht Log"
-              description="A dated record of invitations, access, contracts and checklist activity."
+              description="A dated record of invitations, access and checklist activity."
               meta={`${yachtLog.length} recorded events`}
               onClick={() => setPortalView("log")}
             />
@@ -883,35 +853,6 @@ export default function CrewTasksPage() {
         </aside>
         )}
 
-        {portalView === "contracts" && (
-          <section className="space-y-4">
-            <div className="bd-glass-card-strong rounded-[32px] p-6 sm:p-8">
-              <p className="text-sm font-black uppercase tracking-[0.16em] text-cyan-700">My Contract</p>
-              <h2 className="mt-2 text-3xl font-black text-slate-950">Seafarer contracts</h2>
-              <p className="mt-3 text-slate-600">Contracts sent to your authenticated crew profile remain available here.</p>
-            </div>
-            {contractLoadError ? (
-              <div role="alert" className="rounded-2xl border border-rose-200 bg-white p-5 text-sm text-slate-700">Contracts could not be loaded. <Link href="/contracts" className="font-bold text-cyan-800 underline">Open contracts to try again</Link></div>
-            ) : contracts.length === 0 ? <EmptyPortalState icon={FileText} text="No contracts have been sent to your crew profile yet." /> : (
-              <>
-                {contracts.length > 1 && <div className="grid gap-2 sm:grid-cols-2" aria-label="Choose a contract">
-                  {contracts.map((contract) => <button key={contract.id} type="button" aria-pressed={selectedContract?.id === contract.id} onClick={() => setSelectedContractId(contract.id)} className={`bd-focus min-w-0 rounded-2xl border px-4 py-3 text-left ${selectedContract?.id === contract.id ? "border-cyan-700 bg-cyan-50" : "border-slate-200 bg-white"}`}>
-                    <span className="block truncate text-sm font-bold text-[#071f3c]" data-i18n-ignore>{yachts[contract.yacht_id]?.name || "Yacht contract"}</span>
-                    <span className="mt-1 block text-xs leading-5 text-slate-600">{formatPortalDate(contract.sent_at)} · {contract.status === "signed" ? "Signed" : "Awaiting your signature"}</span>
-                  </button>)}
-                </div>}
-                {selectedContract && <article className="min-w-0 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-                    <div><h3 className="text-lg font-bold text-[#071f3c]" data-i18n-ignore>{yachts[selectedContract.yacht_id]?.name || "Seafarer Employment Agreement"}</h3><p className="mt-1 text-xs text-slate-500">Received {formatPortalDate(selectedContract.sent_at)} · {selectedContract.status === "signed" ? "Signed" : "Awaiting your signature"}</p></div>
-                    {selectedContract.status === "sent_for_signature" && <Link href={`/contracts?contract=${encodeURIComponent(selectedContract.id)}`} className="bd-focus inline-flex min-h-11 items-center rounded-xl border border-cyan-700 bg-white px-4 py-2 text-sm font-bold text-cyan-800">Review &amp; sign</Link>}
-                  </div>
-                  <AssignedContractDocument key={selectedContract.id} contractId={selectedContract.id} value={selectedContract.contract_text} status={selectedContract.status} signedName={selectedContract.signed_name} signedAt={selectedContract.signed_at} />
-                </article>}
-              </>
-            )}
-          </section>
-        )}
-
         {portalView === "log" && (
           <section className="space-y-4">
             <div className="bd-glass-card-strong rounded-[32px] p-6 sm:p-8">
@@ -1037,7 +978,7 @@ export default function CrewTasksPage() {
                   </div>
                   <p className="max-w-md text-sm leading-6 text-slate-500">
                     Accept an invitation here. After acceptance, the captain can
-                    assign you yacht checklists and contracts inside BlueDeck.
+                    assign you yacht checklists inside BlueDeck.
                   </p>
                 </div>
 

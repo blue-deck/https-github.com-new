@@ -2,7 +2,7 @@
 
 BlueDeck is a private yacht management website for owners, captains and crew.
 It combines account-based access, yacht workspaces, crew profiles, document
-records, contracts, checklist workflows and public company pages.
+records, checklist workflows and public company pages.
 
 ## Local Development
 
