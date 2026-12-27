@@ -27,7 +27,8 @@ export function PublicCrewGallery({
         aria-label={`${crewName} photo gallery`}
       >
         {photos.map((photo, index) => (
-          <li key={photo.id || photo.imageUrl}>
+          <li key={photo.id || index}>
+            {photo.imageUrl ? (
             <button
               type="button"
               onClick={() => setActivePhoto({ photo, index })}
@@ -44,6 +45,9 @@ export function PublicCrewGallery({
                 referrerPolicy="no-referrer"
               />
             </button>
+            ) : (
+              <div className="aspect-square w-full animate-pulse bg-[#edf5f7]" aria-hidden="true" />
+            )}
           </li>
         ))}
       </ul>

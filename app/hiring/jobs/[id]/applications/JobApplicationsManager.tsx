@@ -7,7 +7,6 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
-  ExternalLink,
   LoaderCircle,
   LockKeyhole,
   RefreshCw,
@@ -24,6 +23,7 @@ import {
   CrewCandidateProfileIdentity,
   SectionHeading,
 } from "../../../../components/CrewCandidatePresentation";
+import { CrewPortalAccessLink } from "../../../../components/CrewPortalAccessLink";
 import { useLanguage } from "../../../../components/LanguageProvider";
 import {
   applicationCandidateAvailabilityStatus,
@@ -897,15 +897,13 @@ function CandidateProfileModal({
                   </p>
                 </div>
                 {candidate.portalAvailable && candidate.publicCrewId ? (
-                  <a
-                    href={`/crew/${encodeURIComponent(candidate.publicCrewId)}/gallery`}
-                    target="_blank"
-                    rel="noreferrer"
+                  <CrewPortalAccessLink
+                    publicCrewId={candidate.publicCrewId}
+                    returnCrewId={candidate.publicCrewId}
                     className="bd-primary-action bd-focus inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#071631] px-5 text-sm font-black text-white shadow-lg shadow-[#071631]/15 transition hover:bg-[#0d3e72]"
                   >
                     {c.openCrewPortal}
-                    <ExternalLink className="h-4 w-4" aria-hidden />
-                  </a>
+                  </CrewPortalAccessLink>
                 ) : (
                   <button
                     type="button"
@@ -1477,11 +1475,11 @@ const copy = {
     languages: "Languages",
     noLanguages: "No language information has been added yet.",
     crewPortal: "Crew Portal / CV",
-    crewPortalTitle: "Open the candidate’s public BlueDeck profile",
+    crewPortalTitle: "Open the candidate’s Crew Portal and CV",
     crewPortalHelp:
-      "This opens the same gallery linked by the CV QR code, with access to the public CV.",
+      "Because this candidate applied to your job post, you can open their Crew Portal and full CV unless the application is withdrawn.",
     crewPortalUnavailable:
-      "The public Crew Portal is unavailable for this candidate profile.",
+      "The Crew Portal is unavailable for this candidate profile.",
     openCrewPortal: "Open Crew Portal / CV",
     decision: "Application status",
     decisionHelp: "Move the candidate through a clear, private hiring pipeline.",
@@ -1566,11 +1564,11 @@ const copy = {
     languages: "Diller",
     noLanguages: "Henüz dil bilgisi eklenmemiş.",
     crewPortal: "Crew Portal / CV",
-    crewPortalTitle: "Adayın herkese açık BlueDeck profilini aç",
+    crewPortalTitle: "Adayın Crew Portal ve CV’sini aç",
     crewPortalHelp:
-      "CV üzerindeki QR koduyla aynı galeriyi açar ve herkese açık CV’ye erişim sağlar.",
+      "Bu aday ilanınıza başvurduğu için, başvuru geri çekilmediği sürece Crew Portal’ını ve tam CV’sini açabilirsiniz.",
     crewPortalUnavailable:
-      "Bu aday profili için herkese açık Crew Portal kullanılamıyor.",
+      "Bu aday profili için Crew Portal kullanılamıyor.",
     openCrewPortal: "Crew Portal / CV’yi aç",
     decision: "Başvuru durumu",
     decisionHelp: "Adayı sade ve özel işe alım sürecinde ilerletin.",
