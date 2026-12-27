@@ -46,6 +46,37 @@ const everything = () => ({
   photos: [{ title: null, file: stored("crew-portfolio", `${profile}/1.jpg`) }],
   jobPosts: [{ title: "Deckhand", status: "published", applications: [] }],
   messagesToBlueDeck: [{ topic: "account", message: "Merhaba" }],
+  conversations: [
+    {
+      with: "Mert Işık",
+      about: { kind: "job", title: "Deckhand", number: "31079" },
+      messages: [
+        { mine: true, text: "Ne zaman?", at: "2026-12-20T09:00:00Z" },
+        { mine: false, text: "Yarın <i>09:00</i>", at: "2026-12-20T09:05:00Z" },
+      ],
+    },
+  ],
+  blockedPeople: [
+    {
+      id: profile,
+      since: "2026-12-21T09:00:00Z",
+      knownAs: { kind: "crew", crewId: "3A77719F", position: "Deckhand" },
+    },
+    {
+      id: member,
+      since: "2026-12-21T09:00:00Z",
+      knownAs: { kind: "job", title: "Deckhand", number: "31079" },
+    },
+  ],
+  reports: [
+    {
+      reported: "conversation",
+      reason: "fraud",
+      notes: "Para istedi",
+      status: "open",
+      sentAt: "2026-12-21T09:00:00Z",
+    },
+  ],
 });
 
 function api(answer) {
@@ -74,7 +105,8 @@ test("a member gets everything about them, with links to the files", async () =>
   assert.equal(copy.documents[1].file, null);
   assert.equal(copy.photos[0].file.extension, "jpg");
   // Nothing in it is written in a form only the site can read.
-  assert.doesNotMatch(JSON.stringify(copy), /__BLUDECK|"notes"|"bucket"/);
+  assert.doesNotMatch(JSON.stringify(copy), /__BLUDECK|"bucket"/);
+  assert.equal("notes" in copy.profile, false);
   assert.deepEqual(copy.experiences[0], {
     yacht: "S/Y Meltem",
     yachtType: "Sailing Yacht",
@@ -85,6 +117,26 @@ test("a member gets everything about them, with links to the files", async () =>
   });
   assert.equal(copy.experiences[1].workplace, "Mavi Otel");
   assert.equal(copy.experiences[1].yachtType, null);
+  assert.deepEqual(copy.conversations[0], {
+    person: "Mert Işık",
+    job: "Deckhand",
+    jobNumber: "31079",
+    yacht: null,
+    messages: [
+      { writtenBy: "me", message: "Ne zaman?", sentAt: "2026-12-20T09:00:00Z" },
+      {
+        writtenBy: "Mert Işık",
+        message: "Yarın <i>09:00</i>",
+        sentAt: "2026-12-20T09:05:00Z",
+      },
+    ],
+  });
+  // Somebody blocked on a job post stays unnamed here as well.
+  assert.deepEqual(Object.keys(copy.blockedPeople[1]), [
+    "job",
+    "jobNumber",
+    "since",
+  ]);
 });
 
 test("nobody else gets a copy, and a failure says nothing about the database", async (t) => {
@@ -262,6 +314,10 @@ test("the page in the copy reads like the site and runs no code", async () => {
   assert.match(page, /Belgeler STCW Temel Güvenlik Eğitimi/);
   assert.match(page, /İlanlarınız Gemici Durum Yayında/);
   assert.match(page, /BlueDeck’e mesajlarınız Hesabım Mesaj Merhaba/);
+  assert.match(page, /Mesajlaşmalar Mert Işık İlan Gemici .*Siz Mesaj Ne zam/);
+  assert.match(page, /Yarın ‹i›09:00‹\/i›/);
+  assert.match(page, /Engellediğiniz kişiler 3A77719F .*Gemici İlan numarası/);
+  assert.match(page, /Şikâyetleriniz Mesajlaşma Neden Dolandırıcılık/);
   assert.match(html, /<img src="foto%C4%9Fraflar\/01\.jpg"/);
   // Said only where it is so.
   assert.equal(page.match(/Süresiz/g).length, 1);

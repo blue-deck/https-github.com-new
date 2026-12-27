@@ -3,6 +3,8 @@ import { CONTACT_TOPIC_LABELS } from "../lib/contactForm";
 import { translatePhrase, type Language } from "../lib/i18n";
 import { jobOptionLabel } from "../lib/jobLabels";
 import { isMarketplaceAccountRole } from "../lib/marketplaceCapabilities";
+import type { ReportReason, SubjectKind } from "../lib/memberSubjects";
+import { reportReasonLabel, reportSubjectLabel } from "../lib/reportLabels";
 import { departmentLabel, positionLabel } from "../lib/yachtLabels";
 
 // Draws the copy of a member's data as one page that opens in every browser,
@@ -29,6 +31,9 @@ const sections: Texts = {
   yachts: ["Your yachts", "Yatlarınız"],
   jobPosts: ["Your job posts", "İlanlarınız"],
   savedCrew: ["Saved crew", "Kaydedilen mürettebat"],
+  conversations: ["Conversations", "Mesajlaşmalar"],
+  blockedPeople: ["People you blocked", "Engellediğiniz kişiler"],
+  reports: ["Your reports", "Şikâyetleriniz"],
   messagesToBlueDeck: ["Messages to BlueDeck", "BlueDeck’e mesajlarınız"],
   acceptedPolicies: ["Accepted policies", "Onaylanan metinler"],
 };
@@ -36,6 +41,9 @@ const sections: Texts = {
 /** What every fact is called. A section lists its facts in this order. */
 const facts: Texts = {
   title: ["Title", "Başlık"],
+  person: ["Person", "Kişi"],
+  reported: ["Reported", "Şikâyet edilen"],
+  reason: ["Reason", "Neden"],
   job: ["Job", "İlan"],
   jobNumber: ["Job post number", "İlan numarası"],
   name: ["Name", "Ad"],
@@ -50,6 +58,7 @@ const facts: Texts = {
   role: ["Role", "Görevi"],
   company: ["Company", "Şirket"],
   topic: ["Subject", "Konu"],
+  writtenBy: ["Written by", "Yazan"],
   message: ["Message", "Mesaj"],
   position: ["Position", "Pozisyon"],
   positions: ["Positions", "Pozisyonlar"],
@@ -124,6 +133,7 @@ const facts: Texts = {
   lastSignInAt: ["Last login", "Son giriş"],
   at: ["Date", "Tarih"],
   history: ["History", "Geçmiş"],
+  messages: ["Messages", "Mesajlar"],
   crew: ["Crew", "Mürettebat"],
   documents: ["Documents", "Belgeler"],
   checklists: ["Checklists", "Kontrol listeleri"],
@@ -131,6 +141,7 @@ const facts: Texts = {
 };
 
 const words: Texts = {
+  me: ["You", "Siz"],
   submitted: ["Sent", "Gönderildi"],
   reviewing: ["In review", "İnceleniyor"],
   shortlisted: ["Shortlisted", "Kısa listede"],
@@ -180,6 +191,12 @@ const vocabulary: Record<
   status: wordLabel,
   employmentType: wordLabel,
   topic: topicLabel,
+  writtenBy: (value, language) =>
+    value === "me" ? pick(words.me, language) : value,
+  reported: (value, language) =>
+    reportSubjectLabel(value as SubjectKind, language),
+  reason: (value, language) =>
+    reportReasonLabel(value as ReportReason, language),
   ...Object.fromEntries(
     [
       "availability",
@@ -209,6 +226,9 @@ const listedNames: Record<string, string> = {
 /** The fact that names an entry stands above it. */
 const headings = [
   "title",
+  "person",
+  "writtenBy",
+  "reported",
   "job",
   "name",
   "task",

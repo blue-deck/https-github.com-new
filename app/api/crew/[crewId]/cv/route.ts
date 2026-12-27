@@ -8,7 +8,6 @@ import {
   loadCrewPortalGallery,
 } from "../../../../lib/crewCvDataServer";
 import { authenticatedEmployerClients } from "../../../../lib/employerAccessServer";
-import { isCrewVisibleInDirectory } from "../../../../lib/crewDiscovery";
 import { loadCrewCvContext } from "../../../../lib/findCrewData";
 import { privateNextResponse } from "../../../../lib/privateApiResponse";
 import { consumeRequestRateLimit } from "../../../../lib/requestRateLimitServer";
@@ -90,7 +89,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   if (!access.allowed) {
     if (access.action === "unavailable") return unavailable();
     // A member who left the directory stays unknown to everyone else.
-    if (!isCrewVisibleInDirectory(crew.discovery)) return notFound();
+    if (!crew.listed) return notFound();
     return privateNextResponse.json(
       {
         ok: false,

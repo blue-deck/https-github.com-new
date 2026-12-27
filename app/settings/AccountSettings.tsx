@@ -2,6 +2,7 @@
 
 import {
   BadgeCheck,
+  Ban,
   Download,
   FileText,
   KeyRound,
@@ -27,6 +28,7 @@ import { supabase } from "../lib/supabase";
 import { positionLabel } from "../lib/yachtLabels";
 import { AccountCopyDialog } from "./AccountCopyDialog";
 import { AccountTypeDialog } from "./AccountTypeDialog";
+import { BlockedPeopleDialog } from "./BlockedPeopleDialog";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { EmailDialog } from "./EmailDialog";
 import { NameDialog } from "./NameDialog";
@@ -46,6 +48,8 @@ const copy = {
     security: "Security",
     password: "Password",
     change: "Change password",
+    blocked: "Blocked people",
+    blockedText: "See the list and remove a block",
     data: "Your data",
     copy: "Download my data",
     copyText: "Everything BlueDeck holds about you, in one file",
@@ -69,6 +73,8 @@ const copy = {
     security: "Güvenlik",
     password: "Şifre",
     change: "Şifreyi değiştir",
+    blocked: "Engellediğiniz kişiler",
+    blockedText: "Listeyi görün, engeli kaldırın",
     data: "Verileriniz",
     copy: "Verilerimi indir",
     copyText: "BlueDeck’in sizinle ilgili tuttuğu her şey tek dosyada",
@@ -88,7 +94,7 @@ export function AccountSettings() {
   const { data, error, loading, reload } =
     useMemberData<Account>("/api/account");
   const [open, setOpen] = useState<
-    "name" | "email" | "type" | "password" | "copy" | "delete"
+    "name" | "email" | "type" | "password" | "blocked" | "copy" | "delete"
   >();
   const close = () => setOpen(undefined);
   const accountCopy = useAccountCopy();
@@ -167,6 +173,12 @@ export function AccountSettings() {
                 detail={c.change}
                 onClick={() => setOpen("password")}
               />
+              <Row
+                icon={Ban}
+                title={c.blocked}
+                detail={c.blockedText}
+                onClick={() => setOpen("blocked")}
+              />
             </Rows>
           </Card>
 
@@ -227,6 +239,7 @@ export function AccountSettings() {
       {data && open === "password" ? (
         <PasswordDialog email={data.email} onClose={close} />
       ) : null}
+      {open === "blocked" ? <BlockedPeopleDialog onClose={close} /> : null}
       {open === "copy" ? (
         <AccountCopyDialog
           state={accountCopy.state}

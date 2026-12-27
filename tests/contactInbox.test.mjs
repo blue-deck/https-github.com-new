@@ -51,8 +51,10 @@ function harness(options = {}) {
       authCalls.push(name);
       if (name === "bluedeck_account_is_ready") return { data: options.provisioned !== false, error: null };
       if (name === "bluedeck_recover_signup_account") return { data: false, error: null };
+      // Like the database: only the session of a finished account counts as live.
       if (name === "bluedeck_bearer_session_is_live") {
-        return { data: options.liveSession !== false, error: options.sessionError ? { message: "private" } : null };
+        return { data: options.provisioned !== false && options.liveSession !== false,
+          error: options.sessionError ? { message: "private" } : null };
       }
       throw new Error(`Unexpected RPC: ${name}`);
     },
@@ -162,7 +164,7 @@ test("only an active administrator can load the inbox; fresh metadata and live s
   }
   const app = harness();
   assert.equal((await app.GET(request())).status, 200);
-  assert.deepEqual(app.authCalls, ["getUser", "getClaims", "bluedeck_account_is_ready", "bluedeck_bearer_session_is_live", "getUserById"]);
+  assert.deepEqual(app.authCalls, ["getUser", "getClaims", "bluedeck_bearer_session_is_live", "getUserById"]);
 });
 
 test("missing bearer credentials deny both operations without accessing the database", async () => {

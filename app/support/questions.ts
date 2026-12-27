@@ -110,8 +110,20 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
         {
           question: "A job post or a person does not seem right",
           answer:
-            "Do not send money, bank details or a photo of your passport. Write to us with the job number or the Crew ID and we look into it.",
+            "Do not send money, bank details or a photo of your passport. Choose “Report” below the job post, the profile or in the conversation, and we look into it.",
           link: { href: "#write", label: "Write to us" },
+        },
+        {
+          question: "Whom can I write to?",
+          answer:
+            "People who applied to you, the captain who invited you and everybody on your yacht. You find the message button in the application, the invitation and on the page of the yacht.",
+          link: { href: "/messages", label: "Open messages" },
+        },
+        {
+          question: "How do I block somebody?",
+          answer:
+            "Choose “Block” on the profile, in the application or in the conversation. You can remove the block in Settings, under “Blocked people”.",
+          link: { href: "/settings", label: "Open settings" },
         },
         {
           question: "Somebody else may be using my account",
@@ -220,8 +232,20 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
         {
           question: "Bir ilan veya kişi bana güven vermiyor",
           answer:
-            "Para, banka bilgisi veya pasaport fotoğrafı göndermeyin. İlan numarasını ya da Crew ID’yi bize yazın, inceleyelim.",
+            "Para, banka bilgisi veya pasaport fotoğrafı göndermeyin. İlanın veya profilin altındaki ya da yazışmadaki “Şikâyet et” ile bize bildirin, inceleyelim.",
           link: { href: "#write", label: "Bize yazın" },
+        },
+        {
+          question: "Kimlere mesaj yazabilirim?",
+          answer:
+            "Size başvuranlara, sizi davet eden kaptana ve yatınızdaki kişilere. Mesaj düğmesi başvuruda, davette ve yatın sayfasında bulunur.",
+          link: { href: "/messages", label: "Mesajları aç" },
+        },
+        {
+          question: "Birini nasıl engellerim?",
+          answer:
+            "Profilde, başvuruda veya yazışmada “Engelle”yi seçin. Engeli Ayarlar’daki “Engellediğiniz kişiler” bölümünden kaldırabilirsiniz.",
+          link: { href: "/settings", label: "Ayarları aç" },
         },
         {
           question: "Hesabımı başkası kullanıyor olabilir",

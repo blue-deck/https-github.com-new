@@ -61,7 +61,8 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "conduct",
         title: "What is not allowed",
         paragraphs: [
-          "Do not use BlueDeck to lie about who you are or what you are qualified for, to discriminate unlawfully, to harass, threaten or exploit anyone, to share offensive or unlawful content, to send spam, to upload harmful software, to copy profiles in bulk, to get around access limits, or to test or disturb the service without written permission. We may remove such content and suspend the account.",
+          "Do not use BlueDeck to lie about who you are or what you are qualified for, to discriminate unlawfully, to harass, threaten or exploit anyone, to share offensive or unlawful content, to send spam, to upload harmful software, to copy profiles in bulk, to get around access limits, or to test or disturb the service without written permission.",
+          "We do not tolerate offensive content or abusive behaviour. Some offensive words are refused automatically. With “Report” you can tell us about a profile, a job post, an application, an invitation or a conversation, and you can block the person. We check every report, remove what breaks these rules and suspend accounts that break them seriously or repeatedly.",
         ],
       },
       {
@@ -169,7 +170,8 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "conduct",
         title: "Neler yasak",
         paragraphs: [
-          "BlueDeck’i kimliğiniz veya nitelikleriniz hakkında yalan söylemek, yasa dışı ayrımcılık yapmak, birini taciz etmek, tehdit etmek veya sömürmek, saldırgan ya da yasa dışı içerik paylaşmak, istenmeyen mesaj göndermek, zararlı yazılım yüklemek, profilleri toplu olarak kopyalamak, erişim sınırlarını aşmak veya yazılı izin olmadan hizmeti denemek ya da bozmak için kullanmayın. Bu tür içerikleri kaldırabilir ve hesabı askıya alabiliriz.",
+          "BlueDeck’i kimliğiniz veya nitelikleriniz hakkında yalan söylemek, yasa dışı ayrımcılık yapmak, birini taciz etmek, tehdit etmek veya sömürmek, saldırgan ya da yasa dışı içerik paylaşmak, istenmeyen mesaj göndermek, zararlı yazılım yüklemek, profilleri toplu olarak kopyalamak, erişim sınırlarını aşmak veya yazılı izin olmadan hizmeti denemek ya da bozmak için kullanmayın.",
+          "Saldırgan içeriğe ve kötü davranışa izin vermeyiz. Bazı saldırgan kelimeler otomatik olarak reddedilir. Bir profili, ilanı, başvuruyu, daveti veya yazışmayı “Şikâyet et” ile bize bildirebilir ve kişiyi engelleyebilirsiniz. Her şikâyeti inceler, bu kurallara aykırı içeriği kaldırır, kuralları ağır biçimde veya tekrar tekrar çiğneyen hesapları askıya alırız.",
         ],
       },
       {

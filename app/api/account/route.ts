@@ -7,8 +7,10 @@ import {
   authenticateMember,
   memberRateLimit,
   readMemberJson,
+  refusedWordsFailure,
 } from "../../lib/memberRequestServer";
 import { privateNextResponse } from "../../lib/privateApiResponse";
+import { hasRefusedWords } from "../../lib/refusedWords";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +51,7 @@ export async function PATCH(request: Request) {
     p_user_id: user.id,
     p_full_name: name,
   });
+  if (hasRefusedWords(error)) return refusedWordsFailure();
   if (error || data !== true) {
     logAccountFailure("name_not_changed", error);
     return apiFailure("Your name could not be saved. Please try again.", 500);

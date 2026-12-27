@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { holdPageScroll } from "../lib/pageScroll";
 
 export function AccessibleImageLightbox({
   source,
@@ -29,12 +30,10 @@ export function AccessibleImageLightbox({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    const previousBodyOverflow = document.body.style.overflow;
+    const letPageScroll = holdPageScroll();
     const focusFrame = window.requestAnimationFrame(() => {
       closeButtonRef.current?.focus();
     });
-
-    document.body.style.overflow = "hidden";
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -74,7 +73,7 @@ export function AccessibleImageLightbox({
     return () => {
       window.cancelAnimationFrame(focusFrame);
       document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousBodyOverflow;
+      letPageScroll();
 
       if (returnFocusTarget?.isConnected) returnFocusTarget.focus();
     };

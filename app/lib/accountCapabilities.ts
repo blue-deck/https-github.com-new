@@ -10,12 +10,18 @@ import { supabase } from "./supabase";
 export type AccountCapabilities = {
   role: MarketplaceAccountRole;
   position: string;
+  /** The own Crew ID, so that pages know the own profile. */
+  crewId: string;
   canManageYachts: boolean;
   canPostJobs: boolean;
   canApplyToJobs: boolean;
   canUseCrewWorkspace: boolean;
   /** Height, weight, marital status and similar details in Find Crew. */
   canSeeCrewPersonalDetails: boolean;
+  /** True while BlueDeck has taken the own profile out of Find Crew. */
+  profileHidden: boolean;
+  /** True when the lists have to leave somebody out for this member. */
+  hidesPeople: boolean;
 };
 
 export async function loadAccountCapabilities(
@@ -38,11 +44,14 @@ export async function loadAccountCapabilities(
   return {
     role: value.role,
     position: value.position,
+    crewId: typeof value.crewId === "string" ? value.crewId : "",
     canManageYachts: value.canManageYachts,
     canPostJobs: value.canPostJobs,
     canApplyToJobs: value.canApplyToJobs,
     canUseCrewWorkspace: value.canUseCrewWorkspace,
     canSeeCrewPersonalDetails: value.canSeeCrewPersonalDetails === true,
+    profileHidden: value.profileHidden === true,
+    hidesPeople: value.hidesPeople === true,
   };
 }
 

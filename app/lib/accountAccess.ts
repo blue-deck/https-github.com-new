@@ -84,12 +84,24 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** Asks the server again, for example after a failed check. */
+/**
+ * Asks the server again, for example after a change of the account type. What
+ * is known about the same member stays in place until the answer arrives.
+ */
 export async function refreshAccountAccess() {
   const { supabase } = await import("./supabase");
   const { data } = await supabase.auth.getSession();
-  requestedUserId = "";
-  reflectSession(data.session?.user?.id || "");
+  const userId = data.session?.user?.id || "";
+  if (current.status !== "ready" || current.userId !== userId) {
+    requestedUserId = "";
+    reflectSession(userId);
+    return;
+  }
+  const { loadAccountCapabilities } = await import("./accountCapabilities");
+  const capabilities = await loadAccountCapabilities().catch(() => null);
+  if (capabilities && requestedUserId === userId) {
+    publish({ status: "ready", userId, capabilities });
+  }
 }
 
 export function useAccountAccess() {

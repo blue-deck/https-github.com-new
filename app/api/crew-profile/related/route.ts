@@ -16,6 +16,7 @@ import {
 import { removeCrewPhotoFile } from "../../../lib/crewPhotosServer";
 import { authenticateActiveBearer } from "../../../lib/activeBearerServer";
 import { loadMarketplaceEntitlement } from "../../../lib/marketplaceEntitlementsServer";
+import { hasRefusedWords, refusedWordsMessage } from "../../../lib/refusedWords";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
 import { readLimitedJsonObjectDetailed } from "../../../lib/requestBodyServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
@@ -412,6 +413,9 @@ export async function POST(request: NextRequest) {
       : await serviceClient.from(config.table).insert(fallbackRow).select("*").single();
   }
 
+  if (hasRefusedWords(response.error)) {
+    return jsonError(refusedWordsMessage, 400);
+  }
   if (response.error) {
     const quotaOrValidationFailure =
       response.error.code === "23514" ||

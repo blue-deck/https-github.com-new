@@ -8,6 +8,7 @@ import { hasExpectedRasterSignature } from "./imageSafetyServer";
 import { canManageYachts } from "./marketplaceCapabilities";
 import { loadOrEnsureMarketplaceEntitlement } from "./marketplaceEntitlementsServer";
 import { privateNextResponse } from "./privateApiResponse";
+import { hasRefusedWords, refusedWordsMessage } from "./refusedWords";
 import { consumeRequestRateLimit } from "./requestRateLimitServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 import {
@@ -209,6 +210,7 @@ async function removeYachtPhoto(service: SupabaseClient, path: string) {
 }
 
 function databaseFailure(error: { code?: string }) {
+  if (hasRefusedWords(error)) return failure(refusedWordsMessage, 400, "refused_words");
   logFailure("yacht_database_failed", error);
   if (error.code === "54000") return failure("You can add up to 25 yachts to your workspace.", 409, "yacht_limit");
   if (error.code === "42501") return failure("You do not have permission to change this yacht.", 403, "forbidden");

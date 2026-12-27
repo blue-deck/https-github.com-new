@@ -90,7 +90,7 @@ export function memberApiMessage(error: unknown) {
  * True when BlueDeck said no, so nothing was changed. After a lost connection
  * or a failure on the server nobody knows whether the change was made.
  */
-export function wasRefused(error: unknown) {
+export function wasRefused(error: unknown): error is MemberApiError {
   return (
     error instanceof MemberApiError && error.status >= 400 && error.status < 500
   );
@@ -243,11 +243,7 @@ export function useMemberData<T>(
   );
   const change = useCallback(
     (update: (current: T) => T) => {
-      const current = path ? entries.get(path)?.data : undefined;
-      if (!path || current === undefined) return;
-      // An answer that is already on its way does not know this change yet.
-      requests.delete(path);
-      write(path, { data: update(current as T), loading: false });
+      if (path) changeMemberData(path, update);
     },
     [path],
   );
@@ -259,6 +255,15 @@ export function useMemberData<T>(
     reload,
     change,
   };
+}
+
+/** Shows a change at once; the next load confirms it. */
+export function changeMemberData<T>(path: string, update: (current: T) => T) {
+  const current = entries.get(path)?.data;
+  if (current === undefined) return;
+  // An answer that is already on its way does not know this change yet.
+  requests.delete(path);
+  write(path, { data: update(current as T), loading: false });
 }
 
 /** After a change: brings everything below these addresses up to date. */

@@ -19,20 +19,25 @@ function harness(options = {}) {
       events.push("password");
       assert.equal(credentials.options.captchaToken, "test-captcha");
       return { data: { user, session: options.invalid ? null : { access_token: "access", refresh_token: "refresh" } },
-        error: options.invalid ? { code: "invalid_credentials" } : null };
+        error: options.invalid ? { code: options.invalid } : null };
     },
     async getUser() { events.push("user"); return { data: { user }, error: null }; },
     async getClaims() { events.push("claims"); return { data: { claims: {
       sub: user.id, session_id: "22222222-2222-4222-8222-222222222222", amr: [{ method: "password" }],
     } }, error: null }; },
   } };
+  // Like the database: only the session of a finished account counts as live.
+  let ready = options.ready !== false;
   const serviceClient = { async rpc(name) {
     events.push(name);
-    if (name === "bluedeck_account_is_ready") return { data: options.ready !== false, error: null };
-    if (name === "bluedeck_recover_signup_account") return { data: options.recover !== false,
-      error: options.recoveryError ? { code: "PGRST002" } : null };
+    if (name === "bluedeck_account_is_ready") return { data: ready, error: null };
+    if (name === "bluedeck_recover_signup_account") {
+      if (options.recoveryError) return { data: null, error: { code: "PGRST002" } };
+      ready = options.recover !== false;
+      return { data: ready, error: null };
+    }
     assert.equal(name, "bluedeck_bearer_session_is_live");
-    return { data: options.live !== false, error: null };
+    return { data: ready && options.live !== false, error: null };
   } };
   const env = {
     NODE_ENV: "production", VERCEL: "1", NEXT_PUBLIC_SITE_URL: origin,
@@ -77,9 +82,15 @@ test("password login completes interrupted setup before returning browser tokens
   const response = await api.POST(loginRequest());
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, accessToken: "access", refreshToken: "refresh" });
-  assert.deepEqual(api.events, ["password", "user", "claims", "bluedeck_account_is_ready",
-    "bluedeck_recover_signup_account", "bluedeck_bearer_session_is_live"]);
+  assert.deepEqual(api.events, ["password", "user", "claims", "bluedeck_bearer_session_is_live",
+    "bluedeck_account_is_ready", "bluedeck_recover_signup_account", "bluedeck_bearer_session_is_live"]);
   assert.match(response.headers.get("cache-control"), /private.*no-store/);
+});
+
+test("a finished account is asked about once", async () => {
+  const api = harness();
+  assert.equal((await api.POST(loginRequest())).status, 200);
+  assert.deepEqual(api.events, ["password", "user", "claims", "bluedeck_bearer_session_is_live"]);
 });
 
 test("login never returns tokens for failed setup or revoked sessions", async () => {
@@ -92,9 +103,17 @@ test("login never returns tokens for failed setup or revoked sessions", async ()
 });
 
 test("invalid credentials never reach privileged account provisioning", async () => {
-  const api = harness({ invalid: true });
+  const api = harness({ invalid: "invalid_credentials" });
   const response = await api.POST(loginRequest());
   assert.equal(response.status, 400);
   assert.equal((await response.json()).code, "invalid_credentials");
+  assert.deepEqual(api.events, ["password"]);
+});
+
+test("a suspended person learns why the login does not work", async () => {
+  const api = harness({ invalid: "user_banned" });
+  const response = await api.POST(loginRequest());
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).code, "account_suspended");
   assert.deepEqual(api.events, ["password"]);
 });

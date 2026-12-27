@@ -24,6 +24,13 @@ export function invitationFailure({
       "recently_declined",
     );
   }
+  if (code === "BD002") {
+    return apiFailure(
+      "You blocked this person. Remove the block in Settings first.",
+      409,
+      "blocked",
+    );
+  }
   if (code === "P0002") {
     return apiFailure(
       "No BlueDeck crew profile has this Crew ID.",

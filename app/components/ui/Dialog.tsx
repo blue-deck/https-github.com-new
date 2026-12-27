@@ -8,12 +8,10 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { holdPageScroll } from "../../lib/pageScroll";
 import { useLanguage } from "../LanguageProvider";
 import { IconButton } from "./Button";
 import styles from "./ui.module.css";
-
-let openDialogs = 0;
-let bodyOverflow = "";
 
 /**
  * A window above the page; on a phone it comes up from the bottom. Render it
@@ -58,15 +56,10 @@ export function Dialog({
     // The first field when typing comes first, otherwise the window itself:
     // nobody should close or confirm something with a stray key press.
     (dialog.querySelector<HTMLElement>("[data-autofocus]") || dialog).focus();
-    if (openDialogs === 0) {
-      bodyOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-    }
-    openDialogs += 1;
+    const letPageScroll = holdPageScroll();
     return () => {
       dialog.close();
-      openDialogs -= 1;
-      if (openDialogs === 0) document.body.style.overflow = bodyOverflow;
+      letPageScroll();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, []);

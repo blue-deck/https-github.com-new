@@ -318,6 +318,7 @@ test("every refusal of an invitation has its own explanation", async () => {
   const expected = [
     [{ code: "42501", message: "" }, 403, "invitations_paused"],
     [{ code: "BD001", message: "" }, 409, "recently_declined"],
+    [{ code: "BD002", message: "" }, 409, "blocked"],
     [{ code: "P0002", message: "" }, 404, "crew_id_not_found"],
     [{ code: "23505", message: "" }, 409, "already_invited"],
     [
@@ -448,6 +449,44 @@ test("a certificate only takes a file from the crew member's own folder", async 
   assert.deepEqual(withoutFile.database.removedFiles, [
     `crew-documents/${oldFile}`,
   ]);
+});
+
+test("a profile entry with refused words says so", async (t) => {
+  quiet(t);
+  for (const [code, status, text] of [
+    ["BD010", 400, /Some words are not allowed/],
+    ["23514", 409, /safe record or field limit/],
+  ]) {
+    const response = await route(
+      "app/api/crew-profile/related/route.ts",
+      fakeDatabase(
+        { crew_profiles: [{ id: profileId, user_id: crew }] },
+        { fail: { crew_experiences: code } },
+      ),
+      {
+        "app/lib/marketplaceEntitlementsServer.ts": {
+          loadMarketplaceEntitlement: async () => ({
+            ok: true,
+            entitlement: { canUseCrewWorkspace: true },
+          }),
+        },
+        "app/lib/turnstileServer.ts": { getClientIp: () => "127.0.0.1" },
+      },
+    ).POST(
+      memberRequest("POST", {
+        userId: crew,
+        body: {
+          action: "save",
+          kind: "experience",
+          profileId,
+          payload: { yacht_name: "M/Y Aurora" },
+        },
+      }),
+    );
+    const answer = await response.json();
+    assert.equal(response.status, status, JSON.stringify(answer));
+    assert.match(answer.error, text);
+  }
 });
 
 test("the photo of an experience goes only when nothing shows it any more", async () => {

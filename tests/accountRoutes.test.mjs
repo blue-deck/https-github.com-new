@@ -67,7 +67,10 @@ const opened = (change) => ({
   bluedeck_open_account: found({
     role: "crew",
     position: "Deckhand",
+    crewId: "3A77719F",
     canPublishJobs: false,
+    profileHidden: false,
+    hidesPeople: false,
     complete: true,
     ...change,
   }),
@@ -88,11 +91,14 @@ test("an account may do what its type allows", async () => {
     ok: true,
     role: "crew",
     position: "Deckhand",
+    crewId: "3A77719F",
     canManageYachts: false,
     canPostJobs: false,
     canApplyToJobs: true,
     canUseCrewWorkspace: true,
     canSeeCrewPersonalDetails: false,
+    profileHidden: false,
+    hidesPeople: false,
   });
 
   const captain = await abilities(
@@ -108,6 +114,17 @@ test("an account may do what its type allows", async () => {
     assert.equal(may.canApplyToJobs, false, role);
     assert.equal(may.canUseCrewWorkspace, false, role);
   }
+});
+
+test("a member learns that the profile was taken down and that people are hidden", async () => {
+  const told = await abilities(
+    opened({ profileHidden: true, hidesPeople: true }),
+  );
+  assert.equal(told.profileHidden, true);
+  assert.equal(told.hidesPeople, true);
+  // An account without a crew profile has no number.
+  const owner = await abilities(opened({ role: "owner", crewId: null }));
+  assert.equal(owner.crewId, "");
 });
 
 test("personal crew details are for hiring accounts and the administrator", async () => {
@@ -210,6 +227,8 @@ test("something that is no name reaches no record", async (t) => {
     const failing = route("", { bluedeck_change_account_name: answer });
     await refusal(await rename(failing, "Elif Kaya"), 500);
   }
+  const words = route("", { bluedeck_change_account_name: refused("BD010") });
+  await refusal(await rename(words, "Elif Kaya"), 400, "refused_words");
 });
 
 const turnInto = (api, body) =>

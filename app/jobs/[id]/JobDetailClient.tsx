@@ -41,7 +41,11 @@ import {
   parsePublicJob,
   type PublicJob,
 } from "../job-data";
-import { ApplyShortcut, JobApplicationPanel } from "./JobApplicationPanel";
+import {
+  ApplyShortcut,
+  JobApplicationPanel,
+  JobSafety,
+} from "./JobApplicationPanel";
 
 type LoadState = "loading" | "ready" | "not-found" | "error";
 
@@ -440,6 +444,9 @@ function JobDetail({
                 <JobApplicationPanel jobId={job.id} language={language} />
               </div>
             </section>
+            <div data-i18n-ignore className="mt-3 px-5 sm:px-6">
+              <JobSafety jobId={job.id} />
+            </div>
           </aside>
         </div>
       </section>

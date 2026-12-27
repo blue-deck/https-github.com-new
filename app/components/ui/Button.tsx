@@ -125,7 +125,7 @@ export function TextButton({
   ...props
 }: {
   icon?: LucideIcon;
-  tone?: "danger";
+  tone?: "danger" | "quiet";
   children: ReactNode;
 } & Omit<ComponentProps<"button">, "className">) {
   return (

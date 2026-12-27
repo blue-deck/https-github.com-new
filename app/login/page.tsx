@@ -664,6 +664,11 @@ export default function LoginPage() {
                 className="rounded-xl border border-cyan-300/30 bg-cyan-50 p-4 text-sm leading-6 text-slate-700"
               >
                 {notice}
+                {notice === t("login.notice.suspended") ? (
+                  <Link href="/support" className="bd-focus mt-2 flex min-h-11 items-center rounded-lg font-semibold text-[var(--bluedeck-accent-on-light)]">
+                    {t("login.contactSupport")}
+                  </Link>
+                ) : null}
               </div>
             )}
 
@@ -798,6 +803,9 @@ function authNotice(
   if (code === "email_not_confirmed") {
     return t("login.notice.emailNotConfirmed");
   }
+  if (code === "account_suspended") {
+    return t("login.notice.suspended");
+  }
   if (code === "weak_password") {
     return t("login.notice.passwordUpgrade");
   }
@@ -824,6 +832,7 @@ function signupNotice(
 ) {
   if (code === "email_in_use") return t("login.notice.emailInUse");
   if (code === "weak_password") return t("login.notice.signupPassword");
+  if (code === "name_refused") return t("login.notice.nameRefused");
   if (code === "captcha_required") {
     return t("login.notice.completeSecurity");
   }

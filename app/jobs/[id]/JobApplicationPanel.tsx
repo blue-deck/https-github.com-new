@@ -2,6 +2,9 @@
 
 import { LogIn, Send, Undo2 } from "lucide-react";
 import { useId, useState } from "react";
+import { BlockedNote } from "../../components/safety/BlockedNote";
+import { SafetyActions } from "../../components/safety/SafetyActions";
+import { useOwnBlock } from "../../components/safety/useBlocking";
 import { Button, ButtonLink } from "../../components/ui/Button";
 import { CardHint, Facts, Pill } from "../../components/ui/Card";
 import { Field, Fields, FormError, Segments } from "../../components/ui/Form";
@@ -51,6 +54,7 @@ const copy = {
     ownJob: "This is your own job post.",
     manage: "Manage job post",
     closed: "This job post does not take applications at the moment.",
+    blocked: "You blocked this employer. You cannot apply here.",
     otherAccount:
       "Applications come from crew and captain accounts. With your account you post jobs.",
     postJob: "Post a job",
@@ -80,6 +84,7 @@ const copy = {
     ownJob: "Bu sizin ilanınız.",
     manage: "İlanı yönet",
     closed: "Bu ilan şu anda başvuru almıyor.",
+    blocked: "Bu ilanın sahibini engellediniz. Buraya başvuramazsınız.",
     otherAccount:
       "Başvurular mürettebat ve kaptan hesaplarıyla yapılır. Bu hesapla ilan verebilirsiniz.",
     postJob: "İlan ver",
@@ -126,6 +131,21 @@ export function ApplyShortcut({
   ) : null;
 }
 
+/** Below the job post: report it, or never meet this employer again. */
+export function JobSafety({ jobId }: { jobId: string }) {
+  const account = useAccountAccess();
+  const { data } = useMemberData<OwnApplication>(
+    account.status === "ready" ? applicationAddress(jobId) : null,
+  );
+  const subject = { kind: "job", id: jobId } as const;
+  const blockId = useOwnBlock(subject);
+  // The own job post needs neither.
+  const others = data ? !data.ownJob : account.status === "signed-out";
+  return others ? (
+    <SafetyActions subject={subject} blocked={Boolean(blockId)} />
+  ) : null;
+}
+
 /** Apply for a job post, or see what became of the application. */
 export function JobApplicationPanel({
   jobId,
@@ -140,6 +160,7 @@ export function JobApplicationPanel({
   const { data, error, reload } = useMemberData<OwnApplication>(
     account.status === "ready" ? address : null,
   );
+  const blockId = useOwnBlock({ kind: "job", id: jobId });
   const page = encodeURIComponent(`/jobs/${encodeURIComponent(jobId)}#apply`);
 
   if (account.status === "signed-out") {
@@ -180,6 +201,9 @@ export function JobApplicationPanel({
     ) : (
       <Loading rows={2} inCard />
     );
+  }
+  if (blockId) {
+    return <BlockedNote blockId={blockId}>{c.blocked}</BlockedNote>;
   }
   if (data.application) {
     return (

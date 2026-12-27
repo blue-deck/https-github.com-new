@@ -5,9 +5,11 @@ import { loadModule } from "./helpers/loadModule.mjs";
 
 const labels = loadModule("app/lib/jobLabels.ts");
 const jobPosts = loadModule("app/lib/jobPosts.ts");
-const { canWithdrawJobApplication, jobApplicationStatuses } = loadModule(
-  "app/lib/jobApplications.ts",
-);
+const {
+  canWithdrawJobApplication,
+  closedJobAvailability,
+  jobApplicationStatuses,
+} = loadModule("app/lib/jobApplications.ts");
 const { employerJobPostFromRow } = loadModule("app/lib/jobPostsServer.ts");
 
 const job = (change) => employerJobPostFromRow(jobRow(change));
@@ -27,6 +29,15 @@ test("every state has a name in both languages", () => {
   }
   assert.equal(labels.jobAvailabilityLabel("active", "tr"), "");
   assert.equal(labels.jobAvailabilityLabel("filled", "tr"), "Pozisyon doldu");
+});
+
+test("an applicant is not told that BlueDeck took a job post down", () => {
+  for (const reason of jobPosts.jobClosureReasons) {
+    assert.equal(
+      closedJobAvailability(reason),
+      reason === "removed" ? "unavailable" : reason,
+    );
+  }
 });
 
 test("a job post is over at its hour, even before the clock has closed it", () => {

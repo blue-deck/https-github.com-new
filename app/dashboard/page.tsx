@@ -12,7 +12,6 @@ import {
   LoaderCircle,
   Plus,
   RefreshCw,
-  ShieldCheck,
   ShipWheel,
   Trash2,
   UserRound,
@@ -42,6 +41,11 @@ import {
   DashboardInvitations,
 } from "./DashboardDeck";
 import { DashboardEntry } from "./DashboardEntry";
+import {
+  DashboardAdministration,
+  DashboardMessages,
+  ProfileHiddenNote,
+} from "./DashboardMessages";
 import TeamCouplePanel from "./TeamCouplePanel";
 import styles from "./dashboard.module.css";
 
@@ -66,7 +70,6 @@ const dashboardCopy = {
     hiringDescription: "Your job posts and the people who applied.",
     applicationsTitle: "My applications",
     applicationsDescription: "Your applications and saved job posts.",
-    administrationDescription: "Messages, yachts and the blog.",
     photoUpdateFailed: "Your photo could not be updated.",
     photoStorageUnavailable: "Photo storage is not ready yet. Please try again later.",
     photoRemoveFailed: "Your photo could not be removed.",
@@ -83,7 +86,6 @@ const dashboardCopy = {
     hiringDescription: "İlanlarınız ve başvuranlar.",
     applicationsTitle: "Başvurularım",
     applicationsDescription: "Başvurularınız ve kaydettiğiniz ilanlar.",
-    administrationDescription: "Mesajlar, yatlar ve blog.",
     photoUpdateFailed: "Fotoğrafınız güncellenemedi.",
     photoStorageUnavailable: "Fotoğraf depolama alanı henüz hazır değil. Lütfen daha sonra tekrar deneyin.",
     photoRemoveFailed: "Fotoğrafınız kaldırılamadı.",
@@ -524,6 +526,7 @@ export default function DashboardPage() {
 
         {hasCrewWorkspace ? (
           <>
+            {accountCapabilities.profileHidden ? <ProfileHiddenNote /> : null}
             <DashboardInvitations />
             <div className={styles.personalLinks}>
               <DashboardDeckEntry />
@@ -569,35 +572,29 @@ export default function DashboardPage() {
           </Link>
         ) : null}
 
-        {canPostJobs || canApplyToJobs || hasCrewWorkspace ? (
-          <div className={styles.careerLinks}>
-            {canPostJobs ? (
-              <DashboardEntry
-                href="/hiring"
-                title={t("dashboard.hiring")}
-                description={copy.hiringDescription}
-                icon={BriefcaseBusiness}
-              />
-            ) : null}
-            {canApplyToJobs ? (
-              <DashboardEntry
-                href="/portal/applications"
-                title={copy.applicationsTitle}
-                description={copy.applicationsDescription}
-                icon={ClipboardCheck}
-              />
-            ) : null}
-          </div>
-        ) : null}
+        <div className={styles.careerLinks}>
+          {canPostJobs ? (
+            <DashboardEntry
+              href="/hiring"
+              title={t("dashboard.hiring")}
+              description={copy.hiringDescription}
+              icon={BriefcaseBusiness}
+            />
+          ) : null}
+          {canApplyToJobs ? (
+            <DashboardEntry
+              href="/portal/applications"
+              title={copy.applicationsTitle}
+              description={copy.applicationsDescription}
+              icon={ClipboardCheck}
+            />
+          ) : null}
+          <DashboardMessages />
+        </div>
 
         {profile?.is_admin ? (
           <div className={styles.adminLinks}>
-            <DashboardEntry
-              href="/admin"
-              title={t("topbar.administration")}
-              description={copy.administrationDescription}
-              icon={ShieldCheck}
-            />
+            <DashboardAdministration />
           </div>
         ) : null}
       </div>

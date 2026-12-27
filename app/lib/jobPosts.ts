@@ -119,7 +119,13 @@ export const jobSalaryCurrencies = [
   ...jobSalaryCurrencyOptions,
   "NZD",
 ] as const;
-export const jobClosureReasons = ["expired", "cancelled", "filled"] as const;
+export const jobClosureReasons = [
+  "expired",
+  "cancelled",
+  "filled",
+  /** BlueDeck has taken it down after a report. */
+  "removed",
+] as const;
 export const jobYachtTypes = [
   "motor_yacht",
   "sailing_yacht",

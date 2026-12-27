@@ -198,6 +198,14 @@
 .textButton[data-tone="danger"] {
   color: var(--bluedeck-danger-ink);
 }
+.textButton[data-tone="quiet"] {
+  color: var(--bluedeck-muted);
+  font-weight: 550;
+}
+.textButton:disabled {
+  cursor: progress;
+  opacity: 0.55;
+}
 
 .iconButton {
   display: grid;

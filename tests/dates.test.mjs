@@ -2,15 +2,32 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadModule } from "./helpers/loadModule.mjs";
 
-const { formatDay, formatMoment, formatMonth, formatShortDay } =
-  loadModule("app/lib/dates.ts");
+const {
+  formatDay,
+  formatMoment,
+  formatMonth,
+  formatNearDay,
+  formatShortDay,
+  formatTime,
+} = loadModule("app/lib/dates.ts");
 const now = new Date(2026, 11, 27, 12);
 
 test("days read naturally in both languages and never move to another day", () => {
   assert.equal(formatDay("2027-03-01", "tr"), "1 Mar 2027");
   assert.equal(formatDay("2027-08-01", "tr"), "1 Ağu 2027");
   assert.equal(formatDay("2027-08-01", "en"), "1 Aug 2027");
-  assert.equal(formatDay("2027-08-01T23:59:00Z", "en"), "1 Aug 2027");
+});
+
+test("a moment is shown on the day it was for the reader", () => {
+  for (const [hours, minutes] of [
+    [0, 1],
+    [12, 0],
+    [23, 59],
+  ]) {
+    const moment = new Date(2027, 7, 1, hours, minutes).toISOString();
+    assert.equal(formatDay(moment, "en"), "1 Aug 2027");
+    assert.equal(formatShortDay(moment, "tr", new Date(2027, 0, 1)), "1 Ağu");
+  }
 });
 
 test("a month is written out", () => {
@@ -32,10 +49,29 @@ test("moments of today are named as such", () => {
   assert.equal(formatMoment(autumn, "en", now), "3 Oct, 18:40");
 });
 
+test("a conversation is divided into days, in the time of the reader", () => {
+  const day = (...date) =>
+    formatNearDay(new Date(2026, ...date).toISOString(), "tr", now);
+  assert.equal(day(11, 27, 0, 0), "Bugün");
+  assert.equal(day(11, 26, 23, 59), "Dün");
+  assert.equal(day(11, 25, 23, 59), "25 Ara");
+  const lastYear = new Date(2025, 11, 31, 23, 59).toISOString();
+  assert.equal(formatNearDay(lastYear, "en", now), "31 Dec 2025");
+  // Yesterday can be last month.
+  assert.equal(
+    formatNearDay(lastYear, "en", new Date(2026, 0, 1, 0, 1)),
+    "Yesterday",
+  );
+  assert.equal(formatTime(new Date(2026, 11, 27, 8, 5), "tr"), "08:05");
+});
+
 test("a missing or broken date shows nothing", () => {
   for (const format of [formatDay, formatShortDay, formatMoment]) {
     for (const value of [null, undefined, "", "soon"]) {
       assert.equal(format(value, "tr"), "");
     }
+  }
+  for (const format of [formatNearDay, formatTime]) {
+    for (const value of ["", "soon"]) assert.equal(format(value, "tr"), "");
   }
 });

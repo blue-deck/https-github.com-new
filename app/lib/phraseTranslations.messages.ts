@@ -3,6 +3,7 @@
 // exactly.
 export const messageTurkishPhrases: Record<string, string> = {
   // Shared
+  "BlueDeck could not be reached. Check your connection and try again.": "BlueDeck’e ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
   "This service is temporarily unavailable.": "Bu hizmete şu an ulaşılamıyor.",
   "Too many requests. Please wait a moment and try again.": "Çok fazla istek gönderildi. Biraz bekleyip yeniden deneyin.",
   "Too many requests.": "Çok fazla istek gönderildi. Biraz bekleyip yeniden deneyin.",
@@ -375,7 +376,24 @@ export const messageTurkishPhrases: Record<string, string> = {
   "You have written several times already. Please try again later.": "Bize birkaç kez yazdınız. Lütfen daha sonra yeniden deneyin.",
   "Your message could not be sent. Please try again or write to info@bluedeck.app.": "Mesajınız gönderilemedi. Yeniden deneyin veya info@bluedeck.app adresine yazın.",
 
+  // Messages, blocks and reports
+  "This is no longer available.": "Buna artık ulaşılamıyor.",
+  "This is your own account.": "Bu sizin kendi hesabınız.",
+  "You blocked this person. Remove the block in Settings first.": "Bu kişiyi engellediniz. Önce Ayarlar’dan engeli kaldırın.",
+  "You cannot write to this person at the moment.": "Bu kişiye şu anda mesaj yazılamıyor.",
+  "You have started many conversations today. Please try again tomorrow.": "Bugün çok sayıda yeni yazışma başlattınız. Yarın yeniden deneyin.",
+  "You are sending messages very quickly. Please wait a moment and try again.": "Çok hızlı mesaj gönderiyorsunuz. Biraz bekleyip yeniden deneyin.",
+  "Write a message of up to 2,000 characters.": "En fazla 2.000 karakterlik bir mesaj yazın.",
+  "Some words are not allowed on BlueDeck. Please change your text.": "Bazı kelimeler BlueDeck’te kullanılamaz. Lütfen yazınızı değiştirin.",
+  "You have blocked very many people. Remove a block in Settings first.": "Çok sayıda kişiyi engellediniz. Önce Ayarlar’dan bir engeli kaldırın.",
+  "Choose a reason.": "Bir neden seçin.",
+  "You have sent many reports today. Please write to us on the support page.": "Bugün çok sayıda şikâyet gönderdiniz. Bize Destek sayfasından yazın.",
+  "Your report has arrived, but this person could not be blocked. Please try to block them again.": "Şikâyetiniz bize ulaştı ama kişi engellenemedi. Engellemeyi yeniden deneyin.",
+
   // Administration
+  "An administrator account cannot be suspended.": "Yönetici hesabı askıya alınamaz.",
+  "This report was already decided. Load the page again.": "Bu şikâyet için karar verilmiş. Sayfayı yenileyin.",
+  "This report no longer exists.": "Bu şikâyet artık yok.",
   "This page is for BlueDeck administrators.": "Bu sayfa BlueDeck yöneticileri içindir.",
   "This could not be completed. Please try again.": "İşlem tamamlanamadı. Lütfen yeniden deneyin.",
   "Write a short reason first.": "Önce kısa bir neden yazın.",

@@ -19,6 +19,7 @@ const input = {
 // the minimum public-response delay are the only external boundaries replaced.
 function harness(options = {}) {
   const events = [];
+  const nameChecks = [];
   const cache = new Map();
   const authClient = { auth: { async signUp(credentials) {
     events.push({ name: "signUp", credentials });
@@ -29,6 +30,10 @@ function harness(options = {}) {
   let provisioningAttempts = 0;
   const serviceClient = {
     async rpc(name, parameters) {
+      if (name === "bluedeck_is_text_refused") {
+        nameChecks.push(parameters);
+        return options.nameCheck ?? { data: false, error: null };
+      }
       events.push({ name, parameters });
       if (name === "bluedeck_prepare_signup_account") {
         if (options.prepareThrows) throw new Error("Database unavailable");
@@ -68,7 +73,7 @@ function harness(options = {}) {
     );
     return loaded.exports;
   }
-  return { ...load(new URL("../app/api/auth/signup/route.ts", import.meta.url)), events };
+  return { ...load(new URL("../app/api/auth/signup/route.ts", import.meta.url)), events, nameChecks };
 }
 
 function request(value = input, originHeader = origin) {
@@ -112,6 +117,20 @@ test("invalid requests fail before preparing any privileged signup intent", asyn
   const api = harness();
   assert.equal((await api.POST(request(input, "https://attacker.invalid"))).status, 403);
   assert.deepEqual(api.events, []);
+});
+
+test("a name with refused words never becomes an account", async () => {
+  for (const [nameCheck, status, code] of [
+    [{ data: true, error: null }, 400, "name_refused"],
+    [{ data: null, error: { code: "PGRST002" } }, 503, "service_unavailable"],
+  ]) {
+    const api = harness({ nameCheck });
+    const response = await api.POST(request());
+    assert.equal(response.status, status);
+    assert.equal((await response.json()).code, code);
+    assert.deepEqual(api.nameChecks, [{ p_text: "New Crew" }]);
+    assert.deepEqual(api.events, []);
+  }
 });
 
 test("unavailable or malformed preparation never creates a partial Auth account", async () => {

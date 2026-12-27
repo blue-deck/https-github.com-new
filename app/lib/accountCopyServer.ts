@@ -6,6 +6,8 @@ import {
   splitExperienceDescription,
 } from "./crewCvFormat";
 import { parseCrewDiscoverySettings } from "./crewDiscovery";
+import type { MemberBlock } from "./memberSubjects";
+import type { ConversationOccasion, Message } from "./messages";
 
 /** Long enough to fetch every file one after another on a slow connection. */
 const linkSeconds = 60 * 60;
@@ -26,6 +28,12 @@ export async function loadAccountCopy(
   if (isRecord(data.profile)) data.profile = readableProfile(data.profile);
   if (Array.isArray(data.experiences)) {
     data.experiences = data.experiences.filter(isRecord).map(readableWork);
+  }
+  if (Array.isArray(data.conversations)) {
+    data.conversations = data.conversations.map(readableConversation);
+  }
+  if (Array.isArray(data.blockedPeople)) {
+    data.blockedPeople = data.blockedPeople.map(readableBlock);
   }
 
   const files = new Map<string, StoredFile[]>();
@@ -77,6 +85,40 @@ function readableWork({ yacht, ...work }: Record<string, unknown>) {
     location: work.location || meta.location || null,
     description,
   };
+}
+
+/** The two sides of a conversation by name instead of by number. */
+function readableConversation({
+  with: person,
+  about,
+  messages,
+}: {
+  with: string;
+  about: ConversationOccasion | null;
+  messages: Message[];
+}) {
+  return {
+    person,
+    job: about?.kind === "job" ? about.title : null,
+    jobNumber: about?.kind === "job" ? about.number : null,
+    yacht: about?.kind === "yacht" ? about.name : null,
+    messages: messages.map(({ mine, text: message, at }) => ({
+      writtenBy: mine ? "me" : person,
+      message,
+      sentAt: at,
+    })),
+  };
+}
+
+function readableBlock({ knownAs, since }: MemberBlock) {
+  switch (knownAs.kind) {
+    case "crew":
+      return { crewId: knownAs.crewId, position: knownAs.position, since };
+    case "job":
+      return { job: knownAs.title, jobNumber: knownAs.number, since };
+    case "person":
+      return { person: knownAs.name, since };
+  }
 }
 
 /** Replaces every stored file in the data with what the callback returns. */

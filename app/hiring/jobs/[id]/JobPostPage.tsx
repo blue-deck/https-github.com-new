@@ -6,6 +6,7 @@ import {
   Copy,
   ExternalLink,
   FilePenLine,
+  LifeBuoy,
   RotateCcw,
   Share2,
   Trash2,
@@ -66,6 +67,9 @@ const copy = {
     salary: "Salary",
     employment: "Employment",
     draftText: "Only you can see this job post. Publish it when it is ready.",
+    removedText:
+      "BlueDeck has taken this job post offline because it breaks our rules. If you think this is a mistake, write to us.",
+    support: "Write to support",
     finish: "Complete and publish",
     edit: "Edit",
     view: "View",
@@ -102,6 +106,9 @@ const copy = {
     salary: "Maaş",
     employment: "Çalışma türü",
     draftText: "Bu ilanı yalnızca siz görüyorsunuz. Hazır olunca yayınlayın.",
+    removedText:
+      "BlueDeck bu ilanı kurallara uymadığı için yayından kaldırdı. Bunun bir hata olduğunu düşünüyorsanız bize yazın.",
+    support: "Desteğe yazın",
     finish: "Tamamla ve yayınla",
     edit: "Düzenle",
     view: "Görüntüle",
@@ -262,6 +269,7 @@ function JobPostStatus({
         <CardBody>
           <Stack>
             {state === "draft" ? <p>{c.draftText}</p> : null}
+            {state === "removed" ? <p>{c.removedText}</p> : null}
             <Facts
               items={[
                 online
@@ -335,6 +343,10 @@ function JobPostStatus({
                     </Button>
                   ) : null}
                 </>
+              ) : state === "removed" ? (
+                <ButtonLink href="/support" icon={LifeBuoy}>
+                  {c.support}
+                </ButtonLink>
               ) : (
                 <Button
                   tone="primary"

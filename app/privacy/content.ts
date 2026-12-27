@@ -29,6 +29,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Crew profile: experience, availability, languages, skills, references, certificates and the files you add to them, profile photo and gallery. You may also add personal details such as date of birth, gender, marital status, height, weight, smoking and visible tattoos, and travel documents such as your passport or visa.",
           "Yacht workspace: yacht details, crew members, invitations, checklists, task photos, documents with their expiry dates, and the official crew list with the travel document details the captain enters.",
           "Jobs: job posts, applications, cover notes, the copy of your profile sent with an application, and the jobs and crew you save.",
+          "Messages: what you write with other members and when, whom you block, and what you report.",
           "Support: your name, email, subject and message when you write to us.",
           "Technical records: sign-in sessions, request times, limits based on IP address and service logs.",
         ],
@@ -58,6 +59,15 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Only you can open the files of your documents. Your passport details and the contact details of your references are never shown in Find Crew.",
       },
       {
+        id: "messages",
+        title: "Messages, reports and blocks",
+        paragraphs: [
+          "You can write with people an application, an invitation or a yacht connects you with. The other person sees your name and your messages. BlueDeck administrators see messages only when somebody reports the conversation.",
+          "When you report a person, a job post or a conversation, the administrators see your name, your reason and a copy of what you reported. Of a conversation that is the last 30 messages. The reported person does not learn who reported them.",
+          "When you block somebody, we do not tell them.",
+        ],
+      },
+      {
         id: "recipients",
         title: "Who else receives information",
         paragraphs: [
@@ -68,7 +78,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Vercel and Cloudflare: hosting, delivery, network protection and the security check on forms.",
           "Email delivery providers: account confirmation, password and security messages.",
           "Open-Meteo: the place name you type in a location field, to suggest matching places.",
-          "BlueDeck administrators: only when needed for support, approvals or safety.",
+          "BlueDeck administrators: only when needed for support, reports or safety.",
         ],
       },
       {
@@ -90,6 +100,8 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Your line in the official crew list of a yacht: when you leave that yacht.",
           "The profile copy sent with an application: after one year at most, or 30 days after the application is withdrawn or rejected.",
           "Closed applications: two years after they were sent.",
+          "Conversations: two years after the last message, or as soon as both people have deleted them.",
+          "Blocks: until you remove them. Reports: one year after our decision, or longer while a measure is in force.",
           "Messages to BlueDeck: two years after you sent them.",
           "Files that nothing uses any more, such as a photo you replaced: after two days.",
           "Password reset records: one day after use or expiry.",
@@ -99,11 +111,12 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "deletion",
         title: "When you delete your account",
         paragraphs: [
-          "You can delete your account yourself at any time in Settings. Your profile, files, applications, yachts and job posts are deleted at once. This is what stays:",
+          "You can delete your account yourself at any time in Settings. Your profile, files, applications, yachts, job posts and conversations are deleted at once. This is what stays:",
         ],
         bullets: [
           "Tasks you finished: they stay in the checklists of the yacht, without your name.",
           "Applications another person sent with you as a couple or team: they stay, without your name and details.",
+          "Reports you sent: they stay until they are done, without your name and your messages.",
           "The number of the deleted account: for 90 days, so that a restored backup cannot bring it back.",
           "Copies in backups: for 30 days at most.",
         ],
@@ -172,6 +185,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Mürettebat profili: deneyim, uygunluk, diller, beceriler, referanslar, sertifikalar ve bunlara eklediğiniz dosyalar, profil fotoğrafı ve galeri. İsterseniz doğum tarihi, cinsiyet, medeni durum, boy, kilo, sigara ve görünür dövme gibi kişisel bilgileri ve pasaport ya da vize gibi seyahat belgelerini de ekleyebilirsiniz.",
           "Yat çalışma alanı: yat bilgileri, mürettebat, davetler, kontrol listeleri, görev fotoğrafları, belgeler ve geçerlilik tarihleri ile kaptanın girdiği seyahat belgesi bilgilerini içeren resmi mürettebat listesi.",
           "İş ilanları: ilanlar, başvurular, ön yazılar, başvuruyla birlikte gönderilen profil kopyanız ile kaydettiğiniz ilanlar ve mürettebat.",
+          "Mesajlar: diğer üyelerle ne zaman ne yazıştığınız, kimi engellediğiniz ve neyi şikâyet ettiğiniz.",
           "Destek: bize yazdığınızda adınız, e-postanız, konu ve mesajınız.",
           "Teknik kayıtlar: oturumlar, istek zamanları, IP adresine dayalı sınırlar ve hizmet kayıtları.",
         ],
@@ -201,6 +215,15 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Belgelerinizin dosyalarını yalnızca siz açabilirsiniz. Pasaport bilgileriniz ve referanslarınızın iletişim bilgileri Mürettebat Bul sayfasında hiçbir zaman gösterilmez.",
       },
       {
+        id: "messages",
+        title: "Mesajlar, şikâyetler ve engeller",
+        paragraphs: [
+          "Bir başvuru, davet veya yat üzerinden bağlantınız olan kişilerle yazışabilirsiniz. Karşınızdaki kişi adınızı ve mesajlarınızı görür. BlueDeck yöneticileri mesajları yalnızca biri yazışmayı şikâyet ettiğinde görür.",
+          "Bir kişiyi, ilanı veya yazışmayı şikâyet ettiğinizde yöneticiler adınızı, nedeninizi ve şikâyet ettiğiniz içeriğin bir kopyasını görür. Yazışmalarda bu kopya son 30 mesajdır. Şikâyet edilen kişi, kimin şikâyet ettiğini öğrenmez.",
+          "Birini engellediğinizde kendisine haber verilmez.",
+        ],
+      },
+      {
         id: "recipients",
         title: "Bilgileri başka kimler alır",
         paragraphs: [
@@ -211,7 +234,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Vercel ve Cloudflare: barındırma, iletim, ağ koruması ve formlardaki güvenlik kontrolü.",
           "E-posta gönderim sağlayıcıları: hesap onayı, şifre ve güvenlik mesajları.",
           "Open-Meteo: konum alanına yazdığınız yer adı, eşleşen yerleri önermek için.",
-          "BlueDeck yöneticileri: yalnızca destek, onay veya güvenlik için gerektiğinde.",
+          "BlueDeck yöneticileri: yalnızca destek, şikâyet veya güvenlik için gerektiğinde.",
         ],
       },
       {
@@ -233,6 +256,8 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Bir yatın resmi mürettebat listesindeki satırınız: o yattan ayrıldığınızda.",
           "Başvuruyla gönderilen profil kopyası: en geç bir yıl sonra ya da başvuru geri çekildikten veya reddedildikten 30 gün sonra.",
           "Sonuçlanmış başvurular: gönderildikten iki yıl sonra.",
+          "Yazışmalar: son mesajdan iki yıl sonra ya da iki kişi de sildiğinde.",
+          "Engeller: siz kaldırana kadar. Şikâyetler: kararımızdan bir yıl sonra; alınan önlem sürüyorsa daha uzun.",
           "BlueDeck’e yazdığınız mesajlar: gönderdikten iki yıl sonra.",
           "Artık hiçbir yerde kullanılmayan dosyalar, örneğin değiştirdiğiniz bir fotoğraf: iki gün sonra.",
           "Şifre yenileme kayıtları: kullanıldıktan veya süresi dolduktan bir gün sonra.",
@@ -242,11 +267,12 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "deletion",
         title: "Hesabınızı sildiğinizde",
         paragraphs: [
-          "Hesabınızı Ayarlar sayfasından istediğiniz an kendiniz silebilirsiniz. Profiliniz, dosyalarınız, başvurularınız, yatlarınız ve ilanlarınız hemen silinir. Yalnızca şunlar kalır:",
+          "Hesabınızı Ayarlar sayfasından istediğiniz an kendiniz silebilirsiniz. Profiliniz, dosyalarınız, başvurularınız, yatlarınız, ilanlarınız ve yazışmalarınız hemen silinir. Yalnızca şunlar kalır:",
         ],
         bullets: [
           "Tamamladığınız görevler: yatın kontrol listelerinde adınız olmadan kalır.",
           "Bir başkasının çift veya ekip olarak sizinle birlikte gönderdiği başvurular: adınız ve bilgileriniz olmadan kalır.",
+          "Gönderdiğiniz şikâyetler: işlemi bitene kadar adınız ve mesajlarınız olmadan kalır.",
           "Silinen hesabın numarası: geri yüklenen bir yedek hesabı geri getirmesin diye 90 gün tutulur.",
           "Yedeklerdeki kopyalar: en fazla 30 gün kalır.",
         ],

@@ -2,7 +2,11 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { listDiscoverableCrewCards } from "./findCrewData";
-import type { JobApplicationJobAvailability } from "./jobApplications";
+import {
+  closedJobAvailability,
+  type JobApplicationJobAvailability,
+} from "./jobApplications";
+import type { JobClosureReason } from "./jobPosts";
 import {
   currentPublicJobPostIds,
   publicJobCardFromRow,
@@ -108,14 +112,14 @@ type SavedJobRow = {
   id: string;
   status: string;
   closes_at: string | null;
-  closure_reason: "expired" | "cancelled" | "filled" | null;
+  closure_reason: JobClosureReason | null;
 };
 
 function savedJobAvailability(
   row: SavedJobRow,
   visibleIds: Set<string>,
 ): JobApplicationJobAvailability {
-  if (row.closure_reason) return row.closure_reason;
+  if (row.closure_reason) return closedJobAvailability(row.closure_reason);
   if (row.status !== "published" || !row.closes_at) return "unavailable";
   if (Date.parse(row.closes_at) <= Date.now()) return "expired";
   return visibleIds.has(row.id) ? "active" : "unavailable";

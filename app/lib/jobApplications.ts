@@ -1,4 +1,5 @@
 import type { CrewAvailabilityStatus } from "./crewDiscovery";
+import type { JobClosureReason } from "./jobPosts";
 
 export const jobApplicationStatuses = [
   "submitted",
@@ -149,6 +150,13 @@ export function isEmployerJobApplicationStatus(
   return employerJobApplicationStatuses.includes(
     value as EmployerJobApplicationStatus,
   );
+}
+
+/** Only its employer is told that BlueDeck has taken a job post down. */
+export function closedJobAvailability(
+  reason: JobClosureReason,
+): JobApplicationJobAvailability {
+  return reason === "removed" ? "unavailable" : reason;
 }
 
 export function isJobApplicationMode(value: unknown): value is JobApplicationMode {

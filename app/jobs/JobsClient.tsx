@@ -31,6 +31,8 @@ import {
   jobPrimarySearchCopy,
 } from "../components/JobSearchFields";
 import { useLanguage } from "../components/LanguageProvider";
+import { useAccountAccess } from "../lib/accountAccess";
+import { memberListHeaders } from "../lib/memberListHeaders";
 import { formatCountryWithFlag, nationalityOptions } from "../lib/countries";
 import {
   formatJobEmploymentType,
@@ -100,6 +102,8 @@ export function JobsClient({
   const { language } = useLanguage();
   const c = copy[language];
   const viewer = useJobListingViewer();
+  // The first list is the same for everyone; employers behind a block leave it.
+  const asMember = useAccountAccess().capabilities?.hidesPeople === true;
   const parsedInitialJobs = initialJobs
     ? parsePublicJobCards(initialJobs)
     : null;
@@ -255,13 +259,18 @@ export function JobsClient({
     if (!initialized || validationError) return;
     if (skipInitialFetch.current) {
       skipInitialFetch.current = false;
-      return;
+      if (!asMember) return;
     }
     const requestId = ++requestSequence.current;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetchJobsPage(filters, null, controller.signal);
+        const response = await fetchJobsPage(
+          filters,
+          null,
+          controller.signal,
+          asMember,
+        );
         if (requestId !== requestSequence.current) return;
         setJobs(response.jobs);
         setTotal(response.total);
@@ -291,7 +300,7 @@ export function JobsClient({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [filters, initialized, requestVersion, validationError]);
+  }, [asMember, filters, initialized, requestVersion, validationError]);
 
   const isEmployerViewer =
     viewer.kind === "signed-in" &&
@@ -382,6 +391,7 @@ export function JobsClient({
         filters,
         requestedCursor,
         controller.signal,
+        asMember,
       );
       if (requestId !== requestSequence.current) return;
       if (response.hasMore && response.nextCursor === requestedCursor) {
@@ -1565,11 +1575,12 @@ async function fetchJobsPage(
   filters: PublicJobSearchFilters,
   cursor: string | null,
   signal: AbortSignal,
+  asMember: boolean,
 ) {
   const params = publicJobSearchParams(filters, cursor);
   const response = await fetch(`/api/jobs?${params.toString()}`, {
     cache: "no-store",
-    headers: { Accept: "application/json" },
+    headers: await memberListHeaders(asMember),
     signal,
   });
   const payload: unknown = await response.json().catch(() => null);

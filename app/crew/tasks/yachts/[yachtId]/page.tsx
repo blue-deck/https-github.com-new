@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { ExpiryPill } from "../../../../components/ExpiryPill";
 import { useLanguage } from "../../../../components/LanguageProvider";
+import { MessageButton } from "../../../../components/safety/MessageButton";
 import { Button, ButtonLink } from "../../../../components/ui/Button";
 import {
   Card,
@@ -52,6 +53,7 @@ const copy = {
     noDocuments:
       "When your captain shares a document with the crew, you can open it here.",
     fileMissing: "This file cannot be opened. Please tell your captain.",
+    write: "Write to the captain",
     leave: "Leave the yacht",
     leaveTitle: (yacht: string) => `Leave ${yacht}?`,
     leaveText:
@@ -74,6 +76,7 @@ const copy = {
     noDocuments:
       "Kaptanınız ekiple bir belge paylaştığında buradan açabilirsiniz.",
     fileMissing: "Bu dosya açılamıyor. Lütfen kaptanınıza bildirin.",
+    write: "Kaptana yaz",
     leave: "Yattan ayrıl",
     leaveTitle: (yacht: string) =>
       `${yacht} yatından ayrılmak istiyor musunuz?`,
@@ -196,6 +199,9 @@ export default function CrewYachtPage() {
           )}
         </Card>
         <ActionRow>
+          <MessageButton subject={{ kind: "captain", id: yachtId }}>
+            {c.write}
+          </MessageButton>
           <Button
             tone="danger"
             icon={LogOut}

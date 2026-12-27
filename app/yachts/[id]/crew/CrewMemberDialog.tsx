@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ExpiryPill } from "../../../components/ExpiryPill";
 import { useLanguage } from "../../../components/LanguageProvider";
 import { PositionSelect } from "../../../components/PositionSelect";
+import { MessageButton } from "../../../components/safety/MessageButton";
 import { Button } from "../../../components/ui/Button";
 import { Facts } from "../../../components/ui/Card";
 import { Dialog } from "../../../components/ui/Dialog";
@@ -36,6 +37,7 @@ const copy = {
     email: "E-mail",
     phone: "Phone",
     papers: "Documents valid until",
+    write: "Send a message",
     remove: "Remove from yacht",
     removeTitle: (name: string) => `Remove ${name} from this yacht?`,
     removeText:
@@ -55,6 +57,7 @@ const copy = {
     email: "E-posta",
     phone: "Telefon",
     papers: "Belgelerin geçerlilik tarihi",
+    write: "Mesaj gönder",
     remove: "Yattan çıkar",
     removeTitle: (name: string) => `${name} yattan çıkarılsın mı?`,
     removeText:
@@ -151,6 +154,15 @@ export function CrewMemberDialog({
           >
             {c.remove}
           </Button>
+          {changed ? null : (
+            <MessageButton
+              subject={{ kind: "crew_member", id: member.membershipId }}
+              tone="primary"
+              disabled={busy !== null}
+            >
+              {c.write}
+            </MessageButton>
+          )}
           {changed ? (
             <Button
               type="submit"

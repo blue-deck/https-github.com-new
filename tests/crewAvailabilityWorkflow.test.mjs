@@ -34,7 +34,12 @@ test("Find Crew lists every member except those who chose Not available", async 
   );
   assert.match(
     source,
-    /export async function loadEligiblePublicCrewContext\([\s\S]*?!isCrewVisibleInDirectory\(context\.discovery\)\) return null;/,
+    /export async function loadEligiblePublicCrewContext\([\s\S]*?return context\?\.listed \? context : null;/,
+  );
+  // A profile the administrator took down is not listed either.
+  assert.match(
+    source,
+    /listed: isCrewVisibleInDirectory\(discovery\) && takenDown\.data !== true/,
   );
   assert.doesNotMatch(source, /hasSavedDiscoverySettings/);
 });

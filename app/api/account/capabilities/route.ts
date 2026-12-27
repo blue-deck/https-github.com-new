@@ -24,12 +24,15 @@ export async function GET(request: Request) {
       ok: true,
       role: account.role,
       position: account.position,
+      crewId: account.crewId,
       canManageYachts: canManageYachts(account.role),
       canPostJobs: account.canPublishJobs,
       canApplyToJobs: may.canApplyJobs,
       canUseCrewWorkspace: may.canUseCrewWorkspace,
       canSeeCrewPersonalDetails:
         account.canPublishJobs || isPlatformAdmin(member.user.app_metadata),
+      profileHidden: account.profileHidden,
+      hidesPeople: account.hidesPeople,
     });
   } catch (error) {
     logAccountFailure("account_not_opened", error);

@@ -309,8 +309,11 @@ function applicationPage(change, { language = "en", availability } = {}) {
 }
 
 test("the decision shows what comes next, and every one can be taken back", () => {
+  const others = ["Send a message", "Report", "Block"];
   const decisions = (status, options) =>
-    buttons(applicationPage({ status }, options)).filter(Boolean);
+    buttons(applicationPage({ status }, options)).filter(
+      (button) => button && !others.includes(button),
+    );
   assert.deepEqual(decisions("reviewing"), [
     "Shortlist",
     "Hired",

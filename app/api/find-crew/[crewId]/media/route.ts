@@ -6,7 +6,6 @@ import {
   crewPortfolioProxySignedUrlLifetimeSeconds,
   signCrewPortfolioReference,
 } from "../../../../lib/crewPortfolioStorage";
-import { isCrewVisibleInDirectory } from "../../../../lib/crewDiscovery";
 import {
   loadCrewCardMediaSource,
   loadCrewCvContext,
@@ -61,7 +60,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     // Avatar and the first gallery slots stay public while the member is
     // listed in Find Crew. Everything else belongs to the full Crew Portal /
     // CV and follows the same canViewCrewCv rule as its data.
-    const listed = isCrewVisibleInDirectory(crew.discovery);
+    const { listed } = crew;
     const cardMedia =
       mediaRequest.kind === "avatar" || mediaRequest.kind === "gallery";
     if (!listed || !cardMedia) {

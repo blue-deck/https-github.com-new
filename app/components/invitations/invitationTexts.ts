@@ -9,6 +9,10 @@ const problems: Record<string, Record<Language, string>> = {
     en: "This person declined an invitation to this yacht within the last 7 days. You can invite them again later.",
     tr: "Bu kişi son 7 gün içinde bu yatın davetini reddetti. Daha sonra yeniden davet edebilirsiniz.",
   },
+  blocked: {
+    en: "You blocked this person. Remove the block in Settings first.",
+    tr: "Bu kişiyi engellediniz. Önce Ayarlar’dan engeli kaldırın.",
+  },
   crew_id_not_found: {
     en: "No crew profile has this Crew ID. Check it and try again.",
     tr: "Bu Crew ID’ye ait bir profil yok. Kontrol edip tekrar deneyin.",

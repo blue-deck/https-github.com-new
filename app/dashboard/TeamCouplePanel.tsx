@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { useLanguage } from "../components/LanguageProvider";
+import { SafetyActions } from "../components/safety/SafetyActions";
 import { supabase } from "../lib/supabase";
 import {
   normalizeTeamCoupleCrewId,
@@ -64,6 +65,7 @@ const copyByLanguage = {
     accessRequired: "Active Crew or Captain access is required.",
     invalidRequest: "This Team/Couple action is invalid.",
     inviteUnavailable: "This Crew ID is not available for a Team/Couple invite.",
+    blocked: "You blocked this person. Remove the block in Settings first.",
     relationshipConflict: "A Team/Couple connection or invite already exists.",
     relationshipStale: "This connection changed. The latest Team/Couple details are shown.",
     memberLimit: "A Team/Couple can contain at most eight people.",
@@ -120,6 +122,7 @@ const copyByLanguage = {
     accessRequired: "Aktif Crew veya Captain erişimi gereklidir.",
     invalidRequest: "Bu Team/Couple işlemi geçersiz.",
     inviteUnavailable: "Bu Crew ID, Team/Couple daveti için kullanılamıyor.",
+    blocked: "Bu kişiyi engellediniz. Önce Ayarlar’dan engeli kaldırın.",
     relationshipConflict: "Bu kişiyle zaten bir Team/Couple bağlantısı veya daveti var.",
     relationshipStale: "Bu bağlantı değişti. Güncel Team/Couple bilgileri gösteriliyor.",
     memberLimit: "Bir Team/Couple en fazla sekiz kişiden oluşabilir.",
@@ -645,6 +648,10 @@ export default function TeamCouplePanel() {
                               {copyText.decline}
                             </button>
                           </div>
+                          <SafetyActions
+                            subject={{ kind: "team", id: invitation.relationshipId }}
+                            onBlocked={() => void loadDashboard(true)}
+                          />
                         </article>
                       ))}
                     </div>
@@ -907,6 +914,8 @@ function localizedError(
       return copyText.invalidRequest;
     case "INVITE_UNAVAILABLE":
       return copyText.inviteUnavailable;
+    case "BLOCKED":
+      return copyText.blocked;
     case "RELATIONSHIP_CONFLICT":
       return copyText.relationshipConflict;
     case "RELATIONSHIP_STALE":

@@ -119,6 +119,7 @@ function publicLoginErrorCode(code?: string) {
   ) {
     return "rate_limited";
   }
+  if (code === "user_banned") return "account_suspended";
   if (
     code === "email_not_confirmed" ||
     code === "weak_password" ||
