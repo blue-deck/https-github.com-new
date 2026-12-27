@@ -174,9 +174,9 @@ function loadModules() {
   };
 }
 
-async function renderCv(context) {
+async function renderCv(context, release) {
   const { data, view } = loadModules();
-  const cv = await data.loadCrewCvDocument(context);
+  const cv = await data.loadCrewCvDocument(context, release);
   assert.ok(cv);
   return renderToStaticMarkup(React.createElement(view.CrewCvDocument, { cv, mediaSource: (source) => source }));
 }
@@ -189,7 +189,7 @@ test("Open CV renders all selected CV records, personal details and usable crew/
     profile: data.profile,
     discovery: data.discovery,
     serviceClient: serviceClient(data.tables, requests),
-  });
+  }, { dateOfBirth: true });
 
   for (const value of ["Personal details", "Date of birth", "29 Feb 1996", "Female", "Married", "172 cm", "63 kg", "Smoker", "Visible tattoos", "Employment types", "Preferred hiring regions", "Rotational", "Caribbean"]) {
     assert.ok(markup.includes(value), `Missing CV detail: ${value}`);
@@ -237,4 +237,22 @@ test("Open CV does not publish an incomplete CV when selected records fail to lo
     serviceClient: serviceClient(data.tables, [], "crew_references"),
   });
   assert.equal(cv, null);
+});
+
+test("Open CV withholds the date of birth unless the release allows it, and hides the row", async () => {
+  for (const release of [undefined, { dateOfBirth: false }, {}]) {
+    const data = fixture();
+    const { data: loader, view } = loadModules();
+    const cv = await loader.loadCrewCvDocument({
+      crewId,
+      profile: data.profile,
+      discovery: data.discovery,
+      serviceClient: serviceClient(data.tables, []),
+    }, release);
+    assert.equal(Object.hasOwn(cv.profile, "date_of_birth"), false);
+    assert.equal(JSON.stringify(cv).includes(data.profile.date_of_birth), false);
+    const markup = renderToStaticMarkup(React.createElement(view.CrewCvDocument, { cv, mediaSource: (source) => source }));
+    assert.doesNotMatch(markup, /Date of birth|29 Feb 1996|1996-02-29/);
+    assert.match(markup, /Nationality/);
+  }
 });

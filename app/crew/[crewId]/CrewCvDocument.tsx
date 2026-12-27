@@ -565,7 +565,9 @@ function PersonalDetails({ profile }: { profile: Row }) {
   return (
     <SideSection title="Personal details" className="bd-cv-profile-section">
       <dl className="bd-cv-personal-details space-y-2.5">
-        <SidebarLine label="Date of birth" value={birthDate ? new Date(`${birthDate}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "-"} />
+        {birthDate ? (
+          <SidebarLine label="Date of birth" value={new Date(`${birthDate}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })} />
+        ) : null}
         <SidebarLine label="Nationality" value={text(profile, "nationality") || "-"} />
         <SidebarLine label="Gender" value={text(profile, "gender") || "-"} />
         <SidebarLine label="Marital status" value={text(profile, "marital_status") || "-"} />

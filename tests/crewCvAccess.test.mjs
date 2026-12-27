@@ -242,7 +242,17 @@ function loadRoute({ tables } = {}) {
         requested === crewId ? { crewId, profile, discovery: {}, serviceClient: service } : null,
     },
     "app/lib/crewCvDataServer.ts": {
-      loadCrewCvDocument: async () => ({ profile: { full_name: profile.full_name, phone: profile.phone, email: profile.email, date_of_birth: profile.date_of_birth }, documents: [], experiences: [], references: [] }),
+      loadCrewCvDocument: async (_crew, release = { dateOfBirth: false }) => ({
+        profile: {
+          full_name: profile.full_name,
+          phone: profile.phone,
+          email: profile.email,
+          ...(release.dateOfBirth === true ? { date_of_birth: profile.date_of_birth } : {}),
+        },
+        documents: [],
+        experiences: [],
+        references: [],
+      }),
       loadCrewPortalGallery: async () => ({ profile: { full_name: profile.full_name }, photos: [] }),
     },
   });
@@ -335,4 +345,38 @@ test("CV and portal pages send an HTML shell, never crew data or names in metada
     const page = readFileSync(new URL(path, root), "utf8");
     assert.doesNotMatch(page, /generateMetadata|loadEligiblePublicCrewContext|serviceClient|full_name/);
   }
+});
+
+test("date of birth is released only to the owner and administrators", () => {
+  assert.equal(access.crewCvReleasesDateOfBirth({ allowed: true, basis: "owner" }), true);
+  assert.equal(access.crewCvReleasesDateOfBirth({ allowed: true, basis: "administrator" }), true);
+  assert.equal(access.crewCvReleasesDateOfBirth({ allowed: true, basis: "job_application" }), false);
+  assert.equal(access.crewCvReleasesDateOfBirth({ allowed: true, basis: "paid_membership" }), false);
+  assert.equal(access.crewCvReleasesDateOfBirth({ allowed: true }), false);
+  assert.equal(access.crewCvReleasesDateOfBirth({ allowed: false, action: "pricing" }), false);
+});
+
+test("route: owner and administrator receive the date of birth, the applicant's employer never does", async () => {
+  const route = loadRoute();
+  for (const token of ["token-owner", "token-admin"]) {
+    const result = await call(route, { token });
+    assert.equal(result.status, 200);
+    assert.equal(result.body.data.profile.date_of_birth, secretValues[3], token);
+  }
+  for (const view of ["cv", "gallery", "access"]) {
+    const result = await call(route, { token: "token-employer", view });
+    assert.equal(result.status, 200);
+    assert.equal(result.text.includes(secretValues[3]), false, view);
+    if (view === "cv") {
+      assert.equal(result.body.data.profile.full_name, secretValues[0]);
+      assert.equal(Object.hasOwn(result.body.data.profile, "date_of_birth"), false);
+    }
+  }
+});
+
+test("pricing lists full CV access without the date of birth in EN and TR", () => {
+  const pricing = readFileSync(new URL("app/pricing/page.tsx", root), "utf8");
+  assert.match(pricing, /"The complete Crew CV with full name and personal details",/);
+  assert.match(pricing, /"Tam ad ve kişisel bilgilerle eksiksiz Crew CV",/);
+  assert.doesNotMatch(pricing, /date of birth|doğum tarihi/i);
 });

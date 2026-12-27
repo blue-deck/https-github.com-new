@@ -1,5 +1,8 @@
 import type { NextRequest } from "next/server";
-import { canViewCrewCv } from "../../../../lib/crewCvAccessServer";
+import {
+  canViewCrewCv,
+  crewCvReleasesDateOfBirth,
+} from "../../../../lib/crewCvAccessServer";
 import {
   loadCrewCvDocument,
   loadCrewPortalGallery,
@@ -107,7 +110,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const data =
       view === "cv"
-        ? await loadCrewCvDocument(crew)
+        ? await loadCrewCvDocument(crew, {
+            dateOfBirth: crewCvReleasesDateOfBirth(access),
+          })
         : await loadCrewPortalGallery(crew);
     if (!data) return unavailable();
     return privateNextResponse.json({ ok: true, access: "allowed", data });
