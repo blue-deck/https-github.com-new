@@ -31,15 +31,15 @@ CRON_SECRET=...
 ```
 
 Use `NEXT_PUBLIC_SITE_URL=https://www.bluedeck.app` in production. The configured
-hostname is also the exact hostname accepted from Cloudflare Turnstile, so local,
-preview and production environments must use intentional, matching widget keys.
+hostname is also the exact hostname accepted from Cloudflare Turnstile on the
+contact form, so local, preview and production environments must use
+intentional, matching widget keys.
 
 `SUPABASE_SERVICE_ROLE_KEY` is server-only. Never expose it in browser code.
-`TURNSTILE_SECRET_KEY` is also server-only. BlueDeck forwards login, signup,
-confirmation-resend and password-reset challenge tokens to Supabase Auth, which
-is the sole verifier and consumes each token at the public authentication
-boundary. This keeps direct Auth API calls protected as well as the BlueDeck
-server routes.
+`TURNSTILE_SECRET_KEY` is also server-only. It is used only by the contact form,
+whose route verifies each challenge token itself. Login, signup,
+confirmation-resend and password-reset have no CAPTCHA; they rely on the
+application rate limits, the signup honeypot and Supabase Auth's own limits.
 `AUTH_RECOVERY_STATE_SECRET` is a dedicated server-only random secret of at
 least 43 characters. It seals the one-time recovery transaction and must not be
 reused for any other purpose. `CRON_SECRET` is a dedicated random secret of at
@@ -51,13 +51,8 @@ hourly production schedule runs entirely inside Postgres through `pg_cron`.
 
 Production authentication also requires coordinated provider configuration:
 
-- use a real Cloudflare Turnstile site/secret pair restricted to the public host;
-  Supabase Auth performs the single server-side verification for every public
-  password, signup, recovery and confirmation-resend request;
-- treat each Turnstile token as single-use: the application route validates the
-  request shape and forwards the token once, and Supabase Auth consumes it. Do
-  not add a pre-verification call without implementing a second independent
-  challenge token;
+- use a real Cloudflare Turnstile site/secret pair restricted to the public host
+  for the contact form;
 - prefer a verified custom SMTP sender and a recovery email template link using
   `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery`; the application
   also accepts Supabase's immutable default `ConfirmationURL` flow and removes
@@ -73,8 +68,8 @@ keeps localhost out of the recovery allow-list. Run end-to-end local email-link
 tests against an isolated local or staging Supabase project; never relax the
 linked production redirects for developer convenience.
 
-Keep Supabase Auth CAPTCHA enabled: it is the public enforcement boundary for
-the browser-visible Auth API. Never release authentication changes with
+Keep Supabase Auth CAPTCHA disabled: the authentication forms send no challenge
+token, so enabling it rejects every login, signup and password reset. Never release authentication changes with
 placeholder credentials. Keep the exact BlueDeck recovery redirect allow-listed
 and verify both the custom token-hash flow and the default `ConfirmationURL`
 fallback before each release.

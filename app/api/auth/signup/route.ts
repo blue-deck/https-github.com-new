@@ -15,10 +15,7 @@ import {
   currentLegalAcceptance,
   isCurrentLegalAcceptance,
 } from "../../../lib/legalPolicies";
-import {
-  getClientIp,
-  isTurnstileConfigured,
-} from "../../../lib/turnstileServer";
+import { getClientIp } from "../../../lib/turnstileServer";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -36,16 +33,12 @@ export async function POST(request: NextRequest) {
     return signupError("service_unavailable", 503);
   }
 
-  const turnstileConfigured = isTurnstileConfigured();
   const trustedClientIp = getClientIp(request);
   const clientIp = trustedClientIp || "unknown";
   const ipLimit = consumeRequestRateLimit(
-    "signup:" +
-      (turnstileConfigured ? "verified" : "fallback") +
-      ":ip:" +
-      clientIp,
-    turnstileConfigured ? 6 : 5,
-    (turnstileConfigured ? 10 : 30) * minuteMs,
+    `signup:ip:${clientIp}`,
+    5,
+    30 * minuteMs,
   );
   if (!ipLimit.allowed) return signupRateLimitResponse(ipLimit.retryAfterSeconds);
 
@@ -68,7 +61,6 @@ export async function POST(request: NextRequest) {
   const requestedPosition = requestText(body.position) || getDefaultPositionForAccountType(role);
   const position = yachtPositionTitles.includes(requestedPosition) ? requestedPosition : "";
   const nextPath = safeInternalPath(requestText(body.next));
-  const captchaToken = requestText(body.captchaToken);
   const website = requestText(body.website);
   const legalAcceptance = body.legalAcceptance;
 
@@ -105,21 +97,12 @@ export async function POST(request: NextRequest) {
   }
 
   const emailLimit = consumeRequestRateLimit(
-    "signup:" +
-      (turnstileConfigured ? "verified" : "fallback") +
-      ":email:" +
-      email,
-    turnstileConfigured ? 4 : 3,
-    (turnstileConfigured ? 30 : 60) * minuteMs,
+    `signup:email:${email}`,
+    3,
+    60 * minuteMs,
   );
   if (!emailLimit.allowed) return signupRateLimitResponse(emailLimit.retryAfterSeconds);
 
-  if (!turnstileConfigured && process.env.NODE_ENV === "production") {
-    return signupError("service_unavailable", 503);
-  }
-  if (turnstileConfigured && !captchaToken) {
-    return signupError("captcha_required", 400);
-  }
   const resolvedSupabaseUrl = resolveSupabaseUrl(supabaseUrl);
   const adminSupabase = createClient(resolvedSupabaseUrl, supabaseServiceRoleKey, {
     auth: {
@@ -155,7 +138,6 @@ export async function POST(request: NextRequest) {
     password,
     options: {
       emailRedirectTo: authConfirmUrl(nextPath),
-      captchaToken,
       data: {
         full_name: fullName,
         role,
@@ -220,7 +202,6 @@ type SignupRequestBody = {
   role?: string;
   position?: string;
   next?: string;
-  captchaToken?: string;
   website?: string;
   legalAcceptance?: unknown;
 };
@@ -233,7 +214,6 @@ function hasOnlySignupRequestKeys(value: Record<string, unknown>) {
     "role",
     "position",
     "next",
-    "captchaToken",
     "website",
     "legalAcceptance",
   ]);
@@ -271,7 +251,7 @@ function publicSignupErrorCode(code: string | undefined) {
   ) {
     return "rate_limited";
   }
-  if (code === "weak_password" || code === "captcha_failed") return code;
+  if (code === "weak_password") return code;
   return "signup_failed";
 }
 

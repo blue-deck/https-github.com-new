@@ -12,7 +12,7 @@ const intentId = "33333333-3333-4333-8333-333333333333";
 const userId = "11111111-1111-4111-8111-111111111111";
 const input = {
   email: " New.Crew@Example.Invalid ", password: "Test-Password123!", fullName: " New Crew ",
-  role: "crew", position: "Deckhand", captchaToken: "test-captcha", legalAcceptance: currentLegalAcceptance(),
+  role: "crew", position: "Deckhand", legalAcceptance: currentLegalAcceptance(),
 };
 
 // Exercise the actual route and validation helpers. Supabase transport and
@@ -45,7 +45,6 @@ function harness(options = {}) {
     NODE_ENV: "production", VERCEL: "1", NEXT_PUBLIC_SITE_URL: origin,
     NEXT_PUBLIC_SUPABASE_URL: "https://onftggrmmpvvwgxxzywo.supabase.co",
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "service",
-    TURNSTILE_SITE_KEY: "0xAAAAAAAAAAAAAAAAAAAAAA", TURNSTILE_SECRET_KEY: "0xBBBBBBBBBBBBBBBBBBBBBB",
   };
   function load(file) {
     if (cache.has(file.href)) return cache.get(file.href).exports;
@@ -90,7 +89,7 @@ test("all signup roles are stored by the service before Auth receives only their
     });
     const auth = api.events[1].credentials;
     assert.equal(auth.options.data.bluedeck_signup_intent, intentId);
-    assert.equal(auth.options.captchaToken, input.captchaToken);
+    assert.equal("captchaToken" in auth.options, false);
     assert.deepEqual(auth.options.data.bluedeck_legal_acceptance, currentLegalAcceptance());
     const body = await response.json();
     assert.equal(body.userId, null);
@@ -102,7 +101,7 @@ test("all signup roles are stored by the service before Auth receives only their
 test("invalid requests fail before preparing any privileged signup intent", async () => {
   for (const value of [
     { ...input, role: "admin" }, { ...input, position: "Unknown Position" },
-    { ...input, captchaToken: "" }, { ...input, legalAcceptance: null },
+    { ...input, legalAcceptance: null },
     { ...input, password: "weak" }, { ...input, bluedeck_signup_intent: intentId },
   ]) {
     const api = harness();
@@ -137,11 +136,11 @@ test("terminating the route after Auth commit leaves the stored role reference w
   assert.equal(api.events.length, 2);
 });
 
-test("CAPTCHA rejection is still enforced by Auth and never finalizes provisioning", async () => {
-  const api = harness({ authError: { code: "captcha_failed", status: 400 } });
+test("Auth rejection never finalizes provisioning", async () => {
+  const api = harness({ authError: { code: "over_request_rate_limit", status: 429 } });
   const response = await api.POST(request());
-  assert.equal(response.status, 400);
-  assert.equal((await response.json()).code, "captcha_failed");
+  assert.equal(response.status, 429);
+  assert.equal((await response.json()).code, "rate_limited");
   assert.deepEqual(api.events.map(({ name }) => name), ["bluedeck_prepare_signup_account", "signUp"]);
 });
 

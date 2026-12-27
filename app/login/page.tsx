@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound } from "lucide-react";
 import { BlueDeckMark } from "../components/BlueDeckLogo";
-import { TurnstileWidget } from "../components/TurnstileWidget";
 import { useLanguage } from "../components/LanguageProvider";
 import type { TranslationKey } from "../lib/i18n";
 import { safeInternalPath } from "../lib/site";
@@ -14,7 +13,6 @@ import {
   terminatePersistedSupabaseBrowserSession,
 } from "../lib/supabase";
 import { currentLegalAcceptance } from "../lib/legalPolicies";
-import { useTurnstileConfiguration } from "../lib/useTurnstileConfiguration";
 import { getDefaultPositionForAccountType, positionSelectGroups } from "../lib/yachtOperations";
 import {
   parseWebSessionLogoutMarker,
@@ -41,13 +39,6 @@ const employerFeatureBullets = [
 
 export default function LoginPage() {
   const { t } = useLanguage();
-  const {
-    ready: turnstileReady,
-    enabled: turnstileEnabled,
-    siteKey: turnstileSiteKey,
-    unavailable: turnstileUnavailable,
-    retry: retryTurnstileConfiguration,
-  } = useTurnstileConfiguration();
   const router = useRouter();
   const formTitleId = useId();
   const fullNameId = useId();
@@ -64,8 +55,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
-  const [captchaAttempt, setCaptchaAttempt] = useState(0);
   const [website, setWebsite] = useState("");
   const [notice, setNotice] = useState("");
   const [nextPath, setNextPath] = useState("/dashboard");
@@ -193,11 +182,6 @@ export default function LoginPage() {
       return;
     }
 
-    if (!turnstileReady || (turnstileEnabled && !captchaToken)) {
-      setNotice(t("login.notice.completeSecurity"));
-      return;
-    }
-
     setLoading(true);
 
     if (mode === "login") {
@@ -208,7 +192,6 @@ export default function LoginPage() {
           body: JSON.stringify({
             email: email.trim().toLowerCase(),
             password,
-            captchaToken,
           }),
         });
         const result = (await response.json()) as {
@@ -225,8 +208,6 @@ export default function LoginPage() {
           !result.refreshToken
         ) {
           setLoading(false);
-          setCaptchaToken("");
-          setCaptchaAttempt((attempt) => attempt + 1);
           setNotice(
             authNotice(
               result.code,
@@ -243,8 +224,6 @@ export default function LoginPage() {
         });
         setLoading(false);
         if (sessionError) {
-          setCaptchaToken("");
-          setCaptchaAttempt((attempt) => attempt + 1);
           setNotice(t("login.notice.loginService"));
           return;
         }
@@ -260,8 +239,6 @@ export default function LoginPage() {
         window.location.href = nextPath;
       } catch {
         setLoading(false);
-        setCaptchaToken("");
-        setCaptchaAttempt((attempt) => attempt + 1);
         setNotice(t("login.notice.loginService"));
       }
 
@@ -279,7 +256,6 @@ export default function LoginPage() {
           role,
           position,
           next: nextPath,
-          captchaToken,
           website,
           legalAcceptance: currentLegalAcceptance(),
         }),
@@ -295,8 +271,6 @@ export default function LoginPage() {
       if (!response.ok || result.error) {
         setLoading(false);
         setNotice(signupNotice(result.code, response.status, t));
-        setCaptchaToken("");
-        setCaptchaAttempt((attempt) => attempt + 1);
         return;
       }
 
@@ -304,21 +278,15 @@ export default function LoginPage() {
 
       if (result.needsEmailConfirmation) {
         setNotice(t("login.notice.confirmEmail"));
-        setCaptchaToken("");
-        setCaptchaAttempt((attempt) => attempt + 1);
         setMode("login");
         return;
       }
 
       setNotice(t("login.notice.accountCreated"));
-      setCaptchaToken("");
-      setCaptchaAttempt((attempt) => attempt + 1);
       setMode("login");
     } catch {
       setLoading(false);
       setNotice(t("login.notice.createFailed"));
-      setCaptchaToken("");
-      setCaptchaAttempt((attempt) => attempt + 1);
     }
   }
 
@@ -328,11 +296,6 @@ export default function LoginPage() {
       setNotice(t("login.notice.enterEmail"));
       return;
     }
-    if (!turnstileReady || (turnstileEnabled && !captchaToken)) {
-      setNotice(t("login.notice.completeSecurity"));
-      return;
-    }
-
     setLoading(true);
     try {
       const response = await fetch("/api/auth/resend-confirmation", {
@@ -341,7 +304,6 @@ export default function LoginPage() {
         body: JSON.stringify({
           email: email.trim().toLowerCase(),
           next: nextPath,
-          captchaToken,
         }),
       });
       const result = (await response.json()) as {
@@ -359,8 +321,6 @@ export default function LoginPage() {
       setNotice(t("login.notice.resendFailed"));
     } finally {
       setLoading(false);
-      setCaptchaToken("");
-      setCaptchaAttempt((attempt) => attempt + 1);
     }
   }
 
@@ -416,7 +376,6 @@ export default function LoginPage() {
               onClick={() => {
                 if (mode === "login") return;
                 setMode("login");
-                setCaptchaToken("");
               }}
               aria-pressed={mode === "login"}
               className={`bd-focus min-h-11 rounded-lg px-4 py-2.5 text-sm font-semibold ${mode === "login" ? "bg-[var(--bluedeck-tint-strong)] text-[var(--bluedeck-accent-on-light)] shadow-sm" : "text-slate-600 hover:bg-white"}`}
@@ -429,8 +388,6 @@ export default function LoginPage() {
               onClick={() => {
                 if (mode === "signup") return;
                 setMode("signup");
-                setCaptchaToken("");
-                setCaptchaAttempt((attempt) => attempt + 1);
               }}
               aria-pressed={mode === "signup"}
               className={`bd-focus min-h-11 rounded-lg px-4 py-2.5 text-sm font-semibold ${mode === "signup" ? "bg-[var(--bluedeck-tint-strong)] text-[var(--bluedeck-accent-on-light)] shadow-sm" : "text-slate-600 hover:bg-white"}`}
@@ -615,41 +572,6 @@ export default function LoginPage() {
               />
             )}
 
-            {turnstileEnabled && turnstileSiteKey ? (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700">
-                  <ShieldCheck className="h-4 w-4 text-[var(--bluedeck-accent-on-light)]" aria-hidden />
-                  {t("login.security")}
-                </div>
-                <TurnstileWidget
-                  key={`${mode}-${captchaAttempt}`}
-                  siteKey={turnstileSiteKey}
-                  retryLabel={t("login.securityRetry")}
-                  action={mode === "signup" ? "signup" : "account_access"}
-                  className="min-h-[65px]"
-                  onVerify={(token) => {
-                    setCaptchaToken(token);
-                    setNotice((current) => [t("login.notice.completeSecurity"), t("login.notice.securityError")].includes(current) ? "" : current);
-                  }}
-                  onExpire={() => setCaptchaToken("")}
-                  onError={() => {
-                    setCaptchaToken("");
-                    setNotice(t("login.notice.securityError"));
-                  }}
-                />
-                <p className="mt-2 text-xs leading-5 text-slate-500">{t("login.securityAutomatic")}</p>
-              </div>
-            ) : null}
-
-            {turnstileUnavailable && (
-              <div role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-                <p>{t("login.notice.securityError")}</p>
-                <button type="button" onClick={retryTurnstileConfiguration} className="bd-focus mt-2 min-h-11 rounded-lg px-2 font-semibold text-cyan-800 underline underline-offset-4">
-                  {t("login.securityRetry")}
-                </button>
-              </div>
-            )}
-
             {notice && (
               <div
                 role="status"
@@ -663,7 +585,7 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              disabled={loading || !turnstileReady || (turnstileEnabled && !captchaToken)}
+              disabled={loading}
               aria-busy={loading}
               className="bd-focus bd-primary-action min-h-12 w-full rounded-xl px-5 py-3 font-bold text-white transition disabled:cursor-wait disabled:opacity-60"
             >
@@ -674,7 +596,7 @@ export default function LoginPage() {
               <Link href={forgotPasswordHref} className="bd-focus inline-flex min-h-11 items-center rounded-lg px-1 font-semibold text-[var(--bluedeck-accent-on-light)]">
                 {t("login.forgot")}
               </Link>
-              <button type="button" disabled={loading || !turnstileReady || (turnstileEnabled && !captchaToken)} onClick={resendConfirmation} className="bd-focus min-h-11 rounded-lg px-1 font-semibold text-slate-600 disabled:cursor-not-allowed disabled:opacity-50">
+              <button type="button" disabled={loading} onClick={resendConfirmation} className="bd-focus min-h-11 rounded-lg px-1 font-semibold text-slate-600 disabled:cursor-not-allowed disabled:opacity-50">
                 {t("login.resend")}
               </button>
             </div>
@@ -805,12 +727,6 @@ function authNotice(
   if (code === "weak_password") {
     return t("login.notice.passwordUpgrade");
   }
-  if (code === "captcha_required") {
-    return t("login.notice.completeSecurity");
-  }
-  if (code === "captcha_failed") {
-    return t("login.notice.securityError");
-  }
   if (
     code === "rate_limited" ||
     code === "over_email_send_rate_limit" ||
@@ -828,10 +744,6 @@ function signupNotice(
 ) {
   if (code === "email_in_use") return t("login.notice.emailInUse");
   if (code === "weak_password") return t("login.notice.signupPassword");
-  if (code === "captcha_required") {
-    return t("login.notice.completeSecurity");
-  }
-  if (code === "captcha_failed") return t("login.notice.securityError");
   if (code === "rate_limited" || status === 429) {
     return t("login.notice.rateLimited");
   }

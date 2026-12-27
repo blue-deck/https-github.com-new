@@ -269,8 +269,7 @@ export default function SettingsPage() {
       }
 
       // Supabase verifies current_password inside this authenticated update.
-      // Avoid a second password grant: production Auth requires a fresh
-      // single-use CAPTCHA token for every password sign-in.
+      // Avoid a second password grant, which would open another session.
       const { error } = await supabase.auth.updateUser({
         email: accountEmail,
         current_password: currentPassword,

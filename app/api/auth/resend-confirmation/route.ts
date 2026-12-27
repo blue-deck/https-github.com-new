@@ -6,10 +6,7 @@ import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
 import { isTrustedSameOriginMutation } from "../../../lib/requestOriginServer";
 import { authConfirmUrl, safeInternalPath } from "../../../lib/site";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
-import {
-  getClientIp,
-  isTurnstileConfigured,
-} from "../../../lib/turnstileServer";
+import { getClientIp } from "../../../lib/turnstileServer";
 
 const maximumResendRequestBytes = 8 * 1024;
 const minuteMs = 60 * 1_000;
@@ -44,7 +41,6 @@ export async function POST(request: NextRequest) {
   }
 
   const email = requestText(parsed.value.email).toLowerCase();
-  const captchaToken = requestText(parsed.value.captchaToken);
   const nextPath = safeInternalPath(requestText(parsed.value.next));
   if (!isValidEmail(email) || email.length > 320) {
     return resendError("invalid_email", 400);
@@ -57,13 +53,6 @@ export async function POST(request: NextRequest) {
   );
   if (!emailLimit.allowed) return resendRateLimit(emailLimit.retryAfterSeconds);
 
-  const turnstileConfigured = isTurnstileConfigured();
-  if (!turnstileConfigured && process.env.NODE_ENV === "production") {
-    return resendError("service_unavailable", 503);
-  }
-  if (turnstileConfigured && !captchaToken) {
-    return resendError("captcha_required", 400);
-  }
   const supabase = createClient(resolveSupabaseUrl(supabaseUrl), anonKey, {
     auth: {
       persistSession: false,
@@ -76,7 +65,6 @@ export async function POST(request: NextRequest) {
     email,
     options: {
       emailRedirectTo: authConfirmUrl(nextPath),
-      captchaToken,
     },
   });
   if (error) {
@@ -85,9 +73,6 @@ export async function POST(request: NextRequest) {
       error.code === "over_request_rate_limit"
     ) {
       return resendError("rate_limited", 429);
-    }
-    if (error.code === "captcha_failed") {
-      return resendError("captcha_failed", 400);
     }
     if (typeof error.status === "number" && error.status >= 500) {
       return resendError("service_unavailable", 503);
@@ -102,10 +87,9 @@ export async function POST(request: NextRequest) {
 function hasOnlyResendKeys(value: Record<string, unknown>) {
   const keys = Object.keys(value).sort();
   return (
-    keys.length === 3 &&
-    keys[0] === "captchaToken" &&
-    keys[1] === "email" &&
-    keys[2] === "next"
+    keys.length === 2 &&
+    keys[0] === "email" &&
+    keys[1] === "next"
   );
 }
 

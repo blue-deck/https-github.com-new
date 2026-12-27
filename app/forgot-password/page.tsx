@@ -2,25 +2,14 @@
 
 import { useEffect, useId, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Mail, Send, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Mail, Send } from "lucide-react";
 import { useLanguage } from "../components/LanguageProvider";
 import { PublicFooter } from "../components/PublicSiteChrome";
-import { TurnstileWidget } from "../components/TurnstileWidget";
-import { useTurnstileConfiguration } from "../lib/useTurnstileConfiguration";
 
 export default function ForgotPasswordPage() {
   const { t } = useLanguage();
-  const {
-    ready: turnstileReady,
-    enabled: turnstileEnabled,
-    siteKey: turnstileSiteKey,
-    unavailable: turnstileUnavailable,
-    retry: retryTurnstileConfiguration,
-  } = useTurnstileConfiguration();
   const emailId = useId();
   const [email, setEmail] = useState("");
-  const [captchaToken, setCaptchaToken] = useState("");
-  const [captchaAttempt, setCaptchaAttempt] = useState(0);
   const [website, setWebsite] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -44,14 +33,8 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    if (!turnstileReady || (turnstileEnabled && !captchaToken)) {
-      setNotice(t("forgot.completeSecurity"));
-      return;
-    }
-
     if (website) {
       setSent(true);
-      setCaptchaToken("");
       return;
     }
 
@@ -63,7 +46,6 @@ export default function ForgotPasswordPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: normalizedEmail,
-          captchaToken,
           website,
         }),
       });
@@ -74,18 +56,12 @@ export default function ForgotPasswordPage() {
 
       if (!response.ok || result.error) {
         setNotice(forgotPasswordNotice(result.code, response.status, t));
-        setCaptchaToken("");
-        setCaptchaAttempt((attempt) => attempt + 1);
         return;
       }
 
       setSent(true);
-      setCaptchaToken("");
-      setCaptchaAttempt((attempt) => attempt + 1);
     } catch {
       setNotice(t("forgot.sendFailedMoment"));
-      setCaptchaToken("");
-      setCaptchaAttempt((attempt) => attempt + 1);
     } finally {
       setLoading(false);
     }
@@ -152,42 +128,6 @@ export default function ForgotPasswordPage() {
             autoComplete="off"
           />
 
-          {!sent && turnstileEnabled && turnstileSiteKey ? (
-            <div className="mt-5 max-w-xl">
-              <div className="rounded-xl border border-[#071f3c]/12 bg-white p-4 shadow-sm">
-                <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[#07182d]">
-                  <ShieldCheck className="h-4 w-4 text-[var(--bluedeck-accent-on-light)]" aria-hidden />
-                  {t("forgot.security")}
-                </div>
-                <TurnstileWidget
-                  key={captchaAttempt}
-                  siteKey={turnstileSiteKey}
-                  retryLabel={t("login.securityRetry")}
-                  action="forgot_password"
-                  className="min-h-[65px]"
-                  onVerify={(token) => {
-                    setCaptchaToken(token);
-                    setNotice((current) => [t("forgot.completeSecurity"), t("forgot.securityError")].includes(current) ? "" : current);
-                  }}
-                  onExpire={() => setCaptchaToken("")}
-                  onError={() => {
-                    setCaptchaToken("");
-                    setNotice(t("forgot.securityError"));
-                  }}
-                />
-              </div>
-            </div>
-          ) : null}
-
-          {!sent && turnstileUnavailable && (
-            <div role="status" className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-              <p>{t("forgot.securityError")}</p>
-              <button type="button" onClick={retryTurnstileConfiguration} className="bd-focus mt-2 min-h-11 rounded-lg px-2 font-semibold text-cyan-800 underline underline-offset-4">
-                {t("login.securityRetry")}
-              </button>
-            </div>
-          )}
-
           {notice && (
             <div
               role="alert"
@@ -213,7 +153,7 @@ export default function ForgotPasswordPage() {
 
           <button
             type="submit"
-            disabled={loading || sent || !turnstileReady || (turnstileEnabled && !captchaToken)}
+            disabled={loading || sent}
             aria-busy={loading}
             className="bd-focus bd-primary-action mt-6 inline-flex min-h-14 items-center justify-center gap-3 rounded-xl px-7 text-base font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -244,8 +184,6 @@ function forgotPasswordNotice(
   t: ReturnType<typeof useLanguage>["t"],
 ) {
   if (code === "invalid_email") return t("forgot.invalidEmail");
-  if (code === "captcha_required") return t("forgot.completeSecurity");
-  if (code === "captcha_failed") return t("forgot.securityError");
   if (code === "rate_limited" || status === 429) {
     return t("forgot.rateLimited");
   }

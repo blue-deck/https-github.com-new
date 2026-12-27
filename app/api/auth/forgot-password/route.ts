@@ -6,10 +6,7 @@ import { readLimitedJsonObject } from "../../../lib/requestBodyServer";
 import { isTrustedSameOriginMutation } from "../../../lib/requestOriginServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 import { createPasswordRecoveryState } from "../../../lib/passwordRecoveryStateServer";
-import {
-  getClientIp,
-  isTurnstileConfigured,
-} from "../../../lib/turnstileServer";
+import { getClientIp } from "../../../lib/turnstileServer";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -26,14 +23,12 @@ export async function POST(request: NextRequest) {
     return forgotPasswordError("service_unavailable", 503);
   }
 
-  const turnstileConfigured = isTurnstileConfigured();
   const trustedClientIp = getClientIp(request);
   const clientIp = trustedClientIp || "unknown";
-  const rateLimitMode = turnstileConfigured ? "verified" : "fallback";
   const ipLimit = consumeRequestRateLimit(
-    "forgot-password:" + rateLimitMode + ":ip:" + clientIp,
-    turnstileConfigured ? 8 : 4,
-    (turnstileConfigured ? 10 : 30) * minuteMs,
+    `forgot-password:ip:${clientIp}`,
+    4,
+    30 * minuteMs,
   );
   if (!ipLimit.allowed) {
     return forgotPasswordRateLimitResponse(ipLimit.retryAfterSeconds);
@@ -52,7 +47,6 @@ export async function POST(request: NextRequest) {
   const body = rawBody as ForgotPasswordRequestBody;
 
   const email = requestText(body.email).toLowerCase();
-  const captchaToken = requestText(body.captchaToken);
   const website = requestText(body.website);
 
   if (website) {
@@ -64,20 +58,14 @@ export async function POST(request: NextRequest) {
   }
 
   const emailLimit = consumeRequestRateLimit(
-    "forgot-password:" + rateLimitMode + ":email:" + email,
-    turnstileConfigured ? 5 : 3,
-    (turnstileConfigured ? 30 : 60) * minuteMs,
+    `forgot-password:email:${email}`,
+    3,
+    60 * minuteMs,
   );
   if (!emailLimit.allowed) {
     return forgotPasswordRateLimitResponse(emailLimit.retryAfterSeconds);
   }
 
-  if (!turnstileConfigured && process.env.NODE_ENV === "production") {
-    return forgotPasswordError("service_unavailable", 503);
-  }
-  if (turnstileConfigured && !captchaToken) {
-    return forgotPasswordError("captcha_required", 400);
-  }
   const resolvedSupabaseUrl = resolveSupabaseUrl(supabaseUrl);
   const supabase = createClient(resolvedSupabaseUrl, supabaseAnonKey, {
     auth: {
@@ -115,7 +103,6 @@ export async function POST(request: NextRequest) {
     redirectTo: absoluteSiteUrl(
       `/reset-password?state=${encodeURIComponent(recovery.state)}`,
     ),
-    captchaToken,
   });
 
   if (error) {
@@ -132,9 +119,6 @@ export async function POST(request: NextRequest) {
         p_state_digest: recovery.stateDigest,
         p_email_digest: recovery.emailDigest,
       });
-    }
-    if (error.code === "captcha_failed") {
-      return forgotPasswordError("captcha_failed", 400);
     }
     if (typeof error.status === "number" && error.status >= 500) {
       return forgotPasswordError("service_unavailable", 503);
@@ -185,17 +169,15 @@ export async function POST(request: NextRequest) {
 
 type ForgotPasswordRequestBody = {
   email?: string;
-  captchaToken?: string;
   website?: string;
 };
 
 function hasOnlyForgotPasswordRequestKeys(value: Record<string, unknown>) {
   const keys = Object.keys(value).sort();
   return (
-    keys.length === 3 &&
-    keys[0] === "captchaToken" &&
-    keys[1] === "email" &&
-    keys[2] === "website"
+    keys.length === 2 &&
+    keys[0] === "email" &&
+    keys[1] === "website"
   );
 }
 

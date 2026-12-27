@@ -6,10 +6,7 @@ import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
 import { isTrustedSameOriginMutation } from "../../../lib/requestOriginServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 import { authenticateActiveBearer } from "../../../lib/activeBearerServer";
-import {
-  getClientIp,
-  isTurnstileConfigured,
-} from "../../../lib/turnstileServer";
+import { getClientIp } from "../../../lib/turnstileServer";
 
 const maximumLoginRequestBytes = 8 * 1024;
 const minuteMs = 60 * 1_000;
@@ -37,14 +34,13 @@ export async function POST(request: NextRequest) {
     request,
     maximumLoginRequestBytes,
   );
-  if (!parsed.ok || !hasOnlyKeys(parsed.value, ["email", "password", "captchaToken"])) {
+  if (!parsed.ok || !hasOnlyKeys(parsed.value, ["email", "password"])) {
     return loginError("invalid_request", 400);
   }
 
   const email = requestText(parsed.value.email).toLowerCase();
   const password =
     typeof parsed.value.password === "string" ? parsed.value.password : "";
-  const captchaToken = requestText(parsed.value.captchaToken);
   if (
     !isValidEmail(email) ||
     email.length > 320 ||
@@ -61,13 +57,6 @@ export async function POST(request: NextRequest) {
   );
   if (!accountLimit.allowed) return loginRateLimit(accountLimit.retryAfterSeconds);
 
-  const turnstileConfigured = isTurnstileConfigured();
-  if (!turnstileConfigured && process.env.NODE_ENV === "production") {
-    return loginError("service_unavailable", 503);
-  }
-  if (turnstileConfigured && !captchaToken) {
-    return loginError("captcha_required", 400);
-  }
   const supabase = createClient(resolveSupabaseUrl(supabaseUrl), anonKey, {
     auth: {
       persistSession: false,
@@ -78,7 +67,6 @@ export async function POST(request: NextRequest) {
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
-    options: { captchaToken },
   });
   if (error) {
     const code = publicLoginErrorCode(error.code);
@@ -121,8 +109,7 @@ function publicLoginErrorCode(code?: string) {
   }
   if (
     code === "email_not_confirmed" ||
-    code === "weak_password" ||
-    code === "captcha_failed"
+    code === "weak_password"
   ) {
     return code;
   }

@@ -225,9 +225,6 @@ const en = {
   "login.samePassword": "Enter the same password again",
   "login.passwordRequirements":
     "Use uppercase and lowercase letters, a number and at least 1 special character.",
-  "login.security": "Security verification",
-  "login.securityUnavailable":
-    "Account creation requires the BlueDeck security verification keys.",
   "login.legalAgree": "I have read and agree to the BlueDeck",
   "login.legalAnd": "and",
   "login.privacyPolicy": "Privacy Policy",
@@ -252,11 +249,6 @@ const en = {
   "login.notice.required":
     "Name, email, password, account type and yacht position are required.",
   "login.notice.privacy": "Please accept the Privacy Policy to create your account.",
-  "login.securityRetry": "Retry security check",
-  "login.securityAutomatic": "Verification may complete automatically. No click is needed when it shows success.",
-  "login.notice.completeSecurity": "Please complete the security verification.",
-  "login.notice.securityError":
-    "Security verification could not load. Please refresh and try again.",
   "login.notice.loginService":
     "BlueDeck could not reach the login service. Please try again in a moment.",
   "login.notice.invalidCredentials": "Email or password is incorrect.",
@@ -289,12 +281,7 @@ const en = {
   "forgot.intro":
     "Enter your email address below and we will send you a secure link to reset your password.",
   "forgot.email": "Email address",
-  "forgot.security": "Security verification",
   "forgot.invalidEmail": "Please enter a valid email address.",
-  "forgot.completeSecurity": "Please complete the security check.",
-  "forgot.securityError": "Security verification could not load. Please refresh and try again.",
-  "forgot.needsKeys":
-    "BlueDeck security verification needs Cloudflare Turnstile keys before password reset can be used.",
   "forgot.sendFailed": "BlueDeck could not send the reset email. Please try again.",
   "forgot.sendFailedMoment": "BlueDeck could not send the reset email. Please try again in a moment.",
   "forgot.rateLimited":
@@ -587,9 +574,6 @@ const tr: Record<TranslationKey, string> = {
   "login.minimumSignupPassword": "Minimum 8 karakter",
   "login.samePassword": "Aynı şifreyi tekrar girin",
   "login.passwordRequirements": "Büyük ve küçük harf, sayı ve en az 1 özel karakter kullanın.",
-  "login.security": "Güvenlik doğrulaması",
-  "login.securityUnavailable":
-    "Hesap oluşturmak için BlueDeck güvenlik doğrulama anahtarları gerekir.",
   "login.legalAgree": "BlueDeck",
   "login.legalAnd": "ve",
   "login.privacyPolicy": "Gizlilik Politikası’nı",
@@ -611,11 +595,6 @@ const tr: Record<TranslationKey, string> = {
   "login.notice.emailPassword": "Lütfen e-posta ve şifrenizi girin.",
   "login.notice.required": "İsim, e-posta, şifre, hesap tipi ve yat pozisyonu zorunludur.",
   "login.notice.privacy": "Hesap oluşturmak için Gizlilik Politikası’nı kabul edin.",
-  "login.securityRetry": "Güvenlik doğrulamasını yeniden dene",
-  "login.securityAutomatic": "Doğrulama otomatik tamamlanabilir. Başarılı görünüyorsa tıklamanız gerekmez.",
-  "login.notice.completeSecurity": "Lütfen güvenlik doğrulamasını tamamlayın.",
-  "login.notice.securityError":
-    "Güvenlik doğrulaması yüklenemedi. Lütfen sayfayı yenileyip tekrar deneyin.",
   "login.notice.loginService": "BlueDeck giriş servisine ulaşamadı. Lütfen biraz sonra tekrar deneyin.",
   "login.notice.invalidCredentials": "E-posta veya şifre hatalı.",
   "login.notice.passwordUpgrade":
@@ -643,11 +622,7 @@ const tr: Record<TranslationKey, string> = {
   "forgot.title": "Şifrenizi sıfırlayın",
   "forgot.intro": "E-posta adresinizi girin, şifrenizi sıfırlamak için güvenli bağlantı gönderelim.",
   "forgot.email": "E-posta adresi",
-  "forgot.security": "Güvenlik doğrulaması",
   "forgot.invalidEmail": "Lütfen geçerli bir e-posta adresi girin.",
-  "forgot.completeSecurity": "Lütfen güvenlik doğrulamasını tamamlayın.",
-  "forgot.securityError": "Güvenlik doğrulaması yüklenemedi. Lütfen yenileyip tekrar deneyin.",
-  "forgot.needsKeys": "Şifre sıfırlama için BlueDeck güvenlik doğrulamasında Cloudflare Turnstile anahtarları gerekir.",
   "forgot.sendFailed": "BlueDeck sıfırlama e-postasını gönderemedi. Lütfen tekrar deneyin.",
   "forgot.sendFailedMoment": "BlueDeck sıfırlama e-postasını gönderemedi. Lütfen biraz sonra tekrar deneyin.",
   "forgot.rateLimited":

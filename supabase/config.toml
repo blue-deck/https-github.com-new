@@ -215,12 +215,10 @@ token_verifications = 30
 # Number of Web3 logins that can be made in a 5 minute interval per IP address.
 web3 = 30
 
-# Supabase Auth is the sole Turnstile verifier. This protects its public Auth
-# endpoints even when a caller bypasses BlueDeck's application routes.
+# Login, signup, confirmation resend and password recovery do not use CAPTCHA.
+# Enabling this without sending a token from those forms rejects every login.
 [auth.captcha]
-enabled = true
-provider = "turnstile"
-secret = "env(TURNSTILE_SECRET_KEY)"
+enabled = false
 
 [auth.email]
 # Allow/disallow new user signups via email to your project.

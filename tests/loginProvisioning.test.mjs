@@ -9,7 +9,7 @@ const compiled = new Map();
 const origin = "https://www.bluedeck.app";
 
 // Run the actual login and account-authentication modules against controlled
-// Supabase responses. Origin, body, CAPTCHA and rate-limit guards remain real.
+// Supabase responses. Origin, body and rate-limit guards remain real.
 function harness(options = {}) {
   const events = [];
   const cache = new Map();
@@ -17,7 +17,7 @@ function harness(options = {}) {
   const authClient = { auth: {
     async signInWithPassword(credentials) {
       events.push("password");
-      assert.equal(credentials.options.captchaToken, "test-captcha");
+      assert.deepEqual(credentials, { email: "crew@example.invalid", password: "test-password" });
       return { data: { user, session: options.invalid ? null : { access_token: "access", refresh_token: "refresh" } },
         error: options.invalid ? { code: "invalid_credentials" } : null };
     },
@@ -38,7 +38,6 @@ function harness(options = {}) {
     NODE_ENV: "production", VERCEL: "1", NEXT_PUBLIC_SITE_URL: origin,
     NEXT_PUBLIC_SUPABASE_URL: "https://onftggrmmpvvwgxxzywo.supabase.co",
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "service",
-    TURNSTILE_SITE_KEY: "0xAAAAAAAAAAAAAAAAAAAAAA", TURNSTILE_SECRET_KEY: "0xBBBBBBBBBBBBBBBBBBBBBB",
   };
   function load(file) {
     if (cache.has(file.href)) return cache.get(file.href).exports;
@@ -68,7 +67,7 @@ function loginRequest() {
   return new Request(`${origin}/api/auth/login`, {
     method: "POST", headers: { origin, "sec-fetch-site": "same-origin",
       "content-type": "application/json", "x-vercel-forwarded-for": "203.0.113.1" },
-    body: JSON.stringify({ email: "crew@example.invalid", password: "test-password", captchaToken: "test-captcha" }),
+    body: JSON.stringify({ email: "crew@example.invalid", password: "test-password" }),
   });
 }
 
