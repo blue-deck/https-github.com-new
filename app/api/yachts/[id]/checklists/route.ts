@@ -17,6 +17,7 @@ import {
   loadRepeatingChecklists,
   requestedChecklistIds,
 } from "../../../../lib/checklistsServer";
+import { deliverSoon } from "../../../../lib/deliveriesServer";
 import {
   apiFailure,
   memberRateLimit,
@@ -184,6 +185,7 @@ export async function POST(request: Request, context: RouteContext) {
         )
       : apiFailure("The checklist could not be saved. Please try again.", 500);
   }
+  deliverSoon(service);
   return privateNextResponse.json(
     { ok: true, checklistId: data },
     { status: 201 },

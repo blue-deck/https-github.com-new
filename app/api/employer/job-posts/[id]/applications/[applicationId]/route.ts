@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import { isCanonicalUuid } from "../../../../../../lib/activeBearerClaims";
+import { deliverSoon } from "../../../../../../lib/deliveriesServer";
 import {
   isEmployerJobApplicationStatus,
   type JobApplicationJobSummary,
@@ -119,6 +120,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     );
   }
 
+  deliverSoon(service);
   const application = ownJobApplicationFromRow(
     Array.isArray(data) ? data[0] : data,
   );

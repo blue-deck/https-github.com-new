@@ -19,6 +19,7 @@ import {
   refreshMemberData,
 } from "../lib/memberApi";
 import { conversationAddress, type Conversation } from "../lib/messages";
+import { unreadAddress } from "../lib/notifications";
 import { Composer } from "./Composer";
 import { occasionAddress, occasionLabel, partnerName } from "./labels";
 import { MessageList } from "./MessageList";
@@ -157,7 +158,7 @@ function useReadUpTo(id: string, messageId: number) {
         method: "PATCH",
         body: { readUpTo: messageId },
       })
-        .then(() => refreshMemberData("/api/messages?", "/api/messages/unread"))
+        .then(() => refreshMemberData("/api/messages?", unreadAddress))
         .catch(() => {
           // The next message, or the next visit, tries again.
           told.current = 0;

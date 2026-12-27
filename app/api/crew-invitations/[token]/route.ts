@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { isCanonicalUuid } from "../../../lib/activeBearerClaims";
 import { loadOwnInvitations } from "../../../lib/crewWorkspaceServer";
+import { deliverSoon } from "../../../lib/deliveriesServer";
 import {
   apiFailure,
   authenticateMember,
@@ -135,9 +136,9 @@ async function accept({ service, user }: MemberRequest, token: string) {
         )
       : apiFailure("Invitation could not be accepted.", 500);
   }
-  return data?.ok === true
-    ? privateNextResponse.json({ ok: true })
-    : refusal(text(data?.reason));
+  if (data?.ok !== true) return refusal(text(data?.reason));
+  deliverSoon(service);
+  return privateNextResponse.json({ ok: true });
 }
 
 async function decline({ service, user }: MemberRequest, token: string) {
@@ -149,9 +150,9 @@ async function decline({ service, user }: MemberRequest, token: string) {
     logFailure("decline_failed", error);
     return apiFailure("Invitation could not be declined.", 500);
   }
-  return data?.ok === true
-    ? privateNextResponse.json({ ok: true })
-    : refusal(text(data?.reason));
+  if (data?.ok !== true) return refusal(text(data?.reason));
+  deliverSoon(service);
+  return privateNextResponse.json({ ok: true });
 }
 
 function refusal(reason: string) {

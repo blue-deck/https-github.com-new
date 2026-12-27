@@ -1,4 +1,5 @@
 import { invitationFailure } from "../../../../lib/crewInvitationServer";
+import { deliverSoon } from "../../../../lib/deliveriesServer";
 import {
   apiFailure,
   memberRateLimit,
@@ -80,6 +81,7 @@ export async function POST(request: Request, context: RouteContext) {
     logYachtFailure("invitation_failed", error, yacht.id);
     return invitationFailure(error);
   }
+  deliverSoon(service);
   return privateNextResponse.json(
     { ok: true, invitation: { id: text(data?.id), link } },
     { status: 201 },

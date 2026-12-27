@@ -5,6 +5,7 @@ import { useLanguage } from "../components/LanguageProvider";
 import { ButtonLink } from "../components/ui/Button";
 import { Note } from "../components/ui/State";
 import { useMemberData } from "../lib/memberApi";
+import { unreadAddress, type UnreadOverview } from "../lib/notifications";
 import { DashboardEntry } from "./DashboardEntry";
 import styles from "./dashboard.module.css";
 
@@ -36,14 +37,14 @@ const copy = {
 export function DashboardMessages() {
   const { language } = useLanguage();
   const c = copy[language];
-  const { data } = useMemberData<{ count: number }>("/api/messages/unread");
+  const news = useMemberData<UnreadOverview>(unreadAddress).data?.conversations;
   return (
     <DashboardEntry
       href="/messages"
       title={c.messages}
       description={c.messagesText}
       icon={MessageCircle}
-      badge={data?.count ? c.news(data.count) : undefined}
+      badge={news ? c.news(news) : undefined}
     />
   );
 }

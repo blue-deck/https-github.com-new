@@ -1425,6 +1425,14 @@ button.row:hover {
     flex: 1 1 auto;
     white-space: nowrap;
   }
+  /* A single picture stays beside the title. */
+  .headerActions:has(> .iconButton:only-child) {
+    width: auto;
+    margin: -5px 0 0 auto;
+  }
+  .headerActions > .iconButton {
+    flex: 0 0 auto;
+  }
   .stack {
     gap: 16px;
   }

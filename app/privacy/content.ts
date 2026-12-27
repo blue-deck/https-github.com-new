@@ -30,6 +30,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Yacht workspace: yacht details, crew members, invitations, checklists, task photos, documents with their expiry dates, and the official crew list with the travel document details the captain enters.",
           "Jobs: job posts, applications, cover notes, the copy of your profile sent with an application, and the jobs and crew you save.",
           "Messages: what you write with other members and when, whom you block, and what you report.",
+          "Notifications: what we told you about and when, your notification settings, the job searches you want to hear about, and the push address of every device that gets notifications.",
           "Support: your name, email, subject and message when you write to us.",
           "Technical records: sign-in sessions, request times, limits based on IP address and service logs.",
         ],
@@ -38,7 +39,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "use",
         title: "Why we use it",
         paragraphs: [
-          "We use this information to run your account, list crew for employers, publish job posts, handle applications, build your CV, run yacht workspaces, answer you, prevent abuse and meet legal duties.",
+          "We use this information to run your account, list crew for employers, publish job posts, handle applications, build your CV, run yacht workspaces, tell you what is new, answer you, prevent abuse and meet legal duties.",
           "Depending on the case, we rely on our agreement with you, on our legitimate interest in keeping BlueDeck safe and useful, on a legal duty, or on your own choice to add and show something.",
         ],
       },
@@ -68,6 +69,15 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         ],
       },
       {
+        id: "notifications",
+        title: "Notifications and emails",
+        paragraphs: [
+          "BlueDeck tells you what is new on the site, on the devices where you switch notifications on, and by email when you have not seen something after a while. In Settings you choose the subjects and how you hear about them. Important news about your account always appears on the site.",
+          "Notifications to a device are encrypted. They go through the push service of your browser or phone, which belongs to Google, Apple, Mozilla or Microsoft. These companies can see that something arrives, but not what it says.",
+          "Our emails say what is new. The words of your messages are not in them. Somebody without an account gets an email from us only when a captain invites this address to a yacht.",
+        ],
+      },
+      {
         id: "recipients",
         title: "Who else receives information",
         paragraphs: [
@@ -76,7 +86,8 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         bullets: [
           "Supabase: sign-in, database and private file storage.",
           "Vercel and Cloudflare: hosting, delivery, network protection and the security check on forms.",
-          "Email delivery providers: account confirmation, password and security messages.",
+          "Brevo: sends our emails, such as account confirmation, password and security messages, invitations and notifications.",
+          "Google, Apple, Mozilla or Microsoft: carry encrypted notifications to the devices where you switch them on.",
           "Open-Meteo: the place name you type in a location field, to suggest matching places.",
           "BlueDeck administrators: only when needed for support, reports or safety.",
         ],
@@ -103,6 +114,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Conversations: two years after the last message, or as soon as both people have deleted them.",
           "Blocks: until you remove them. Reports: one year after our decision, or longer while a measure is in force.",
           "Messages to BlueDeck: two years after you sent them.",
+          "Notifications: after 90 days. The push address of a device: when you sign out there or switch notifications off, or after 180 days without use.",
           "Files that nothing uses any more, such as a photo you replaced: after two days.",
           "Password reset records: one day after use or expiry.",
         ],
@@ -147,7 +159,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "storage",
         title: "Cookies and browser storage",
         paragraphs: [
-          "BlueDeck keeps your sign-in session, your language and the time of your last activity in your browser, and uses a strictly necessary cookie while you reset your password. A small offline page is stored so the site can tell you when the connection is lost. There are no advertising or tracking cookies.",
+          "BlueDeck keeps your sign-in session, your language, the time of your last activity and your choice about notifications on this device in your browser, and uses a strictly necessary cookie while you reset your password. A small offline page is stored so the site can tell you when the connection is lost. There are no advertising or tracking cookies.",
         ],
       },
       {
@@ -186,6 +198,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Yat çalışma alanı: yat bilgileri, mürettebat, davetler, kontrol listeleri, görev fotoğrafları, belgeler ve geçerlilik tarihleri ile kaptanın girdiği seyahat belgesi bilgilerini içeren resmi mürettebat listesi.",
           "İş ilanları: ilanlar, başvurular, ön yazılar, başvuruyla birlikte gönderilen profil kopyanız ile kaydettiğiniz ilanlar ve mürettebat.",
           "Mesajlar: diğer üyelerle ne zaman ne yazıştığınız, kimi engellediğiniz ve neyi şikâyet ettiğiniz.",
+          "Bildirimler: size neyi ne zaman haber verdiğimiz, bildirim ayarlarınız, haber almak istediğiniz iş aramaları ve bildirim alan her cihazın bildirim adresi.",
           "Destek: bize yazdığınızda adınız, e-postanız, konu ve mesajınız.",
           "Teknik kayıtlar: oturumlar, istek zamanları, IP adresine dayalı sınırlar ve hizmet kayıtları.",
         ],
@@ -194,7 +207,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "use",
         title: "Neden kullanıyoruz",
         paragraphs: [
-          "Bu bilgileri hesabınızı çalıştırmak, mürettebatı işverenlere listelemek, ilan yayınlamak, başvuruları yürütmek, CV’nizi hazırlamak, yat çalışma alanlarını sunmak, size yanıt vermek, kötüye kullanımı önlemek ve yasal yükümlülükleri yerine getirmek için kullanırız.",
+          "Bu bilgileri hesabınızı çalıştırmak, mürettebatı işverenlere listelemek, ilan yayınlamak, başvuruları yürütmek, CV’nizi hazırlamak, yat çalışma alanlarını sunmak, yenilikleri size haber vermek, size yanıt vermek, kötüye kullanımı önlemek ve yasal yükümlülükleri yerine getirmek için kullanırız.",
           "Duruma göre sizinle olan hizmet sözleşmemize, BlueDeck’i güvenli ve kullanışlı tutmaktaki meşru menfaatimize, yasal bir yükümlülüğe veya bir bilgiyi ekleme ve gösterme tercihinize dayanırız.",
         ],
       },
@@ -224,6 +237,15 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         ],
       },
       {
+        id: "notifications",
+        title: "Bildirimler ve e-postalar",
+        paragraphs: [
+          "BlueDeck size yenilikleri sitede, bildirimleri açtığınız cihazlarda ve bir gelişmeyi bir süre görmediyseniz e-posta ile haber verir. Hangi konuları nasıl haber alacağınızı Ayarlar sayfasında seçersiniz. Hesabınızla ilgili önemli gelişmeler sitede her zaman görünür.",
+          "Cihazınıza gelen bildirimler şifrelidir. Tarayıcınızın veya telefonunuzun Google, Apple, Mozilla ya da Microsoft’a ait bildirim hizmetinden geçer. Bu şirketler bir bildirim geldiğini görebilir, içeriğini göremez.",
+          "E-postalarımızda neyin yeni olduğu yazar. Mesajlarınızın metni yer almaz. Hesabı olmayan birine yalnızca bir kaptan bu adresi yatına davet ettiğinde e-posta göndeririz.",
+        ],
+      },
+      {
         id: "recipients",
         title: "Bilgileri başka kimler alır",
         paragraphs: [
@@ -232,7 +254,8 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         bullets: [
           "Supabase: giriş, veritabanı ve özel dosya saklama.",
           "Vercel ve Cloudflare: barındırma, iletim, ağ koruması ve formlardaki güvenlik kontrolü.",
-          "E-posta gönderim sağlayıcıları: hesap onayı, şifre ve güvenlik mesajları.",
+          "Brevo: hesap onayı, şifre ve güvenlik mesajları, davetler ve bildirimler gibi e-postalarımızı gönderir.",
+          "Google, Apple, Mozilla veya Microsoft: şifreli bildirimleri, açtığınız cihazlara iletir.",
           "Open-Meteo: konum alanına yazdığınız yer adı, eşleşen yerleri önermek için.",
           "BlueDeck yöneticileri: yalnızca destek, şikâyet veya güvenlik için gerektiğinde.",
         ],
@@ -259,6 +282,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Yazışmalar: son mesajdan iki yıl sonra ya da iki kişi de sildiğinde.",
           "Engeller: siz kaldırana kadar. Şikâyetler: kararımızdan bir yıl sonra; alınan önlem sürüyorsa daha uzun.",
           "BlueDeck’e yazdığınız mesajlar: gönderdikten iki yıl sonra.",
+          "Bildirimler: 90 gün sonra. Bir cihazın bildirim adresi: o cihazda çıkış yaptığınızda veya bildirimleri kapattığınızda, kullanılmıyorsa 180 gün sonra.",
           "Artık hiçbir yerde kullanılmayan dosyalar, örneğin değiştirdiğiniz bir fotoğraf: iki gün sonra.",
           "Şifre yenileme kayıtları: kullanıldıktan veya süresi dolduktan bir gün sonra.",
         ],
@@ -303,7 +327,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "storage",
         title: "Çerezler ve tarayıcı kayıtları",
         paragraphs: [
-          "BlueDeck oturumunuzu, dilinizi ve son işlem zamanınızı tarayıcınızda tutar. Şifrenizi yenilerken yalnızca bu iş için gerekli bir çerez kullanır. Bağlantı kesildiğinde sizi bilgilendirebilmek için küçük bir çevrimdışı sayfa saklanır. Reklam veya takip çerezi yoktur.",
+          "BlueDeck oturumunuzu, dilinizi, son işlem zamanınızı ve bu cihazdaki bildirim tercihinizi tarayıcınızda tutar. Şifrenizi yenilerken yalnızca bu iş için gerekli bir çerez kullanır. Bağlantı kesildiğinde sizi bilgilendirebilmek için küçük bir çevrimdışı sayfa saklanır. Reklam veya takip çerezi yoktur.",
         ],
       },
       {

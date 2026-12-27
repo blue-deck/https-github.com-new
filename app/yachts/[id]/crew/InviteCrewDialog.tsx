@@ -26,8 +26,7 @@ const copy = {
     sentTitle: "Invitation sent",
     sentText: (recipient: string) =>
       `${recipient} finds the invitation in My Deck and can accept it for 14 days.`,
-    sentEmail:
-      "BlueDeck does not send an e-mail yet, so share the link as well, for example on WhatsApp.",
+    share: "You can also share the link yourself, for example on WhatsApp.",
     copyLink: "Copy link",
     copied: "Link copied",
     another: "Invite another",
@@ -47,8 +46,7 @@ const copy = {
     sentTitle: "Davet gönderildi",
     sentText: (recipient: string) =>
       `${recipient} daveti My Deck sayfasında görür ve 14 gün içinde kabul edebilir.`,
-    sentEmail:
-      "BlueDeck şimdilik e-posta göndermiyor; bağlantıyı örneğin WhatsApp’tan da paylaşın.",
+    share: "Bağlantıyı örneğin WhatsApp’tan kendiniz de paylaşabilirsiniz.",
     copyLink: "Bağlantıyı kopyala",
     copied: "Bağlantı kopyalandı",
     another: "Başka birini davet et",
@@ -137,7 +135,7 @@ export function InviteCrewDialog({
         }
       >
         <Fields>
-          <p>{c.sentEmail}</p>
+          <p>{c.share}</p>
           <Button
             wide
             icon={copied ? Check : Copy}

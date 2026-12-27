@@ -390,7 +390,14 @@ export const messageTurkishPhrases: Record<string, string> = {
   "You have sent many reports today. Please write to us on the support page.": "Bugün çok sayıda şikâyet gönderdiniz. Bize Destek sayfasından yazın.",
   "Your report has arrived, but this person could not be blocked. Please try to block them again.": "Şikâyetiniz bize ulaştı ama kişi engellenemedi. Engellemeyi yeniden deneyin.",
 
+  // Notifications
+  "This browser cannot receive notifications from BlueDeck.": "Bu tarayıcı BlueDeck bildirimlerini alamıyor.",
+  "This search has too many filters. Remove some of them first.": "Bu aramada çok fazla filtre var. Önce birkaçını kaldırın.",
+  "You can save 10 searches. Remove one in Settings first.": "En fazla 10 arama kaydedebilirsiniz. Önce Ayarlar’dan birini kaldırın.",
+
   // Administration
+  "Enter the whole key.": "Anahtarın tamamını yapıştırın.",
+  "The mail service did not answer.": "E-posta hizmeti yanıt vermedi.",
   "An administrator account cannot be suspended.": "Yönetici hesabı askıya alınamaz.",
   "This report was already decided. Load the page again.": "Bu şikâyet için karar verilmiş. Sayfayı yenileyin.",
   "This report no longer exists.": "Bu şikâyet artık yok.",

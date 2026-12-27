@@ -974,8 +974,8 @@ export function translatePhrase(phrase: string, language: Language): string {
   );
 }
 
-export function isLanguage(value: string | null | undefined): value is Language {
-  return Boolean(value && languages.some((language) => language.code === value));
+export function isLanguage(value: unknown): value is Language {
+  return languages.some((language) => language.code === value);
 }
 
 export type { TranslationKey };

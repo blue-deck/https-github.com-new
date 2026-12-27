@@ -2,6 +2,8 @@ const CACHE_PREFIX = "bluedeck-yachtos";
 const CACHE_NAME = `${CACHE_PREFIX}-shell-v7`;
 const PWA_ASSET_REVISION = "2026-08-01-1";
 const OFFLINE_ICON_URL = `/app-icon-192.png?v=${PWA_ASSET_REVISION}`;
+// Phones draw this one in a single colour at the top of the screen.
+const STATUS_ICON_URL = `/app-badge-96.png?v=${PWA_ASSET_REVISION}`;
 
 const urlsToCache = [
   OFFLINE_ICON_URL
@@ -118,6 +120,101 @@ self.addEventListener("fetch", function (event) {
     );
   }
 });
+
+// Something new for the member of this device. The text comes ready to read
+// from app/lib/deliveriesServer.ts.
+self.addEventListener("push", function (event) {
+  event.waitUntil(showNews(readNews(event.data)));
+});
+
+function readNews(data) {
+  try {
+    return data.json();
+  } catch {
+    return {};
+  }
+}
+
+async function showNews(news) {
+  const link = isOwnPage(news.link) ? news.link : "/notifications";
+  const windows = await self.clients.matchAll({
+    type: "window",
+    includeUncontrolled: true
+  });
+  windows.forEach(function (client) {
+    client.postMessage({ type: "news" });
+  });
+  // Whoever is looking at that very page sees it there.
+  const alreadySeen = windows.some(function (client) {
+    return (
+      client.visibilityState === "visible" &&
+      new URL(client.url).pathname === link
+    );
+  });
+
+  if ("setAppBadge" in self.navigator && news.unread > 0) {
+    self.navigator.setAppBadge(news.unread).catch(function () {});
+  }
+  const tag = String(news.tag || link);
+  // A browser takes the permission away when a message shows nothing.
+  await self.registration.showNotification(String(news.title || "BlueDeck"), {
+    body: String(news.body || ""),
+    icon: OFFLINE_ICON_URL,
+    badge: STATUS_ICON_URL,
+    tag: tag,
+    renotify: !alreadySeen,
+    silent: alreadySeen,
+    data: { link: link }
+  });
+  if (!alreadySeen) return;
+  const shown = await self.registration.getNotifications({ tag: tag });
+  shown.forEach(function (notification) {
+    notification.close();
+  });
+}
+
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  const saved = event.notification.data;
+  event.waitUntil(
+    openPage(saved && isOwnPage(saved.link) ? saved.link : "/notifications")
+  );
+});
+
+async function openPage(link) {
+  const windows = await self.clients.matchAll({ type: "window" });
+  const open =
+    windows.find(function (client) {
+      return client.focused;
+    }) ||
+    windows.find(function (client) {
+      return client.visibilityState === "visible";
+    }) ||
+    windows[0];
+  if (!open) return self.clients.openWindow(link);
+  await open.focus();
+  // The page goes there by itself, so unsaved work is not lost. One that does
+  // not answer, such as a CV in a tab of its own, is loaded anew.
+  if (await answers(open, { type: "open", link: link })) return;
+  await open.navigate(link);
+}
+
+function answers(client, message) {
+  return new Promise(function (resolve) {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = function () {
+      resolve(true);
+    };
+    client.postMessage(message, [channel.port2]);
+    setTimeout(function () {
+      resolve(false);
+    }, 2000);
+  });
+}
+
+function isOwnPage(link) {
+  return typeof link === "string" && /^\/(?![/\\])/.test(link);
+}
 
 function isSafeShellResponse(response) {
   if (!response || !response.ok) return false;

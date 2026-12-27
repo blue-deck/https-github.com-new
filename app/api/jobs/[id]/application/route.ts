@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { deliverSoon } from "../../../../lib/deliveriesServer";
 import {
   accountRole,
   applicationResponse,
@@ -286,6 +287,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     );
   }
 
+  deliverSoon(clients.serviceClient);
   return applicationResponse({ ok: true, application }, 201);
 }
 

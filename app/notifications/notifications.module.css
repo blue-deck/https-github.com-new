@@ -1,0 +1,16 @@
+.when {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+
+/* What is new carries a dot; its word is for those who listen to the page. */
+.new {
+  width: 10px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #14849a;
+  color: transparent;
+  font-size: 1px;
+}

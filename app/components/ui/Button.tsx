@@ -117,6 +117,30 @@ export function IconButton({
   );
 }
 
+/** The same picture as a way to another page. */
+export function IconLink({
+  icon: Icon,
+  label,
+  outlined,
+  ...props
+}: {
+  icon: LucideIcon;
+  label: string;
+  outlined?: boolean;
+} & Omit<ComponentProps<typeof Link>, "className" | "children">) {
+  return (
+    <Link
+      {...props}
+      className={styles.iconButton}
+      data-outlined={outlined}
+      aria-label={label}
+      title={label}
+    >
+      <Icon aria-hidden />
+    </Link>
+  );
+}
+
 /** A small action inside a text or a row. */
 export function TextButton({
   icon: Icon,
