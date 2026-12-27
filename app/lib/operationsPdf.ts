@@ -1,3 +1,5 @@
+import { createPdfDocument, pdfFontFamily } from "./pdfFonts";
+
 export type ChecklistPdfTask = {
   title: string;
   completed: boolean;
@@ -55,8 +57,7 @@ export async function downloadChecklistPdfDocument(
   records: ChecklistPdfRecord[],
   options: ChecklistPdfOptions
 ) {
-  const { jsPDF } = await import("jspdf");
-  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const doc = await createPdfDocument();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 42;
@@ -71,17 +72,17 @@ export async function downloadChecklistPdfDocument(
     if (logo) {
       drawContainedImage(doc, logo, margin, 23, 154, 36);
     } else {
-      doc.setFont("helvetica", "bold");
+      doc.setFont(pdfFontFamily, "bold");
       doc.setFontSize(18);
       doc.setTextColor(255, 255, 255);
       doc.text("BLUEDECK", margin, 49);
     }
 
-    doc.setFont("helvetica", "bold");
+    doc.setFont(pdfFontFamily, "bold");
     doc.setFontSize(8);
     doc.setTextColor(151, 224, 239);
     doc.text("YACHT OPERATIONS RECORD", pageWidth - margin, 37, { align: "right" });
-    doc.setFont("helvetica", "normal");
+    doc.setFont(pdfFontFamily, "normal");
     doc.setTextColor(220, 235, 241);
     doc.text("Authenticated BlueDeck workspace", pageWidth - margin, 53, { align: "right" });
     y = 112;
@@ -132,7 +133,7 @@ export async function downloadChecklistPdfDocument(
     const gap = 10;
     ensureSpace(cardHeight + 24);
 
-    doc.setFont("helvetica", "bold");
+    doc.setFont(pdfFontFamily, "bold");
     doc.setFontSize(7.5);
     doc.setTextColor(14, 116, 144);
     doc.text("PROOF PHOTOS", margin + 14, y);
@@ -143,7 +144,7 @@ export async function downloadChecklistPdfDocument(
       doc.setDrawColor(204, 222, 230);
       doc.setFillColor(247, 251, 252);
       doc.roundedRect(x, y, cardWidth, cardHeight, 7, 7, "FD");
-      doc.setFont("helvetica", "bold");
+      doc.setFont(pdfFontFamily, "bold");
       doc.setFontSize(7);
       doc.setTextColor(71, 85, 105);
       doc.text(label, x + 7, y + 12);
@@ -159,14 +160,14 @@ export async function downloadChecklistPdfDocument(
   doc.setFillColor(244, 251, 253);
   doc.roundedRect(margin, y, contentWidth, 70, 12, 12, "FD");
   doc.setTextColor(7, 22, 49);
-  doc.setFont("helvetica", "bold");
+  doc.setFont(pdfFontFamily, "bold");
   doc.setFontSize(18);
   doc.text(options.title, margin + 18, y + 28);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(pdfFontFamily, "normal");
   doc.setFontSize(9);
   doc.setTextColor(71, 91, 117);
   doc.text(options.subtitle, margin + 18, y + 48);
-  doc.setFont("helvetica", "bold");
+  doc.setFont(pdfFontFamily, "bold");
   doc.setTextColor(14, 116, 144);
   doc.text(`${records.length} RECORD${records.length === 1 ? "" : "S"}`, pageWidth - margin - 18, y + 39, { align: "right" });
   y += 92;
@@ -182,11 +183,11 @@ export async function downloadChecklistPdfDocument(
     doc.setFillColor(248, 252, 253);
     doc.roundedRect(margin, y, contentWidth, 98, 10, 10, "FD");
     doc.setTextColor(7, 22, 49);
-    doc.setFont("helvetica", "bold");
+    doc.setFont(pdfFontFamily, "bold");
     doc.setFontSize(12);
     doc.text(`${recordIndex + 1}. ${record.title || "Checklist"}`, margin + 14, y + 21);
 
-    doc.setFont("helvetica", "normal");
+    doc.setFont(pdfFontFamily, "normal");
     doc.setFontSize(8.4);
     doc.setTextColor(71, 85, 105);
     const leftDetails = [
@@ -206,18 +207,18 @@ export async function downloadChecklistPdfDocument(
 
     if (record.captainNote) {
       ensureSpace(50);
-      doc.setFont("helvetica", "bold");
+      doc.setFont(pdfFontFamily, "bold");
       doc.setFontSize(8);
       doc.setTextColor(147, 93, 15);
       doc.text("CAPTAIN NOTE", margin + 8, y);
       y += 13;
-      doc.setFont("helvetica", "normal");
+      doc.setFont(pdfFontFamily, "normal");
       doc.setTextColor(71, 85, 105);
       writeWrapped(record.captainNote, margin + 8, contentWidth - 16, 12);
       y += 6;
     }
 
-    doc.setFont("helvetica", "bold");
+    doc.setFont(pdfFontFamily, "bold");
     doc.setFontSize(8);
     doc.setTextColor(14, 116, 144);
     doc.text("TASK RECORD", margin, y);
@@ -235,14 +236,14 @@ export async function downloadChecklistPdfDocument(
       doc.setFillColor(task.completed ? 239 : 250, task.completed ? 252 : 252, task.completed ? 246 : 253);
       doc.roundedRect(margin, y, contentWidth, taskHeight, 8, 8, "FD");
       doc.setTextColor(7, 22, 49);
-      doc.setFont("helvetica", "bold");
+      doc.setFont(pdfFontFamily, "bold");
       doc.setFontSize(9);
       doc.text(taskLines, margin + 12, y + 18);
       doc.setTextColor(task.completed ? 5 : 100, task.completed ? 130 : 116, task.completed ? 92 : 139);
       doc.setFontSize(7.5);
       doc.text(task.completed ? "COMPLETED" : "OPEN", pageWidth - margin - 12, y + 18, { align: "right" });
       if (task.completedBy || task.completedAt) {
-        doc.setFont("helvetica", "normal");
+        doc.setFont(pdfFontFamily, "normal");
         doc.setFontSize(7.3);
         doc.setTextColor(100, 116, 139);
         doc.text(
@@ -268,8 +269,7 @@ export async function downloadYachtLogPdfDocument(
   events: YachtLogPdfEvent[],
   options: YachtLogPdfOptions
 ) {
-  const { jsPDF } = await import("jspdf");
-  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const doc = await createPdfDocument();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 42;
@@ -281,7 +281,7 @@ export async function downloadYachtLogPdfDocument(
     doc.setFillColor(7, 22, 49);
     doc.rect(0, 0, pageWidth, 86, "F");
     if (logo) drawContainedImage(doc, logo, margin, 23, 154, 36);
-    doc.setFont("helvetica", "bold");
+    doc.setFont(pdfFontFamily, "bold");
     doc.setFontSize(8);
     doc.setTextColor(151, 224, 239);
     doc.text("VERIFIED CREW ACTIVITY", pageWidth - margin, 45, { align: "right" });
@@ -299,10 +299,10 @@ export async function downloadYachtLogPdfDocument(
   doc.setFillColor(244, 251, 253);
   doc.roundedRect(margin, y, contentWidth, 76, 12, 12, "FD");
   doc.setTextColor(7, 22, 49);
-  doc.setFont("helvetica", "bold");
+  doc.setFont(pdfFontFamily, "bold");
   doc.setFontSize(19);
   doc.text("My Yacht Log", margin + 18, y + 29);
-  doc.setFont("helvetica", "normal");
+  doc.setFont(pdfFontFamily, "normal");
   doc.setFontSize(9);
   doc.setTextColor(71, 91, 117);
   doc.text(
@@ -329,19 +329,19 @@ export async function downloadYachtLogPdfDocument(
       doc.line(margin + 8, y + 24, margin + 8, y + height + 10);
     }
 
-    doc.setFont("helvetica", "bold");
+    doc.setFont(pdfFontFamily, "bold");
     doc.setFontSize(10);
     doc.setTextColor(7, 22, 49);
     doc.text(event.title || "Activity", margin + 34, y + 20);
-    doc.setFont("helvetica", "normal");
+    doc.setFont(pdfFontFamily, "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(71, 85, 105);
     doc.text(detailLines, margin + 34, y + 37);
-    doc.setFont("helvetica", "bold");
+    doc.setFont(pdfFontFamily, "bold");
     doc.setFontSize(7.5);
     doc.setTextColor(14, 116, 144);
     doc.text((event.type || "Record").toUpperCase(), pageWidth - margin - 14, y + 19, { align: "right" });
-    doc.setFont("helvetica", "normal");
+    doc.setFont(pdfFontFamily, "normal");
     doc.setTextColor(100, 116, 139);
     doc.text(formatPdfDate(event.date), pageWidth - margin - 14, y + 35, { align: "right" });
     y += height + 10;
@@ -436,11 +436,11 @@ function addFooters(doc: any, note: string) {
     doc.setPage(page);
     doc.setDrawColor(23, 84, 96);
     doc.line(margin, pageHeight - 44, pageWidth - margin, pageHeight - 44);
-    doc.setFont("helvetica", "normal");
+    doc.setFont(pdfFontFamily, "normal");
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
     doc.text(note, margin, pageHeight - 27);
-    doc.setFont("helvetica", "bold");
+    doc.setFont(pdfFontFamily, "bold");
     doc.setTextColor(14, 116, 144);
     doc.text(`Page ${page} of ${pageCount}`, pageWidth - margin, pageHeight - 27, { align: "right" });
   }

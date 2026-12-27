@@ -12,6 +12,8 @@ export const crewAvailabilityStatuses = [
   "Not available",
 ] as const;
 
+export type CrewAvailabilityStatus = (typeof crewAvailabilityStatuses)[number];
+
 export const crewEmploymentTypes = [
   "Permanent",
   "Seasonal",
@@ -31,7 +33,7 @@ export const crewPreferredLocations = [
 
 export type CrewDiscoverySettings = {
   discoverable: boolean;
-  availabilityStatus: string;
+  availabilityStatus: CrewAvailabilityStatus;
   preferredLocations: string[];
   employmentTypes: string[];
   contactVisibility: "request_only" | "hidden";
@@ -52,6 +54,30 @@ export function isCrewVisibleInDirectory(
     typeof value === "string" ? value : value.availabilityStatus,
   );
   return availabilityStatus !== "Not available";
+}
+
+/**
+ * Availability an employer sees for an applicant: what the member says today.
+ * A member who was already hidden from Find Crew when they applied is open to
+ * this role, so only a later change to Not available is reported as such.
+ */
+export function applicantAvailabilityStatus({
+  currentNotes,
+  notesAtApplication,
+}: {
+  currentNotes?: string | null;
+  notesAtApplication?: string | null;
+}): CrewAvailabilityStatus {
+  const current = parseCrewDiscoverySettings(
+    currentNotes ?? notesAtApplication,
+  ).availabilityStatus;
+  if (current !== "Not available") return current;
+
+  const changedAfterApplying =
+    typeof notesAtApplication === "string" &&
+    parseCrewDiscoverySettings(notesAtApplication).availabilityStatus !==
+      "Not available";
+  return changedAfterApplying ? "Not available" : "Open to offers";
 }
 
 export function parseCrewDiscoverySettings(notes?: string | null): CrewDiscoverySettings {
@@ -123,16 +149,16 @@ function normalizeCrewDiscoverySettings(
   };
 }
 
-function normalizeAvailabilityStatus(value: unknown) {
-  if (
-    crewAvailabilityStatuses.includes(
-      value as (typeof crewAvailabilityStatuses)[number],
-    )
-  ) {
-    return String(value);
-  }
+export function isCrewAvailabilityStatus(
+  value: unknown,
+): value is CrewAvailabilityStatus {
+  return crewAvailabilityStatuses.includes(value as CrewAvailabilityStatus);
+}
 
-  const legacyStatuses: Record<string, (typeof crewAvailabilityStatuses)[number]> = {
+function normalizeAvailabilityStatus(value: unknown): CrewAvailabilityStatus {
+  if (isCrewAvailabilityStatus(value)) return value;
+
+  const legacyStatuses: Record<string, CrewAvailabilityStatus> = {
     "Available now": "Available",
     "Available soon": "In 1 week",
     "Currently employed": "Not available",

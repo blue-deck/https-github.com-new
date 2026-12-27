@@ -16,7 +16,12 @@ export function CrewPortalClient({ crewId }: { crewId: string }) {
   const state = useCrewCv<CrewPortalGalleryData>(crewId, "gallery");
   const ready = state.kind === "ready" ? state : null;
   const mediaSource = usePrivateCrewMedia(
-    ready ? ready.data.photos.map((photo) => photo.imageUrl) : [],
+    ready
+      ? [
+          text(ready.data.profile, "profile_photo_url"),
+          ...ready.data.photos.map((photo) => photo.imageUrl),
+        ]
+      : [],
     ready ? ready.authorization : "",
   );
 
@@ -25,7 +30,7 @@ export function CrewPortalClient({ crewId }: { crewId: string }) {
   const gallery = ready.data;
   const name = text(gallery.profile, "full_name") || "Crew Member";
   const position = primaryPosition(gallery.profile);
-  const profilePhoto = text(gallery.profile, "profile_photo_url");
+  const profilePhoto = mediaSource(text(gallery.profile, "profile_photo_url"));
   const publicCrewId = text(gallery.profile, "public_crew_id") || crewId;
   const photos = gallery.photos.map((photo) => ({
     id: photo.id,

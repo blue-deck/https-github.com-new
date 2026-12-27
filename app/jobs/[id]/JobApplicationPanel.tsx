@@ -608,7 +608,7 @@ const copy = {
     applyAsTeamButton: "Apply as Team/Couple",
     applying: "Applying…",
     applyHelp:
-      "Your BlueDeck profile summary is shared securely. Private documents and references are never included.",
+      "The employer sees your name, your note and your full CV, including contact details and the references you chose to show. Document files are never shared.",
     submitError: "Your application could not be submitted.",
     submitted: "Your application has been submitted.",
     applicationStatus: "Your application",
@@ -640,7 +640,7 @@ const copy = {
     applyAsTeamButton: "Team/Couple olarak başvur",
     applying: "Başvuru gönderiliyor…",
     applyHelp:
-      "BlueDeck profil özetiniz güvenli biçimde paylaşılır. Özel belgeleriniz ve referanslarınız başvuruya eklenmez.",
+      "İşveren adınızı, notunuzu ve iletişim bilgileriniz ile göstermeyi seçtiğiniz referansları içeren tam CV’nizi görür. Belge dosyalarınız paylaşılmaz.",
     submitError: "Başvurunuz gönderilemedi.",
     submitted: "Başvurunuz gönderildi.",
     applicationStatus: "Başvurunuz",

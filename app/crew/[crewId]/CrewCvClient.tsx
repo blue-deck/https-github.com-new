@@ -9,7 +9,12 @@ export function CrewCvClient({ crewId }: { crewId: string }) {
   const state = useCrewCv<CrewCvDocumentData>(crewId, "cv");
   const ready = state.kind === "ready" ? state : null;
   const mediaSource = usePrivateCrewMedia(
-    ready ? ready.data.experiences.map((experience) => text(experience, "photo_url")) : [],
+    ready
+      ? [
+          text(ready.data.profile, "profile_photo_url"),
+          ...ready.data.experiences.map((experience) => text(experience, "photo_url")),
+        ]
+      : [],
     ready ? ready.authorization : "",
   );
 

@@ -17,29 +17,14 @@ import {
 import { formatDateForDisplay } from "../../../components/DateTextField";
 import { YachtWorkspaceBackLink } from "../../../components/YachtWorkspaceBackLink";
 import {
-  calculateExpiryAlertLevel,
+  activeExpiryAlerts,
   daysUntilExpiry,
-  expiryAlertWindowEndIso,
-  isInsideThreeMonthAlertWindow,
+  type ActiveExpiryAlert,
+  type ExpiringDocument,
+  type SavedExpiryAlert,
 } from "../../../lib/expiryAlerts";
 import { supabase } from "../../../lib/supabase";
-
-type AlertItem = {
-  id: string;
-  title: string | null;
-  expiry_date: string | null;
-  source_type: string | null;
-  source_id: string | null;
-  alert_level: string | null;
-  status: string | null;
-};
-
-type YachtDocument = {
-  id: string;
-  title: string | null;
-  file_name: string | null;
-  expiry_date: string | null;
-};
+import { notify } from "../../../lib/feedback";
 
 const alertTones = {
   expired: {
@@ -72,7 +57,7 @@ const alertTones = {
   },
 } as const;
 
-function getAlertTone(level: string | null) {
+function getAlertTone(level: ActiveExpiryAlert["level"]) {
   if (level === "expired") return alertTones.expired;
   if (level === "critical") return alertTones.critical;
   if (level === "warning") return alertTones.warning;
@@ -91,11 +76,11 @@ export default function AlertsPage() {
   const pathname = usePathname();
   const yachtId = pathname.split("/")[2];
 
-  const [alerts, setAlerts] = useState<AlertItem[]>([]);
-  const [documents, setDocuments] = useState<YachtDocument[]>([]);
+  const [savedAlerts, setSavedAlerts] = useState<SavedExpiryAlert[]>([]);
+  const [documents, setDocuments] = useState<ExpiringDocument[]>([]);
   const [loading, setLoading] = useState(true);
 
-  function alertText(dateString: string | null) {
+  function alertText(dateString: string) {
     const days = daysUntilExpiry(dateString);
 
     if (days === null) return "No expiry date";
@@ -111,156 +96,78 @@ export default function AlertsPage() {
   async function fetchData() {
     if (!yachtId) return;
 
-    setLoading(true);
-
-    const { data: documentData, error: documentError } = await supabase
-      .from("yacht_documents")
-      .select("*")
-      .eq("yacht_id", yachtId)
-      .not("expiry_date", "is", null);
-
-    if (documentError) {
-      alert(documentError.message);
-      setLoading(false);
-      return;
-    }
-
-    const documentRows = (documentData || []) as YachtDocument[];
-    setDocuments(documentRows);
-
-    const { data: alertData, error: alertError } = await supabase
-      .from("expiry_alerts")
-      .select("*")
-      .eq("yacht_id", yachtId)
-      .lte("expiry_date", expiryAlertWindowEndIso())
-      .order("expiry_date", { ascending: true });
-
-    if (alertError) {
-      alert(alertError.message);
-      setLoading(false);
-      return;
-    }
-
-    const persistedAlerts = (alertData || []) as AlertItem[];
-    const persistedDocumentAlerts = new Map(
-      persistedAlerts
-        .filter(
-          (item) => item.source_type === "document" && item.source_id,
-        )
-        .map((item) => [item.source_id, item]),
-    );
-    const automaticDocumentAlerts = documentRows
-      .filter((document) =>
-        isInsideThreeMonthAlertWindow(document.expiry_date),
-      )
-      .map(
-        (document): AlertItem =>
-          persistedDocumentAlerts.get(document.id) || {
-            id: `document:${document.id}`,
-            title:
-              document.title ||
-              document.file_name ||
-              "Untitled document",
-            expiry_date: document.expiry_date,
-            source_type: "document",
-            source_id: document.id,
-            alert_level: calculateExpiryAlertLevel(document.expiry_date),
-            status: "active",
-          },
-      );
-    const nonDocumentAlerts = persistedAlerts.filter(
-      (item) => item.source_type !== "document",
-    );
-
-    setAlerts(
-      [...automaticDocumentAlerts, ...nonDocumentAlerts].sort((first, second) =>
-        String(first.expiry_date || "").localeCompare(
-          String(second.expiry_date || ""),
-        ),
-      ),
-    );
+    const [documentResponse, alertResponse] = await Promise.all([
+      supabase
+        .from("yacht_documents")
+        .select("id,title,file_name,expiry_date")
+        .eq("yacht_id", yachtId)
+        .not("expiry_date", "is", null),
+      supabase
+        .from("expiry_alerts")
+        .select("id,title,source_type,source_id,status,expiry_date")
+        .eq("yacht_id", yachtId),
+    ]);
     setLoading(false);
-  }
 
-  async function markResolved(alertItem: AlertItem) {
-    const result = alertItem.id.startsWith("document:")
-      ? await saveResolvedDocumentAlert(alertItem)
-      : await supabase
-          .from("expiry_alerts")
-          .update({ status: "resolved" })
-          .eq("id", alertItem.id);
-
-    if (result.error) {
-      alert(result.error.message);
+    if (documentResponse.error || alertResponse.error) {
+      notify.error("Expiry alerts could not be loaded. Please try again.");
       return;
     }
-
-    await fetchData();
+    setDocuments(documentResponse.data as ExpiringDocument[]);
+    setSavedAlerts(alertResponse.data as SavedExpiryAlert[]);
   }
 
-  async function saveResolvedDocumentAlert(alertItem: AlertItem) {
-    if (!alertItem.source_id || !alertItem.expiry_date) {
-      return { error: new Error("This document alert could not be resolved.") };
-    }
-
-    const payload = {
-      yacht_id: yachtId,
-      source_type: "document",
-      source_id: alertItem.source_id,
-      title: alertItem.title || "Untitled document",
-      expiry_date: alertItem.expiry_date,
-      alert_level: calculateExpiryAlertLevel(alertItem.expiry_date),
+  async function markResolved(alertItem: ActiveExpiryAlert) {
+    const saved = savedAlerts.find((alert) =>
+      alertItem.sourceType === "document"
+        ? alert.source_type === "document" &&
+          alert.source_id === alertItem.sourceId
+        : alert.id === alertItem.id,
+    );
+    const fields = {
+      title: alertItem.title,
+      expiry_date: alertItem.expiryDate,
+      alert_level: alertItem.level,
       status: "resolved",
     };
-    const existing = await supabase
-      .from("expiry_alerts")
-      .select("id")
-      .eq("yacht_id", yachtId)
-      .eq("source_type", "document")
-      .eq("source_id", alertItem.source_id)
-      .limit(1);
+    const { error } = saved
+      ? await supabase.from("expiry_alerts").update(fields).eq("id", saved.id)
+      : await supabase.from("expiry_alerts").insert({
+          ...fields,
+          yacht_id: yachtId,
+          source_type: alertItem.sourceType,
+          source_id: alertItem.sourceId,
+        });
 
-    if (existing.error) return { error: existing.error };
-
-    if (existing.data?.[0]?.id) {
-      return supabase
-        .from("expiry_alerts")
-        .update(payload)
-        .eq("id", existing.data[0].id);
+    if (error) {
+      notify.error("This alert could not be resolved. Please try again.");
+      return;
     }
 
-    return supabase.from("expiry_alerts").insert(payload);
+    notify.success("Alert marked as resolved.");
+    await fetchData();
   }
 
   useEffect(() => {
     if (yachtId) fetchData();
   }, [yachtId]);
 
-  const activeAlerts = alerts
-    .filter(
-      (alert) =>
-        alert.status !== "resolved" &&
-        isInsideThreeMonthAlertWindow(alert.expiry_date),
-    )
-    .map((alert) => ({
-      ...alert,
-      alert_level: calculateExpiryAlertLevel(alert.expiry_date),
-    }));
+  const activeAlerts = activeExpiryAlerts(documents, savedAlerts);
 
   const expired = activeAlerts.filter(
-    (alert) => alert.alert_level === "expired"
+    (alert) => alert.level === "expired"
   ).length;
 
   const critical = activeAlerts.filter(
-    (alert) => alert.alert_level === "critical"
+    (alert) => alert.level === "critical"
   ).length;
 
   const warning = activeAlerts.filter(
-    (alert) => alert.alert_level === "warning"
+    (alert) => alert.level === "warning"
   ).length;
 
   const normal = activeAlerts.filter(
-    (alert) => alert.alert_level === "normal"
+    (alert) => alert.level === "normal"
   ).length;
 
   const summaryCards = [
@@ -418,7 +325,7 @@ export default function AlertsPage() {
 
           <div className="mt-5 space-y-3">
             {activeAlerts.map((alert) => {
-              const tone = getAlertTone(alert.alert_level);
+              const tone = getAlertTone(alert.level);
 
               return (
                 <article
@@ -441,12 +348,12 @@ export default function AlertsPage() {
                             {tone.label}
                           </span>
                           <span className="text-xs font-bold text-slate-500">
-                            {formatSourceType(alert.source_type)}
+                            {formatSourceType(alert.sourceType)}
                           </span>
                         </div>
 
-                        <h3 className="mt-2 truncate text-base font-black text-slate-950 sm:text-lg">
-                          {alert.title || "Untitled record"}
+                        <h3 data-i18n-ignore className="mt-2 truncate text-base font-black text-slate-950 sm:text-lg">
+                          {alert.title}
                         </h3>
 
                         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -455,12 +362,10 @@ export default function AlertsPage() {
                               className="h-4 w-4 text-slate-400"
                               aria-hidden
                             />
-                            {alert.expiry_date
-                              ? formatDateForDisplay(alert.expiry_date)
-                              : "No expiry date"}
+                            {formatDateForDisplay(alert.expiryDate)}
                           </span>
                           <span className={`font-black ${tone.accent}`}>
-                            {alertText(alert.expiry_date)}
+                            {alertText(alert.expiryDate)}
                           </span>
                         </div>
                       </div>

@@ -1,4 +1,5 @@
 import { generatedPhraseTranslations } from "./phraseTranslations.generated";
+import { messageTurkishPhrases } from "./phraseTranslations.messages";
 import { reviewedTurkishPhrases } from "./phraseTranslations.reviewed";
 
 export const languages = [
@@ -1046,7 +1047,9 @@ Object.assign(
   generatedPhraseTranslations,
   manualPhraseTranslations,
   Object.fromEntries(
-    Object.entries(reviewedTurkishPhrases).map(([phrase, tr]) => [phrase, { tr }]),
+    Object.entries({ ...messageTurkishPhrases, ...reviewedTurkishPhrases }).map(
+      ([phrase, tr]) => [phrase, { tr }],
+    ),
   ),
 );
 
@@ -1111,13 +1114,25 @@ function translateDynamicPhrase(phrase: string, language: Language) {
   const cvDocsMatch = phrase.match(/^(\d+)\s+CV docs$/i);
   if (cvDocsMatch) return `${cvDocsMatch[1]} CV belgesi`;
 
+  const authorityMatch = phrase.match(/^(.+) is outside your checklist authority\.$/i);
+  if (authorityMatch) {
+    return `${translatePhrase(authorityMatch[1], language)} bölümü için kontrol listesi oluşturma yetkiniz yok.`;
+  }
+
+  const documentLimitMatch = phrase.match(
+    /^You can add up to (\d+) documents and certificates to your BlueDeck CV\.$/i,
+  );
+  if (documentLimitMatch) {
+    return `BlueDeck CV'nize en fazla ${documentLimitMatch[1]} belge ve sertifika ekleyebilirsiniz.`;
+  }
+
   const yearsMatch = phrase.match(/^(\d+\+?)\s*(yrs|years)$/i);
   if (yearsMatch) return `${yearsMatch[1]} yıl`;
 
   return phrase;
 }
 
-export function translatePhrase(phrase: string, language: Language) {
+export function translatePhrase(phrase: string, language: Language): string {
   if (language === "en") return phrase;
 
   const direct = phraseTranslations[phrase]?.[language];

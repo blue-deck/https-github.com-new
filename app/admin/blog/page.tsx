@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Archive, ArrowDown, ArrowLeft, ArrowUp, ArrowUpRight, BookOpen, Check, CheckCircle2, ChevronRight, Copy, Eye, FileText, Globe2, ImagePlus, LoaderCircle, Plus, RefreshCw, Save, Search, Send, Trash2, Upload, X } from "lucide-react";
 import { useLanguage } from "../../components/LanguageProvider";
+import { confirmAction } from "../../lib/feedback";
 import { supabase } from "../../lib/supabase";
+import { useUnsavedChangesGuard } from "../../lib/useUnsavedChangesGuard";
 import { BLOG_IMAGE_MAX_BYTES, blogDocumentToGuide, blogSlug, createEmptyBlogDocument, createEmptyBlogTranslation, validateBlogDocument, type BlogDocument, type BlogLanguage, type BlogPost, type BlogTranslation } from "../../lib/blog";
 import { GuideArticle } from "../../blog/_components/GuideArticle";
 import { blogAdminCopy } from "./blog-copy";
@@ -129,7 +131,6 @@ export default function BlogStudioPage() {
   const mutationLock = useRef(false);
   const requestGeneration = useRef(0);
   const userId = useRef("");
-  const dirtyRef = useRef(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const dirty = !!document && JSON.stringify(document) !== baseline;
   const archived = selected?.status === "archived";
@@ -174,34 +175,20 @@ export default function BlogStudioPage() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT" || (session && userId.current && session.user.id !== userId.current)) {
         requestGeneration.current += 1;
-        setPosts([]); setSelected(null); setDocument(null); dirtyRef.current = false;
+        setPosts([]); setSelected(null); setDocument(null);
         window.location.replace(loginUrl);
       }
     });
     return () => subscription.unsubscribe();
   }, []);
 
-  useEffect(() => { dirtyRef.current = dirty; }, [dirty]);
-  useEffect(() => {
-    function beforeUnload(event: BeforeUnloadEvent) {
-      if (!dirtyRef.current) return;
-      event.preventDefault(); event.returnValue = "";
-    }
-    function guardLink(event: MouseEvent) {
-      if (!dirtyRef.current || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
-      if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || link.hasAttribute("download") || link.getAttribute("href")?.startsWith("#")) return;
-      if (!window.confirm(text.confirmLeave)) { event.preventDefault(); event.stopPropagation(); }
-    }
-    window.addEventListener("beforeunload", beforeUnload);
-    window.document.addEventListener("click", guardLink, true);
-    return () => { window.removeEventListener("beforeunload", beforeUnload); window.document.removeEventListener("click", guardLink, true); };
-  }, [text.confirmLeave]);
+  const leaveQuestion = { title: text.leaveTitle, message: text.confirmLeave, confirmLabel: text.leaveLabel };
+  useUnsavedChangesGuard(dirty, leaveQuestion);
 
-  function canLeave() { return !dirty || window.confirm(text.confirmLeave); }
+  async function canLeave() { return !dirty || confirmAction(leaveQuestion); }
 
-  function openPost(post?: BlogPost) {
-    if (mutationLock.current || !canLeave()) return;
+  async function openPost(post?: BlogPost) {
+    if (mutationLock.current || !(await canLeave())) return;
     const next = post ? structuredClone(post.draft) : { ...createEmptyBlogDocument(), content: { [locale]: newTranslation() } };
     setDocument(next); setSelectedId(post?.id || null); setSelected(post ? structuredClone(post) : null); setBaseline(JSON.stringify(next));
     setContentLanguage(next.content[locale] ? locale : next.content.tr ? "tr" : "en");
@@ -209,8 +196,8 @@ export default function BlogStudioPage() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  function closeEditor() {
-    if (mutationLock.current || !canLeave()) return;
+  async function closeEditor() {
+    if (mutationLock.current || !(await canLeave())) return;
     setDocument(null); setSelectedId(null); setSelected(null); setError(""); setNotice("");
     void loadPosts();
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -239,9 +226,10 @@ export default function BlogStudioPage() {
 
   async function mutate(action: Action) {
     if (!document || mutationLock.current) return;
-    if (action === "unpublish" && !window.confirm(text.confirmUnpublish)) return;
-    if (action === "archive" && !window.confirm(text.confirmArchive)) return;
-    if ((action === "archive" || action === "unpublish") && dirty && !canLeave()) return;
+    if (action === "unpublish" && !(await confirmAction({ title: text.unpublishTitle, message: text.confirmUnpublish, confirmLabel: text.unpublish }))) return;
+    if (action === "archive" && !(await confirmAction({ title: text.archiveTitle, message: text.confirmArchive, confirmLabel: text.archive }))) return;
+    if ((action === "archive" || action === "unpublish") && !(await canLeave())) return;
+    if (mutationLock.current) return;
     let candidate = document;
     if (action === "save" || action === "publish") {
       candidate = { ...document, slug: document.slug || blogSlug(translationOf(document, contentLanguage)?.title || "") };
@@ -272,7 +260,8 @@ export default function BlogStudioPage() {
   }
 
   async function deletePost() {
-    if (!selected || mutationLock.current || !window.confirm(text.confirmDelete)) return;
+    if (!selected || mutationLock.current) return;
+    if (!(await confirmAction({ title: text.deleteTitle, message: text.confirmDelete, confirmLabel: text.delete })) || mutationLock.current) return;
     mutationLock.current = true; setBusy("delete"); setError(""); setNotice("");
     const generation = requestGeneration.current;
     try {
@@ -304,8 +293,16 @@ export default function BlogStudioPage() {
     setDocument(copy); setSelectedId(null); setSelected(null); setBaseline(""); setEditorRevision((value) => value + 1); setNotice(""); setError("");
   }
 
-  function removeTranslation() {
-    if (!document || !window.confirm(text.confirmTranslation)) return;
+  async function removeSection(index: number) {
+    if (!activeContent) return;
+    const section = activeContent.sections[index];
+    const empty = !section.title && !section.paragraphs.length && !section.bullets?.length;
+    if (!empty && !(await confirmAction({ title: text.sectionRemoveTitle, message: text.confirmSection, confirmLabel: text.removeLabel }))) return;
+    changeContent({ sections: activeContent.sections.filter((_, i) => i !== index) });
+  }
+
+  async function removeTranslation() {
+    if (!document || !(await confirmAction({ title: text.translationTitle, message: text.confirmTranslation, confirmLabel: text.removeLabel }))) return;
     const next = { ...document.content }; delete next[contentLanguage];
     changeDocument({ content: next });
   }
@@ -375,7 +372,7 @@ export default function BlogStudioPage() {
                     <div className={styles.panel}>
                       <div className={styles.panelHeading}><h2>{text.sections}</h2><span className={styles.sectionCount}>{activeContent.sections.length}</span></div><p className={styles.hint}>{text.sectionsHint}</p>
                       <div className={styles.sections}>{activeContent.sections.map((section, index) => <div className={styles.sectionEditor} key={section.id}>
-                        <div className={styles.sectionToolbar}><strong>{text.section} {String(index + 1).padStart(2, "0")}</strong><div><button type="button" className={styles.iconButton} disabled={index === 0 || !!busy || archived} onClick={() => moveSection(index, -1)} title={text.moveUp} aria-label={`${text.moveUp}: ${section.title || index + 1}`}><ArrowUp aria-hidden /></button><button type="button" className={styles.iconButton} disabled={index === activeContent.sections.length - 1 || !!busy || archived} onClick={() => moveSection(index, 1)} title={text.moveDown} aria-label={`${text.moveDown}: ${section.title || index + 1}`}><ArrowDown aria-hidden /></button><button type="button" className={styles.iconButton} onClick={() => { if ((!section.title && !section.paragraphs.length && !section.bullets?.length) || window.confirm(text.confirmSection)) changeContent({ sections: activeContent.sections.filter((_, i) => i !== index) }); }} title={text.remove} aria-label={`${text.remove}: ${section.title || index + 1}`}><Trash2 aria-hidden /></button></div></div>
+                        <div className={styles.sectionToolbar}><strong>{text.section} {String(index + 1).padStart(2, "0")}</strong><div><button type="button" className={styles.iconButton} disabled={index === 0 || !!busy || archived} onClick={() => moveSection(index, -1)} title={text.moveUp} aria-label={`${text.moveUp}: ${section.title || index + 1}`}><ArrowUp aria-hidden /></button><button type="button" className={styles.iconButton} disabled={index === activeContent.sections.length - 1 || !!busy || archived} onClick={() => moveSection(index, 1)} title={text.moveDown} aria-label={`${text.moveDown}: ${section.title || index + 1}`}><ArrowDown aria-hidden /></button><button type="button" className={styles.iconButton} onClick={() => void removeSection(index)} title={text.remove} aria-label={`${text.remove}: ${section.title || index + 1}`}><Trash2 aria-hidden /></button></div></div>
                         <Field label={text.sectionTitle}><input value={section.title} maxLength={180} onChange={(event) => changeContent({ sections: activeContent.sections.map((item, i) => i === index ? { ...item, title: event.target.value } : item) })} /></Field>
                         <LinesInput label={text.paragraphs} hint={text.paragraphsHint} value={section.paragraphs} paragraphs rows={7} onChange={(paragraphs) => changeContent({ sections: activeContent.sections.map((item, i) => i === index ? { ...item, paragraphs } : item) })} />
                         <LinesInput label={text.bullets} hint={text.bulletsHint} value={section.bullets || []} rows={3} onChange={(bullets) => changeContent({ sections: activeContent.sections.map((item, i) => i === index ? { ...item, bullets } : item) })} />

@@ -5,19 +5,22 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
 import {
-  defaultLanguage,
-  isLanguage,
-  languageStorageKey,
   translatePhrase,
   translations,
   type Language,
   type TranslationKey,
 } from "../lib/i18n";
+import {
+  readLanguage,
+  readServerLanguage,
+  saveLanguage,
+  subscribeLanguage,
+} from "../lib/languageStore";
 
 type LanguageContextValue = {
   language: Language;
@@ -165,29 +168,13 @@ function translateVisibleText(language: Language) {
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const [language, setLanguageState] = useState<Language>(defaultLanguage);
+  const language = useSyncExternalStore(
+    subscribeLanguage,
+    readLanguage,
+    readServerLanguage,
+  );
 
   useEffect(() => {
-    let detectedLanguage: Language | null = null;
-    const savedLanguage = window.localStorage.getItem(languageStorageKey);
-    if (isLanguage(savedLanguage)) {
-      detectedLanguage = savedLanguage;
-    } else {
-      const browserLanguage = window.navigator.language.toLowerCase();
-      if (browserLanguage.startsWith("tr")) detectedLanguage = "tr";
-    }
-
-    if (!detectedLanguage) return;
-
-    const frame = window.requestAnimationFrame(() => {
-      setLanguageState(detectedLanguage);
-    });
-
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  useEffect(() => {
-    window.localStorage.setItem(languageStorageKey, language);
     document.documentElement.lang = language;
   }, [language]);
 
@@ -224,7 +211,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const value = useMemo<LanguageContextValue>(
     () => ({
       language,
-      setLanguage: setLanguageState,
+      setLanguage: saveLanguage,
       t: (key) => translations[language][key] || translations.en[key],
     }),
     [language],

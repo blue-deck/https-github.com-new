@@ -9,6 +9,7 @@ import { useLanguage } from "../components/LanguageProvider";
 import { countryNameForLanguage, countryOptionFromCode, countryOptionFromNationalityValue } from "../lib/countries";
 import { formatJobYachtType, jobYachtTypes, type JobYachtType } from "../lib/jobPosts";
 import { supabase } from "../lib/supabase";
+import { photoInputAccept, preparePhotoUpload } from "../lib/photoUpload";
 import { maximumYachtPhotoBytes, yachtPhotoMimeTypes, type YachtWorkspaceCard } from "../lib/yachtWorkspace";
 import styles from "./yachts.module.css";
 
@@ -29,7 +30,7 @@ const copy = {
     editHelp: "Keep your yacht details and photo up to date.",
     selectType: "Select yacht type", selectFlag: "Search country or flag", clearFlag: "Clear flag", noCountries: "No countries found",
     namePlaceholder: "e.g. M/Y Aurora", modelPlaceholder: "e.g. Sirena 88", crewPlaceholder: "e.g. 8",
-    photo: "Yacht photo", photoHelp: "JPG, PNG, WebP or AVIF · up to 4 MB", optional: "Optional",
+    photo: "Yacht photo", photoHelp: "Any photo from your phone or computer", optional: "Optional",
     upload: "Upload photo", replace: "Change photo", remove: "Remove photo", photoAlt: "Yacht photo preview",
     cancel: "Cancel", close: "Close yacht form", save: "Save changes", creating: "Adding yacht…", saving: "Saving changes…",
     formError: "Your yacht could not be saved. Please try again.", invalidFlag: "Select a flag from the country list.",
@@ -55,7 +56,7 @@ const copy = {
     editHelp: "Yatınızın bilgilerini ve fotoğrafını güncelleyin.",
     selectType: "Yat türü seçin", selectFlag: "Ülke veya bayrak ara", clearFlag: "Bayrağı temizle", noCountries: "Ülke bulunamadı",
     namePlaceholder: "Örn. M/Y Aurora", modelPlaceholder: "Örn. Sirena 88", crewPlaceholder: "Örn. 8",
-    photo: "Yat fotoğrafı", photoHelp: "JPG, PNG, WebP veya AVIF · en fazla 4 MB", optional: "İsteğe bağlı",
+    photo: "Yat fotoğrafı", photoHelp: "Telefonunuzdan veya bilgisayarınızdan herhangi bir fotoğraf", optional: "İsteğe bağlı",
     upload: "Fotoğraf yükle", replace: "Fotoğrafı değiştir", remove: "Fotoğrafı kaldır", photoAlt: "Yat fotoğrafı önizlemesi",
     cancel: "Vazgeç", close: "Yat formunu kapat", save: "Değişiklikleri kaydet", creating: "Yat ekleniyor…", saving: "Kaydediliyor…",
     formError: "Yat kaydedilemedi. Lütfen tekrar deneyin.", invalidFlag: "Ülke listesinden bir bayrak seçin.",
@@ -357,10 +358,12 @@ function YachtForm({ yacht, language, onClose, onSaved }: { yacht: Yacht | null;
                 {currentPhoto ? <Image src={currentPhoto} alt={c.photoAlt} fill unoptimized className={styles.photoImage} sizes="112px" /> : <ImagePlus size={31} strokeWidth={1.4} aria-hidden />}
               </div>
               <div className={styles.uploadDetails}>
-                <input ref={fileRef} id="yacht-photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif" className={styles.hiddenInput} disabled={saving} aria-label={c.upload} onChange={(event) => {
-                  const file = event.target.files?.[0];
+                <input ref={fileRef} id="yacht-photo" type="file" accept={photoInputAccept} className={styles.hiddenInput} disabled={saving} aria-label={c.upload} onChange={async (event) => {
+                  const chosen = event.target.files?.[0];
                   event.target.value = "";
-                  if (!file) return;
+                  if (!chosen) return;
+                  const file = await preparePhotoUpload(chosen).catch(() => null);
+                  if (!file) { setError("invalidPhotoData"); return; }
                   if (!(yachtPhotoMimeTypes as readonly string[]).includes(file.type) || file.size > maximumYachtPhotoBytes || file.size === 0) { setError("invalidPhoto"); return; }
                   setError(null); setPhoto(file); setRemovePhoto(false);
                 }} />

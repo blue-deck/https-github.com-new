@@ -6,10 +6,11 @@ import {
   crewPortfolioProxySignedUrlLifetimeSeconds,
   signCrewPortfolioReference,
 } from "../../../../lib/crewPortfolioStorage";
+import { isCrewVisibleInDirectory } from "../../../../lib/crewDiscovery";
 import {
-  loadActiveDirectoryCrewMediaSource,
-  loadActiveDirectoryCrewRecordMediaSource,
-  loadEligiblePublicCrewContext,
+  loadCrewCardMediaSource,
+  loadCrewCvContext,
+  loadCrewRecordMediaSource,
 } from "../../../../lib/findCrewData";
 import { safePublicMediaUrl } from "../../../../lib/publicCrewSafety";
 import {
@@ -51,25 +52,31 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const mediaRequest = parseMediaRequest(request);
   if (!mediaRequest) return mediaError(404);
 
-  // Avatar and the first gallery slots stay public for Find Crew. Experience
-  // and portfolio photos belong to the full Crew Portal / CV and follow the
-  // same canViewCrewCv rule as its data.
-  if (mediaRequest.kind === "experience" || mediaRequest.kind === "portfolio") {
-    const denied = await crewCvMediaDenied(request, crewId);
-    if (denied) return denied;
-  }
-
   let source = "";
   try {
+    const crew = await loadCrewCvContext(crewId);
+    if (!crew) return mediaError(404);
+
+    // Avatar and the first gallery slots stay public while the member is
+    // listed in Find Crew. Everything else belongs to the full Crew Portal /
+    // CV and follows the same canViewCrewCv rule as its data.
+    const listed = isCrewVisibleInDirectory(crew.discovery);
+    const cardMedia =
+      mediaRequest.kind === "avatar" || mediaRequest.kind === "gallery";
+    if (!listed || !cardMedia) {
+      const denied = await crewCvMediaDenied(request, crew);
+      if (denied) return listed ? denied : mediaError(404);
+    }
+
     source =
       mediaRequest.kind === "avatar" || mediaRequest.kind === "gallery"
-        ? await loadActiveDirectoryCrewMediaSource(
-            crewId,
+        ? await loadCrewCardMediaSource(
+            crew,
             mediaRequest.kind,
             mediaRequest.slot,
           )
-        : await loadActiveDirectoryCrewRecordMediaSource(
-            crewId,
+        : await loadCrewRecordMediaSource(
+            crew,
             mediaRequest.kind,
             mediaRequest.id,
           );
@@ -107,17 +114,12 @@ export async function GET(request: NextRequest, context: RouteContext) {
   );
 }
 
-async function crewCvMediaDenied(request: NextRequest, crewId: string) {
+async function crewCvMediaDenied(
+  request: NextRequest,
+  crew: NonNullable<Awaited<ReturnType<typeof loadCrewCvContext>>>,
+) {
   const clients = await authenticatedEmployerClients(request);
-  if ("error" in clients) return mediaError(clients.status === 401 ? 401 : clients.status);
-
-  let crew: Awaited<ReturnType<typeof loadEligiblePublicCrewContext>> = null;
-  try {
-    crew = await loadEligiblePublicCrewContext(crewId);
-  } catch {
-    return mediaError(503);
-  }
-  if (!crew) return mediaError(404);
+  if ("error" in clients) return mediaError(clients.status);
 
   const access = await canViewCrewCv({
     serviceClient: clients.serviceClient,

@@ -65,7 +65,9 @@ export function validateStorageUpload(
 ) {
   const mimeType = file.type.trim().toLowerCase();
   if (!allowedMimeTypes.has(mimeType)) {
-    return "This file type is not supported.";
+    return allowedMimeTypes.has("application/pdf")
+      ? "This file type is not supported. Choose a PDF, a photo or an Office document."
+      : "This file type is not supported. Choose a photo.";
   }
   if (file.size <= 0) {
     return "The selected file is empty.";

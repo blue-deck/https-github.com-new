@@ -9,6 +9,7 @@ import {
   Clock3,
   LoaderCircle,
   LockKeyhole,
+  MessageSquareText,
   RefreshCw,
   RotateCcw,
   Send,
@@ -26,7 +27,6 @@ import {
 import { CrewPortalAccessLink } from "../../../../components/CrewPortalAccessLink";
 import { useLanguage } from "../../../../components/LanguageProvider";
 import {
-  applicationCandidateAvailabilityStatus,
   employerJobApplicationStatuses,
   isJobApplicationMode,
   isJobApplicationJobAvailability,
@@ -38,6 +38,7 @@ import {
   type JobApplicationJobSummary,
   type JobApplicationStatus,
 } from "../../../../lib/jobApplications";
+import { isCrewAvailabilityStatus } from "../../../../lib/crewDiscovery";
 import {
   formatJobListingNumber,
   isSupportedJobListingNumber,
@@ -672,6 +673,12 @@ function CrewPassportCard({
                 </span>
               ))
             : null}
+          {application.coverNote ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.1em] text-slate-600">
+              <MessageSquareText className="h-3.5 w-3.5" aria-hidden />
+              {c.applicationNote}
+            </span>
+          ) : null}
         </>
       }
       fourthFact={{
@@ -881,6 +888,22 @@ function CandidateProfileModal({
           </div>
         ) : (
           <CrewCandidateProfileBody candidate={candidate} copy={c} variant="employer">
+            {application.coverNote ? (
+              <section className="rounded-[26px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <SectionHeading
+                  icon={<MessageSquareText />}
+                  title={c.applicationNote}
+                  text={c.applicationNoteHelp}
+                />
+                <p
+                  data-i18n-ignore
+                  className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-slate-700"
+                >
+                  {application.coverNote}
+                </p>
+              </section>
+            ) : null}
+
             <section className="rounded-[26px] border border-cyan-100 bg-[linear-gradient(135deg,#ffffff,#edf9fc)] p-5 shadow-sm sm:p-6">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
                 <div className="max-w-2xl">
@@ -1197,7 +1220,6 @@ function parseEmployerApplication(value: unknown): EmployerJobApplication | null
     typeof value.submittedAt !== "string" ||
     typeof value.updatedAt !== "string" ||
     typeof value.version !== "number" ||
-    typeof value.privateNoteAvailable !== "boolean" ||
     members.some((member) => member === null) ||
     members.filter((member) => member?.isPrimary).length !== 1 ||
     (applicationMode === "individual" && members.length !== 1) ||
@@ -1218,7 +1240,6 @@ function parseEmployerApplication(value: unknown): EmployerJobApplication | null
     withdrawnAt: typeof value.withdrawnAt === "string" ? value.withdrawnAt : null,
     version: value.version,
     applicantRole,
-    privateNoteAvailable: value.privateNoteAvailable,
     candidate,
     members: members.filter((member) => member !== null),
   };
@@ -1229,7 +1250,7 @@ function parseEmployerCandidate(value: unknown) {
   if (
     typeof value.displayName !== "string" ||
     typeof value.initials !== "string" ||
-    value.availabilityStatus !== applicationCandidateAvailabilityStatus ||
+    !isCrewAvailabilityStatus(value.availabilityStatus) ||
     typeof value.experienceYears !== "number" ||
     typeof value.cvCompletionPercent !== "number" ||
     typeof value.premiumProfile !== "boolean"
@@ -1242,7 +1263,7 @@ function parseEmployerCandidate(value: unknown) {
     profilePhotoUrl: stringValue(value.profilePhotoUrl),
     currentPosition: stringValue(value.currentPosition),
     nationality: stringValue(value.nationality),
-    availabilityStatus: applicationCandidateAvailabilityStatus,
+    availabilityStatus: value.availabilityStatus,
     experienceYears:
       value.experienceYears > 0 && value.experienceYears < 1
         ? 0.5
@@ -1425,7 +1446,7 @@ const copy = {
     loadMore: "Load more candidates",
     loadingMore: "Loading candidates…",
     identityProtection:
-      "Candidate names remain protected until BlueDeck Hiring access is introduced.",
+      "Applicants share their name and full CV with you while their application stands.",
     crewMember: "Yacht crew",
     nationality: "Nationality",
     availableToStart: "Available to start",
@@ -1437,8 +1458,6 @@ const copy = {
     notProvided: "Not provided",
     premiumProfile: "Premium profile",
     premium: "Premium",
-    nameLocked: "Candidate name protected",
-    maskedIdentity: "Identity protected by BlueDeck",
     teamCouple: "Team/Couple",
     teamMembers: "Team/Couple members",
     primaryApplicant: "Primary",
@@ -1487,8 +1506,10 @@ const copy = {
       "If this applicant was rejected by mistake, you can move them back to Reviewing.",
     undoRejection: "Undo rejection",
     finalStatus: "This application has reached a final status.",
+    applicationNote: "Note from the applicant",
+    applicationNoteHelp: "Written for this application.",
     privacyNote:
-      "Contact details, document files and reference identities are never included here. Candidate names are masked in this hiring workspace.",
+      "Contact details and the references the candidate chose to share are in their CV. Document files are never shared.",
   },
   tr: {
     loading: "Başvurular yükleniyor…",
@@ -1514,7 +1535,7 @@ const copy = {
     loadMore: "Daha fazla aday yükle",
     loadingMore: "Adaylar yükleniyor…",
     identityProtection:
-      "BlueDeck Hiring erişimi sunulana kadar aday adları korumalı kalır.",
+      "Adaylar, başvuruları geçerli olduğu sürece adlarını ve tam CV’lerini sizinle paylaşır.",
     crewMember: "Yat mürettebatı",
     nationality: "Uyruk",
     availableToStart: "İşe başlama müsaitliği",
@@ -1526,8 +1547,6 @@ const copy = {
     notProvided: "Belirtilmedi",
     premiumProfile: "Premium profil",
     premium: "Premium",
-    nameLocked: "Aday adı korumalı",
-    maskedIdentity: "Kimlik BlueDeck tarafından korunuyor",
     teamCouple: "Team/Couple",
     teamMembers: "Team/Couple üyeleri",
     primaryApplicant: "Başvuran",
@@ -1576,7 +1595,9 @@ const copy = {
       "Aday yanlışlıkla reddedildiyse başvuruyu yeniden İnceleniyor durumuna alabilirsiniz.",
     undoRejection: "Reddi geri al",
     finalStatus: "Bu başvuru nihai duruma ulaştı.",
+    applicationNote: "Adayın notu",
+    applicationNoteHelp: "Bu başvuru için yazıldı.",
     privacyNote:
-      "İletişim bilgileri, doküman dosyaları ve referans kimlikleri burada gösterilmez. Aday adları işe alım alanında maskelidir.",
+      "İletişim bilgileri ve adayın paylaşmayı seçtiği referanslar CV’sinde yer alır. Belge dosyaları paylaşılmaz.",
   },
 } as const;

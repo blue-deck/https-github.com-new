@@ -32,7 +32,7 @@ type LanguageEntry = {
 };
 
 // Presentation of the full Crew CV. It only receives data the server released
-// after canViewCrewCv; CV-only photos arrive through mediaSource.
+// after canViewCrewCv; its photos arrive through mediaSource.
 export function CrewCvDocument({
   cv,
   mediaSource,
@@ -41,6 +41,7 @@ export function CrewCvDocument({
   mediaSource: (source: string) => string;
 }) {
   const { profile, documents, experiences, references } = cv;
+  const profilePhoto = mediaSource(text(profile, "profile_photo_url"));
   const publicCrewId = text(profile, "public_crew_id");
   const name = text(profile, "full_name") || "Crew Member";
   const position = primaryPosition(profile);
@@ -86,9 +87,9 @@ export function CrewCvDocument({
         <section className="bd-cv-mobile-hero" aria-labelledby="bd-cv-mobile-name">
           <div className="bd-cv-mobile-profile">
             <div className="bd-cv-mobile-avatar">
-              {text(profile, "profile_photo_url") ? (
+              {profilePhoto ? (
                 <img
-                  src={text(profile, "profile_photo_url")}
+                  src={profilePhoto}
                   alt={`${name} profile photo`}
                   className="h-full w-full object-cover"
                 />
@@ -135,9 +136,9 @@ export function CrewCvDocument({
           <aside className="bd-cv-sidebar relative bg-[#e7ecee] px-7 pb-8 pt-56 text-[#242a31] print:pt-56">
             <CvSidebarSignature />
             <div className="bd-cv-avatar absolute right-[-42px] top-8 z-20 h-44 w-44 translate-x-0 overflow-hidden rounded-full border-[10px] border-white bg-white shadow-xl shadow-slate-950/12">
-              {text(profile, "profile_photo_url") ? (
+              {profilePhoto ? (
                 <img
-                  src={text(profile, "profile_photo_url")}
+                  src={profilePhoto}
                   alt={`${name} profile photo`}
                   className="h-full w-full rounded-full object-cover"
                 />

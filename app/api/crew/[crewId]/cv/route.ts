@@ -8,7 +8,8 @@ import {
   loadCrewPortalGallery,
 } from "../../../../lib/crewCvDataServer";
 import { authenticatedEmployerClients } from "../../../../lib/employerAccessServer";
-import { loadEligiblePublicCrewContext } from "../../../../lib/findCrewData";
+import { isCrewVisibleInDirectory } from "../../../../lib/crewDiscovery";
+import { loadCrewCvContext } from "../../../../lib/findCrewData";
 import { privateNextResponse } from "../../../../lib/privateApiResponse";
 import { consumeRequestRateLimit } from "../../../../lib/requestRateLimitServer";
 import { getClientIp } from "../../../../lib/turnstileServer";
@@ -66,9 +67,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   const { crewId } = await context.params;
-  let crew: Awaited<ReturnType<typeof loadEligiblePublicCrewContext>> = null;
+  let crew: Awaited<ReturnType<typeof loadCrewCvContext>> = null;
   try {
-    crew = await loadEligiblePublicCrewContext(crewId);
+    crew = await loadCrewCvContext(crewId);
   } catch (error) {
     console.error(
       "Crew CV profile could not be loaded",
@@ -76,12 +77,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     );
     return unavailable();
   }
-  if (!crew) {
-    return privateNextResponse.json(
-      { ok: false, error: "Crew CV not found." },
-      { status: 404 },
-    );
-  }
+  if (!crew) return notFound();
 
   const access = await canViewCrewCv({
     serviceClient: clients.serviceClient,
@@ -93,6 +89,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
   });
   if (!access.allowed) {
     if (access.action === "unavailable") return unavailable();
+    // A member who left the directory stays unknown to everyone else.
+    if (!isCrewVisibleInDirectory(crew.discovery)) return notFound();
     return privateNextResponse.json(
       {
         ok: false,
@@ -123,6 +121,13 @@ export async function GET(request: NextRequest, context: RouteContext) {
     );
     return unavailable();
   }
+}
+
+function notFound() {
+  return privateNextResponse.json(
+    { ok: false, error: "Crew CV not found." },
+    { status: 404 },
+  );
 }
 
 function unavailable() {

@@ -4,6 +4,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { loadAccountCapabilities } from "./accountCapabilities";
 import { signCrewPortfolioReferences } from "./crewPortfolioStorage";
 import { isPlatformAdmin } from "./employerAccess";
+import { preparePhotoUpload } from "./photoUpload";
 import { createSafeStoragePath } from "./storage";
 import { supabase } from "./supabase";
 import { resolveSupabaseUrl } from "./supabaseConfig";
@@ -169,12 +170,13 @@ export async function loadAccountIdentity(client: SupabaseClient = supabase) {
 
 export async function saveDashboardPhoto({
   user,
-  file,
+  file: chosenFile,
   crewProfileId,
   email,
   fullName,
   client = supabase,
 }: SaveDashboardPhotoInput): Promise<SaveDashboardPhotoResult> {
+  const file = await preparePhotoUpload(chosenFile);
   assertBrowserFile(file);
   const currentUser = await assertCurrentUser(client, user.id);
 

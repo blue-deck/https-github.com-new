@@ -199,9 +199,7 @@ export default function SettingsPage() {
         }),
         hasCrewWorkspace
           ? saveCrewProfileByUserId(supabase, user.id, {
-              email,
               full_name: fullName,
-              public_crew_id: user.id.slice(0, 8).toUpperCase(),
             })
           : Promise.resolve({ data: null, error: null }),
       ]);

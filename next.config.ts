@@ -1,4 +1,10 @@
 import type { NextConfig } from "next";
+import { resolveLocalDevelopmentUrl } from "./app/lib/supabaseConfig";
+
+// Empty in every production build; see resolveLocalDevelopmentUrl.
+const localBackendSource = resolveLocalDevelopmentUrl(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+);
 
 const scriptSources = [
   "'self'",
@@ -17,13 +23,23 @@ const contentSecurityPolicy = [
   `script-src ${scriptSources}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
-  "img-src 'self' data: blob: https://onftggrmmpvvwgxxzywo.supabase.co https://*.tile.openstreetmap.org",
+  joinSources(
+    "img-src 'self' data: blob: https://onftggrmmpvvwgxxzywo.supabase.co https://*.tile.openstreetmap.org",
+    localBackendSource,
+  ),
   "media-src 'self' data: blob:",
-  "connect-src 'self' https://onftggrmmpvvwgxxzywo.supabase.co wss://onftggrmmpvvwgxxzywo.supabase.co https://geocoding-api.open-meteo.com https://challenges.cloudflare.com",
+  joinSources(
+    "connect-src 'self' https://onftggrmmpvvwgxxzywo.supabase.co wss://onftggrmmpvvwgxxzywo.supabase.co https://geocoding-api.open-meteo.com https://challenges.cloudflare.com",
+    localBackendSource,
+  ),
   "frame-src 'self' blob: https://challenges.cloudflare.com",
   "worker-src 'self' blob:",
   "upgrade-insecure-requests",
 ].join("; ");
+
+function joinSources(...sources: string[]) {
+  return sources.filter(Boolean).join(" ");
+}
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,

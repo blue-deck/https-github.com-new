@@ -1,3 +1,5 @@
+import type { CrewAvailabilityStatus } from "./crewDiscovery";
+
 export const jobApplicationStatuses = [
   "submitted",
   "reviewing",
@@ -22,7 +24,6 @@ export const jobApplicationJobAvailabilities = [
 ] as const;
 
 export const jobApplicationModes = ["individual", "team_couple"] as const;
-export const applicationCandidateAvailabilityStatus = "Open to offers" as const;
 
 export type JobApplicationStatus =
   (typeof jobApplicationStatuses)[number];
@@ -38,7 +39,7 @@ export type EmployerJobApplicationCandidate = {
   profilePhotoUrl: string;
   currentPosition: string;
   nationality: string;
-  availabilityStatus: typeof applicationCandidateAvailabilityStatus;
+  availabilityStatus: CrewAvailabilityStatus;
   experienceYears: number;
   cvCompletionPercent: number;
   premiumProfile: boolean;
@@ -65,7 +66,6 @@ export type OwnJobApplication = {
 
 export type EmployerJobApplication = OwnJobApplication & {
   applicantRole: "crew" | "captain";
-  privateNoteAvailable: boolean;
   candidate: EmployerJobApplicationCandidate;
   members: EmployerJobApplicationMember[];
 };

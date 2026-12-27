@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { AuthenticatedTopBar } from "./components/AuthenticatedTopBar";
+import { FeedbackHost } from "./components/FeedbackHost";
 import { LanguageProvider } from "./components/LanguageProvider";
 import { PlatformBridge } from "./components/PlatformBridge";
 import { WebSessionInactivityGuard } from "./components/WebSessionInactivityGuard";
@@ -98,6 +99,7 @@ export default function RootLayout({
           <WebSessionInactivityGuard />
           <AuthenticatedTopBar />
           {children}
+          <FeedbackHost />
         </LanguageProvider>
       </body>
     </html>
