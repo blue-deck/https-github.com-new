@@ -21,6 +21,7 @@ import {
   type SavedExpiryAlert,
 } from "../../lib/expiryAlerts";
 import { supabase } from "../../lib/supabase";
+import { withTimeout } from "../../lib/withTimeout";
 
 type OverviewStats = {
   crewCount: number;
@@ -54,21 +55,6 @@ type YachtModule = {
 };
 
 type OverviewLoadState = "loading" | "ready" | "not-found" | "forbidden" | "error";
-
-async function withTimeout<T>(promise: PromiseLike<T>, timeoutMs: number, message: string) {
-  let timeoutId: number | undefined;
-
-  try {
-    return await Promise.race([
-      Promise.resolve(promise),
-      new Promise<never>((_, reject) => {
-        timeoutId = window.setTimeout(() => reject(new Error(message)), timeoutMs);
-      }),
-    ]);
-  } finally {
-    if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-  }
-}
 
 const emptyStats: OverviewStats = {
   crewCount: 0,

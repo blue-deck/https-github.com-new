@@ -11,6 +11,13 @@ export const marketplacePostingRoles = [
   "management",
 ] as const;
 
+/** Accounts that run a yacht: they add yachts and open Captain Workspace. */
+export const marketplaceYachtRoles = [
+  "captain",
+  "owner",
+  "management",
+] as const;
+
 export const marketplaceApplicantRoles = ["crew", "captain"] as const;
 
 export const marketplaceCrewWorkspaceRoles = ["crew", "captain"] as const;
@@ -48,6 +55,12 @@ export function canUseCrewWorkspace(value: unknown) {
 
   return marketplaceCrewWorkspaceRoles.includes(
     normalized as (typeof marketplaceCrewWorkspaceRoles)[number],
+  );
+}
+
+export function canManageYachts(role: MarketplaceAccountRole) {
+  return marketplaceYachtRoles.includes(
+    role as (typeof marketplaceYachtRoles)[number],
   );
 }
 

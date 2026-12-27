@@ -44,6 +44,7 @@ const copyByLanguage = {
     sending: "Sending…",
     incoming: "Invites for you",
     outgoing: "Pending invites",
+    outgoingHint: "The name appears here once the invite is accepted.",
     members: "Your Team/Couple",
     noMembers: "No one is linked yet. Add a trusted crew member by Crew ID.",
     accept: "Accept",
@@ -99,6 +100,7 @@ const copyByLanguage = {
     sending: "Gönderiliyor…",
     incoming: "Size gelen davetler",
     outgoing: "Bekleyen davetler",
+    outgoingHint: "Davet kabul edilince kişinin adı burada görünür.",
     members: "Team/Couple ekibiniz",
     noMembers: "Henüz bağlı kimse yok. Güvendiğiniz bir mürettebatı Crew ID ile ekleyin.",
     accept: "Kabul et",
@@ -703,32 +705,40 @@ export default function TeamCouplePanel() {
                       title={copyText.outgoing}
                       count={dashboard.outgoingInvites.length}
                     />
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      {copyText.outgoingHint}
+                    </p>
                     <div className="mt-3 space-y-2">
                       {dashboard.outgoingInvites.map((invitation) => (
                         <article
                           key={invitation.relationshipId}
                           className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4"
                         >
-                          <PersonIdentity
-                            person={invitation}
-                            roleLabel={roleLabel(invitation, copyText)}
-                            detail={
-                              invitation.isAvailable
-                                ? `${copyText.pending} · ${formatInviteDate(invitation.invitedAt, language)}`
-                                : formatInviteDate(invitation.invitedAt, language)
-                            }
-                            unavailableName={copyText.unavailablePerson}
-                            unavailableStatus={copyText.unavailableStatus}
-                          />
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span
+                              aria-hidden
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-cyan-800 ring-1 ring-slate-200"
+                            >
+                              <Clock3 className="h-4 w-4" />
+                            </span>
+                            <div className="min-w-0">
+                              <p data-i18n-ignore className="truncate text-sm font-black text-slate-950">
+                                {invitation.fullName}
+                              </p>
+                              <p data-i18n-ignore className="mt-0.5 truncate text-xs font-semibold text-slate-500">
+                                {invitation.isAvailable
+                                  ? copyText.pending
+                                  : copyText.unavailableStatus}
+                                {" · "}
+                                {formatInviteDate(invitation.invitedAt, language)}
+                              </p>
+                            </div>
+                          </div>
                           <button
                             type="button"
                             disabled={mutationInProgress}
                             onClick={() => void removeConnection(invitation, true)}
-                            aria-label={`${copyText.cancelInvite}: ${
-                              invitation.isAvailable
-                                ? invitation.fullName
-                                : copyText.unavailablePerson
-                            }`}
+                            aria-label={`${copyText.cancelInvite}: ${invitation.fullName}`}
                             title={copyText.cancelInvite}
                             className="bd-focus flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
                           >

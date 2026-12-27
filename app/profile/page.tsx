@@ -1253,8 +1253,8 @@ export default function ProfilePage() {
                   </div>
                 </div>
                 <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
-                  Build a clean yachting CV from verified profile data, documents,
-                  work preferences, skills and references.
+                  Build your yachting CV from your profile, documents, work
+                  preferences, skills and references.
                 </p>
               </div>
 
@@ -2741,9 +2741,7 @@ function SeazoneStyleCvPreview({
   const visibleSkills = [...(profile.personal_skills || []), ...(profile.personal_characteristics || [])].slice(0, 18);
   const preferenceGroups = cvPreferenceGroups(profile);
   const crewName = profile.full_name || "Crew Member";
-  const professionalSummary =
-    profile.bio?.trim() ||
-    `I am a ${primaryPosition.toLowerCase()} looking for a professional yacht opportunity. I am reliable, guest-focused and ready to contribute to a well-run crew.`;
+  const professionalSummary = profile.bio?.trim() || "";
 
   return (
     <section
@@ -2873,7 +2871,7 @@ function SeazoneStyleCvPreview({
                   <CrewProfileQr crewId={profile.public_crew_id} />
                   <p className="mt-2 text-center text-[10px] font-black uppercase tracking-[0.16em] text-[#6b747a]">{profile.public_crew_id || "Crew ID"}</p>
                   <p className="mt-3 text-[10px] font-black uppercase tracking-[0.2em] text-[#2d7482]">Photo Gallery</p>
-                  <p className="mt-1 text-sm font-semibold">Scan to view verified yacht work photos on BlueDeck.</p>
+                  <p className="mt-1 text-sm font-semibold">Scan to view the photo gallery on BlueDeck.</p>
                 </div>
               </div>
             </aside>
@@ -2882,7 +2880,7 @@ function SeazoneStyleCvPreview({
               <header className="bd-cv-header relative bg-transparent pb-3 pt-8 text-white print:py-9">
                 <div className="bd-cv-name-band mr-10 -ml-10 flex min-h-[150px] items-center rounded-r-full bg-[#071631] px-8 pl-28 shadow-lg shadow-slate-950/10">
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#8ed8e6]">Verified Crew Profile</p>
+                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#8ed8e6]">BlueDeck Crew Profile</p>
                     <h2 className="bd-cv-crew-name mt-3 block max-w-full whitespace-nowrap font-black uppercase leading-none text-white" style={crewNameStyle(crewName)}>{crewName}</h2>
                     <p className="mt-3 text-lg font-semibold tracking-[0.26em] text-white/82">{primaryPosition}</p>
                   </div>
@@ -2890,11 +2888,17 @@ function SeazoneStyleCvPreview({
               </header>
 
               <div className="bd-cv-main p-8 print:p-7">
-                <SeazoneSection title="About Me" className="mt-0">
-                  <p className="rounded-2xl border border-[#b8c9d0] bg-white p-4 text-[18px] font-semibold leading-7 text-[#17232c]">
-                    {professionalSummary}
+                {professionalSummary ? (
+                  <SeazoneSection title="About Me" className="mt-0">
+                    <p data-i18n-ignore className="rounded-2xl border border-[#b8c9d0] bg-white p-4 text-[18px] font-semibold leading-7 text-[#17232c]">
+                      {professionalSummary}
+                    </p>
+                  </SeazoneSection>
+                ) : (
+                  <p className="rounded-2xl border border-dashed border-[#c7d2d6] bg-[#f6f8f8] p-4 text-sm leading-6 text-[#5a6870]">
+                    Add a professional summary to introduce yourself here. Employers do not see this note.
                   </p>
-                </SeazoneSection>
+                )}
 
                 <SeazoneSection title="Yacht Experience" badge={yachtExperienceDuration}>
                 <div className="bd-cv-experience-list space-y-4">
@@ -2930,7 +2934,7 @@ function SeazoneStyleCvPreview({
               )}
 
               <footer className="mt-8 border-t border-slate-200 pt-4 text-xs text-slate-400">
-                This CV is generated from verified BlueDeck profile data and can be updated from any device.
+                Prepared by the crew member on BlueDeck.app.
               </footer>
             </div>
             </div>
@@ -3128,14 +3132,16 @@ function PrintableCvPages({
             {pageIndex === 0 ? (
               <>
                 <PrintableHero profile={profile} crewName={crewName} primaryPosition={primaryPosition} />
-                <PrintableSection title="About Me">
-                  <p className="bd-print-summary">{professionalSummary}</p>
-                </PrintableSection>
+                {professionalSummary ? (
+                  <PrintableSection title="About Me">
+                    <p className="bd-print-summary">{professionalSummary}</p>
+                  </PrintableSection>
+                ) : null}
                 <PrintableSection
-                  title={page.experiences.some((experience) => !isOtherWorkExperience(experience)) ? "Yacht Experience" : "Other Work Experience"}
-                  badge={page.experiences.some((experience) => !isOtherWorkExperience(experience))
-                    ? yachtExperienceDuration
-                    : otherExperienceDuration}
+                  title={page.experiences.every(isOtherWorkExperience) && page.experiences.length > 0 ? "Other Work Experience" : "Yacht Experience"}
+                  badge={page.experiences.every(isOtherWorkExperience) && page.experiences.length > 0
+                    ? otherExperienceDuration
+                    : yachtExperienceDuration}
                 >
                   <PrintableExperienceList experiences={page.experiences} references={references} />
                 </PrintableSection>
@@ -3156,7 +3162,7 @@ function PrintableCvPages({
 function PrintablePageFooter() {
   return (
     <footer className="bd-print-page-footer">
-      This CV is generated from verified BlueDeck profile data and can be updated from any device.
+      Prepared by the crew member on BlueDeck.app.
     </footer>
   );
 }
@@ -3177,7 +3183,7 @@ function PrintableHero({ profile, crewName, primaryPosition }: { profile: CrewPr
           )}
         </div>
         <div className="bd-print-hero-text">
-          <p>Verified Crew Profile</p>
+          <p>BlueDeck Crew Profile</p>
           <h1 style={crewNameStyle(crewName)}>{crewName}</h1>
           <h2>{primaryPosition}</h2>
         </div>
@@ -3273,7 +3279,7 @@ function PrintableDocumentSidebar({ profile, documents }: { profile: CrewProfile
         <PrintableCrewProfileQr crewId={profile.public_crew_id} />
         <p>{profile.public_crew_id || "Crew ID"}</p>
         <b>Photo Gallery</b>
-        <span>Scan to view verified yacht work photos on BlueDeck.</span>
+        <span>Scan to view the photo gallery on BlueDeck.</span>
       </div>
     </div>
   );

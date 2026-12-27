@@ -5,6 +5,8 @@ import sharp from "sharp";
 import { authenticateActiveBearer } from "./activeBearerServer";
 import { isCanonicalUuid } from "./activeBearerClaims";
 import { hasExpectedRasterSignature } from "./imageSafetyServer";
+import { canManageYachts } from "./marketplaceCapabilities";
+import { loadOrEnsureMarketplaceEntitlement } from "./marketplaceEntitlementsServer";
 import { privateNextResponse } from "./privateApiResponse";
 import { consumeRequestRateLimit } from "./requestRateLimitServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
@@ -29,11 +31,15 @@ export async function getYachtWorkspace(request: Request) {
   if ("response" in auth) return auth.response;
   const limit = consumeRequestRateLimit(`yacht-workspace:read:${auth.userId}`, 120, 10 * 60_000);
   if (!limit.allowed) return failure("Please wait before refreshing your yachts again.", 429, "rate_limited", { "Retry-After": String(limit.retryAfterSeconds) });
-  const { data, error } = await auth.client.from("yachts").select(yachtColumns)
-    .eq("owner_id", auth.userId).order("created_at", { ascending: false }).limit(25);
+  const [{ data, error }, yachtAccount] = await Promise.all([
+    auth.client.from("yachts").select(yachtColumns)
+      .eq("owner_id", auth.userId).order("created_at", { ascending: false }).limit(25),
+    isYachtAccount(auth.service, auth.userId),
+  ]);
   if (error) return databaseFailure(error);
   const yachts = await yachtCards(auth.service, (data || []) as YachtRow[]);
-  return privateNextResponse.json({ yachts });
+  // An unanswered role check never hides the button: saving asks again.
+  return privateNextResponse.json({ yachts, canAddYacht: yachtAccount !== false });
 }
 
 export async function saveYachtWorkspace(request: Request, yachtId?: string) {
@@ -42,6 +48,12 @@ export async function saveYachtWorkspace(request: Request, yachtId?: string) {
   if ("response" in auth) return auth.response;
   const limit = consumeRequestRateLimit(`yacht-workspace:write:${auth.userId}`, 30, 10 * 60_000);
   if (!limit.allowed) return failure("Please wait before updating your yacht again.", 429, "rate_limited", { "Retry-After": String(limit.retryAfterSeconds) });
+
+  if (!yachtId) {
+    const yachtAccount = await isYachtAccount(auth.service, auth.userId);
+    if (yachtAccount === null) return failure("Your yacht workspace could not be updated. Please try again.", 503, "unavailable");
+    if (!yachtAccount) return failure("Only captain, owner and management accounts can add a yacht.", 403, "yacht_account_required");
+  }
 
   let existing: YachtRow | null = null;
   if (yachtId) {
@@ -116,6 +128,16 @@ export async function saveYachtWorkspace(request: Request, yachtId?: string) {
     // another yacht, and never remove the old photo until persistence succeeds.
     if (uploadedPath && !saved) await removeYachtPhoto(auth.service, uploadedPath);
   }
+}
+
+/** Null when the account type could not be read. */
+async function isYachtAccount(service: SupabaseClient, userId: string) {
+  const result = await loadOrEnsureMarketplaceEntitlement(service, userId);
+  if (!result.ok || !result.entitlement) {
+    logFailure("account_role_failed", result.ok ? null : result.error);
+    return null;
+  }
+  return canManageYachts(result.entitlement.role);
 }
 
 async function yachtClients(request: Request) {

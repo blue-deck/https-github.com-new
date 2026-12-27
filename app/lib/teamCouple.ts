@@ -28,6 +28,7 @@ export type TeamCoupleDashboard = {
   ownCrewId: string;
   members: TeamCouplePerson[];
   incomingInvites: TeamCoupleInvitation[];
+  /** Not accepted yet: the sender knows the Crew ID and nothing else. */
   outgoingInvites: TeamCoupleInvitation[];
 };
 
@@ -59,7 +60,8 @@ export function parseTeamCoupleDashboard(
   const ownCrewId = normalizeTeamCoupleCrewId(candidate.ownCrewId);
   const members = parsePeople(candidate.members, false);
   const incomingInvites = parsePeople(candidate.incomingInvites, true);
-  const outgoingInvites = parsePeople(candidate.outgoingInvites, true);
+  const outgoingInvites =
+    parsePeople(candidate.outgoingInvites, true)?.map(withoutIdentity) ?? null;
 
   if (!ownCrewId || !members || !incomingInvites || !outgoingInvites) {
     return null;
@@ -70,6 +72,17 @@ export function parseTeamCoupleDashboard(
     members,
     incomingInvites,
     outgoingInvites,
+  };
+}
+
+function withoutIdentity(
+  invitation: TeamCoupleInvitation,
+): TeamCoupleInvitation {
+  return {
+    ...invitation,
+    fullName: `Crew ID ${invitation.publicCrewId}`,
+    currentPosition: "",
+    accountRole: "crew",
   };
 }
 

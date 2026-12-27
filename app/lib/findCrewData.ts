@@ -39,11 +39,13 @@ import {
   crewPositionsMatchFilters,
   crewSearchFingerprintInput,
   defaultCrewSearchFilters,
+  hasPersonalCrewFilters,
   normalizeCrewSearchFilters,
   type CrewSearchFacets,
   type CrewSearchFilters,
 } from "./crewSearch";
 import { nationalityValueMatchesCountry } from "./countries";
+import type { CrewPersonalDetails } from "./crewPersonalDetails";
 import { canUseCrewWorkspace } from "./marketplaceCapabilities";
 import {
   getPublicCrewDiscoverySettings,
@@ -80,12 +82,6 @@ export type DiscoverableCrewProfile = DiscoverableCrewPreview & {
   hasTeamCouple: boolean;
   fullName: string;
   bio: string;
-  gender: string;
-  maritalStatus: string;
-  heightCm: number | null;
-  weightKg: number | null;
-  smoker: string;
-  visibleTattoos: string;
   professionalSummary: string;
   skills: string[];
   personalCharacteristics: string[];
@@ -172,8 +168,14 @@ export async function listDiscoverableCrew(): Promise<
 export async function listDiscoverableCrewPage(
   cursor = "",
   requestedFilters: CrewSearchFilters = defaultCrewSearchFilters,
+  // A filter reveals the detail it filters by, so the caller must have checked
+  // crewPersonalDetailsAccess before turning this on.
+  { personalFilters = false }: { personalFilters?: boolean } = {},
 ): Promise<DiscoverableCrewPage> {
   const filters = normalizeCrewSearchFilters(requestedFilters);
+  if (!personalFilters && hasPersonalCrewFilters(filters)) {
+    throw new Error("find_crew_personal_filters_denied");
+  }
   const filterFingerprint = crewSearchFingerprint(filters);
   const decodedCursor = cursor
     ? decodePublicCrewCursor(cursor, filterFingerprint)
@@ -746,9 +748,6 @@ function crewSearchFacets(records: CrewSearchRecord[]): CrewSearchFacets {
     nationalities: sortedCrewFacet(
       records.map((record) => record.preview.nationality),
     ),
-    maritalStatuses: sortedCrewFacet(
-      records.map((record) => record.maritalStatus),
-    ),
     skills: sortedCrewFacet(
       records.flatMap((record) => record.preview.personalSkills),
     ),
@@ -805,12 +804,7 @@ async function loadDiscoverableCrewProfile(
 ): Promise<DiscoverableCrewProfile | null> {
   const context = await loadEligiblePublicCrewContext(crewId);
   if (!context) return null;
-  const {
-    account,
-    discovery,
-    profile: row,
-    serviceClient,
-  } = context;
+  const { discovery, profile: row, serviceClient } = context;
 
   const profileId = text(row.id);
   const userId = text(row.user_id);
@@ -862,13 +856,6 @@ async function loadDiscoverableCrewProfile(
   if (!preview) return null;
 
   const profileIdentity = text(row.full_name).slice(0, 120);
-  const rawGender =
-    identitySafeProfileField(row.gender, profileIdentity, 60) ||
-    identitySafeProfileField(
-      account.user_metadata?.gender,
-      profileIdentity,
-      60,
-    );
   const safeDiscovery = {
     ...discovery,
     employmentTypes: identitySafeStringArray(
@@ -902,20 +889,6 @@ async function loadDiscoverableCrewProfile(
     hasTeamCouple: teamCoupleUserIds.has(userId),
     fullName: preview.displayName,
     bio: professionalSummary,
-    gender: rawGender,
-    maritalStatus: identitySafeProfileField(
-      row.marital_status,
-      profileIdentity,
-      16,
-    ),
-    heightCm: safeCandidateMeasurement(row.height_cm, 80, 260),
-    weightKg: safeCandidateMeasurement(row.weight_kg, 20, 400),
-    smoker: identitySafeProfileField(row.smoker, profileIdentity, 60),
-    visibleTattoos: identitySafeProfileField(
-      row.visible_tattoos,
-      profileIdentity,
-      120,
-    ),
     professionalSummary,
     skills: identitySafeStringArray(
       row.personal_skills,
@@ -964,6 +937,33 @@ async function loadDiscoverableCrewProfile(
     publicCrewId: portalAvailable ? publicCrewId : "",
     portalAvailable,
     discovery: safeDiscovery,
+  };
+}
+
+/**
+ * The details left out of the public profile. The caller must have checked
+ * crewPersonalDetailsAccess first.
+ */
+export async function loadDiscoverableCrewPersonalDetails(
+  crewId: string,
+): Promise<CrewPersonalDetails | null> {
+  const context = await loadEligiblePublicCrewContext(crewId);
+  if (!context) return null;
+  const { account, profile: row } = context;
+  const identity = text(row.full_name).slice(0, 120);
+  return {
+    gender:
+      identitySafeProfileField(row.gender, identity, 60) ||
+      identitySafeProfileField(account.user_metadata?.gender, identity, 60),
+    maritalStatus: identitySafeProfileField(row.marital_status, identity, 16),
+    heightCm: safeCandidateMeasurement(row.height_cm, 80, 260),
+    weightKg: safeCandidateMeasurement(row.weight_kg, 20, 400),
+    smoker: identitySafeProfileField(row.smoker, identity, 60),
+    visibleTattoos: identitySafeProfileField(
+      row.visible_tattoos,
+      identity,
+      120,
+    ),
   };
 }
 

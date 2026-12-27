@@ -11,6 +11,7 @@ declare
   yacht_id uuid := gen_random_uuid();
   fixture_profile_id uuid := gen_random_uuid();
   gallery_id uuid := gen_random_uuid();
+  applicant_session_id uuid := gen_random_uuid();
   access_id uuid;
   job_id uuid;
   application public.job_applications%rowtype;
@@ -72,6 +73,15 @@ begin
       '{}'::jsonb, '{}'::jsonb, now(), now()
     );
 
+  -- The applicant is signed in: storage rules only answer the file's owner.
+  insert into private.bluedeck_account_provisioning (
+    user_id, state, failure_code
+  )
+  values (applicant_id, 'ready', '')
+  on conflict (user_id) do update set state = 'ready', failure_code = '';
+  insert into auth.sessions (id, user_id, created_at, updated_at)
+  values (applicant_session_id, applicant_id, now(), now());
+
   insert into public.marketplace_entitlements (
     user_id, account_role, entitlement_source, posting_status
   )
@@ -118,6 +128,12 @@ begin
     id, crew_profile_id, title, image_url
   )
   values (gallery_id, fixture_profile_id, 'Original gallery photo', old_gallery_path);
+
+  -- Only files that exist in storage are captured with an application.
+  insert into storage.objects (bucket_id, name, owner_id, metadata)
+  values
+    ('crew-portfolio', old_avatar_path, applicant_id::text, '{"size":1}'),
+    ('crew-portfolio', old_gallery_path, applicant_id::text, '{"size":1}');
 
   insert into public.job_posts (
     created_by, updated_by, title, position, department, employment_type,
@@ -239,8 +255,18 @@ begin
   if public.bluedeck_job_application_media_path_locked(old_avatar_path) then
     raise exception 'Application media lock leaked across crew tenants.';
   end if;
-  perform set_config('request.jwt.claim.role', 'service_role', true);
-  perform set_config('request.jwt.claim.sub', '', true);
+  -- Only the owner of the file may ask whether it is locked.
+  perform set_config('request.jwt.claim.sub', applicant_id::text, true);
+  perform set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'sub', applicant_id,
+      'role', 'authenticated',
+      'session_id', applicant_session_id,
+      'amr', jsonb_build_array(jsonb_build_object('method', 'password'))
+    )::text,
+    true
+  );
   if not public.bluedeck_job_application_media_path_locked(old_avatar_path)
     or not public.bluedeck_job_application_media_path_locked(old_gallery_path)
     or public.bluedeck_job_application_media_path_locked(
@@ -249,6 +275,9 @@ begin
   then
     raise exception 'Snapshot media path locking failed.';
   end if;
+  perform set_config('request.jwt.claim.role', 'service_role', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
 
   select *
   into application
@@ -277,7 +306,12 @@ begin
   update public.job_application_snapshots
   set expires_at = greatest(snapshot_captured_at, statement_timestamp())
   where application_id = application.id;
+  -- The applicant's own member row keeps the same copy with the same lifetime.
+  update public.job_application_team_members
+  set expires_at = greatest(snapshot_captured_at, statement_timestamp())
+  where application_id = application.id;
   perform private.bluedeck_purge_expired_job_application_snapshots();
+  perform private.bluedeck_purge_expired_job_application_team_members();
 
   if not exists (
     select 1
@@ -286,11 +320,28 @@ begin
       and purged_at is not null
       and candidate_snapshot = '{}'::jsonb
       and media_snapshot = '{}'::jsonb
-  )
-    or public.bluedeck_job_application_media_path_locked(old_avatar_path)
-  then
+  ) then
     raise exception 'Expired application snapshot purge failed.';
   end if;
+
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claim.sub', applicant_id::text, true);
+  perform set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'sub', applicant_id,
+      'role', 'authenticated',
+      'session_id', applicant_session_id,
+      'amr', jsonb_build_array(jsonb_build_object('method', 'password'))
+    )::text,
+    true
+  );
+  if public.bluedeck_job_application_media_path_locked(old_avatar_path) then
+    raise exception 'A purged application snapshot still locks its media.';
+  end if;
+  perform set_config('request.jwt.claim.role', 'service_role', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
 
   update public.job_applications
   set status = 'rejected',

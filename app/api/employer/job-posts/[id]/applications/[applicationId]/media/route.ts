@@ -14,6 +14,7 @@ import {
   signCrewPortfolioReference,
 } from "../../../../../../../lib/crewPortfolioStorage";
 import { safeOwnedPublicMediaUrl } from "../../../../../../../lib/publicCrewSafety";
+import { withoutHiddenPhotoDetails } from "../../../../../../../lib/imageMetadataServer";
 import {
   hasExpectedRasterSignature,
   safeRasterImageContentTypes,
@@ -299,12 +300,15 @@ async function proxyMedia(
     if (!hasExpectedRasterSignature(sourceBytes, contentType)) {
       throw new MediaFormatError();
     }
+    const photoBytes = await withoutHiddenPhotoDetails(sourceBytes).catch(() => {
+      throw new MediaFormatError();
+    });
 
-    return new Response(sourceBytes, {
+    return new Response(photoBytes, {
       status: 200,
       headers: {
         ...privateHeaders,
-        "Content-Length": String(sourceBytes.byteLength),
+        "Content-Length": String(photoBytes.byteLength),
         "Content-Type": contentType,
       },
     });

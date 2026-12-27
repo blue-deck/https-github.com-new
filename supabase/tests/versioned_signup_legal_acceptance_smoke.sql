@@ -322,14 +322,21 @@ begin
 
   -- Model the historical default-signup trigger before the server finalizes
   -- the unconfirmed account. Confirmed accounts now require password recovery.
-  if not private.bluedeck_ensure_default_signup_account(historical_user)
-    or not public.bluedeck_provision_signup_account(
+  if not private.bluedeck_ensure_default_signup_account(historical_user) then
+    raise exception 'Historical legal acceptance no longer provisions an account.';
+  end if;
+  if not public.bluedeck_provision_signup_account(
     historical_user,
     historical_email,
     'Historical Legal Acceptance',
     'crew',
     'Deckhand'
-  ) or not exists (
+  ) then
+    raise exception 'Historical legal acceptance no longer finalizes an account.';
+  end if;
+
+  -- A separate statement, so it sees the rows the two functions just wrote.
+  if not exists (
     select 1
     from private.bluedeck_account_provisioning as provisioning
     where provisioning.user_id = historical_user

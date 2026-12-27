@@ -5,6 +5,7 @@ import {
 } from "../../../lib/employerAccessServer";
 import { saveBaseProfileById } from "../../../lib/baseProfiles";
 import { saveCrewProfileByUserId } from "../../../lib/crewProfiles";
+import { isPlatformAdmin } from "../../../lib/employerAccess";
 import {
   isMarketplaceAccountRole,
   marketplaceCapabilitiesForRole,
@@ -193,6 +194,8 @@ export async function GET(request: NextRequest) {
       entitlement.canPostJobs && publisherAuthority.data === true,
     canApplyToJobs: entitlement.canApplyJobs,
     canUseCrewWorkspace: entitlement.canUseCrewWorkspace,
+    canSeeCrewPersonalDetails:
+      entitlement.canPostJobs || isPlatformAdmin(appMetadata || null),
   });
 }
 

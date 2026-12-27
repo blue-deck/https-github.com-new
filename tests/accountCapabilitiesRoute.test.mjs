@@ -29,6 +29,9 @@ function harness(options = {}) {
       }, serviceClient: client }),
       cleanText: (value) => typeof value === "string" ? value.trim() : "",
     },
+    "../../../lib/employerAccess": {
+      isPlatformAdmin: (metadata) => metadata?.bluedeck_admin === true,
+    },
     "../../../lib/baseProfiles": { saveBaseProfileById: async () => options.baseResult || { data: [{ id: "base" }], error: null } },
     "../../../lib/crewProfiles": { saveCrewProfileByUserId: async (_client, _userId, payload) => {
       writes.push(payload);
@@ -36,7 +39,7 @@ function harness(options = {}) {
     } },
     "../../../lib/marketplaceCapabilities": { isMarketplaceAccountRole, marketplaceCapabilitiesForRole },
     "../../../lib/marketplaceEntitlementsServer": { loadOrEnsureMarketplaceEntitlement: async () => ({
-      ok: true, entitlement: { ...marketplaceCapabilitiesForRole("crew"), postingStatus: "enabled" },
+      ok: true, entitlement: { ...marketplaceCapabilitiesForRole(options.role || "crew"), postingStatus: "enabled" },
     }) },
     "../../../lib/yachtOperations": {
       yachtPositionTitles: ["Deckhand"], getDefaultPositionForAccountType: () => "",
@@ -111,4 +114,18 @@ test("saved career positions are retained without a profile rewrite", async () =
   assert.equal(response.status, 200);
   assert.equal((await response.json()).position, "Chief Stewardess");
   assert.deepEqual(api.writes, []);
+});
+
+test("personal crew details are offered to hiring accounts and the administrator only", async () => {
+  const canSee = async (options) => {
+    const response = await harness(options).GET(
+      new Request("https://www.bluedeck.app/api/account/capabilities"),
+    );
+    return (await response.json()).canSeeCrewPersonalDetails;
+  };
+  assert.equal(await canSee({ role: "crew" }), false);
+  for (const role of ["captain", "owner", "management"]) {
+    assert.equal(await canSee({ role }), true, role);
+  }
+  assert.equal(await canSee({ role: "crew", appMetadata: { bluedeck_admin: true } }), true);
 });

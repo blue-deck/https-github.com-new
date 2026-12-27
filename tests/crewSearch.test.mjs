@@ -325,7 +325,7 @@ test("keeps nationality in primary filters and removes the location filter", asy
   );
   const advancedStart = client.indexOf("{advancedOpen ?", primaryStart);
   const advancedEnd = client.indexOf(
-    "{c.fairHiringNote}",
+    "c.fairHiringNote",
     advancedStart,
   );
   const primaryFilters = client.slice(primaryStart, advancedStart);
@@ -345,7 +345,7 @@ test("advanced crew filters show a heading followed by readiness toggles", async
     "utf8",
   );
   const advancedStart = client.indexOf('id="crew-advanced-filters"');
-  const advancedEnd = client.indexOf("{c.fairHiringNote}", advancedStart);
+  const advancedEnd = client.indexOf("c.fairHiringNote", advancedStart);
   const advancedFilters = client.slice(advancedStart, advancedEnd);
   const orderedFields = [
     "premiumOnly",
@@ -381,7 +381,7 @@ test("mobile More filters groups related controls into compact pairs", async () 
     "utf8",
   );
   const advancedStart = client.indexOf('id="crew-advanced-filters"');
-  const advancedEnd = client.indexOf("{c.fairHiringNote}", advancedStart);
+  const advancedEnd = client.indexOf("c.fairHiringNote", advancedStart);
   const advancedFilters = client.slice(advancedStart, advancedEnd);
 
   assert.ok(advancedStart >= 0 && advancedEnd > advancedStart);

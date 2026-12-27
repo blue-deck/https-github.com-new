@@ -38,7 +38,8 @@ export async function preparePhotoUpload(file: File): Promise<File> {
     !heic &&
     file.type !== "image/jpeg" &&
     file.size <= largePhotoBytes &&
-    longestEdge <= maximumPhotoEdge;
+    longestEdge <= maximumPhotoEdge &&
+    !(await carriesCameraDetails(file));
   if (alreadyClean) return file;
 
   const scale = Math.min(1, maximumPhotoEdge / longestEdge);
@@ -66,6 +67,12 @@ export async function preparePhotoUpload(file: File): Promise<File> {
     type: "image/jpeg",
     lastModified: file.lastModified,
   });
+}
+
+/** Looks for the labels PNG, WebP and AVIF files put before such details. */
+async function carriesCameraDetails(file: File) {
+  const content = new TextDecoder("latin1").decode(await file.arrayBuffer());
+  return /EXIF|eXIf|Exif|XMP |ns\.adobe\.com\/xap/.test(content);
 }
 
 async function openPhoto(source: Blob) {

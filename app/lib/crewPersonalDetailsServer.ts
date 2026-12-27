@@ -1,0 +1,32 @@
+import "server-only";
+
+import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { isPlatformAdmin } from "./employerAccess";
+import { loadOrEnsureMarketplaceEntitlement } from "./marketplaceEntitlementsServer";
+
+export type CrewPersonalDetailsAccess = "allowed" | "denied" | "unavailable";
+
+/**
+ * Gender, marital status, height, weight, smoking and tattoos help an employer
+ * who is hiring and nobody else, so captain, owner and management accounts
+ * (and the platform administrator) may read or filter by them.
+ */
+export async function crewPersonalDetailsAccess(
+  service: SupabaseClient,
+  user: User,
+): Promise<CrewPersonalDetailsAccess> {
+  if (
+    isPlatformAdmin(
+      (user.app_metadata || null) as Record<string, unknown> | null,
+    )
+  ) {
+    return "allowed";
+  }
+
+  const result = await loadOrEnsureMarketplaceEntitlement(service, user.id);
+  if (!result.ok) {
+    console.error("[crew-personal-details]", { event: "role_lookup_failed" });
+    return "unavailable";
+  }
+  return result.entitlement?.canPostJobs ? "allowed" : "denied";
+}
