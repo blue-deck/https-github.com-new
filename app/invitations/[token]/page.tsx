@@ -1,189 +1,190 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-import { CheckCircle2, Mail, UserPlus } from "lucide-react";
-import { BlueDeckLogoLink, BlueDeckMark } from "../../components/BlueDeckLogo";
-import { supabase } from "../../lib/supabase";
+import { CircleCheckBig, MailQuestion, UserRoundX } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import {
+  answerProblem,
+  InvitationOffer,
+} from "../../components/invitations/InvitationOffer";
+import { useLanguage } from "../../components/LanguageProvider";
+import { Button, ButtonLink } from "../../components/ui/Button";
+import { Page, Stack } from "../../components/ui/Page";
+import { EmptyState, ErrorState, Loading } from "../../components/ui/State";
+import { useMemberData } from "../../lib/memberApi";
+import { endWebBrowserSession } from "../../lib/webBrowserSession";
+import { positionLabel } from "../../lib/yachtLabels";
 
-type InvitationSummary = {
+const copy = {
+  en: {
+    closedTitle: "This invitation is no longer active",
+    toBlueDeck: "Go to BlueDeck",
+    signInTitle: "You are invited to join a yacht",
+    signInText: (position: string, recipient: string) =>
+      `Position: ${position}. Sign in with the account of ${recipient} to see the yacht and to answer.`,
+    signIn: "Sign in",
+    signUp: "Create an account",
+    otherTitle: "This invitation belongs to another account",
+    otherText: (recipient: string) =>
+      `It was sent to ${recipient}. Sign in with that account to answer.`,
+    otherAccount: "Use another account",
+    acceptedTitle: "This invitation was accepted",
+    acceptedText: "You will find the yacht and your checklists in My Deck.",
+    openMyDeck: "Open My Deck",
+  },
+  tr: {
+    closedTitle: "Bu davet artık geçerli değil",
+    toBlueDeck: "BlueDeck’e git",
+    signInTitle: "Bir yata davet edildiniz",
+    signInText: (position: string, recipient: string) =>
+      `Görev: ${position}. Yatı görmek ve yanıtlamak için ${recipient} hesabıyla giriş yapın.`,
+    signIn: "Giriş yap",
+    signUp: "Hesap oluştur",
+    otherTitle: "Bu davet başka bir hesaba ait",
+    otherText: (recipient: string) =>
+      `Davet ${recipient} için gönderildi. Yanıtlamak için o hesapla giriş yapın.`,
+    otherAccount: "Başka hesap kullan",
+    acceptedTitle: "Bu davet kabul edildi",
+    acceptedText: "Yatı ve kontrol listelerinizi My Deck sayfasında bulursunuz.",
+    openMyDeck: "My Deck’i aç",
+  },
+} as const;
+
+type Invitation = {
   position: string;
   department: string;
   recipientLabel: string;
   status: "pending" | "accepted";
-  actionRequired?: boolean;
+  /** Null without a session. */
+  yours: boolean | null;
+  yachtName?: string | null;
+  captainName?: string | null;
+  expiresAt?: string;
 };
 
 export default function InvitationPage() {
-  const params = useParams();
-  const token = String(params?.token || "");
-  const [invite, setInvite] = useState<InvitationSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [accepted, setAccepted] = useState(false);
-  const [accepting, setAccepting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  const token = String(useParams()?.token || "");
+  const router = useRouter();
+  const { language } = useLanguage();
+  const c = copy[language];
+  const { data, error, reload } = useMemberData<{ invitation: Invitation }>(
+    `/api/crew-invitations/${encodeURIComponent(token)}`,
+  );
 
-  async function loadInvite() {
-    setLoading(true);
-    setErrorMessage("");
-
-    try {
-      const response = await fetch(
-        `/api/crew-invitations/${encodeURIComponent(token)}`,
-        { cache: "no-store" },
-      );
-      const payload: unknown = await response.json();
-      const record =
-        payload && typeof payload === "object"
-          ? (payload as Record<string, unknown>)
-          : {};
-      const invitation =
-        record.invitation && typeof record.invitation === "object"
-          ? (record.invitation as InvitationSummary)
-          : null;
-
-      if (!response.ok || !invitation) {
-        setInvite(null);
-        setErrorMessage(
-          typeof record.error === "string"
-            ? record.error
-            : "Invitation could not be loaded.",
-        );
-        return;
-      }
-
-      setInvite(invitation);
-      setAccepted(
-        invitation.status === "accepted" && invitation.actionRequired !== true,
-      );
-    } catch {
-      setInvite(null);
-      setErrorMessage("Invitation could not be loaded.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function acceptInvite() {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      const invitationPath = `/invitations/${encodeURIComponent(token)}`;
-      window.location.href = `/login?next=${encodeURIComponent(invitationPath)}`;
-      return;
-    }
-
-    setErrorMessage("");
-    setAccepting(true);
-    try {
-      const response = await fetch(
-        `/api/crew-invitations/${encodeURIComponent(token)}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        },
-      );
-      const payload: unknown = await response.json();
-      const record =
-        payload && typeof payload === "object"
-          ? (payload as Record<string, unknown>)
-          : {};
-
-      if (!response.ok) {
-        setErrorMessage(
-          typeof record.error === "string"
-            ? record.error
-            : "Invitation could not be accepted.",
-        );
-        return;
-      }
-
-      setAccepted(true);
-    } catch {
-      setErrorMessage("Invitation could not be accepted.");
-    } finally {
-      setAccepting(false);
-    }
-  }
-
-  useEffect(() => {
-    void loadInvite();
-  }, [token]);
-
-  if (loading) {
+  if (error?.status === 404 || error?.status === 410) {
     return (
-      <main className="bd-app-page bd-ocean-shell min-h-screen p-8 text-slate-900">
-        <div className="bd-ocean-content">Loading invitation...</div>
-      </main>
+      <Page width="narrow">
+        <EmptyState
+          icon={MailQuestion}
+          level={1}
+          title={c.closedTitle}
+          action={<ButtonLink href="/dashboard">{c.toBlueDeck}</ButtonLink>}
+        >
+          {answerProblem("closed", language)}
+        </EmptyState>
+      </Page>
     );
   }
-
-  if (!invite) {
+  if (!data) {
     return (
-      <main className="bd-app-page bd-ocean-shell flex min-h-screen items-center justify-center p-8 text-slate-900">
-        <div className="bd-glass-card-strong max-w-lg rounded-[32px] p-8 text-center">
-          <Mail className="mx-auto h-12 w-12 text-cyan-700" />
-          <h1 className="bd-serif mt-4 text-4xl font-normal text-[#071f3c]">Invitation not found</h1>
-          <p className="mt-3 text-slate-500">
-            {errorMessage || "The invitation link may be expired or incorrect."}
-          </p>
-        </div>
-      </main>
-    );
-  }
-
-  return (
-    <main className="bd-app-page bd-ocean-shell flex min-h-screen items-center justify-center p-5 text-slate-900">
-      <div className="bd-glass-card-strong w-full max-w-xl rounded-[36px] p-8">
-        <BlueDeckLogoLink href="/" className="mb-8 h-12 w-40 rounded-none border-0 bg-transparent shadow-none sm:w-52" imageClassName="object-contain p-0" />
-        {accepted ? (
-          <div className="text-center">
-            <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-500" />
-            <h1 className="bd-serif mt-5 text-5xl font-normal text-[#071f3c]">Invitation accepted</h1>
-            <p className="mt-4 text-slate-600">
-              You are now connected to this yacht portal. Your assigned
-              checklists will appear in your BlueDeck account.
-            </p>
-          </div>
+      <Page width="narrow" busy={!error}>
+        {error ? (
+          <ErrorState onRetry={() => void reload()} />
         ) : (
-          <>
-            <div className="flex items-center gap-4">
-              <BlueDeckMark className="h-14 w-20 shrink-0 rounded-none border-0 bg-transparent shadow-none" imageClassName="object-contain p-0" />
-              <div>
-                <p className="text-cyan-700">Yacht Crew Invitation</p>
-                <h1 className="text-3xl font-black text-slate-950">{invite.position}</h1>
-              </div>
-            </div>
-
-            <div className="mt-8 rounded-2xl border border-slate-200 bg-white/65 p-5">
-              <p className="text-slate-500">Department</p>
-              <p className="mt-1 text-2xl font-bold">{invite.department}</p>
-              <p className="mt-5 text-slate-500">Crew ID / email</p>
-              <p className="mt-1 text-xl">{invite.recipientLabel}</p>
-            </div>
-
-            {errorMessage ? (
-              <p className="mt-5 text-sm font-semibold text-rose-700" role="alert">
-                {errorMessage}
-              </p>
-            ) : null}
-
-            <button
-              onClick={acceptInvite}
-              disabled={accepting}
-              aria-busy={accepting}
-              className="mt-8 flex w-full items-center justify-center gap-2 rounded-2xl bg-cyan-400 px-5 py-4 text-xl font-black text-black disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <UserPlus className="h-5 w-5" />
-              {accepting ? "Accepting invitation..." : "Accept Invitation"}
-            </button>
-          </>
+          <Loading rows={2} />
         )}
-      </div>
-    </main>
+      </Page>
+    );
+  }
+
+  const { invitation } = data;
+  const signIn = `/login?next=${encodeURIComponent(`/invitations/${token}`)}`;
+  if (invitation.yours === false) {
+    return (
+      <Page width="narrow">
+        <EmptyState
+          icon={UserRoundX}
+          level={1}
+          title={c.otherTitle}
+          action={<SwitchAccount href={signIn} label={c.otherAccount} />}
+        >
+          {c.otherText(invitation.recipientLabel)}
+        </EmptyState>
+      </Page>
+    );
+  }
+  if (invitation.status === "accepted") {
+    return (
+      <Page width="narrow">
+        <EmptyState
+          icon={CircleCheckBig}
+          level={1}
+          title={c.acceptedTitle}
+          action={
+            <ButtonLink tone="primary" href="/crew/tasks">
+              {c.openMyDeck}
+            </ButtonLink>
+          }
+        >
+          {c.acceptedText}
+        </EmptyState>
+      </Page>
+    );
+  }
+  if (!invitation.yours) {
+    return (
+      <Page width="narrow">
+        <EmptyState
+          icon={MailQuestion}
+          level={1}
+          title={c.signInTitle}
+          action={
+            <>
+              <ButtonLink tone="primary" href={signIn}>
+                {c.signIn}
+              </ButtonLink>
+              <ButtonLink href={`${signIn}&mode=signup&role=crew`}>
+                {c.signUp}
+              </ButtonLink>
+            </>
+          }
+        >
+          {c.signInText(
+            positionLabel(invitation.position, language),
+            invitation.recipientLabel,
+          )}
+        </EmptyState>
+      </Page>
+    );
+  }
+  return (
+    <Page width="narrow">
+      <Stack>
+        <InvitationOffer
+          level={1}
+          invitation={{
+            token,
+            position: invitation.position,
+            department: invitation.department,
+            yachtName: invitation.yachtName || "",
+            captainName: invitation.captainName || "",
+            expiresAt: invitation.expiresAt || "",
+          }}
+          onJoined={() => router.replace("/crew/tasks")}
+        />
+      </Stack>
+    </Page>
+  );
+}
+
+/** Signs out first: the sign-in page otherwise keeps the open account. */
+function SwitchAccount({ href, label }: { href: string; label: string }) {
+  async function change() {
+    if (await endWebBrowserSession("manual")) window.location.replace(href);
+    else window.location.reload();
+  }
+  return (
+    <Button tone="primary" onClick={() => void change()}>
+      {label}
+    </Button>
   );
 }

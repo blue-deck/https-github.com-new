@@ -1,356 +1,235 @@
 import { createClient } from "@supabase/supabase-js";
-import { NextRequest, NextResponse } from "next/server";
-import { authenticateActiveBearer } from "../../../lib/activeBearerServer";
+import { isCanonicalUuid } from "../../../lib/activeBearerClaims";
+import { loadOwnInvitations } from "../../../lib/crewWorkspaceServer";
+import {
+  apiFailure,
+  authenticateMember,
+  memberRateLimit,
+  readMemberJson,
+  type MemberRequest,
+} from "../../../lib/memberRequestServer";
+import { privateNextResponse } from "../../../lib/privateApiResponse";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+type RouteContext = { params: Promise<{ token: string }> };
 
-type RouteContext = {
-  params: Promise<{ token: string }>;
-};
+/**
+ * An invitation link may be forwarded, so without a session it only tells the
+ * position. Yacht and captain are named to the invited person alone.
+ */
+export async function GET(request: Request, context: RouteContext) {
+  const token = readToken((await context.params).token);
+  if (!token) return invitationNotFound();
 
-type InvitationRow = {
-  id: string;
-  yachtId: string;
-  crewProfileId: string;
-  publicCrewId: string;
-  invitedEmail: string;
-  position: string;
-  department: string;
-  status: string;
-  expiresAt: string;
-  revokedAt: string;
-};
+  const signedIn = Boolean(request.headers.get("authorization"));
+  const member = signedIn ? await authenticateMember(request) : null;
+  if (member && "response" in member) return member.response;
+  const service = member ? member.service : createServiceClient();
+  if (!service) return invitationUnavailable();
 
-export async function GET(_request: NextRequest, context: RouteContext) {
-  const token = cleanInvitationToken((await context.params).token);
-  if (!token) {
-    return invitationResponse(
-      { ok: false, error: "Invitation not found." },
-      404,
-    );
-  }
-
-  const serviceClient = createServiceClient();
-  if (!serviceClient) {
-    return invitationResponse(
-      { ok: false, error: "Invitation service is unavailable." },
-      503,
-    );
-  }
-
-  const { data, error } = await serviceClient
+  const { data, error } = await service
     .from("crew_invitations")
     .select(
-      "id,yacht_id,crew_profile_id,public_crew_id,invited_email,position,department,status,expires_at,revoked_at",
+      "id,crew_profile_id,public_crew_id,invited_email,position,department,status,expires_at",
     )
     .eq("token", token)
     .maybeSingle();
-
   if (error) {
-    logInvitationError("invitation_lookup_failed", error);
-    return invitationResponse(
-      { ok: false, error: "Invitation could not be loaded." },
-      500,
-    );
+    logFailure("lookup_failed", error);
+    return apiFailure("Invitation could not be loaded.", 500);
   }
+  if (!data) return invitationNotFound();
 
-  const invitation = normalizeInvitation(data);
-  if (!invitation) {
-    return invitationResponse(
-      { ok: false, error: "Invitation not found." },
-      404,
-    );
-  }
+  const status = text(data.status);
+  const summary = {
+    position: text(data.position) || "Yacht crew",
+    department: text(data.department) || "Crew",
+    recipientLabel:
+      text(data.public_crew_id) || maskEmail(text(data.invited_email)),
+  };
 
-  if (
-    invitation.revokedAt ||
-    !["pending", "accepted"].includes(invitation.status) ||
-    (
-      invitation.status === "pending" &&
-      invitation.expiresAt &&
-      Date.parse(invitation.expiresAt) <= Date.now()
-    )
-  ) {
-    return invitationResponse(
-      { ok: false, error: "This invitation is no longer active." },
-      410,
-    );
-  }
-
-  let actionRequired = false;
-  if (invitation.status === "accepted") {
-    actionRequired = !invitation.crewProfileId;
-    if (invitation.crewProfileId) {
-      const profileResponse = await serviceClient
-        .from("crew_profiles")
-        .select("user_id")
-        .eq("id", invitation.crewProfileId)
-        .maybeSingle();
-
-      if (profileResponse.error) {
-        logInvitationError(
-          "accepted_invitation_profile_lookup_failed",
-          profileResponse.error,
-        );
-        return invitationResponse(
-          { ok: false, error: "Invitation could not be loaded." },
-          500,
-        );
-      }
-      actionRequired = !cleanText(profileResponse.data?.user_id);
+  try {
+    if (status === "accepted") {
+      const profile = data.crew_profile_id
+        ? await service
+            .from("crew_profiles")
+            .select("user_id")
+            .eq("id", data.crew_profile_id)
+            .maybeSingle()
+        : null;
+      if (profile?.error) throw profile.error;
+      return privateNextResponse.json({
+        ok: true,
+        invitation: {
+          ...summary,
+          status: "accepted",
+          yours: member ? profile?.data?.user_id === member.user.id : null,
+        },
+      });
     }
-  }
+    if (status !== "pending" || Date.parse(data.expires_at) <= Date.now()) {
+      return invitationClosed();
+    }
 
-  return invitationResponse({
-    ok: true,
-    invitation: {
-      position: invitation.position || "Yacht crew",
-      department: invitation.department || "Crew",
-      recipientLabel:
-        invitation.publicCrewId ||
-        maskEmail(invitation.invitedEmail) ||
-        "Invited crew member",
-      status: invitation.status === "accepted" ? "accepted" : "pending",
-      actionRequired,
-    },
-  });
+    const own = member
+      ? (await loadOwnInvitations(service, member.user.id)).find(
+          (invitation) => invitation.token === token,
+        )
+      : undefined;
+    return privateNextResponse.json({
+      ok: true,
+      invitation: {
+        ...summary,
+        status: "pending",
+        yours: member ? Boolean(own) : null,
+        yachtName: own?.yachtName || null,
+        captainName: own?.captainName || null,
+        expiresAt: data.expires_at,
+      },
+    });
+  } catch (failure) {
+    logFailure("details_failed", failure);
+    return apiFailure("Invitation could not be loaded.", 500);
+  }
 }
 
-export async function POST(request: NextRequest, context: RouteContext) {
-  const token = cleanInvitationToken((await context.params).token);
-  if (!token) {
-    return invitationResponse(
-      { ok: false, error: "Invitation not found." },
-      404,
-    );
-  }
-
-  const clients = createAuthenticatedClients();
-  if (!clients) {
-    return invitationResponse(
-      { ok: false, error: "Invitation service is unavailable." },
-      503,
-    );
-  }
-
-  const bearerToken = request.headers
-    .get("authorization")
-    ?.replace(/^Bearer\s+/i, "")
-    .trim();
-  if (!bearerToken) {
-    return invitationResponse(
-      { ok: false, error: "Login session is required." },
-      401,
-    );
-  }
-
-  const authenticated = await authenticateActiveBearer({
-    token: bearerToken,
-    authClient: clients.authClient,
-    serviceClient: clients.serviceClient,
-  });
-  if (!authenticated.ok) {
-    return invitationResponse(
-      { ok: false, error: authenticated.error },
-      authenticated.status,
-    );
-  }
-  const user = authenticated.user;
-
-  const userEmail = normalizeEmail(user.email);
-  if (!userEmail || !user.email_confirmed_at) {
-    return invitationResponse(
-      { ok: false, error: "A verified account email is required." },
-      403,
-    );
-  }
-
-  const { data, error } = await clients.serviceClient.rpc(
-    "bluedeck_accept_crew_invitation",
-    {
-      p_token: token,
-      p_user_id: user.id,
-      p_full_name:
-        cleanText(user.user_metadata?.full_name) ||
-        userEmail.split("@")[0] ||
-        "BlueDeck crew",
-    },
+/** Accepts or declines the invitation. */
+export async function POST(request: Request, context: RouteContext) {
+  const token = readToken((await context.params).token);
+  if (!token) return invitationNotFound();
+  const member = await authenticateMember(request);
+  if ("response" in member) return member.response;
+  const limited = memberRateLimit(
+    `crew-invitation-answer:${member.user.id}`,
+    30,
+    600_000,
   );
+  if (limited) return limited;
+  const body = await readMemberJson(request, 1024);
+  if ("response" in body) return body.response;
+  if (!text(member.user.email) || !member.user.email_confirmed_at) {
+    return emailNotVerified();
+  }
 
+  if (body.value.answer === "accept") return accept(member, token);
+  if (body.value.answer === "decline") return decline(member, token);
+  return apiFailure("The request is not valid.", 400, "invalid_request");
+}
+
+async function accept({ service, user }: MemberRequest, token: string) {
+  const { data, error } = await service.rpc("bluedeck_accept_crew_invitation", {
+    p_token: token,
+    p_user_id: user.id,
+    p_full_name:
+      text(user.user_metadata?.full_name) ||
+      text(user.email).split("@")[0] ||
+      "BlueDeck crew",
+  });
   if (error) {
-    logInvitationError("atomic_invitation_acceptance_failed", error, {
-      userId: user.id,
-    });
-    return invitationResponse(
-      {
-        ok: false,
-        error:
-          cleanText(error.code) === "40001"
-            ? "This invitation changed while it was being accepted."
-            : "Invitation could not be accepted.",
-      },
-      cleanText(error.code) === "40001" ? 409 : 500,
-    );
+    logFailure("accept_failed", error);
+    return error.code === "40001"
+      ? apiFailure(
+          "This invitation changed while it was being accepted.",
+          409,
+          "changed",
+        )
+      : apiFailure("Invitation could not be accepted.", 500);
   }
+  return data?.ok === true
+    ? privateNextResponse.json({ ok: true })
+    : refusal(text(data?.reason));
+}
 
-  const result = isRecord(data) ? data : {};
-  if (result.ok === true) {
-    return invitationResponse({
-      ok: true,
-      alreadyAccepted: result.already_accepted === true,
-    });
+async function decline({ service, user }: MemberRequest, token: string) {
+  const { data, error } = await service.rpc(
+    "bluedeck_decline_crew_invitation",
+    { p_token: token, p_user_id: user.id },
+  );
+  if (error) {
+    logFailure("decline_failed", error);
+    return apiFailure("Invitation could not be declined.", 500);
   }
+  return data?.ok === true
+    ? privateNextResponse.json({ ok: true })
+    : refusal(text(data?.reason));
+}
 
-  const reason = cleanText(result.reason);
-  if (reason === "not_found") {
-    return invitationResponse(
-      { ok: false, error: "Invitation not found." },
-      404,
-    );
-  }
-  if (reason === "forbidden" || reason === "verified_email_required") {
-    return invitationResponse(
-      {
-        ok: false,
-        error:
-          reason === "verified_email_required"
-            ? "A verified account email is required."
-            : "This invitation belongs to another account.",
-      },
+function refusal(reason: string) {
+  if (reason === "not_found") return invitationNotFound();
+  if (reason === "verified_email_required") return emailNotVerified();
+  if (reason === "forbidden") {
+    return apiFailure(
+      "This invitation belongs to another account.",
       403,
+      "other_account",
     );
   }
-
-  if (reason === "expired" || reason === "revoked") {
-    return invitationResponse(
-      { ok: false, error: "This invitation is no longer active." },
-      410,
-    );
-  }
-
   if (reason === "issuer_inactive") {
-    return invitationResponse(
-      {
-        ok: false,
-        error:
-          "The sender's verified hiring access is no longer active. Ask the yacht owner for a new invitation.",
-      },
+    return apiFailure(
+      "The captain can no longer add crew to this yacht.",
       409,
+      "captain_inactive",
     );
   }
+  if (reason === "membership_conflict" || reason === "already_claimed") {
+    return apiFailure(
+      "This invitation is already connected to another crew record.",
+      409,
+      "already_claimed",
+    );
+  }
+  return invitationClosed();
+}
 
-  return invitationResponse(
-    {
-      ok: false,
-      error:
-        reason === "membership_conflict" || reason === "already_claimed"
-          ? "This invitation is already connected to another crew record."
-          : "This invitation is no longer active.",
-    },
-    409,
+function invitationNotFound() {
+  return apiFailure("Invitation not found.", 404, "not_found");
+}
+
+function invitationClosed() {
+  return apiFailure("This invitation is no longer active.", 410, "closed");
+}
+
+function invitationUnavailable() {
+  return apiFailure("Invitation service is unavailable.", 503, "unavailable");
+}
+
+function emailNotVerified() {
+  return apiFailure(
+    "A verified account email is required.",
+    403,
+    "email_not_verified",
   );
 }
 
 function createServiceClient() {
-  if (!supabaseUrl || !supabaseServiceRoleKey) return null;
-  return createClient(
-    resolveSupabaseUrl(supabaseUrl),
-    supabaseServiceRoleKey,
-    {
-      auth: { persistSession: false, autoRefreshToken: false },
-    },
-  );
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  return createClient(resolveSupabaseUrl(url), key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
 
-function createAuthenticatedClients() {
-  if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceRoleKey) return null;
-  const resolvedUrl = resolveSupabaseUrl(supabaseUrl);
-  return {
-    authClient: createClient(resolvedUrl, supabaseAnonKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    }),
-    serviceClient: createClient(resolvedUrl, supabaseServiceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    }),
-  };
+function readToken(value: string) {
+  const token = value.trim().toLowerCase();
+  return isCanonicalUuid(token) ? token : "";
 }
 
-function invitationResponse(
-  body: Record<string, unknown>,
-  status = 200,
-) {
-  const response = NextResponse.json(body, { status });
-  response.headers.set(
-    "Cache-Control",
-    "private, no-store, max-age=0, must-revalidate",
-  );
-  return response;
-}
-
-function normalizeInvitation(value: unknown): InvitationRow | null {
-  if (!isRecord(value)) return null;
-  const id = cleanText(value.id);
-  const yachtId = cleanText(value.yacht_id);
-  if (!isUuid(id) || !isUuid(yachtId)) return null;
-  return {
-    id,
-    yachtId,
-    crewProfileId: cleanText(value.crew_profile_id),
-    publicCrewId: cleanText(value.public_crew_id),
-    invitedEmail: cleanText(value.invited_email),
-    position: cleanText(value.position),
-    department: cleanText(value.department),
-    status: cleanText(value.status),
-    expiresAt: cleanText(value.expires_at),
-    revokedAt: cleanText(value.revoked_at),
-  };
-}
-
-function cleanInvitationToken(value: unknown) {
-  const token = cleanText(value);
-  return isUuid(token) ? token.toLowerCase() : "";
-}
-
-function cleanText(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
-}
-
-function normalizeEmail(value: unknown) {
-  return cleanText(value).toLowerCase();
-}
-
-function maskEmail(value: unknown) {
-  const email = normalizeEmail(value);
+function maskEmail(value: string) {
+  const email = value.toLowerCase();
   const separator = email.lastIndexOf("@");
   if (separator <= 0 || separator === email.length - 1) return "";
   return `${email[0]}***${email.slice(separator)}`;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+function text(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
 }
 
-function isUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value,
-  );
-}
-
-function logInvitationError(
-  event: string,
-  error: unknown,
-  context: Record<string, unknown> = {},
-) {
-  const errorRecord = isRecord(error) ? error : {};
-  console.error("[crew-invitation]", {
-    event,
-    ...context,
-    code: cleanText(errorRecord.code) || undefined,
-    message:
-      cleanText(errorRecord.message) ||
-      (error instanceof Error ? error.message : "Unknown error"),
-  });
+function logFailure(event: string, error: unknown) {
+  const code =
+    error && typeof error === "object" && "code" in error
+      ? String(error.code).slice(0, 40)
+      : undefined;
+  console.error("[crew-invitation]", { event, code });
 }

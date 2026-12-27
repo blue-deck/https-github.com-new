@@ -1,0 +1,275 @@
+"use client";
+
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { isExpiredAuthSession } from "./authSessionErrors";
+import { supabase } from "./supabase";
+
+/** A refused request, with a text the member can read. */
+export class MemberApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly code: string,
+  ) {
+    super(message);
+    this.name = "MemberApiError";
+  }
+}
+
+export const connectionProblem =
+  "BlueDeck could not be reached. Check your connection and try again.";
+
+type MemberRequest = {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+};
+
+// An invitation link also opens without a session; it then tells less.
+const openAddresses = ["/api/crew-invitations/"];
+
+function answersEveryone(path: string) {
+  return openAddresses.some((address) => path.startsWith(address));
+}
+
+/** Calls one of BlueDeck's own addresses as the signed-in member. */
+export async function memberApi<T>(
+  path: string,
+  { method = "GET", body }: MemberRequest = {},
+): Promise<T> {
+  const {
+    data: { session },
+    error: sessionProblem,
+  } = await supabase.auth.getSession();
+  if (!session && !(method === "GET" && answersEveryone(path))) {
+    // Without a connection a session cannot be renewed, but it has not ended.
+    if (sessionProblem && !isExpiredAuthSession(sessionProblem)) {
+      throw connectionLost();
+    }
+    return signInAgain();
+  }
+
+  // Forms with a file are sent as they are; everything else is JSON.
+  const form = body instanceof FormData ? body : null;
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method,
+      cache: "no-store",
+      headers: {
+        ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        ...(form || body === undefined
+          ? {}
+          : { "Content-Type": "application/json" }),
+      },
+      body: form || (body === undefined ? undefined : JSON.stringify(body)),
+    });
+  } catch {
+    throw connectionLost();
+  }
+  if (response.status === 401) return signInAgain();
+
+  const payload: unknown = await response.json().catch(() => null);
+  const result = isRecord(payload) ? payload : {};
+  if (!response.ok || result.ok === false) {
+    throw new MemberApiError(
+      typeof result.error === "string" ? result.error : connectionProblem,
+      response.status,
+      typeof result.code === "string" ? result.code : "",
+    );
+  }
+  // Every answer is an object; anything else was cut off on its way.
+  if (!isRecord(payload)) throw connectionLost();
+  return payload as T;
+}
+
+export function memberApiMessage(error: unknown) {
+  return error instanceof MemberApiError ? error.message : connectionProblem;
+}
+
+/**
+ * True when BlueDeck said no, so nothing was changed. After a lost connection
+ * or a failure on the server nobody knows whether the change was made.
+ */
+export function wasRefused(error: unknown) {
+  return (
+    error instanceof MemberApiError && error.status >= 400 && error.status < 500
+  );
+}
+
+function connectionLost() {
+  return new MemberApiError(connectionProblem, 0, "offline");
+}
+
+function signInAgain(): never {
+  const page = `${window.location.pathname}${window.location.search}`;
+  window.location.replace(`/login?next=${encodeURIComponent(page)}`);
+  throw new MemberApiError("Login session is required.", 401, "login_required");
+}
+
+// What was loaded stays in memory: a page that is opened again shows the last
+// known state at once and brings it up to date behind the scenes.
+
+type Entry = {
+  data: unknown;
+  error: MemberApiError | null;
+  loading: boolean;
+  loadedAt: number;
+};
+
+const nothing: Entry = {
+  data: undefined,
+  error: null,
+  loading: true,
+  loadedAt: 0,
+};
+const freshMilliseconds = 3_000;
+const entries = new Map<string, Entry>();
+const requests = new Map<string, number>();
+const listeners = new Map<string, Set<() => void>>();
+let nextRequest = 1;
+let watching = false;
+let watchedAccount: string | null | undefined;
+
+function write(path: string, change: Partial<Entry>) {
+  entries.set(path, { ...(entries.get(path) || nothing), ...change });
+  for (const listener of listeners.get(path) || []) listener();
+}
+
+async function load(path: string) {
+  watchAccount();
+  const request = nextRequest++;
+  requests.set(path, request);
+  write(path, { loading: true });
+  let change: Partial<Entry>;
+  try {
+    change = { data: await memberApi(path), error: null, loadedAt: Date.now() };
+  } catch (error) {
+    change = {
+      error: error instanceof MemberApiError ? error : connectionLost(),
+    };
+  }
+  // An older answer never replaces a newer one.
+  if (requests.get(path) !== request) return;
+  requests.delete(path);
+  write(path, { ...change, loading: false });
+}
+
+/** Another account must never see what the previous one had open. */
+function watchAccount() {
+  if (watching) return;
+  watching = true;
+  supabase.auth.onAuthStateChange((_event, session) => {
+    const account = session?.user.id || null;
+    if (watchedAccount !== undefined && account !== watchedAccount) {
+      requests.clear();
+      for (const path of [...entries.keys()]) {
+        entries.delete(path);
+        const open = listeners.get(path);
+        for (const listener of open || []) listener();
+        if (open?.size && (account || answersEveryone(path))) void load(path);
+      }
+    }
+    watchedAccount = account;
+  });
+}
+
+export type MemberData<T> = {
+  data: T | undefined;
+  /** Set when the last attempt failed; `data` then holds the older state. */
+  error: MemberApiError | null;
+  /** True until there is something to show. */
+  loading: boolean;
+  reload: () => Promise<void>;
+  /** Shows a change at once; the next load confirms it. */
+  change: (update: (current: T) => T) => void;
+};
+
+/** Loads an address, shares it between components and keeps it up to date. */
+export function useMemberData<T>(
+  path: string | null,
+  { refreshSeconds = 0 }: { refreshSeconds?: number } = {},
+): MemberData<T> {
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      if (!path) return () => {};
+      const set = listeners.get(path) || new Set();
+      set.add(listener);
+      listeners.set(path, set);
+      return () => {
+        set.delete(listener);
+      };
+    },
+    [path],
+  );
+  const entry = useSyncExternalStore(
+    subscribe,
+    () => (path && entries.get(path)) || nothing,
+    () => nothing,
+  );
+
+  useEffect(() => {
+    if (!path) return;
+    const loadIfOlderThan = (milliseconds: number) => {
+      const current = entries.get(path);
+      if (
+        !requests.has(path) &&
+        Date.now() - (current?.loadedAt || 0) >= milliseconds
+      ) {
+        void load(path);
+      }
+    };
+    const onReturn = () => {
+      if (document.visibilityState === "visible") loadIfOlderThan(20_000);
+    };
+
+    loadIfOlderThan(freshMilliseconds);
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("online", onReturn);
+    const timer = refreshSeconds
+      ? window.setInterval(() => {
+          if (document.visibilityState === "visible") loadIfOlderThan(0);
+        }, refreshSeconds * 1_000)
+      : 0;
+    return () => {
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("online", onReturn);
+      window.clearInterval(timer);
+    };
+  }, [path, refreshSeconds]);
+
+  const reload = useCallback(
+    () => (path ? load(path) : Promise.resolve()),
+    [path],
+  );
+  const change = useCallback(
+    (update: (current: T) => T) => {
+      const current = path ? entries.get(path)?.data : undefined;
+      if (!path || current === undefined) return;
+      // An answer that is already on its way does not know this change yet.
+      requests.delete(path);
+      write(path, { data: update(current as T), loading: false });
+    },
+    [path],
+  );
+
+  return {
+    data: entry.data as T | undefined,
+    error: entry.error,
+    loading: entry.data === undefined && !entry.error,
+    reload,
+    change,
+  };
+}
+
+/** After a change: brings everything below these addresses up to date. */
+export function refreshMemberData(...addresses: string[]) {
+  for (const path of [...entries.keys()]) {
+    if (!addresses.some((address) => path.startsWith(address))) continue;
+    if (listeners.get(path)?.size) void load(path);
+    else entries.delete(path);
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}

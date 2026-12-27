@@ -5,10 +5,10 @@ import {
   type User,
 } from "@supabase/supabase-js";
 import {
-  normalizeCrewDocumentStoragePath,
-  signCrewDocumentRow,
-  signCrewDocumentRows,
+  crewDocumentPath,
+  signCrewDocuments,
 } from "../../../lib/crewDocumentStorage";
+import { databaseRefused } from "../../../lib/databaseAnswers";
 import {
   crewPortfolioBucket,
   normalizeCrewPortfolioStoragePath,
@@ -134,7 +134,7 @@ export async function GET(request: NextRequest) {
     return jsonError("Crew profile records could not be loaded.", 500);
   }
 
-  const documents = await signCrewDocumentRows(
+  const documents = await signCrewDocuments(
     serviceClient,
     documentRes.data || [],
     profileId,
@@ -393,7 +393,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (kind === "document" && Object.hasOwn(payload, "file_url")) {
-    const storagePath = normalizeCrewDocumentStoragePath(
+    const storagePath = crewDocumentPath(
       payload.file_url,
       profileId,
       resolvedSupabaseUrl,
@@ -401,7 +401,7 @@ export async function POST(request: NextRequest) {
     if (storagePath === null) {
       return jsonError("Invalid crew document file reference.", 400);
     }
-    payload.file_url = storagePath;
+    payload.file_url = storagePath || null;
   }
 
   const portfolioColumn =
@@ -452,11 +452,27 @@ export async function POST(request: NextRequest) {
 
   const row = { ...payload, crew_profile_id: profileId };
 
-  let response = id
+  // Every file has its own path. When a record already has this one, the
+  // answer to an earlier attempt was lost and the form has been sent again.
+  let recordId = id;
+  if (!recordId && kind === "document" && payload.file_url) {
+    const earlier = await serviceClient
+      .from(config.table)
+      .select("id")
+      .eq("crew_profile_id", profileId)
+      .eq("file_url", payload.file_url)
+      .limit(1);
+    if (earlier.error) {
+      return jsonError("Crew profile record could not be saved.", 500);
+    }
+    recordId = earlier.data?.[0]?.id || "";
+  }
+
+  let response = recordId
     ? await serviceClient
         .from(config.table)
         .update(row)
-        .eq("id", id)
+        .eq("id", recordId)
         .eq("crew_profile_id", profileId)
         .select("*")
         .single()
@@ -464,11 +480,11 @@ export async function POST(request: NextRequest) {
 
   if (response.error && kind === "experience" && /yacht_type|yacht_program|yacht_size|location|schema cache|column/i.test(response.error.message)) {
     const fallbackRow = encodeExperienceMetadataFallback(row);
-    response = id
+    response = recordId
       ? await serviceClient
           .from(config.table)
           .update(fallbackRow)
-          .eq("id", id)
+          .eq("id", recordId)
           .eq("crew_profile_id", profileId)
           .select("*")
           .single()
@@ -476,9 +492,12 @@ export async function POST(request: NextRequest) {
   }
 
   if (response.error) {
-    const rejectedMediaPath = mediaColumn
-      ? normalizeRelatedMediaPath(kind, payload[mediaColumn], profileId) || ""
-      : "";
+    // A gallery photo is stored for one attempt only. The other forms keep
+    // their file for the next attempt and clean up after themselves.
+    const rejectedMediaPath =
+      kind === "portfolio" && databaseRefused(response)
+        ? normalizeRelatedMediaPath(kind, payload.image_url, profileId) || ""
+        : "";
     if (rejectedMediaPath && rejectedMediaPath !== previousMediaPath) {
       await removeRelatedMedia(serviceClient, kind, rejectedMediaPath);
     }
@@ -502,9 +521,9 @@ export async function POST(request: NextRequest) {
 
   let data = response.data;
   if (kind === "document") {
-    data = await signCrewDocumentRow(
+    [data] = await signCrewDocuments(
       serviceClient,
-      response.data,
+      [response.data],
       profileId,
       resolvedSupabaseUrl,
     );
@@ -529,11 +548,7 @@ function normalizeRelatedMediaPath(
   profileId: string,
 ) {
   if (kind === "document") {
-    return normalizeCrewDocumentStoragePath(
-      value,
-      profileId,
-      resolvedSupabaseUrl,
-    );
+    return crewDocumentPath(value, profileId, resolvedSupabaseUrl);
   }
   if (kind === "experience" || kind === "portfolio") {
     return normalizeCrewPortfolioStoragePath(

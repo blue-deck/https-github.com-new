@@ -26,8 +26,8 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         ],
         bullets: [
           "Account: name, email, phone number, account type and yacht position.",
-          "Crew profile: experience, availability, languages, skills, references, certificates, profile photo and gallery. You may also add personal details such as date of birth, gender, marital status, height, weight, smoking and visible tattoos, and travel documents such as your passport number.",
-          "Yacht workspace: yacht details, crew members, invitations, checklists, task photos, expiry alerts and documents.",
+          "Crew profile: experience, availability, languages, skills, references, certificates and the files you add to them, profile photo and gallery. You may also add personal details such as date of birth, gender, marital status, height, weight, smoking and visible tattoos, and travel documents such as your passport or visa.",
+          "Yacht workspace: yacht details, crew members, invitations, checklists, task photos, documents with their expiry dates, and the official crew list with the travel document details the captain enters.",
           "Jobs: job posts, applications, cover notes and the copy of your profile sent with an application.",
           "Contact form: your name, email, subject and message.",
           "Technical records: sign-in sessions, request times, limits based on IP address and service logs.",
@@ -51,11 +51,11 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Everyone, including visitors without an account: a shortened name, Crew ID, position, location, nationality, availability, languages, skills, preferences, years of experience, professional summary, profile photo, up to four gallery photos, and the number of documents and references.",
           "Signed-in captain, owner and management accounts: all of the above, plus gender, marital status, height, weight, smoking and visible tattoos when you have added them.",
           "An employer you apply to: your full CV, with your full name, phone, email, personal details without your date of birth, work experience, the certificates you selected for the CV and the references marked Show on CV. This ends when you withdraw the application.",
-          "The captain or owner of a yacht you join: your name, contact details, position and nationality, and the date of birth and travel document details needed for the official crew list.",
+          "The captain or owner of a yacht you join: your name, contact details, position and nationality, the names and expiry dates of the documents marked Show on my CV, and the date of birth and gender needed for the official crew list.",
           "People you invite or accept in Team/Couple: your name, Crew ID and position.",
         ],
         closing:
-          "Your document files, passport details and the contact details of your references are never shown in Find Crew.",
+          "Only you can open the files of your documents. Your passport details and the contact details of your references are never shown in Find Crew.",
       },
       {
         id: "recipients",
@@ -86,7 +86,8 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         ],
         bullets: [
           "Completed checklists and their task photos: after six months.",
-          "Unanswered invitations: 30 days after they expire. Accepted or cancelled invitation records: after one year.",
+          "Unanswered invitations: 30 days after they expire. Accepted, declined or cancelled invitation records: after one year.",
+          "Your line in the official crew list of a yacht: when you leave that yacht.",
           "The profile copy sent with an application: after one year at most, or 30 days after the application is withdrawn or rejected.",
           "Closed applications: two years after they were sent.",
           "Password reset records: one day after use or expiry.",
@@ -149,8 +150,8 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         ],
         bullets: [
           "Hesap: ad, e-posta, telefon numarası, hesap türü ve yattaki görev.",
-          "Mürettebat profili: deneyim, uygunluk, diller, beceriler, referanslar, sertifikalar, profil fotoğrafı ve galeri. İsterseniz doğum tarihi, cinsiyet, medeni durum, boy, kilo, sigara ve görünür dövme gibi kişisel bilgileri ve pasaport numarası gibi seyahat belgelerini de ekleyebilirsiniz.",
-          "Yat çalışma alanı: yat bilgileri, mürettebat, davetler, kontrol listeleri, görev fotoğrafları, süre uyarıları ve belgeler.",
+          "Mürettebat profili: deneyim, uygunluk, diller, beceriler, referanslar, sertifikalar ve bunlara eklediğiniz dosyalar, profil fotoğrafı ve galeri. İsterseniz doğum tarihi, cinsiyet, medeni durum, boy, kilo, sigara ve görünür dövme gibi kişisel bilgileri ve pasaport ya da vize gibi seyahat belgelerini de ekleyebilirsiniz.",
+          "Yat çalışma alanı: yat bilgileri, mürettebat, davetler, kontrol listeleri, görev fotoğrafları, belgeler ve geçerlilik tarihleri ile kaptanın girdiği seyahat belgesi bilgilerini içeren resmi mürettebat listesi.",
           "İş ilanları: ilanlar, başvurular, ön yazılar ve başvuruyla birlikte gönderilen profil kopyanız.",
           "İletişim formu: adınız, e-postanız, konu ve mesajınız.",
           "Teknik kayıtlar: oturumlar, istek zamanları, IP adresine dayalı sınırlar ve hizmet kayıtları.",
@@ -174,11 +175,11 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Hesabı olmayan ziyaretçiler dahil herkes: kısaltılmış ad, Crew ID, pozisyon, konum, uyruk, uygunluk, diller, beceriler, tercihler, deneyim yılı, profesyonel özet, profil fotoğrafı, en fazla dört galeri fotoğrafı ile belge ve referans sayısı.",
           "Giriş yapmış kaptan, yat sahibi ve yönetim hesapları: yukarıdakilere ek olarak, eklediyseniz cinsiyet, medeni durum, boy, kilo, sigara ve görünür dövme bilgileri.",
           "Başvurduğunuz işveren: tam adınız, telefonunuz, e-postanız, doğum tarihiniz dışındaki kişisel bilgileriniz, iş deneyiminiz, CV için seçtiğiniz sertifikalar ve “CV’de göster” olarak işaretlenen referanslarla birlikte CV’nizin tamamı. Başvurunuzu geri çektiğinizde bu erişim sona erer.",
-          "Katıldığınız yatın kaptanı veya sahibi: adınız, iletişim bilgileriniz, pozisyonunuz ve uyruğunuz ile resmi mürettebat listesi için gereken doğum tarihi ve seyahat belgesi bilgileri.",
+          "Katıldığınız yatın kaptanı veya sahibi: adınız, iletişim bilgileriniz, pozisyonunuz ve uyruğunuz, “CV’mde göster” olarak işaretlediğiniz belgelerin adı ve geçerlilik tarihi ile resmi mürettebat listesi için gereken doğum tarihi ve cinsiyet.",
           "Team/Couple’da davet ettiğiniz veya kabul ettiğiniz kişiler: adınız, Crew ID’niz ve pozisyonunuz.",
         ],
         closing:
-          "Belge dosyalarınız, pasaport bilgileriniz ve referanslarınızın iletişim bilgileri Mürettebat Bul sayfasında hiçbir zaman gösterilmez.",
+          "Belgelerinizin dosyalarını yalnızca siz açabilirsiniz. Pasaport bilgileriniz ve referanslarınızın iletişim bilgileri Mürettebat Bul sayfasında hiçbir zaman gösterilmez.",
       },
       {
         id: "recipients",
@@ -209,7 +210,8 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         ],
         bullets: [
           "Tamamlanan kontrol listeleri ve görev fotoğrafları: altı ay sonra.",
-          "Yanıtlanmayan davetler: süresi dolduktan 30 gün sonra. Kabul edilen veya iptal edilen davet kayıtları: bir yıl sonra.",
+          "Yanıtlanmayan davetler: süresi dolduktan 30 gün sonra. Kabul edilen, reddedilen veya iptal edilen davet kayıtları: bir yıl sonra.",
+          "Bir yatın resmi mürettebat listesindeki satırınız: o yattan ayrıldığınızda.",
           "Başvuruyla gönderilen profil kopyası: en geç bir yıl sonra ya da başvuru geri çekildikten veya reddedildikten 30 gün sonra.",
           "Sonuçlanmış başvurular: gönderildikten iki yıl sonra.",
           "Şifre yenileme kayıtları: kullanıldıktan veya süresi dolduktan bir gün sonra.",

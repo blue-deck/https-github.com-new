@@ -1,0 +1,195 @@
+"use client";
+
+import { Search } from "lucide-react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useLanguage } from "../LanguageProvider";
+import styles from "./ui.module.css";
+
+export type FieldControl = {
+  id: string;
+  "aria-describedby": string | undefined;
+  "aria-invalid": true | undefined;
+};
+
+/** A labelled control. The child receives what ties it to label and errors. */
+export function Field({
+  label,
+  hint,
+  error,
+  optional,
+  children,
+}: {
+  label: ReactNode;
+  hint?: ReactNode;
+  error?: string;
+  optional?: boolean;
+  children: (control: FieldControl) => ReactNode;
+}) {
+  const id = useId();
+  const { language } = useLanguage();
+  const describedBy =
+    [hint ? `${id}-hint` : "", error ? `${id}-error` : ""]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  return (
+    <div className={styles.field} data-invalid={error ? true : undefined}>
+      <label htmlFor={id}>
+        <span>{label}</span>
+        {optional ? (
+          <span className={styles.optional}>
+            {language === "tr" ? "İsteğe bağlı" : "Optional"}
+          </span>
+        ) : null}
+      </label>
+      {children({
+        id,
+        "aria-describedby": describedBy,
+        "aria-invalid": error ? true : undefined,
+      })}
+      {hint ? (
+        <p id={`${id}-hint`} className={styles.hint}>
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={`${id}-error`} className={styles.fieldError}>
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** A label above something that is not a single input, such as <Segments>. */
+export function FieldGroup({
+  label,
+  hint,
+  children,
+}: {
+  label: ReactNode;
+  hint?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.field}>
+      <span className={styles.fieldLabel}>{label}</span>
+      <div className={styles.groupBody}>{children}</div>
+      {hint ? <p className={styles.hint}>{hint}</p> : null}
+    </div>
+  );
+}
+
+export function Fields({ children }: { children: ReactNode }) {
+  return <div className={styles.form}>{children}</div>;
+}
+
+/** Two fields side by side, below each other on a phone. */
+export function FieldPair({ children }: { children: ReactNode }) {
+  return <div className={styles.fieldGrid}>{children}</div>;
+}
+
+/** The buttons at the end of a form on a page. */
+export function FormActions({ children }: { children: ReactNode }) {
+  return <div className={styles.formActions}>{children}</div>;
+}
+
+/** The reason why a form was not saved. It takes the focus when it appears. */
+export function FormError({ message }: { message: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (message) ref.current?.focus();
+  }, [message]);
+  return message ? (
+    <p ref={ref} role="alert" tabIndex={-1} className={styles.formError}>
+      {message}
+    </p>
+  ) : null;
+}
+
+export function Switch({
+  label,
+  hint,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: ReactNode;
+  hint?: ReactNode;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className={styles.switchRow}>
+      <span className={styles.switchText}>
+        <strong>{label}</strong>
+        {hint ? <small>{hint}</small> : null}
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        className={styles.switch}
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+    </label>
+  );
+}
+
+/** Narrows the list below while somebody types. */
+export function SearchInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className={styles.search}>
+      <Search size={18} aria-hidden />
+      <input
+        type="search"
+        value={value}
+        placeholder={label}
+        aria-label={label}
+        autoComplete="off"
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
+  );
+}
+
+/** A handful of choices next to each other; exactly one is always chosen. */
+export function Segments<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: ReadonlyArray<{ value: T; label: string; count?: number }>;
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className={styles.segments} role="group" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className={styles.segment}
+          aria-pressed={option.value === value}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+          {option.count !== undefined ? (
+            <span className={styles.segmentCount}>{option.count}</span>
+          ) : null}
+        </button>
+      ))}
+    </div>
+  );
+}

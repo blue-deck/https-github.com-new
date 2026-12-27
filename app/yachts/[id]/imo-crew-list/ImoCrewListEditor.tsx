@@ -1,342 +1,469 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { ArrowDown, ArrowUp, Download, Eye, Plus, Trash2, Undo2, X } from "lucide-react";
-import { DateTextField } from "../../../components/DateTextField";
-import { YachtWorkspaceBackLink } from "../../../components/YachtWorkspaceBackLink";
-import { useUnsavedChangesGuard } from "../../../lib/useUnsavedChangesGuard";
+import { Download, Eye, Plus, RefreshCw, Undo2 } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLanguage } from "../../../components/LanguageProvider";
+import { Button, TextButton } from "../../../components/ui/Button";
+import { Row, Rows } from "../../../components/ui/Card";
+import { Dialog } from "../../../components/ui/Dialog";
+import { FormError } from "../../../components/ui/Form";
+import { Page, PageHeader, Stack } from "../../../components/ui/Page";
+import { Note } from "../../../components/ui/State";
 import {
-  capitalizeImoField, createEmptyImoCrewRow, getImoCrewListFilename, normalizeImoGender,
-  IMO_CREW_LIST_MAX_FIELD_LENGTH, IMO_CREW_LIST_MAX_ROWS,
-  type ImoCrewListDraft, type ImoCrewRow,
+  createEmptyImoCrewRow,
+  fillImoBlanks,
+  getImoCrewListFilename,
+  IMO_CREW_LIST_MAX_ROWS,
+  imoRowsToAdd,
+  newerImoDetails,
+  presentImoCrewListDraft,
+  type ImoCrewListDraft,
+  type ImoCrewRow,
 } from "../../../lib/imoCrewList";
-import { IMO_CREW_LIST_COLUMNS, IMO_CREW_LIST_CONTENT_WIDTH, IMO_CREW_LIST_DOCUMENT_COLUMN_INDEX, IMO_CREW_LIST_DOCUMENT_GROUP_LABEL, IMO_CREW_LIST_SIGNATURE_LABEL } from "../../../lib/imoCrewListLayout";
+import { saveFile } from "../../../lib/saveFile";
+import { useUnsavedChangesGuard } from "../../../lib/useUnsavedChangesGuard";
 import ImoCrewCellEditor from "./ImoCrewCellEditor";
 import ImoCrewListPreviewDialog from "./ImoCrewListPreviewDialog";
+import {
+  changeCell,
+  ImoCrewSheet,
+  rowActions,
+  sheetCells,
+  type RowAction,
+} from "./ImoCrewSheet";
 import styles from "./imoCrewList.module.css";
+import { useSavedCrewList, type LoadedCrewList } from "./useSavedCrewList";
 
-const crewFieldLabels: Partial<Record<keyof ImoCrewRow, string>> = {
-  documentType: "Document type",
-  documentNumber: "Document number",
-  documentExpiry: "Expiry date",
-};
+const copy = {
+  en: {
+    yacht: "Yacht",
+    add: "Add crew",
+    preview: "Preview",
+    download: "Download PDF",
+    prepared: "Filled in from your yacht and the crew on board.",
+    saved: "All changes are saved.",
+    saving: "Saving…",
+    offline:
+      "Your last changes are not saved yet. BlueDeck keeps trying; leave this page open.",
+    refused:
+      "Your last change could not be saved. Check it for unusual characters or dates and correct it.",
+    changedTitle: "This list was changed on another device",
+    changedText: "Your last changes here have not been saved.",
+    openNewer: "Open the newer list",
+    onBoard: (names: string, one: boolean) =>
+      `${names} ${one ? "is" : "are"} on board but not on this list.`,
+    addThem: "Add to the list",
+    blanks: (names: string) =>
+      `The BlueDeck profile has details that are still blank here: ${names}.`,
+    fillIn: "Fill in the blanks",
+    crewMember: "Crew member",
+    undo: "Undo last removal",
+    leaveTitle: "Leave this page?",
+    leaveText: "Your last changes could not be saved yet and would be lost.",
+    leave: "Leave page",
+    stay: "Stay",
+    letters:
+      "Some characters cannot be printed. Use the Latin spelling shown in the travel document.",
+    tooLong:
+      "Some voyage details are too long to fit. Shorten them and try again.",
+    pdfFailed:
+      "The PDF could not be prepared. Check your connection and try again.",
+  },
+  tr: {
+    yacht: "Yat",
+    add: "Personel ekle",
+    preview: "Önizleme",
+    download: "PDF indir",
+    prepared: "Yatınızın ve yattaki ekibin bilgileriyle dolduruldu.",
+    saved: "Tüm değişiklikler kaydedildi.",
+    saving: "Kaydediliyor…",
+    offline:
+      "Son değişiklikleriniz henüz kaydedilemedi. BlueDeck denemeye devam ediyor; bu sayfayı açık tutun.",
+    refused:
+      "Son değişikliğiniz kaydedilemedi. Alışılmadık bir karakter veya tarih olup olmadığına bakıp düzeltin.",
+    changedTitle: "Bu liste başka bir cihazda değiştirildi",
+    changedText: "Buradaki son değişiklikleriniz kaydedilmedi.",
+    openNewer: "Yeni listeyi aç",
+    onBoard: (names: string) => `${names} yatta ama bu listede yok.`,
+    addThem: "Listeye ekle",
+    blanks: (names: string) =>
+      `Burada boş duran bazı bilgiler BlueDeck profilinde var: ${names}.`,
+    fillIn: "Boşlukları doldur",
+    crewMember: "Personel",
+    undo: "Son çıkarmayı geri al",
+    leaveTitle: "Bu sayfadan çıkılsın mı?",
+    leaveText: "Son değişiklikleriniz henüz kaydedilemedi, çıkarsanız kaybolur.",
+    leave: "Sayfadan çık",
+    stay: "Kal",
+    letters:
+      "Bazı karakterler yazdırılamıyor. Seyahat belgesindeki Latin harfli yazımı kullanın.",
+    tooLong:
+      "Bazı sefer bilgileri sayfaya sığmıyor. Kısaltıp yeniden deneyin.",
+    pdfFailed:
+      "PDF hazırlanamadı. Bağlantınızı kontrol edip yeniden deneyin.",
+  },
+} as const;
 
-type VoyageKey = Exclude<keyof ImoCrewListDraft["voyage"], "movement">;
-const voyageBands: { key: VoyageKey; label: string; date?: boolean; fraction: number }[][] = [
-  [
-    { key: "shipName", label: "1.1 Name of ship", fraction: 40 },
-    { key: "imoNumber", label: "1.2 IMO number", fraction: 20 },
-    { key: "callSign", label: "1.3 Call sign", fraction: 20 },
-    { key: "voyageNumber", label: "1.4 Voyage number", fraction: 20 },
-  ],
-  [
-    { key: "portOfArrivalDeparture", label: "2. Port of arrival / departure", fraction: 65 },
-    { key: "arrivalDepartureDate", label: "3. Date of arrival / departure", date: true, fraction: 35 },
-  ],
-  [
-    { key: "flagState", label: "4. Flag State of ship", fraction: 50 },
-    { key: "lastPort", label: "5. Last port of call", fraction: 50 },
-  ],
-];
-
-function prepareInitialDraft(source: ImoCrewListDraft): ImoCrewListDraft {
-  return {
-    ...source,
-    voyage: Object.fromEntries(Object.entries(source.voyage).map(([key, value]) => [key,
-      key === "movement" || key.endsWith("Date") ? value : capitalizeImoField(value),
-    ])) as ImoCrewListDraft["voyage"],
-    crew: source.crew.map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key,
-      key === "gender" ? normalizeImoGender(value) : ["id", "dateOfBirth", "documentExpiry"].includes(key) ? value : capitalizeImoField(value),
-    ])) as ImoCrewRow),
-  };
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
-
-export default function ImoCrewListEditor({ initialDraft, language }: { initialDraft: ImoCrewListDraft; language: string }) {
-  const tr = language === "tr";
-  const copy = (en: string, turkish: string) => tr ? turkish : en;
-  const [draft, setDraft] = useState(() => prepareInitialDraft(initialDraft));
-  const [downloadedSnapshot, setDownloadedSnapshot] = useState(() => JSON.stringify(prepareInitialDraft(initialDraft)));
-  const [inputRevision, setInputRevision] = useState(0);
-  const [downloadedInputRevision, setDownloadedInputRevision] = useState(0);
+export default function ImoCrewListEditor({
+  yachtId,
+  path,
+  loaded,
+  onSaved,
+  onReload,
+}: {
+  yachtId: string;
+  path: string;
+  loaded: LoadedCrewList;
+  onSaved: (draft: ImoCrewListDraft, revision: number) => void;
+  onReload: () => void;
+}) {
+  const { language } = useLanguage();
+  const c = copy[language];
+  const list = useSavedCrewList({ path, loaded, onSaved });
+  const { draft, change } = list;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"preview" | "download" | null>(null);
   const [preview, setPreview] = useState<Blob | null>(null);
-  const [removed, setRemoved] = useState<{ row: ImoCrewRow; index: number } | null>(null);
-  const [activeRow, setActiveRow] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<{ row: ImoCrewRow; index: number }>();
+  const [leftOut, setLeftOut] = useState<string[]>([]);
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [openCell, setOpenCell] = useState<string | null>(null);
   const [compact, setCompact] = useState(false);
-  const [documentScale, setDocumentScale] = useState(1);
-  const [activeCellId, setActiveCellId] = useState<string | null>(null);
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const rowDialogRef = useRef<HTMLDialogElement>(null);
-  const suppressCellFocus = useRef(false);
+  const [scale, setScale] = useState(1);
+  const frameRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const previewTriggerRef = useRef<HTMLButtonElement>(null);
-  const busyRef = useRef(false);
-  const mountedRef = useRef(true);
-  const snapshot = JSON.stringify(draft);
-  const dirty = snapshot !== downloadedSnapshot || inputRevision !== downloadedInputRevision;
-  const editableFields = useMemo(() => {
-    const voyage = [...voyageBands.flat(),
-      { key: "masterName" as const, label: "Name of signatory", date: false },
-      { key: "declarationDate" as const, label: "Date", date: true },
-    ].map((field) => ({ id: `voyage-${field.key}`, label: field.label, context: "Vessel & voyage", value: draft.voyage[field.key], date: Boolean(field.date), key: field.key, rowId: undefined as string | undefined }));
-    const crew = draft.crew.flatMap((row, index) => IMO_CREW_LIST_COLUMNS.slice(1).map((column) => ({
-      id: `crew-${row.id}-${column.key}`, label: crewFieldLabels[column.key as keyof ImoCrewRow] || column.label.replace(/^\d+\.\s*/, ""),
-      context: `${tr ? "Personel" : "Crew member"} ${index + 1}`, value: row[column.key as keyof ImoCrewRow],
-      date: column.key === "dateOfBirth" || column.key === "documentExpiry", gender: column.key === "gender", key: column.key, rowId: row.id,
-    })));
-    return [...voyage.slice(0, 8), ...crew, ...voyage.slice(8)];
-  }, [draft, tr]);
-  const activeCellIndex = editableFields.findIndex((field) => field.id === activeCellId);
-  const activeCell = editableFields[activeCellIndex];
-  const activeRowIndex = draft.crew.findIndex((row) => row.id === activeRow);
-  const dateError = copy("Enter a valid date in DD/MM/YYYY format.", "GG/AA/YYYY biçiminde geçerli bir tarih girin.");
+  const previewButtonRef = useRef<HTMLButtonElement>(null);
+  const returningFocus = useRef(false);
 
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => { mountedRef.current = false; };
-  }, []);
+  const { current: today } = loaded;
+  const onBoard = useMemo(() => presentImoCrewListDraft(today), [today]);
+  const missing = imoRowsToAdd(draft, onBoard).filter(
+    (row) => row.fullName && !leftOut.includes(row.id),
+  );
+  const fillable = draft.crew.filter(
+    (member) => fillImoBlanks(member, onBoard) !== member,
+  );
+  const cells = useMemo(() => sheetCells(draft, language), [draft, language]);
+  const cellIndex = cells.findIndex((cell) => cell.id === openCell);
+  const cell = cells[cellIndex];
+  const rowIndex = draft.crew.findIndex((row) => row.id === openRow);
+  const row = draft.crew[rowIndex];
 
-  useUnsavedChangesGuard(dirty, {
-    title: copy("Leave this page?", "Bu sayfadan çıkılsın mı?"),
-    message: copy("Your latest changes have not been downloaded.", "Son değişiklikleriniz henüz indirilmedi."),
-    confirmLabel: copy("Leave page", "Sayfadan çık"),
+  useUnsavedChangesGuard(list.problem !== null, {
+    title: c.leaveTitle,
+    message: c.leaveText,
+    confirmLabel: c.leave,
+    cancelLabel: c.stay,
   });
 
   useLayoutEffect(() => {
-    const element = viewportRef.current;
-    if (!element) return;
-    const query = window.matchMedia("(max-width: 1100px)");
+    const frame = frameRef.current;
+    if (!frame) return;
+    const small = window.matchMedia("(max-width: 1100px)");
     const measure = () => {
-      setCompact(query.matches);
-      setDocumentScale(query.matches ? Math.min(1, element.clientWidth / 1120) : 1);
+      setCompact(small.matches);
+      setScale(small.matches ? Math.min(1, frame.clientWidth / 1120) : 1);
     };
     const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    query.addEventListener("change", measure);
+    observer.observe(frame);
+    small.addEventListener("change", measure);
     measure();
-    return () => { observer.disconnect(); query.removeEventListener("change", measure); };
+    return () => {
+      observer.disconnect();
+      small.removeEventListener("change", measure);
+    };
   }, []);
 
-  useEffect(() => {
-    if (compact && activeRow && rowDialogRef.current && !rowDialogRef.current.open) rowDialogRef.current.showModal();
-  }, [compact, activeRow]);
-
-  function closeCell() {
-    suppressCellFocus.current = true;
-    setActiveCellId(null);
-    window.setTimeout(() => { suppressCellFocus.current = false; }, 0);
+  /** Closing gives the focus back to the cell, which must not open it again. */
+  function showCell(cellId: string | null) {
+    returningFocus.current = true;
+    setOpenCell(cellId);
+    window.setTimeout(() => {
+      returningFocus.current = false;
+    }, 0);
   }
 
-  function commitCell(value: string, direction: -1 | 0 | 1) {
-    if (!activeCell) return;
-    const { key, rowId } = activeCell;
-    if (value !== activeCell.value) changeDraft((current) => rowId
-      ? { ...current, crew: current.crew.map((row) => row.id === rowId ? { ...row, [key]: value } : row) }
-      : { ...current, voyage: { ...current.voyage, [key]: value } });
-    if (direction === 0) closeCell();
-    else {
-      suppressCellFocus.current = true;
-      setActiveCellId(editableFields[activeCellIndex + direction]?.id || null);
-      window.setTimeout(() => { suppressCellFocus.current = false; }, 0);
+  function saveCell(value: string, direction: -1 | 0 | 1) {
+    if (cell && value !== cell.value) {
+      change((current) => changeCell(current, cell, value));
     }
-  }
-
-  function changeDraft(update: (current: ImoCrewListDraft) => ImoCrewListDraft) {
-    setDraft(update);
-    setError("");
-  }
-
-  function changeVoyage(key: VoyageKey, value: string) {
-    changeDraft((current) => ({ ...current, voyage: { ...current.voyage, [key]: value } }));
+    showCell(direction ? cells[cellIndex + direction]?.id || null : null);
   }
 
   function addCrew() {
-    if (draft.crew.length >= IMO_CREW_LIST_MAX_ROWS) return;
-    const row = createEmptyImoCrewRow();
-    changeDraft((current) => ({ ...current, crew: [...current.crew, row] }));
-    if (compact) setActiveCellId(`crew-${row.id}-fullName`);
-    else requestAnimationFrame(() => document.getElementById(`crew-${row.id}-fullName`)?.focus());
-  }
-
-  function moveCrew(index: number, direction: number) {
-    changeDraft((current) => {
-      const crew = [...current.crew];
-      const target = index + direction;
-      if (target < 0 || target >= crew.length) return current;
-      [crew[index], crew[target]] = [crew[target], crew[index]];
-      return { ...current, crew };
-    });
-    setActiveRow(null);
-  }
-
-  async function exportPdf(mode: "preview" | "download") {
-    if (busyRef.current || !formRef.current?.reportValidity()) return;
-    busyRef.current = true;
-    setBusy(mode);
-    setError("");
-    try {
-      const { createImoCrewListPdf } = await import("../../../lib/imoCrewListPdf");
-      const blob = await createImoCrewListPdf(draft);
-      if (!mountedRef.current) return;
-      if (mode === "preview") setPreview(blob);
-      else {
-        const filename = getImoCrewListFilename(draft, "pdf", initialDraft.voyage.shipName);
-        downloadBlob(blob, filename);
-        setDownloadedSnapshot(snapshot);
-        setDownloadedInputRevision(inputRevision);
-      }
-    } catch (exportError) {
-      if (mountedRef.current) {
-        const message = exportError instanceof Error ? exportError.message : "";
-        setError(message.includes("Latin spelling")
-          ? copy("Some characters cannot be printed. Use the Latin spelling shown in the travel document.", "Bazı karakterler yazdırılamıyor. Seyahat belgesinde yer alan Latin harfli yazımı kullanın.")
-          : message.includes("too long")
-            ? copy("Some voyage details are too long to fit. Shorten them and try again.", "Bazı sefer bilgileri sayfaya sığmıyor. Kısaltıp yeniden deneyin.")
-            : copy("The PDF could not be prepared. Please check your connection and try again.", "PDF hazırlanamadı. Bağlantınızı kontrol edip yeniden deneyin."));
-      }
-    } finally {
-      busyRef.current = false;
-      if (mountedRef.current) setBusy(null);
+    const added = createEmptyImoCrewRow();
+    const firstCell = `crew-${added.id}-fullName`;
+    change((current) => ({ ...current, crew: [...current.crew, added] }));
+    if (compact) setOpenCell(firstCell);
+    else {
+      requestAnimationFrame(() => document.getElementById(firstCell)?.focus());
     }
   }
 
-  return (
-    <main className={`bd-app-page ${styles.page}`} data-i18n-ignore>
-      <div className={styles.container}>
-        <YachtWorkspaceBackLink yachtId={draft.yachtId} />
-        <header className={styles.hero}>
-          <h1>IMO Crew List</h1>
-          <div className={styles.heroActions}>
-            <button type="button" className={styles.secondary} onClick={addCrew} disabled={draft.crew.length >= IMO_CREW_LIST_MAX_ROWS}><Plus size={16} />{copy("Add crew", "Personel ekle")}</button>
-            <button ref={previewTriggerRef} type="button" className={styles.secondary} disabled={!!busy} onClick={() => void exportPdf("preview")}><Eye size={16} />{busy === "preview" ? copy("Preparing…", "Hazırlanıyor…") : copy("Preview", "Önizleme")}</button>
-            <button type="button" className={styles.primary} disabled={!!busy} onClick={() => void exportPdf("download")}><Download size={16} />{busy === "download" ? copy("Preparing…", "Hazırlanıyor…") : copy("Download PDF", "PDF indir")}</button>
-          </div>
-        </header>
-        {error && <div className={styles.error} role="alert">{error}</div>}
-        <div ref={viewportRef} className={styles.documentViewport} style={{ "--document-scale": documentScale, "--document-control-scale": 1 / documentScale } as CSSProperties} role="region" aria-label={copy("Editable crew list document", "Doldurulabilir mürettebat listesi belgesi")} tabIndex={0}>
-          {/* Keep edit tracking in the same bubble phase as controlled field updates. */}
-          <form ref={formRef} className={styles.paper} lang="en" onSubmit={(event) => event.preventDefault()} onInput={() => setInputRevision((current) => current + 1)} onClickCapture={(event) => {
-            if (!compact || event.button !== 0) return;
-            const cell = (event.target as HTMLElement).closest<HTMLElement>("[data-cell-id]");
-            if (!cell) return;
-            event.preventDefault();
-            setActiveCellId(cell.dataset.cellId || null);
-          }} onFocusCapture={(event) => {
-            if (!compact || suppressCellFocus.current || !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement)) return;
-            const cell = event.target.closest<HTMLElement>("[data-cell-id]");
-            if (cell) setActiveCellId(cell.dataset.cellId || null);
-          }} aria-label="IMO Crew List">
-            <div className={styles.paperHeading}><h2>CREW LIST</h2><span>IMO FAL Form 5</span></div>
-            <fieldset className={styles.movement}>
-              <legend className={styles.srOnly}>Arrival or departure</legend>
-              {(["arrival", "departure"] as const).map((movement) => <label key={movement}><input type="radio" name="movement" value={movement} checked={draft.voyage.movement === movement} onChange={() => changeDraft((current) => ({ ...current, voyage: { ...current.voyage, movement } }))} /><span>{movement === "arrival" ? "Arrival" : "Departure"}</span></label>)}
-            </fieldset>
-            <div className={styles.voyageGrid}>
-              {voyageBands.map((band, index) => <div className={styles.voyageBand} key={index} data-band={index} style={{ gridTemplateColumns: band.map((field) => `${field.fraction}fr`).join(" ") }}>
-                {band.map((field) => <DocumentField key={field.key} id={`voyage-${field.key}`} label={field.label} value={draft.voyage[field.key]} date={field.date} dateError={dateError} onChange={(value) => changeVoyage(field.key, value)} />)}
-              </div>)}
-            </div>
-            <table className={styles.crewTable}>
-              <caption className={styles.srOnly}>Crew details</caption>
-              <colgroup>{IMO_CREW_LIST_COLUMNS.map((column) => <col key={column.key} style={{ width: `${column.width / IMO_CREW_LIST_CONTENT_WIDTH * 100}%` }} />)}</colgroup>
-              <thead>
-                <tr>{IMO_CREW_LIST_COLUMNS.slice(0, IMO_CREW_LIST_DOCUMENT_COLUMN_INDEX).map((column) => <th key={column.key} scope="col" rowSpan={2}>{column.label}</th>)}<th scope="colgroup" colSpan={3}>{IMO_CREW_LIST_DOCUMENT_GROUP_LABEL}</th></tr>
-                <tr>{IMO_CREW_LIST_COLUMNS.slice(IMO_CREW_LIST_DOCUMENT_COLUMN_INDEX).map((column) => <th key={column.key} scope="col">{column.label}</th>)}</tr>
-              </thead>
-              <tbody>
-                {draft.crew.map((row, index) => <tr key={row.id} aria-label={copy(`Crew member ${index + 1}`, `Personel ${index + 1}`)}>
-                  <td className={styles.sequence}>
-                    <div className={styles.rowTools} onBlur={(event) => { if (!compact && !event.currentTarget.contains(event.relatedTarget)) setActiveRow(null); }} onKeyDown={(event) => { if (event.key === "Escape") { setActiveRow(null); event.currentTarget.querySelector("button")?.focus(); } }}>
-                      <button type="button" className={styles.rowTrigger} aria-label={copy(`Crew member ${index + 1} actions`, `Personel ${index + 1} işlemleri`)} aria-expanded={activeRow === row.id} aria-controls={`actions-${row.id}`} title={copy("Row actions", "Satır işlemleri")} onClick={() => setActiveRow(activeRow === row.id ? null : row.id)}><span className={styles.rowIndex}>{index + 1}</span><span aria-hidden="true">···</span></button>
-                      {activeRow === row.id && !compact && <div id={`actions-${row.id}`} className={styles.rowActions}>
-                        <button type="button" disabled={index === 0} onClick={() => moveCrew(index, -1)}><ArrowUp size={14} />{copy("Move up", "Yukarı taşı")}</button>
-                        <button type="button" disabled={index === draft.crew.length - 1} onClick={() => moveCrew(index, 1)}><ArrowDown size={14} />{copy("Move down", "Aşağı taşı")}</button>
-                        <button type="button" className={styles.remove} onClick={() => { setRemoved({ row, index }); setActiveRow(null); changeDraft((current) => ({ ...current, crew: current.crew.filter((member) => member.id !== row.id) })); }}><Trash2 size={14} />{copy("Remove", "Sil")}</button>
-                      </div>}
-                    </div>
-                  </td>
-                  {IMO_CREW_LIST_COLUMNS.slice(1).map((column) => <td key={column.key} data-field={column.key} data-cell-id={`crew-${row.id}-${column.key}`}><DocumentField id={`crew-${row.id}-${column.key}`} label={crewFieldLabels[column.key as keyof ImoCrewRow] || column.label.replace(/^\d+\.\s*/, "")} hiddenLabel value={row[column.key as keyof ImoCrewRow]} date={column.key === "dateOfBirth" || column.key === "documentExpiry"} gender={column.key === "gender"} compact={compact} dateError={dateError} onChange={(value) => changeDraft((current) => ({ ...current, crew: current.crew.map((member) => member.id === row.id ? { ...member, [column.key]: value } : member) }))} /></td>)}
-                </tr>)}
-                {Array.from({ length: Math.max(0, 6 - draft.crew.length) }, (_, index) => <tr className={styles.blankRow} key={`blank-${index}`} aria-hidden="true">{IMO_CREW_LIST_COLUMNS.map((column) => <td key={column.key}>&nbsp;</td>)}</tr>)}
-              </tbody>
-            </table>
-            <div className={styles.declaration}>
-              <p>{IMO_CREW_LIST_SIGNATURE_LABEL}</p>
-              <div className={styles.signatureFields}>
-                <DocumentField id="voyage-masterName" label="Name of signatory" value={draft.voyage.masterName} onChange={(value) => changeVoyage("masterName", value)} />
-                <DocumentField id="voyage-declarationDate" label="Date" value={draft.voyage.declarationDate} date dateError={dateError} onChange={(value) => changeVoyage("declarationDate", value)} />
-                <div className={styles.signature}><span>Signature</span><div /></div>
-              </div>
-            </div>
-          </form>
-        </div>
-        {removed && <div className={styles.undoBar}><button type="button" disabled={draft.crew.length >= IMO_CREW_LIST_MAX_ROWS} onClick={() => { changeDraft((current) => { const crew = [...current.crew]; crew.splice(Math.min(removed.index, crew.length), 0, removed.row); return { ...current, crew }; }); setRemoved(null); }}><Undo2 size={15} />{copy("Undo last removal", "Son silmeyi geri al")}</button></div>}
-      </div>
-      {activeCell && <ImoCrewCellEditor key={activeCell.id} field={activeCell} language={language} hasPrevious={activeCellIndex > 0} hasNext={activeCellIndex < editableFields.length - 1} onCommit={commitCell} onClose={closeCell} />}
-      {compact && activeRowIndex >= 0 && <dialog ref={rowDialogRef} className={styles.rowDialog} aria-labelledby="crew-actions-title" onCancel={() => setActiveRow(null)} onClose={() => setActiveRow(null)}>
-        <header><h2 id="crew-actions-title">{copy(`Crew member ${activeRowIndex + 1}`, `Personel ${activeRowIndex + 1}`)}</h2><button type="button" aria-label={copy("Close", "Kapat")} onClick={() => setActiveRow(null)}><X size={20} /></button></header>
-        <button type="button" disabled={activeRowIndex === 0} onClick={() => moveCrew(activeRowIndex, -1)}><ArrowUp size={17} />{copy("Move up", "Yukarı taşı")}</button>
-        <button type="button" disabled={activeRowIndex === draft.crew.length - 1} onClick={() => moveCrew(activeRowIndex, 1)}><ArrowDown size={17} />{copy("Move down", "Aşağı taşı")}</button>
-        <button type="button" className={styles.remove} onClick={() => { const row = draft.crew[activeRowIndex]; setRemoved({ row, index: activeRowIndex }); changeDraft((current) => ({ ...current, crew: current.crew.filter((member) => member.id !== row.id) })); setActiveRow(null); }}><Trash2 size={17} />{copy("Remove", "Sil")}</button>
-      </dialog>}
-      {preview && <ImoCrewListPreviewDialog blob={preview} language={language} returnFocusRef={previewTriggerRef} onClose={() => setPreview(null)} />}
-    </main>
-  );
-}
-
-function DocumentField({ id, label, value, onChange, date = false, gender = false, compact = false, hiddenLabel = false, dateError }: {
-  id: string; label: string; value: string; onChange: (value: string) => void; date?: boolean; gender?: boolean; compact?: boolean; hiddenLabel?: boolean; dateError?: string;
-}) {
-  const textRef = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
-    const input = textRef.current;
-    if (!input) return;
-    const resize = () => {
-      input.style.height = "auto";
-      input.style.height = `${input.scrollHeight + 2}px`;
-    };
-    resize();
-    let width = input.clientWidth;
-    let frame = 0;
-    const observer = new ResizeObserver(() => {
-      if (width === input.clientWidth) return;
-      width = input.clientWidth;
-      // Resizing an observed textarea during delivery can loop in WebKit.
-      if (!frame) frame = requestAnimationFrame(() => { frame = 0; resize(); });
+  function changeRow(action: RowAction, rowId: string) {
+    const index = draft.crew.findIndex((member) => member.id === rowId);
+    const member = draft.crew[index];
+    setOpenRow(null);
+    if (!member) return;
+    if (action === "update") {
+      const newer = newerImoDetails(member, onBoard);
+      change((current) => ({
+        ...current,
+        crew: current.crew.map((item) =>
+          item.id === rowId ? { ...item, ...newer } : item,
+        ),
+      }));
+      return;
+    }
+    if (action === "remove") {
+      setRemoved({ row: member, index });
+      setLeftOut((ids) => [...ids, rowId]);
+      change((current) => ({
+        ...current,
+        crew: current.crew.filter((item) => item.id !== rowId),
+      }));
+      return;
+    }
+    const target = index + (action === "up" ? -1 : 1);
+    change((current) => {
+      const crew = [...current.crew];
+      [crew[index], crew[target]] = [crew[target], crew[index]];
+      return { ...current, crew };
     });
-    observer.observe(input);
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [value]);
-  const labelClass = hiddenLabel ? styles.srOnly : styles.fieldLabel;
-  if (date) return <div className={styles.field} data-cell-id={id}><DateTextField label={label} value={value} onChange={onChange} placeholder="" invalidText={dateError} autoComplete="off" className={styles.field} labelClassName={labelClass} inputClassName={styles.dateInput} /></div>;
-  if (gender) return <div className={styles.field} data-cell-id={id}>
-    <label htmlFor={id} className={labelClass}>{label}</label>
-    {compact ? <button id={id} type="button" className={styles.selectInput} aria-label={`${label}${value ? `: ${value}` : ""}`} aria-haspopup="dialog">{normalizeImoGender(value) || "—"}</button>
-      : <select id={id} value={normalizeImoGender(value)} className={styles.selectInput} onChange={(event) => onChange(normalizeImoGender(event.target.value))}>
-        <option value="">—</option><option value="M">M</option><option value="F">F</option>
-      </select>}
-  </div>;
-  return <div className={styles.field} data-cell-id={id}>
-    <label htmlFor={id} className={labelClass}>{label}</label>
-    <textarea ref={textRef} id={id} value={value} rows={1} onChange={(event) => {
-      const input = event.currentTarget;
-      const start = input.selectionStart;
-      const end = input.selectionEnd;
-      const next = capitalizeImoField(input.value.replace(/[\r\n]+/g, " "));
-      onChange(next);
-      if (next !== input.value) requestAnimationFrame(() => input.setSelectionRange(start, end));
-    }} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} maxLength={IMO_CREW_LIST_MAX_FIELD_LENGTH} autoCapitalize="sentences" autoComplete="off" spellCheck={false} className={styles.textInput} />
-  </div>;
+  }
+
+  function undoRemoval() {
+    if (!removed) return;
+    change((current) => {
+      const crew = [...current.crew];
+      crew.splice(Math.min(removed.index, crew.length), 0, removed.row);
+      return { ...current, crew };
+    });
+    setRemoved(undefined);
+  }
+
+  async function makePdf(purpose: "preview" | "download") {
+    if (busy || !formRef.current?.reportValidity()) return;
+    setBusy(purpose);
+    setError("");
+    try {
+      const { createImoCrewListPdf } = await import(
+        "../../../lib/imoCrewListPdf"
+      );
+      const pdf = await createImoCrewListPdf(draft);
+      if (purpose === "preview") setPreview(pdf);
+      else {
+        saveFile(
+          pdf,
+          getImoCrewListFilename(today.voyage.shipName),
+        );
+      }
+    } catch (problem) {
+      const message = problem instanceof Error ? problem.message : "";
+      setError(
+        message.includes("Latin spelling")
+          ? c.letters
+          : message.includes("too long")
+            ? c.tooLong
+            : c.pdfFailed,
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const full = draft.crew.length >= IMO_CREW_LIST_MAX_ROWS;
+  const status = list.unsaved
+    ? c.saving
+    : list.neverSaved
+      ? c.prepared
+      : c.saved;
+
+  return (
+    <Page width="full">
+      <PageHeader
+        title="IMO Crew List"
+        description={
+          list.problem ? null : <span role="status">{status}</span>
+        }
+        back={{
+          href: `/yachts/${yachtId}`,
+          label: today.voyage.shipName || c.yacht,
+        }}
+        actions={
+          <>
+            <Button icon={Plus} onClick={addCrew} disabled={full}>
+              {c.add}
+            </Button>
+            <Button
+              ref={previewButtonRef}
+              icon={Eye}
+              pending={busy === "preview"}
+              disabled={busy !== null}
+              onClick={() => void makePdf("preview")}
+            >
+              {c.preview}
+            </Button>
+            <Button
+              tone="primary"
+              icon={Download}
+              pending={busy === "download"}
+              disabled={busy !== null}
+              onClick={() => void makePdf("download")}
+            >
+              {c.download}
+            </Button>
+          </>
+        }
+      />
+      <Stack>
+        {list.problem === "offline" ? (
+          <Note tone="warning">{c.offline}</Note>
+        ) : null}
+        {list.problem === "refused" ? (
+          <Note tone="warning">{c.refused}</Note>
+        ) : null}
+        {list.problem === "changed" ? (
+          <Note
+            tone="warning"
+            title={c.changedTitle}
+            actions={
+              <TextButton
+                onClick={() => {
+                  list.giveUp();
+                  onReload();
+                }}
+              >
+                {c.openNewer}
+              </TextButton>
+            }
+          >
+            {c.changedText}
+          </Note>
+        ) : null}
+        <FormError message={error} />
+        {missing.length && !full ? (
+          <Note
+            actions={
+              <TextButton
+                icon={Plus}
+                onClick={() =>
+                  change((current) => ({
+                    ...current,
+                    crew: [...current.crew, ...missing].slice(
+                      0,
+                      IMO_CREW_LIST_MAX_ROWS,
+                    ),
+                  }))
+                }
+              >
+                {c.addThem}
+              </TextButton>
+            }
+          >
+            {c.onBoard(
+              missing.map((member) => member.fullName).join(", "),
+              missing.length === 1,
+            )}
+          </Note>
+        ) : null}
+        {fillable.length ? (
+          <Note
+            actions={
+              <TextButton
+                icon={RefreshCw}
+                onClick={() =>
+                  change((current) => ({
+                    ...current,
+                    crew: current.crew.map((member) =>
+                      fillImoBlanks(member, onBoard),
+                    ),
+                  }))
+                }
+              >
+                {c.fillIn}
+              </TextButton>
+            }
+          >
+            {c.blanks(
+              fillable
+                .map((member) => member.fullName || c.crewMember)
+                .join(", "),
+            )}
+          </Note>
+        ) : null}
+        <div ref={frameRef}>
+          <ImoCrewSheet
+            formRef={formRef}
+            draft={draft}
+            language={language}
+            scale={scale}
+            compact={compact}
+            openRow={openRow}
+            hasNewerDetails={(member) =>
+              newerImoDetails(member, onBoard) !== null
+            }
+            onChange={change}
+            onOpenRow={setOpenRow}
+            onRowAction={changeRow}
+            onOpenCell={(cellId) => {
+              if (!returningFocus.current) setOpenCell(cellId);
+            }}
+          />
+          {removed && !full ? (
+            <div className={styles.undo}>
+              <TextButton icon={Undo2} onClick={undoRemoval}>
+                {c.undo}
+              </TextButton>
+            </div>
+          ) : null}
+        </div>
+      </Stack>
+      {cell ? (
+        <ImoCrewCellEditor
+          key={cell.id}
+          field={cell}
+          language={language}
+          hasPrevious={cellIndex > 0}
+          hasNext={cellIndex < cells.length - 1}
+          onCommit={saveCell}
+          onClose={() => showCell(null)}
+        />
+      ) : null}
+      {compact && row ? (
+        <Dialog
+          title={row.fullName || `${c.crewMember} ${rowIndex + 1}`}
+          size="small"
+          onClose={() => setOpenRow(null)}
+        >
+          <Rows>
+            {rowActions(
+              {
+                index: rowIndex,
+                total: draft.crew.length,
+                newer: newerImoDetails(row, onBoard) !== null,
+              },
+              language,
+            ).map(({ action, label, icon }) => (
+              <Row
+                key={action}
+                icon={icon}
+                tone={action === "remove" ? "danger" : "info"}
+                title={label}
+                onClick={() => changeRow(action, row.id)}
+              />
+            ))}
+          </Rows>
+        </Dialog>
+      ) : null}
+      {preview ? (
+        <ImoCrewListPreviewDialog
+          blob={preview}
+          language={language}
+          returnFocusRef={previewButtonRef}
+          onClose={() => setPreview(null)}
+        />
+      ) : null}
+    </Page>
+  );
 }

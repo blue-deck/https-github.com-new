@@ -844,7 +844,7 @@ select
   pg_catalog.jsonb_build_object('size', 1, 'mimetype', 'image/jpeg')
 from quota_test_storage_tenants as tenant
 cross join quota_test_accounts as account
-cross join pg_catalog.generate_series(1, 500) as series(value)
+cross join pg_catalog.generate_series(1, 2500) as series(value)
 where tenant.label = 'task_photos_count'
   and account.label = 'fixture_owner';
 
@@ -1442,7 +1442,7 @@ begin
         'The task-photos storage object limit has been reached.';
   end;
   if not rejected then
-    raise exception 'The task-photos 500-object ceiling was bypassed.';
+    raise exception 'The task-photos 2500-object ceiling was bypassed.';
   end if;
 
   select tenant_id into tenant

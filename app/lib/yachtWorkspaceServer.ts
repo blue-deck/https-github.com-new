@@ -160,7 +160,7 @@ async function yachtClients(request: Request) {
   return { client, service, userId: result.user.id };
 }
 
-async function yachtCards(service: SupabaseClient, rows: YachtRow[]): Promise<YachtWorkspaceCard[]> {
+export async function yachtCards(service: SupabaseClient, rows: YachtRow[]): Promise<YachtWorkspaceCard[]> {
   const paths = rows.filter((row) => isYachtPhotoPath(row.photo_path, row.owner_id, row.id)).map((row) => row.photo_path!);
   const signed = paths.length ? await service.storage.from(yachtPhotoBucket).createSignedUrls(paths, 3600) : null;
   if (signed?.error) logFailure("photo_sign_failed", signed.error);

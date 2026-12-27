@@ -376,8 +376,14 @@ begin
       from public.crew_invitations
       where id = (placeholder_invitation ->> 'id')::uuid
         and status = 'expired'
-        and crew_profile_id =
-          (placeholder_invitation ->> 'crew_profile_id')::uuid
+        and invited_email = legacy_email
+        and crew_profile_id is null
+    )
+    -- The stand-in profile of the finished invitation has no use any more.
+    or exists (
+      select 1
+      from public.crew_profiles
+      where id = (placeholder_invitation ->> 'crew_profile_id')::uuid
     )
     or not exists (
       select 1

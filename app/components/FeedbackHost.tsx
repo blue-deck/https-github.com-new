@@ -37,6 +37,17 @@ export function FeedbackHost() {
   );
   const pathname = usePathname();
   const previousPathname = useRef(pathname);
+  const noticesRef = useRef<HTMLDivElement>(null);
+  const newestNotice = notices.at(-1)?.id;
+
+  // An open window lies above the whole page. Opening the notices again puts
+  // them above that window, so a message is never hidden behind it.
+  useEffect(() => {
+    const stack = noticesRef.current;
+    if (!stack || typeof stack.showPopover !== "function") return;
+    if (stack.matches(":popover-open")) stack.hidePopover();
+    if (newestNotice !== undefined) stack.showPopover();
+  }, [newestNotice]);
 
   // A question belongs to the page that asked it.
   useEffect(() => {
@@ -47,7 +58,13 @@ export function FeedbackHost() {
 
   return (
     <>
-      <div className="bd-notice-stack" aria-live="polite" aria-relevant="additions">
+      <div
+        ref={noticesRef}
+        className="bd-notice-stack"
+        popover="manual"
+        aria-live="polite"
+        aria-relevant="additions"
+      >
         {notices.map((notice) => (
           <NoticeCard key={notice.id} notice={notice} />
         ))}

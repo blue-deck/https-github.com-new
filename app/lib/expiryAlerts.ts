@@ -1,35 +1,27 @@
 const millisecondsPerDay = 24 * 60 * 60 * 1000;
 
-export type ExpiryAlertLevel =
-  | "normal"
-  | "warning"
-  | "critical"
-  | "expired";
+/** Papers are worth a reminder in the three months before they run out. */
+export type ExpiryState = "none" | "soon" | "expired";
 
-export type SavedExpiryAlert = {
-  id: string;
-  title?: string | null;
-  source_type?: string | null;
-  source_id?: string | null;
-  status?: string | null;
-  expiry_date?: string | null;
-};
+export function expiryState(
+  date: string | null | undefined,
+  now = new Date(),
+): ExpiryState {
+  const days = daysUntilExpiry(date, now);
+  if (days === null) return "none";
+  if (days < 0) return "expired";
+  return isInsideThreeMonthAlertWindow(date, now) ? "soon" : "none";
+}
 
-export type ExpiringDocument = {
-  id: string;
-  title?: string | null;
-  file_name?: string | null;
-  expiry_date?: string | null;
-};
-
-export type ActiveExpiryAlert = {
-  id: string;
-  title: string;
-  sourceType: string | null;
-  sourceId: string | null;
-  expiryDate: string;
-  level: ExpiryAlertLevel;
-};
+/** The state of a person's papers is the state of the worst one. */
+export function worstExpiryState(
+  papers: ReadonlyArray<{ expiryDate: string | null }>,
+  now = new Date(),
+): ExpiryState {
+  const states = papers.map((paper) => expiryState(paper.expiryDate, now));
+  if (states.includes("expired")) return "expired";
+  return states.includes("soon") ? "soon" : "none";
+}
 
 export function daysUntilExpiry(
   dateString: string | null | undefined,
@@ -43,21 +35,7 @@ export function daysUntilExpiry(
   );
 }
 
-export function calculateExpiryAlertLevel(
-  dateString: string | null | undefined,
-  now = new Date(),
-): ExpiryAlertLevel {
-  const days = daysUntilExpiry(dateString, now);
-
-  if (days === null) return "normal";
-  if (days < 0) return "expired";
-  if (days <= 14) return "critical";
-  if (days <= 30) return "warning";
-
-  return "normal";
-}
-
-export function isInsideThreeMonthAlertWindow(
+function isInsideThreeMonthAlertWindow(
   dateString: string | null | undefined,
   now = new Date(),
 ) {
@@ -69,65 +47,20 @@ export function isInsideThreeMonthAlertWindow(
   );
 }
 
-/**
- * Everything on a yacht that expires within three months and has not been
- * marked resolved, soonest first. Every page that shows or counts expiry
- * alerts uses this list, so they always agree.
- */
-export function activeExpiryAlerts(
-  documents: readonly ExpiringDocument[],
-  savedAlerts: readonly SavedExpiryAlert[],
+/** What runs out first comes first; the rest keeps its order. */
+export function sortByExpiry<T extends { expiryDate: string | null }>(
+  papers: readonly T[],
   now = new Date(),
-): ActiveExpiryAlert[] {
-  const savedByDocument = new Map(
-    savedAlerts
-      .filter((alert) => alert.source_type === "document" && alert.source_id)
-      .map((alert) => [alert.source_id as string, alert]),
-  );
-
-  const candidates = [
-    ...documents
-      .filter((document) => {
-        const saved = savedByDocument.get(document.id);
-        // Resolving covers one expiry date. A renewed date is a new alert.
-        return !(
-          saved?.status === "resolved" &&
-          saved.expiry_date === document.expiry_date
-        );
-      })
-      .map((document) => ({
-        id: `document:${document.id}`,
-        title: document.title || document.file_name || "Untitled document",
-        sourceType: "document",
-        sourceId: document.id,
-        expiryDate: document.expiry_date || "",
-      })),
-    ...savedAlerts
-      .filter(
-        (alert) =>
-          alert.source_type !== "document" && alert.status !== "resolved",
-      )
-      .map((alert) => ({
-        id: alert.id,
-        title: alert.title || "Untitled record",
-        sourceType: alert.source_type || null,
-        sourceId: alert.source_id || null,
-        expiryDate: alert.expiry_date || "",
-      })),
+) {
+  const urgent = papers
+    .filter((paper) => expiryState(paper.expiryDate, now) !== "none")
+    .sort((first, second) =>
+      (first.expiryDate || "").localeCompare(second.expiryDate || ""),
+    );
+  return [
+    ...urgent,
+    ...papers.filter((paper) => expiryState(paper.expiryDate, now) === "none"),
   ];
-
-  return candidates
-    .filter((alert) => isInsideThreeMonthAlertWindow(alert.expiryDate, now))
-    .map((alert) => ({
-      ...alert,
-      level: calculateExpiryAlertLevel(alert.expiryDate, now),
-    }))
-    .sort((first, second) => first.expiryDate.localeCompare(second.expiryDate));
-}
-
-/** Expired, or expiring within 14 days. */
-export function isUrgentExpiry(alert: Pick<ActiveExpiryAlert, "level">) {
-  return alert.level === "expired" || alert.level === "critical";
 }
 
 function parseIsoDate(value: string | null | undefined) {

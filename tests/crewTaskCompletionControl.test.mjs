@@ -89,7 +89,9 @@ test("only the trailing checkbox button can complete a task; text and surroundin
   assert.deepEqual(handlers, [button]);
 
   const row = tree.props.children[0];
-  const [taskText, controlColumn] = row.props.children;
+  const [textColumn, controlColumn] = row.props.children;
+  const [taskText] = textColumn.props.children;
+  assert.equal(textColumn.props.onClick, undefined);
   assert.equal(taskText.type, "p");
   assert.equal(taskText.props.children, "Inspect the engine room");
   assert.equal(taskText.props.onClick, undefined);

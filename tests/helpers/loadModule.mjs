@@ -57,12 +57,72 @@ export function loadModule(path, mocks = {}) {
 }
 
 /**
+ * Lets an API route run as the member whose id is sent as the bearer token.
+ * Everything between the request and the database stays real.
+ */
+export function signedInMocks(database, account = {}) {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "service";
+  return {
+    "@supabase/supabase-js": { createClient: () => database },
+    "app/lib/activeBearerServer.ts": {
+      authenticateActiveBearer: async ({ token }) => ({
+        ok: true,
+        user: { id: token, email: "member@example.invalid", ...account },
+      }),
+    },
+    "app/lib/requestRateLimitServer.ts": {
+      consumeRequestRateLimit: () => ({ allowed: true }),
+    },
+  };
+}
+
+/** A request to one of BlueDeck's own addresses. */
+export function memberRequest(method, { userId, body, query = "" } = {}) {
+  return new Request(`https://www.bluedeck.app/api/test${query}`, {
+    method,
+    headers: {
+      ...(userId ? { Authorization: `Bearer ${userId}` } : {}),
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+}
+
+/** What the client reports when the database refuses or cannot be reached. */
+function failure(code) {
+  return code === "offline"
+    ? { data: null, error: { code: "", message: "fetch failed" }, status: 0 }
+    : { data: null, error: { code, message: code }, status: 400 };
+}
+
+/** Reads or("status.neq.completed,status.is.null"); nested rules match all. */
+function eitherOf(condition) {
+  const rules = condition
+    .split(",")
+    .map((rule) => rule.match(/^(\w+)\.(eq|neq|gte|is)\.([^()]*)$/));
+  if (!rules.every(Boolean)) return () => true;
+  return (row) =>
+    rules.some(([, key, compare, value]) => {
+      const stored = row[key] ?? null;
+      if (compare === "is") return stored === null;
+      if (stored === null) return false;
+      if (compare === "gte") return String(stored) >= value;
+      return (String(stored) === value) === (compare === "eq");
+    });
+}
+
+/**
  * A small stand-in for the Supabase client. Filters work on plain rows and
  * every write is recorded, so tests can check what a route really changed.
+ * `files` are the stored files as "bucket/path"; without it every file exists.
+ * `fail` names the tables that answer with an error code, or with "offline".
  */
-export function fakeDatabase(tables, { onRpc, fail = {} } = {}) {
+export function fakeDatabase(tables, { onRpc, fail = {}, files } = {}) {
   const writes = [];
   const rpcs = [];
+  const removedFiles = [];
 
   function query(table) {
     const filters = [];
@@ -72,7 +132,7 @@ export function fakeDatabase(tables, { onRpc, fail = {} } = {}) {
     let skip = 0;
 
     const run = () => {
-      if (fail[table]) return { data: null, error: { code: fail[table] } };
+      if (fail[table]) return failure(fail[table]);
       const rows = (tables[table] || []).filter((row) =>
         filters.every((matches) => matches(row)),
       );
@@ -95,17 +155,19 @@ export function fakeDatabase(tables, { onRpc, fail = {} } = {}) {
       return finish(rows.slice(skip, skip + limit));
     };
     const finish = (rows) => {
-      if (!single) return { data: rows, error: null, count: rows.length };
-      if (rows.length === 1) return { data: rows[0], error: null };
+      if (!single) {
+        return { data: rows, error: null, count: rows.length, status: 200 };
+      }
+      if (rows.length === 1) return { data: rows[0], error: null, status: 200 };
       return single === "maybe" && rows.length === 0
-        ? { data: null, error: null }
-        : { data: null, error: { code: "PGRST116" } };
+        ? { data: null, error: null, status: 200 }
+        : failure("PGRST116");
     };
 
     const builder = {
       select: () => builder,
       order: () => builder,
-      or: () => builder,
+      or: (condition) => (filters.push(eitherOf(condition)), builder),
       limit: (count) => ((limit = count), builder),
       range: (from, to) => ((limit = to - from + 1), (skip = from), builder),
       eq: (key, value) => (filters.push((row) => row[key] === value), builder),
@@ -130,6 +192,7 @@ export function fakeDatabase(tables, { onRpc, fail = {} } = {}) {
   return {
     writes,
     rpcs,
+    removedFiles,
     from: query,
     async rpc(name, args) {
       rpcs.push({ name, args });
@@ -144,6 +207,17 @@ export function fakeDatabase(tables, { onRpc, fail = {} } = {}) {
           })),
           error: null,
         }),
+        createSignedUrl: async (path) =>
+          files && !files.includes(`${bucket}/${path}`)
+            ? { data: null, error: { message: "Object not found" } }
+            : {
+                data: { signedUrl: `https://signed.example/${bucket}/${path}` },
+                error: null,
+              },
+        remove: async (paths) => {
+          removedFiles.push(...paths.map((path) => `${bucket}/${path}`));
+          return { data: paths, error: null };
+        },
       }),
     },
   };

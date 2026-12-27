@@ -8,20 +8,14 @@ import {
   ArrowRight,
   BriefcaseBusiness,
   Camera,
-  CheckCircle2,
   ClipboardCheck,
-  Inbox,
-  NotebookPen,
   LoaderCircle,
   Plus,
   RefreshCw,
   ShieldCheck,
-  Ship,
   ShipWheel,
   Trash2,
-  UserPlus,
   UserRound,
-  type LucideIcon,
 } from "lucide-react";
 import { useLanguage } from "../components/LanguageProvider";
 import { isExpiredAuthSession } from "../lib/authSessionErrors";
@@ -40,13 +34,13 @@ import {
   signCrewPortfolioReferences,
 } from "../lib/crewPortfolioStorage";
 import { supabase } from "../lib/supabase";
-import { notify } from "../lib/feedback";
 import { heicOpenFailedMessage, photoInputAccept } from "../lib/photoUpload";
-import {
-  pendingEmployerRequestsLabel,
-  usePendingEmployerRequests,
-} from "../lib/usePendingEmployerRequests";
 import { resolveSupabaseUrl } from "../lib/supabaseConfig";
+import {
+  DashboardDeckEntry,
+  DashboardInvitations,
+} from "./DashboardDeck";
+import { DashboardEntry } from "./DashboardEntry";
 import TeamCouplePanel from "./TeamCouplePanel";
 import styles from "./dashboard.module.css";
 
@@ -62,50 +56,16 @@ type DashboardProfile = {
   dashboard_photo_url?: string;
 };
 
-type DashboardYachtInvite = {
-  id: string;
-  yacht_id: string;
-  yacht_name: string;
-  position?: string;
-  department?: string;
-  public_crew_id?: string;
-  invited_email?: string;
-  created_at?: string;
-  crew_profile_id?: string;
-  sender_name?: string;
-  sender_role?: string;
-  token?: string;
-};
-
-type DashboardDeck = {
-  id: string;
-  yacht_id: string;
-  yacht_name: string;
-  position?: string;
-  department?: string;
-};
-
 const dashboardCopy = {
   en: {
     profileDescription: "Crew ID, documents and CV.",
     galleryDescription: "Your professional photo gallery.",
-    inviteBadge: "Invite",
-    inviteTitle: "Yacht Invite",
-    invitedBy: "You are invited by",
-    invitedFor: "for",
-    crewDuty: "crew duty",
-    sent: "Sent",
-    from: "From",
-    blueDeckCaptain: "BlueDeck captain",
-    blueDeckYacht: "BlueDeck yacht",
-    acceptingInvite: "Accepting...",
-    acceptInvite: "Accept Yacht Invite",
-    additionalDecks: (count: number) => `+${count} additional ${count === 1 ? "deck" : "decks"}`,
     captainWorkspaceDescription: "Yachts, crew and onboard operations.",
     openWorkspace: "Open workspace",
     hiringDescription: "Job posts, applicants and hiring.",
     applicationsTitle: "My Applications",
     applicationsDescription: "Track your applications and their status.",
+    administrationDescription: "Messages, yachts and the blog.",
     photoUpdateFailed: "Your photo could not be updated.",
     photoStorageUnavailable: "Photo storage is not ready yet. Please try again later.",
     photoRemoveFailed: "Your photo could not be removed.",
@@ -113,29 +73,16 @@ const dashboardCopy = {
     loadFailedTitle: "Your dashboard could not be loaded",
     loadFailedDescription: "We could not load your account access. Please try again to open your workspace.",
     tryAgain: "Try again",
-    inviteLinkIncomplete: "This invitation link is incomplete. Ask the sender to create a new invitation.",
-    inviteAcceptFailed: "Invitation could not be accepted.",
   },
   tr: {
     profileDescription: "Mürettebat kimliğiniz, belgeleriniz ve CV’niz.",
     galleryDescription: "Profesyonel fotoğraf galeriniz.",
-    inviteBadge: "Davet",
-    inviteTitle: "Yat Daveti",
-    invitedBy: "Şu yat tarafından davet edildiniz:",
-    invitedFor: "Görev",
-    crewDuty: "mürettebat görevi",
-    sent: "Gönderildi",
-    from: "Gönderen",
-    blueDeckCaptain: "BlueDeck kaptanı",
-    blueDeckYacht: "BlueDeck yatı",
-    acceptingInvite: "Kabul ediliyor...",
-    acceptInvite: "Yat Davetini Kabul Et",
-    additionalDecks: (count: number) => `+${count} ek tekne`,
     captainWorkspaceDescription: "Yatlar, mürettebat ve tekne operasyonları.",
     openWorkspace: "Çalışma alanını aç",
     hiringDescription: "İş ilanları, adaylar ve işe alım.",
     applicationsTitle: "Başvurularım",
     applicationsDescription: "Başvurularınızı ve güncel durumlarını takip edin.",
+    administrationDescription: "Mesajlar, yatlar ve blog.",
     photoUpdateFailed: "Fotoğrafınız güncellenemedi.",
     photoStorageUnavailable: "Fotoğraf depolama alanı henüz hazır değil. Lütfen daha sonra tekrar deneyin.",
     photoRemoveFailed: "Fotoğrafınız kaldırılamadı.",
@@ -143,8 +90,6 @@ const dashboardCopy = {
     loadFailedTitle: "Dashboard yüklenemedi",
     loadFailedDescription: "Hesap erişiminizi yükleyemedik. Çalışma alanınızı açmak için lütfen tekrar deneyin.",
     tryAgain: "Tekrar dene",
-    inviteLinkIncomplete: "Bu davet bağlantısı eksik. Gönderenden yeni bir davet oluşturmasını isteyin.",
-    inviteAcceptFailed: "Davet kabul edilemedi.",
   },
 } as const;
 
@@ -152,13 +97,6 @@ function cleanDisplayName(profile?: DashboardProfile | null) {
   const name = profile?.full_name?.trim();
   if (name && name !== profile?.email) return name;
   return "";
-}
-
-function uniqueById<T extends { id?: string }>(items: T[]) {
-  return items.filter(
-    (item, index, list) =>
-      Boolean(item.id) && list.findIndex((candidate) => candidate.id === item.id) === index
-  );
 }
 
 function DashboardPhotoControl({
@@ -276,137 +214,17 @@ function DashboardPhotoControl({
   );
 }
 
-function DashboardEntry({
-  href,
-  title,
-  description,
-  icon: Icon,
-  badge,
-}: {
-  href: string;
-  title: string;
-  description: string;
-  icon: LucideIcon;
-  badge?: string;
-}) {
-  return (
-    <Link href={href} className={styles.entry} aria-label={badge ? `${title} (${badge})` : title}>
-      <span className={styles.entryIcon}><Icon aria-hidden /></span>
-      <div className={styles.entryCopy}>
-        <h2>{title}{badge ? <span className={styles.entryBadge}>{badge}</span> : null}</h2>
-        <p>{description}</p>
-      </div>
-      <span className={styles.entryArrow}><ArrowRight aria-hidden /></span>
-    </Link>
-  );
-}
-
 export default function DashboardPage() {
   const { language, t } = useLanguage();
   const copy = dashboardCopy[language];
   const [profile, setProfile] = useState<DashboardProfile | null>(null);
   const [accountCapabilities, setAccountCapabilities] =
     useState<AccountCapabilities | null>(null);
-  const pendingRequests = usePendingEmployerRequests(profile?.is_admin === true);
   const [loading, setLoading] = useState(true);
   const [photoUploading, setPhotoUploading] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
-  const [deckInvites, setDeckInvites] = useState<DashboardYachtInvite[]>([]);
-  const [myDecks, setMyDecks] = useState<DashboardDeck[]>([]);
-  const [acceptingInviteId, setAcceptingInviteId] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  async function hydrateDeckAccess(crewProfile: any, userEmail?: string | null) {
-    const normalizedEmail = (userEmail || crewProfile?.email || "").trim().toLowerCase();
-    const inviteQueries = [];
-
-    if (normalizedEmail) {
-      inviteQueries.push(
-        supabase
-          .from("crew_invitations")
-          .select("*")
-          .eq("status", "pending")
-          .eq("invited_email", normalizedEmail)
-          .order("created_at", { ascending: false })
-      );
-    }
-
-    if (crewProfile?.id) {
-      inviteQueries.push(
-        supabase
-          .from("crew_invitations")
-          .select("*")
-          .eq("status", "pending")
-          .eq("crew_profile_id", crewProfile.id)
-          .order("created_at", { ascending: false })
-      );
-    }
-
-    const inviteResponses = await Promise.all(inviteQueries);
-    const inviteRows = uniqueById(inviteResponses.flatMap((response) => response.data || []));
-
-    let membershipRows: any[] = [];
-    if (crewProfile?.id) {
-      const { data } = await supabase
-        .from("yacht_crew_memberships")
-        .select("*")
-        .eq("crew_profile_id", crewProfile.id)
-        .eq("status", "active")
-        .order("created_at", { ascending: false });
-      membershipRows = data || [];
-    }
-
-    const yachtIds = Array.from(
-      new Set([
-        ...inviteRows.map((item) => item.yacht_id),
-        ...membershipRows.map((item) => item.yacht_id),
-      ].filter(Boolean))
-    );
-
-    let yachtMap = new Map<string, any>();
-    let profileMap = new Map<string, any>();
-
-    if (yachtIds.length) {
-      const { data: yachts } = await supabase
-        .from("yachts")
-        .select("id, name, owner_id")
-        .in("id", yachtIds);
-      yachtMap = new Map((yachts || []).map((yacht: any) => [yacht.id, yacht]));
-
-      const ownerIds = Array.from(new Set((yachts || []).map((yacht: any) => yacht.owner_id).filter(Boolean)));
-      if (ownerIds.length) {
-        const { data: senders } = await supabase
-          .from("profiles")
-          .select("id, full_name, email, role")
-          .in("id", ownerIds);
-        profileMap = new Map((senders || []).map((sender: any) => [sender.id, sender]));
-      }
-    }
-
-    setDeckInvites(
-      inviteRows.map((invite: any) => {
-        const yacht = yachtMap.get(invite.yacht_id);
-        const sender = yacht?.owner_id ? profileMap.get(yacht.owner_id) : null;
-        return {
-          ...invite,
-          yacht_name: yacht?.name || "BlueDeck yacht",
-          sender_name: cleanDisplayName(sender) || sender?.email || "BlueDeck captain",
-          sender_role: sender?.role || "Captain",
-        };
-      })
-    );
-
-    setMyDecks(
-      membershipRows.map((membership) => ({
-        id: membership.id,
-        yacht_id: membership.yacht_id,
-        yacht_name: yachtMap.get(membership.yacht_id)?.name || "BlueDeck yacht",
-        position: membership.position,
-        department: membership.department,
-      }))
-    );
-  }
 
   async function loadDashboard() {
     setLoading(true);
@@ -515,15 +333,6 @@ export default function DashboardPage() {
         dashboard_photo_url: dashboardPhotoUrl,
       });
       setAccountCapabilities(capabilities);
-      if (capabilities?.canUseCrewWorkspace === true) {
-        await hydrateDeckAccess(
-          crewProfile,
-          profileData?.email || crewProfile?.email || user.email,
-        );
-      } else {
-        setDeckInvites([]);
-        setMyDecks([]);
-      }
     } catch {
       setLoadFailed(true);
     } finally {
@@ -598,55 +407,6 @@ export default function DashboardPage() {
     }
   }
 
-  async function acceptDashboardInvite(invite: DashboardYachtInvite) {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      window.location.href = "/login";
-      return;
-    }
-
-    if (!invite.token) {
-      notify.error(copy.inviteLinkIncomplete);
-      return;
-    }
-
-    setAcceptingInviteId(invite.id);
-    try {
-      const response = await fetch(
-        `/api/crew-invitations/${encodeURIComponent(invite.token)}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        },
-      );
-      const payload: unknown = await response.json();
-      const error =
-        payload && typeof payload === "object"
-          ? (payload as Record<string, unknown>).error
-          : null;
-
-      if (!response.ok) {
-        notify.error(
-          typeof error === "string"
-            ? error
-            : copy.inviteAcceptFailed,
-        );
-        return;
-      }
-
-      await loadDashboard();
-    } catch {
-      notify.error(copy.inviteAcceptFailed);
-    } finally {
-      setAcceptingInviteId("");
-    }
-  }
-
   useEffect(() => {
     loadDashboard();
   }, []);
@@ -712,18 +472,6 @@ export default function DashboardPage() {
           : normalizedRole === "owner"
             ? t("login.roleOwner")
             : t("login.roleCrew");
-  const dashboardCardClass =
-    "bd-focus bd-dashboard-card rounded-2xl p-6 transition-colors [&>h2]:text-xl [&>h2]:tracking-[-0.02em] [&>p]:text-sm";
-  const inviteSenderRole = deckInvites[0]?.sender_role?.trim().toLowerCase();
-  const inviteSenderRoleLabel =
-    inviteSenderRole === "owner"
-      ? t("login.roleOwner")
-      : inviteSenderRole === "management"
-        ? t("login.roleManagement")
-        : inviteSenderRole === "crew"
-          ? t("login.roleCrew")
-          : t("login.roleCaptain");
-
   return (
     <main
       id="main-content"
@@ -782,128 +530,24 @@ export default function DashboardPage() {
         </header>
 
         {hasCrewWorkspace ? (
-          <div className={styles.personalLinks}>
-            <DashboardEntry
-              href="/profile"
-              title={t("topbar.myProfile")}
-              description={copy.profileDescription}
-              icon={UserRound}
-            />
-            <DashboardEntry
-              href="/my-blue"
-              title={t("topbar.myBlue")}
-              description={copy.galleryDescription}
-              icon={Camera}
-            />
-          </div>
-        ) : null}
-
-        {hasCrewWorkspace && (deckInvites.length > 0 || myDecks.length > 0) ? (
-          <div className={styles.deckAccess}>
-          {hasCrewWorkspace && deckInvites.length > 0 ? (
-            <div className="bd-dashboard-card rounded-2xl p-6">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-700 text-white shadow-lg shadow-cyan-950/15">
-                  <UserPlus className="h-6 w-6" />
-                </div>
-                <span className="rounded-full bg-amber-100 px-3 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-amber-800">
-                  {copy.inviteBadge}
-                </span>
-              </div>
-              <h2 className="mt-5 text-3xl font-semibold text-slate-950">
-                {copy.inviteTitle}
-              </h2>
-              <div className="mt-4 rounded-2xl border border-cyan-100 bg-white/72 p-4">
-                <p className="text-sm font-semibold leading-6 text-slate-600">
-                  {language === "tr" ? (
-                    <>
-                      <span data-i18n-ignore className="font-black text-slate-950">
-                        {deckInvites[0].yacht_name === "BlueDeck yacht"
-                          ? copy.blueDeckYacht
-                          : deckInvites[0].yacht_name}
-                      </span>{" "}
-                      tarafından{" "}
-                      <span className="font-black text-cyan-800">
-                        {deckInvites[0].position || copy.crewDuty}
-                      </span>{" "}
-                      görevi için davet edildiniz.
-                    </>
-                  ) : (
-                    <>
-                      {copy.invitedBy}{" "}
-                      <span data-i18n-ignore className="font-black text-slate-950">
-                        {deckInvites[0].yacht_name}
-                      </span>{" "}
-                      {copy.invitedFor}{" "}
-                      <span className="font-black text-cyan-800">
-                        {deckInvites[0].position || copy.crewDuty}
-                      </span>
-                      .
-                    </>
-                  )}
-                </p>
-                <div className="mt-3 space-y-1 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
-                  <p>
-                    {copy.sent}:{" "}
-                    {deckInvites[0].created_at
-                      ? new Date(deckInvites[0].created_at).toLocaleDateString(
-                          language === "tr" ? "tr-TR" : "en-GB",
-                        )
-                      : "-"}
-                  </p>
-                  <p>
-                    {copy.from}:{" "}
-                    <span data-i18n-ignore>
-                      {inviteSenderRoleLabel} ·{" "}
-                      {deckInvites[0].sender_name === "BlueDeck captain"
-                        ? copy.blueDeckCaptain
-                        : deckInvites[0].sender_name || copy.blueDeckCaptain}
-                    </span>
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => acceptDashboardInvite(deckInvites[0])}
-                disabled={acceptingInviteId === deckInvites[0].id}
-                className="bd-focus bd-primary-action mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-black text-white transition disabled:opacity-60"
-              >
-                <CheckCircle2 className="h-5 w-5" />
-                {acceptingInviteId === deckInvites[0].id
-                  ? copy.acceptingInvite
-                  : copy.acceptInvite}
-              </button>
+          <>
+            <DashboardInvitations />
+            <div className={styles.personalLinks}>
+              <DashboardDeckEntry />
+              <DashboardEntry
+                href="/profile"
+                title={t("topbar.myProfile")}
+                description={copy.profileDescription}
+                icon={UserRound}
+              />
+              <DashboardEntry
+                href="/my-blue"
+                title={t("topbar.myBlue")}
+                description={copy.galleryDescription}
+                icon={Camera}
+              />
             </div>
-          ) : hasCrewWorkspace && myDecks.length > 0 ? (
-            <Link
-              href="/crew/tasks"
-              className={dashboardCardClass}
-            >
-              <Ship className="h-8 w-8 text-cyan-700" />
-              <h2 className="mt-5 text-3xl font-semibold text-slate-950">
-                {t("topbar.myDeck")}
-              </h2>
-              <p className="mt-3 leading-7 text-slate-600">
-                <span data-i18n-ignore>
-                  {myDecks[0].yacht_name === "BlueDeck yacht"
-                    ? copy.blueDeckYacht
-                    : myDecks[0].yacht_name}
-                </span>
-                {myDecks[0].position ? (
-                  <>
-                    {" · "}
-                    <span>{myDecks[0].position}</span>
-                  </>
-                ) : null}
-              </p>
-              {myDecks.length > 1 && (
-                <p className="mt-3 inline-flex rounded-full bg-cyan-50 px-3 py-1 text-xs font-black uppercase tracking-[0.14em] text-cyan-800">
-                  {copy.additionalDecks(myDecks.length - 1)}
-                </p>
-              )}
-            </Link>
-          ) : null}
-          </div>
+          </>
         ) : null}
 
         {canManageYachts ? (
@@ -954,29 +598,12 @@ export default function DashboardPage() {
         ) : null}
 
         {profile?.is_admin ? (
-          <div className={styles.adminLinks} data-i18n-ignore>
+          <div className={styles.adminLinks}>
             <DashboardEntry
-              href="/admin/blog"
-              title={language === "tr" ? "Blog yönetimi" : "Blog studio"}
-              description={language === "tr"
-                ? "Yazı oluşturun, kapak ekleyin, önizleyin ve yayınlarınızı yönetin."
-                : "Create articles, add covers, preview and manage your publications."}
-              icon={NotebookPen}
-            />
-            <DashboardEntry
-              href="/admin/contact-messages"
-              title={language === "tr" ? "İletişim mesajları" : "Contact messages"}
-              description={language === "tr"
-                ? "Gelen mesajları okuyun, işaretleyin ve arşivleyin."
-                : "Read, mark and archive incoming contact messages."}
-              icon={Inbox}
-            />
-            <DashboardEntry
-              href="/admin/employer-access"
-              title={t("dashboard.employerApprovals")}
-              description={t("dashboard.employerApprovalsText")}
+              href="/admin"
+              title={t("topbar.administration")}
+              description={copy.administrationDescription}
               icon={ShieldCheck}
-              badge={pendingRequests ? pendingEmployerRequestsLabel(pendingRequests, language) : undefined}
             />
           </div>
         ) : null}

@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { loadModule } from "./helpers/loadModule.mjs";
+
+const { checklistTaskIdeas } = loadModule("app/lib/checklistTaskIdeas.ts");
+const { checklistTaskCategories } = loadModule("app/lib/yachtOperations.ts");
+const { searchText } = loadModule("app/lib/searchText.ts");
+const { steadyLink } = loadModule("app/lib/steadyLinks.ts");
+
+test("a search finds words without their accents", () => {
+  assert.equal(searchText("  GÜVERTE  Işıkları "), "guverte isiklari");
+  assert.equal(searchText("İskele"), searchText("iskele"));
+  assert.equal(searchText("Şamandıra"), "samandira");
+  assert.equal(searchText("Résumé"), "resume");
+});
+
+test("every kind of work offers tasks in both languages", () => {
+  for (const { id } of checklistTaskCategories) {
+    for (const [language, letters] of [
+      ["en", "abcdefghijklmnoprstuvw"],
+      ["tr", "abcdefghiklmnoprstuvyz"],
+    ]) {
+      const found = [...letters].flatMap((letter) =>
+        checklistTaskIdeas(letter, id, language, 100),
+      );
+      assert.ok(
+        new Set(found).size >= 15,
+        `${id} has too few tasks (${language})`,
+      );
+    }
+  }
+});
+
+test("suggestions follow what is typed", () => {
+  assert.deepEqual(checklistTaskIdeas("", "deck", "tr"), []);
+  assert.deepEqual(checklistTaskIdeas("  ", "deck", "tr"), []);
+  assert.deepEqual(checklistTaskIdeas("deck", "unknown", "en"), []);
+
+  const washing = checklistTaskIdeas("wash dow", "deck", "en");
+  assert.deepEqual(washing, ["Wash down the exterior decks"]);
+  assert.deepEqual(
+    checklistTaskIdeas("wash down the exterior decks", "deck", "en"),
+    [],
+    "what is typed already is not offered again",
+  );
+  const turkish = checklistTaskIdeas("guverte", "deck", "tr", 20);
+  assert.ok(turkish.length > 1);
+  for (const task of turkish) assert.match(searchText(task), /\bguverte/);
+  assert.ok(checklistTaskIdeas("k", "deck", "tr").length <= 4);
+
+  const checks = checklistTaskIdeas("check", "deck", "en", 50);
+  const beginnings = checks.map((task) => /^check/i.test(task));
+  assert.ok(
+    beginnings.indexOf(false) === -1 ||
+      !beginnings.slice(beginnings.indexOf(false)).includes(true),
+    "tasks that begin with the typed word come first",
+  );
+});
+
+test("a photo keeps its link while that link works", (t) => {
+  let now = Date.parse("2026-12-27T08:00:00Z");
+  t.mock.method(Date, "now", () => now);
+  const link = (key, file = "a.jpg") =>
+    `https://files.example/${file}?token=${key}`;
+  assert.equal(steadyLink(link("first")), link("first"));
+  now += 44 * 60_000;
+  assert.equal(steadyLink(link("second")), link("first"));
+  assert.equal(steadyLink(link("other", "b.jpg")), link("other", "b.jpg"));
+  now += 60_000;
+  assert.equal(steadyLink(link("third")), link("third"));
+  assert.equal(steadyLink("/logo.png"), "/logo.png");
+  assert.equal(steadyLink(""), "");
+});

@@ -28,9 +28,9 @@ const en = {
   "topbar.myProfile": "My Profile",
   "topbar.myBlue": "My Blue",
   "topbar.myDeck": "My Deck",
-  "topbar.captainWorkspace": "Captain Workspace",
+  "topbar.captainWorkspace": "My yachts",
   "topbar.hiring": "My Job Postings & Hiring",
-  "topbar.employerApprovals": "Employer approvals",
+  "topbar.administration": "Administration",
   "topbar.language": "Language",
   "topbar.profilePhoto": "Profile photo",
   "topbar.addPhoto": "Add photo",
@@ -47,9 +47,6 @@ const en = {
   "dashboard.findJob": "Find a Job",
   "dashboard.findJobText":
     "Explore current yacht roles and submit secure applications.",
-  "dashboard.employerApprovals": "Employer Approvals",
-  "dashboard.employerApprovalsText":
-    "Review and decide who can publish roles on BlueDeck.",
   "nav.yachts": "Yachts",
   "nav.services": "Services",
   "nav.management": "Management",
@@ -417,9 +414,9 @@ const tr: Record<TranslationKey, string> = {
   "topbar.myProfile": "Profilim",
   "topbar.myBlue": "My Blue",
   "topbar.myDeck": "My Deck",
-  "topbar.captainWorkspace": "Kaptan Çalışma Alanı",
+  "topbar.captainWorkspace": "Yatlarım",
   "topbar.hiring": "İş İlanlarım ve İşe Alım",
-  "topbar.employerApprovals": "İşveren Onayları",
+  "topbar.administration": "Yönetim",
   "topbar.language": "Dil",
   "topbar.profilePhoto": "Profil fotoğrafı",
   "topbar.addPhoto": "Fotoğraf ekle",
@@ -436,9 +433,6 @@ const tr: Record<TranslationKey, string> = {
   "dashboard.findJob": "İş Bul",
   "dashboard.findJobText":
     "Güncel yat ilanlarını incele ve güvenli başvuru gönder.",
-  "dashboard.employerApprovals": "İşveren Onayları",
-  "dashboard.employerApprovalsText":
-    "BlueDeck’te kimlerin ilan yayınlayabileceğini incele ve karara bağla.",
   "nav.yachts": "Yatlar",
   "nav.services": "Hizmetler",
   "nav.management": "Yönetim",
@@ -1105,11 +1099,6 @@ function translateDynamicPhrase(phrase: string, language: Language) {
 
   const cvDocsMatch = phrase.match(/^(\d+)\s+CV docs$/i);
   if (cvDocsMatch) return `${cvDocsMatch[1]} CV belgesi`;
-
-  const authorityMatch = phrase.match(/^(.+) is outside your checklist authority\.$/i);
-  if (authorityMatch) {
-    return `${translatePhrase(authorityMatch[1], language)} bölümü için kontrol listesi oluşturma yetkiniz yok.`;
-  }
 
   const documentLimitMatch = phrase.match(
     /^You can add up to (\d+) documents and certificates to your BlueDeck CV\.$/i,

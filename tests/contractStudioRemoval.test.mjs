@@ -53,7 +53,7 @@ test("menus, dashboard, yacht home and crew workspace no longer offer contracts"
     "app/yachts/[id]/crew/page.tsx",
     "app/crew/tasks/page.tsx",
     "app/invitations/[token]/page.tsx",
-    "app/find-crew/[crewId]/InviteCrewPanel.tsx",
+    "app/find-crew/[crewId]/PublicCrewProfile.tsx",
     "app/yacht-os/page.tsx",
     "app/YachtOsSection.tsx",
   ]) {

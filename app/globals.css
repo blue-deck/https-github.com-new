@@ -47,6 +47,18 @@
   --bluedeck-control-ring: rgba(8, 126, 164, 0.18);
   --bluedeck-placeholder: #5b7086;
   --bluedeck-surface-muted: #f0f6f8;
+  --bluedeck-ink: #071f3c;
+  --bluedeck-text: #10263f;
+  --bluedeck-muted: #5a6e84;
+  --bluedeck-hairline: #e4ebf1;
+  --bluedeck-primary: #052440;
+  --bluedeck-primary-hover: #0b3e5e;
+  --bluedeck-outline: #19a3c3;
+  --bluedeck-outline-tint: #effaff;
+  --bluedeck-focus: #087e9b;
+  --bluedeck-danger-bg: #fff1f3;
+  --bluedeck-danger-line: #f3d4d8;
+  --bluedeck-danger-ink: #a3283a;
   --public-header-height: 72px;
   --public-header-height-mobile: 64px;
   --sidebar-width: 260px;
@@ -371,6 +383,12 @@ textarea:-webkit-autofill:focus {
   position: fixed;
   inset: auto 0 0;
   z-index: 300;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1802,7 +1820,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
       select
     ) {
     border-color: var(--bluedeck-control-border) !important;
-    background: var(--bluedeck-control-bg) !important;
+    background-color: var(--bluedeck-control-bg) !important;
     color: var(--ocean-ink) !important;
     -webkit-text-fill-color: var(--ocean-ink) !important;
     caret-color: var(--bluedeck-accent-on-light);
@@ -1833,7 +1851,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
       select
     ):hover:not(:disabled) {
     border-color: var(--bluedeck-control-border-hover) !important;
-    background: var(--bluedeck-control-bg-hover) !important;
+    background-color: var(--bluedeck-control-bg-hover) !important;
   }
 
   .bd-app-page :is(
@@ -1874,7 +1892,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
     ):focus-visible {
     border-color: var(--bluedeck-accent-on-light) !important;
     outline: none !important;
-    background: #ffffff !important;
+    background-color: #ffffff !important;
     box-shadow:
       0 0 0 3px var(--bluedeck-control-ring),
       inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
@@ -1888,7 +1906,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
 
   .bd-app-page :is(input, textarea, select):disabled {
     cursor: not-allowed;
-    background: var(--bluedeck-canvas-strong) !important;
+    background-color: var(--bluedeck-canvas-strong) !important;
     color: #6b7b8f !important;
     -webkit-text-fill-color: #6b7b8f !important;
     opacity: 0.78;
