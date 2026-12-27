@@ -245,7 +245,7 @@ export default function YachtOsPage() {
       </section>
 
       <section className={styles.faq}><div><p className={styles.eyebrow}>YACHT-OS / FAQ</p><h2>{c.faqTitle}</h2></div><div>{c.faqs.map(([q, a]) => <details key={q}><summary>{q}<span><ChevronDown size={18}/></span></summary><p>{a}</p></details>)}</div></section>
-      <section className={styles.finalCta}><Image src="/media/bluedeck-yacht-hero-v2.webp" alt="" fill sizes="100vw" className={styles.cover}/><div className={styles.finalShade}/><div className={styles.finalContent} data-reveal><p className={styles.eyebrow}>{c.finalKicker}</p><h2>{c.finalA}<br/><em>{c.finalB}</em></h2><p>{c.finalText}</p><div><Link href={accountHref} className={styles.whiteButton}>{accountLabel}<ArrowUpRight size={18}/></Link><Link href="/contact" className={styles.quietButton}>{c.finalSecondary}</Link></div><small>{c.footerNote}</small></div></section>
+      <section className={styles.finalCta}><Image src="/media/bluedeck-yacht-hero-v2.webp" alt="" fill sizes="100vw" className={styles.cover}/><div className={styles.finalShade}/><div className={styles.finalContent} data-reveal><p className={styles.eyebrow}>{c.finalKicker}</p><h2>{c.finalA}<br/><em>{c.finalB}</em></h2><p>{c.finalText}</p><div><Link href={accountHref} className={styles.whiteButton}>{accountLabel}<ArrowUpRight size={18}/></Link><Link href="/support" className={styles.quietButton}>{c.finalSecondary}</Link></div><small>{c.footerNote}</small></div></section>
     </main>
     <PublicFooter />
   </div>;

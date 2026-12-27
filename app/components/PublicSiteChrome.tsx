@@ -27,7 +27,7 @@ const publicNavigation = [
   { labelKey: "nav.blog", href: "/blog", desktop: true },
   { labelKey: "nav.about", href: "/about", desktop: true },
   { labelKey: "nav.trust", href: "/trust", desktop: false },
-  { labelKey: "nav.contact", href: "/contact", desktop: true },
+  { labelKey: "nav.support", href: "/support", desktop: true },
 ] satisfies Array<{ labelKey: TranslationKey; href: string; desktop: boolean }>;
 
 function isCurrentRoute(pathname: string, href: string) {
@@ -319,7 +319,7 @@ export function PublicFooter() {
           links={[
             [t("nav.about"), "/about"],
             [t("nav.trust"), "/trust"],
-            [t("nav.contact"), "/contact"],
+            [t("nav.support"), "/support"],
           ]}
         />
         <div className="bd-public-footer-contact">
@@ -349,6 +349,7 @@ export function PublicFooter() {
           >
             <Link href="/privacy">{t("footer.privacy")}</Link>
             <Link href="/terms">{t("footer.terms")}</Link>
+            <Link href="/account-deletion">{t("footer.deletion")}</Link>
           </nav>
         </div>
       </div>

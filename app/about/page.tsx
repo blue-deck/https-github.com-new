@@ -63,7 +63,7 @@ export default function AboutPage() {
             </section>
             <section className={styles.contact} aria-labelledby="contact-title">
               <h2 id="contact-title" className={styles.contactTitle}>{content.contact.title}</h2>
-              <Link className={styles.button} href="/contact">{content.contact.link}</Link>
+              <Link className={styles.button} href="/support">{content.contact.link}</Link>
             </section>
           </div>
         </div>

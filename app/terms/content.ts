@@ -103,7 +103,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "ending",
         title: "Leaving BlueDeck and contact",
         paragraphs: [
-          "You may stop using BlueDeck and ask for your account to be deleted at any time. Some records may stay with a yacht or be kept as described in the Privacy Policy.",
+          "You may stop using BlueDeck at any time and delete your account yourself in Settings. The Privacy Policy describes what is deleted and what stays.",
           "Send questions, complaints and legal notices to info@bluedeck.app. When these terms change in an important way they get a new date, and we may ask for your acceptance again.",
         ],
       },
@@ -211,7 +211,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "ending",
         title: "BlueDeck’ten ayrılma ve iletişim",
         paragraphs: [
-          "BlueDeck’i kullanmayı istediğiniz an bırakabilir ve hesabınızın silinmesini isteyebilirsiniz. Bazı kayıtlar yatta kalabilir veya Gizlilik Politikası’nda anlatıldığı şekilde saklanabilir.",
+          "BlueDeck’i kullanmayı istediğiniz an bırakabilir ve hesabınızı Ayarlar sayfasından kendiniz silebilirsiniz. Nelerin silindiği ve nelerin kaldığı Gizlilik Politikası’nda yazar.",
           "Soru, şikâyet ve yasal bildirimlerinizi info@bluedeck.app adresine gönderin. Bu şartlar önemli bir şekilde değiştiğinde yeni bir tarih alır ve onayınızı yeniden isteyebiliriz.",
         ],
       },

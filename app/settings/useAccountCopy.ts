@@ -1,0 +1,47 @@
+"use client";
+
+import { useState } from "react";
+import { useLanguage } from "../components/LanguageProvider";
+import { memberApi, memberApiMessage } from "../lib/memberApi";
+import { saveFile } from "../lib/saveFile";
+import { packAccountCopy } from "./accountCopy";
+
+export type AccountCopyState =
+  | { step: "idle" }
+  | { step: "collecting"; done: number; total: number }
+  | { step: "ready"; archive: Blob; fileName: string; missing: number }
+  | { step: "failed"; message: string };
+
+/**
+ * Collects everything BlueDeck holds about the member into one file. It goes
+ * on while the window is closed; the page only has to stay open.
+ */
+export function useAccountCopy() {
+  const { language } = useLanguage();
+  const [state, setState] = useState<AccountCopyState>({ step: "idle" });
+
+  async function start() {
+    if (state.step === "collecting") return;
+    setState({ step: "collecting", done: 0, total: 0 });
+    try {
+      const data = await memberApi<Record<string, unknown>>(
+        "/api/account/export",
+      );
+      const packed = await packAccountCopy(data, language, (done, total) =>
+        setState({ step: "collecting", done, total }),
+      );
+      setState({ step: "ready", ...packed });
+    } catch (error) {
+      setState({ step: "failed", message: memberApiMessage(error) });
+    }
+  }
+
+  /** Hands the file over. The next copy is collected afresh. */
+  function save() {
+    if (state.step !== "ready") return;
+    saveFile(state.archive, state.fileName);
+    setState({ step: "idle" });
+  }
+
+  return { state, start, save };
+}

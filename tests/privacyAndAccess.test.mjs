@@ -314,12 +314,17 @@ test("a CV claims nothing the crew member did not write", () => {
 test("both languages of the legal pages say the same and match the product", () => {
   const privacy = loadModule("app/privacy/content.ts").privacyContent;
   const terms = loadModule("app/terms/content.ts").termsContent;
-  for (const content of [privacy, terms]) {
+  const deletion = loadModule(
+    "app/account-deletion/content.ts",
+  ).accountDeletionContent;
+  for (const content of [privacy, terms, deletion]) {
     const outline = (language) =>
       content[language].sections.map((section) => [
         section.id,
         section.paragraphs.length,
         section.bullets?.length || 0,
+        section.steps?.length || 0,
+        section.link?.href,
         Boolean(section.closing),
       ]);
     assert.deepEqual(outline("tr"), outline("en"));

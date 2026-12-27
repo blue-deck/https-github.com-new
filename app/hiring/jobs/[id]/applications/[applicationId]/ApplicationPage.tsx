@@ -45,7 +45,11 @@ import type {
   EmployerJobApplicationStatus,
   EmployerJobApplicationView,
 } from "../../../../../lib/jobApplications";
-import { employerApplicationLabel } from "../../../../../lib/jobLabels";
+import {
+  applicantName,
+  employerApplicationLabel,
+  isDeletedAccount,
+} from "../../../../../lib/jobLabels";
 import { formatJobListingNumber } from "../../../../../lib/jobPosts";
 import {
   memberApi,
@@ -98,6 +102,9 @@ const copy = {
       "The job post is offline. Other applicants see that it is filled.",
     goneTitle: "This application no longer exists",
     goneText: "The applicant may have withdrawn it.",
+    leftTitle: "This person deleted their account",
+    leftText:
+      "Their profile can no longer be viewed. The other person is still applying.",
     pausedTitle: "Applications are not available",
     pausedText:
       "Posting was paused for your account. Write to us if you think this is a mistake.",
@@ -145,6 +152,8 @@ const copy = {
       "İlan yayından kalktı. Diğer adaylar pozisyonun dolduğunu görür.",
     goneTitle: "Bu başvuru artık yok",
     goneText: "Aday başvurusunu geri çekmiş olabilir.",
+    leftTitle: "Bu kişi hesabını sildi",
+    leftText: "Profili artık görüntülenemez. Diğer kişinin başvurusu sürüyor.",
     pausedTitle: "Başvurular açılamıyor",
     pausedText:
       "Hesabınız için ilan verme durduruldu. Bir yanlışlık olduğunu düşünüyorsanız bize yazın.",
@@ -178,6 +187,7 @@ export function ApplicationPage({
     data && shownMember === data.memberId
       ? data.candidate
       : other.data?.candidate;
+  const left = Boolean(candidate && isDeletedAccount(candidate.displayName));
 
   const status = data?.application.status;
   const version = data?.application.version;
@@ -201,6 +211,28 @@ export function ApplicationPage({
       .catch(() => undefined)
       .finally(() => setSettled(true));
   }, [address, change, status, version]);
+
+  const decision =
+    data && candidate ? (
+      <Decision
+        view={data}
+        candidate={candidate}
+        availability={
+          (!left &&
+            data.application.members.find((person) => person.id === shownMember)
+              ?.candidate.availabilityStatus) ||
+          ""
+        }
+        address={address}
+        waiting={status === "submitted" && !settled}
+        onChanged={(result) =>
+          change((current) => ({
+            ...current,
+            application: { ...current.application, ...result },
+          }))
+        }
+      />
+    ) : null;
 
   return (
     <Page busy={loading || other.loading}>
@@ -226,7 +258,7 @@ export function ApplicationPage({
             tone="warning"
             title={c.pausedTitle}
             actions={
-              <ButtonLink href="/contact" size="small">
+              <ButtonLink href="/support" size="small">
                 {c.contact}
               </ButtonLink>
             }
@@ -245,34 +277,23 @@ export function ApplicationPage({
               onChange={setMember}
               options={data.application.members.map((person) => ({
                 value: person.id,
-                label: person.candidate.displayName,
+                label: applicantName(person.candidate.displayName, language),
               }))}
             />
           ) : null}
-          {candidate ? (
+          {left ? (
+            <>
+              <EmptyState level={1} icon={UserX} title={c.leftTitle}>
+                {c.leftText}
+              </EmptyState>
+              {decision}
+            </>
+          ) : candidate ? (
             <CrewProfileView
               key={shownMember}
               profile={candidate}
               personal={candidate}
-              actions={
-                <Decision
-                  view={data}
-                  candidate={candidate}
-                  availability={
-                    data.application.members.find(
-                      (person) => person.id === shownMember,
-                    )?.candidate.availabilityStatus || ""
-                  }
-                  address={address}
-                  waiting={status === "submitted" && !settled}
-                  onChanged={(result) =>
-                    change((current) => ({
-                      ...current,
-                      application: { ...current.application, ...result },
-                    }))
-                  }
-                />
-              }
+              actions={decision}
             />
           ) : other.error ? (
             <ErrorState onRetry={() => void other.reload()} />
@@ -314,6 +335,7 @@ function Decision({
   const label = employerApplicationLabel(status, language);
   const everyone = members
     .map((person) => person.candidate.displayName)
+    .filter((name) => !isDeletedAccount(name))
     .join(", ");
 
   async function decide(next: EmployerJobApplicationStatus) {
@@ -417,7 +439,7 @@ function Decision({
                   {c.cv}
                 </CrewPortalAccessLink>
               </ActionRow>
-            ) : (
+            ) : isDeletedAccount(candidate.displayName) ? null : (
               <CardHint>{c.noCv}</CardHint>
             )}
           </Stack>

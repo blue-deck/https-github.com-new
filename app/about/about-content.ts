@@ -14,7 +14,7 @@ export const aboutContent = {
         title: "Crew Management",
         text: "Crew management services focused on the needs of yachts and professional teams, with clear communication, shared responsibilities and professional working relationships at the centre.",
         link: "Discuss your crew needs",
-        href: "/contact",
+        href: "/support",
       },
       {
         title: "Software Solutions",
@@ -51,7 +51,7 @@ export const aboutContent = {
         title: "Mürettebat Yönetimi",
         text: "Yatların ve profesyonel ekiplerin ihtiyaçlarına odaklanan mürettebat yönetimi hizmetleri sunuyoruz. Açık iletişimi, ortak sorumluluk anlayışını ve profesyonel çalışma ilişkilerini hizmetimizin merkezine yerleştiriyoruz.",
         link: "Mürettebat ihtiyaçlarınızı konuşalım",
-        href: "/contact",
+        href: "/support",
       },
       {
         title: "Yazılım Çözümleri",

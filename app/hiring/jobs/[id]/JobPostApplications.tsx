@@ -23,7 +23,10 @@ import {
   type EmployerJobApplicationPage,
   type JobApplicationStatus,
 } from "../../../lib/jobApplications";
-import { employerApplicationLabel } from "../../../lib/jobLabels";
+import {
+  applicantName,
+  employerApplicationLabel,
+} from "../../../lib/jobLabels";
 import { useMemberData } from "../../../lib/memberApi";
 import { positionLabel } from "../../../lib/yachtLabels";
 
@@ -94,7 +97,7 @@ export function JobPostApplications({ jobId }: { jobId: string }) {
                 tone="warning"
                 title={c.pausedTitle}
                 actions={
-                  <ButtonLink href="/contact" size="small">
+                  <ButtonLink href="/support" size="small">
                     {c.contact}
                   </ButtonLink>
                 }
@@ -236,7 +239,11 @@ function ApplicationRow({
   const years = Math.floor(candidate.experienceYears);
   const people =
     members.length > 1
-      ? members.map((member) => member.candidate.displayName).join(" + ")
+      ? members
+          .map(({ candidate: { displayName } }) =>
+            applicantName(displayName, language),
+          )
+          .join(" + ")
       : candidate.displayName;
   const facts = [
     members.length > 1

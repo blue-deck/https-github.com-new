@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Archive, ArrowLeft, ArrowUpRight, Check, Inbox, LoaderCircle, Mail, RefreshCw } from "lucide-react";
 import { useLanguage } from "../../components/LanguageProvider";
 import { supabase } from "../../lib/supabase";
-import { CONTACT_TOPIC_LABELS } from "../../contact/contactForm";
+import { CONTACT_TOPIC_LABELS } from "../../lib/contactForm";
 import type { ContactInboxCounts, ContactInboxFilter, ContactInboxMessage, ContactInboxStatus } from "../../lib/contactInbox";
 import styles from "./inbox.module.css";
 

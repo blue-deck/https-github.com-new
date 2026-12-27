@@ -28,8 +28,8 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Account: name, email, phone number, account type and yacht position.",
           "Crew profile: experience, availability, languages, skills, references, certificates and the files you add to them, profile photo and gallery. You may also add personal details such as date of birth, gender, marital status, height, weight, smoking and visible tattoos, and travel documents such as your passport or visa.",
           "Yacht workspace: yacht details, crew members, invitations, checklists, task photos, documents with their expiry dates, and the official crew list with the travel document details the captain enters.",
-          "Jobs: job posts, applications, cover notes and the copy of your profile sent with an application.",
-          "Contact form: your name, email, subject and message.",
+          "Jobs: job posts, applications, cover notes, the copy of your profile sent with an application, and the jobs and crew you save.",
+          "Support: your name, email, subject and message when you write to us.",
           "Technical records: sign-in sessions, request times, limits based on IP address and service logs.",
         ],
       },
@@ -48,7 +48,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Crew and Captain accounts with a confirmed email are listed in Find Crew automatically. Set Availability to Not available to leave the list at any time. You can still apply for jobs.",
         ],
         bullets: [
-          "Everyone, including visitors without an account: a shortened name, Crew ID, position, location, nationality, availability, languages, skills, preferences, years of experience, professional summary, profile photo, up to four gallery photos, and the number of documents and references.",
+          "Everyone, including visitors without an account: a shortened name, Crew ID, position, location, nationality, availability, languages, skills, preferences, years of experience, professional summary, profile photo, the gallery photos you choose (up to four), and the number of documents and references.",
           "Signed-in captain, owner and management accounts: all of the above, plus gender, marital status, height, weight, smoking and visible tattoos when you have added them.",
           "An employer you apply to: your full CV, with your full name, phone, email, personal details without your date of birth, work experience, the certificates you selected for the CV and the references marked Show on CV. This ends when you withdraw the application.",
           "The captain or owner of a yacht you join: your name, contact details, position and nationality, the names and expiry dates of the documents marked Show on my CV, and the date of birth and gender needed for the official crew list.",
@@ -82,7 +82,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "retention",
         title: "How long we keep it",
         paragraphs: [
-          "Your account and profile stay until you ask us to delete them. Some records are removed earlier, automatically:",
+          "Your account and profile stay until you delete them. Some records are removed earlier, automatically:",
         ],
         bullets: [
           "Completed checklists and their task photos: after six months.",
@@ -90,10 +90,29 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Your line in the official crew list of a yacht: when you leave that yacht.",
           "The profile copy sent with an application: after one year at most, or 30 days after the application is withdrawn or rejected.",
           "Closed applications: two years after they were sent.",
+          "Messages to BlueDeck: two years after you sent them.",
+          "Files that nothing uses any more, such as a photo you replaced: after two days.",
           "Password reset records: one day after use or expiry.",
         ],
+      },
+      {
+        id: "deletion",
+        title: "When you delete your account",
+        paragraphs: [
+          "You can delete your account yourself at any time in Settings. Your profile, files, applications, yachts and job posts are deleted at once. This is what stays:",
+        ],
+        bullets: [
+          "Tasks you finished: they stay in the checklists of the yacht, without your name.",
+          "Applications another person sent with you as a couple or team: they stay, without your name and details.",
+          "The number of the deleted account: for 90 days, so that a restored backup cannot bring it back.",
+          "Copies in backups: for 30 days at most.",
+        ],
         closing:
-          "When you ask us to delete your account, we remove your personal information. We keep only what a yacht must keep in its own records, or what the law, a dispute or security requires, and only for as long as needed.",
+          "We keep something longer only when the law or a dispute requires it. What others have already saved on their own devices, such as your CV, is out of our hands.",
+        link: {
+          href: "/account-deletion",
+          label: "How to delete your account",
+        },
       },
       {
         id: "security",
@@ -106,7 +125,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "rights",
         title: "Your choices and rights",
         paragraphs: [
-          "You can correct or remove most information yourself in My Profile and Settings.",
+          "You can correct or remove most information yourself in My Profile and Settings. In Settings you can also download a copy of your data and delete your account.",
           "Depending on the law that applies to you, such as the GDPR or the Turkish KVKK, you may ask for access to your information, a copy of it, its correction or deletion, or object to how it is used. You may also complain to your data protection authority. We may need to confirm who you are before we act.",
           "Send requests to info@bluedeck.app.",
         ],
@@ -152,8 +171,8 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Hesap: ad, e-posta, telefon numarası, hesap türü ve yattaki görev.",
           "Mürettebat profili: deneyim, uygunluk, diller, beceriler, referanslar, sertifikalar ve bunlara eklediğiniz dosyalar, profil fotoğrafı ve galeri. İsterseniz doğum tarihi, cinsiyet, medeni durum, boy, kilo, sigara ve görünür dövme gibi kişisel bilgileri ve pasaport ya da vize gibi seyahat belgelerini de ekleyebilirsiniz.",
           "Yat çalışma alanı: yat bilgileri, mürettebat, davetler, kontrol listeleri, görev fotoğrafları, belgeler ve geçerlilik tarihleri ile kaptanın girdiği seyahat belgesi bilgilerini içeren resmi mürettebat listesi.",
-          "İş ilanları: ilanlar, başvurular, ön yazılar ve başvuruyla birlikte gönderilen profil kopyanız.",
-          "İletişim formu: adınız, e-postanız, konu ve mesajınız.",
+          "İş ilanları: ilanlar, başvurular, ön yazılar, başvuruyla birlikte gönderilen profil kopyanız ile kaydettiğiniz ilanlar ve mürettebat.",
+          "Destek: bize yazdığınızda adınız, e-postanız, konu ve mesajınız.",
           "Teknik kayıtlar: oturumlar, istek zamanları, IP adresine dayalı sınırlar ve hizmet kayıtları.",
         ],
       },
@@ -172,7 +191,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "E-postası onaylı Crew ve Captain hesapları Mürettebat Bul listesinde kendiliğinden yer alır. Uygunluk durumunuzu “Müsait değil” yaparak listeden istediğiniz an çıkabilirsiniz. İlanlara yine başvurabilirsiniz.",
         ],
         bullets: [
-          "Hesabı olmayan ziyaretçiler dahil herkes: kısaltılmış ad, Crew ID, pozisyon, konum, uyruk, uygunluk, diller, beceriler, tercihler, deneyim yılı, profesyonel özet, profil fotoğrafı, en fazla dört galeri fotoğrafı ile belge ve referans sayısı.",
+          "Hesabı olmayan ziyaretçiler dahil herkes: kısaltılmış ad, Crew ID, pozisyon, konum, uyruk, uygunluk, diller, beceriler, tercihler, deneyim yılı, profesyonel özet, profil fotoğrafı, seçtiğiniz galeri fotoğrafları (en fazla dört) ile belge ve referans sayısı.",
           "Giriş yapmış kaptan, yat sahibi ve yönetim hesapları: yukarıdakilere ek olarak, eklediyseniz cinsiyet, medeni durum, boy, kilo, sigara ve görünür dövme bilgileri.",
           "Başvurduğunuz işveren: tam adınız, telefonunuz, e-postanız, doğum tarihiniz dışındaki kişisel bilgileriniz, iş deneyiminiz, CV için seçtiğiniz sertifikalar ve “CV’de göster” olarak işaretlenen referanslarla birlikte CV’nizin tamamı. Başvurunuzu geri çektiğinizde bu erişim sona erer.",
           "Katıldığınız yatın kaptanı veya sahibi: adınız, iletişim bilgileriniz, pozisyonunuz ve uyruğunuz, “CV’mde göster” olarak işaretlediğiniz belgelerin adı ve geçerlilik tarihi ile resmi mürettebat listesi için gereken doğum tarihi ve cinsiyet.",
@@ -206,7 +225,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "retention",
         title: "Ne kadar süre saklıyoruz",
         paragraphs: [
-          "Hesabınız ve profiliniz, silinmesini isteyene kadar kalır. Bazı kayıtlar daha önce, kendiliğinden silinir:",
+          "Hesabınız ve profiliniz, siz silene kadar kalır. Bazı kayıtlar daha önce, kendiliğinden silinir:",
         ],
         bullets: [
           "Tamamlanan kontrol listeleri ve görev fotoğrafları: altı ay sonra.",
@@ -214,10 +233,29 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Bir yatın resmi mürettebat listesindeki satırınız: o yattan ayrıldığınızda.",
           "Başvuruyla gönderilen profil kopyası: en geç bir yıl sonra ya da başvuru geri çekildikten veya reddedildikten 30 gün sonra.",
           "Sonuçlanmış başvurular: gönderildikten iki yıl sonra.",
+          "BlueDeck’e yazdığınız mesajlar: gönderdikten iki yıl sonra.",
+          "Artık hiçbir yerde kullanılmayan dosyalar, örneğin değiştirdiğiniz bir fotoğraf: iki gün sonra.",
           "Şifre yenileme kayıtları: kullanıldıktan veya süresi dolduktan bir gün sonra.",
         ],
+      },
+      {
+        id: "deletion",
+        title: "Hesabınızı sildiğinizde",
+        paragraphs: [
+          "Hesabınızı Ayarlar sayfasından istediğiniz an kendiniz silebilirsiniz. Profiliniz, dosyalarınız, başvurularınız, yatlarınız ve ilanlarınız hemen silinir. Yalnızca şunlar kalır:",
+        ],
+        bullets: [
+          "Tamamladığınız görevler: yatın kontrol listelerinde adınız olmadan kalır.",
+          "Bir başkasının çift veya ekip olarak sizinle birlikte gönderdiği başvurular: adınız ve bilgileriniz olmadan kalır.",
+          "Silinen hesabın numarası: geri yüklenen bir yedek hesabı geri getirmesin diye 90 gün tutulur.",
+          "Yedeklerdeki kopyalar: en fazla 30 gün kalır.",
+        ],
         closing:
-          "Hesabınızı silmemizi istediğinizde kişisel bilgilerinizi sileriz. Yalnızca bir yatın kendi kayıtlarında tutması gerekenleri ya da yasa, bir uyuşmazlık veya güvenlik nedeniyle gerekenleri, gerektiği süre kadar saklarız.",
+          "Bir bilgiyi daha uzun süre yalnızca yasa veya bir uyuşmazlık gerektirdiğinde saklarız. Başkalarının kendi cihazına kaydettikleri, örneğin CV’niz, bizim elimizde değildir.",
+        link: {
+          href: "/account-deletion",
+          label: "Hesabınızı nasıl silersiniz?",
+        },
       },
       {
         id: "security",
@@ -230,7 +268,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "rights",
         title: "Tercihleriniz ve haklarınız",
         paragraphs: [
-          "Bilgilerinizin çoğunu Profilim ve Ayarlar sayfalarından kendiniz düzeltebilir veya silebilirsiniz.",
+          "Bilgilerinizin çoğunu Profilim ve Ayarlar sayfalarından kendiniz düzeltebilir veya silebilirsiniz. Ayarlar’dan verilerinizin bir kopyasını indirebilir ve hesabınızı silebilirsiniz.",
           "KVKK veya GDPR gibi sizin için geçerli olan yasaya göre bilgilerinize erişmeyi, bir kopyasını almayı, düzeltilmesini veya silinmesini isteyebilir ve kullanılmasına itiraz edebilirsiniz. Veri koruma kurumuna şikâyette de bulunabilirsiniz. İşlem yapmadan önce kimliğinizi doğrulamamız gerekebilir.",
           "Taleplerinizi info@bluedeck.app adresine gönderebilirsiniz.",
         ],

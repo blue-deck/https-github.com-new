@@ -102,7 +102,7 @@ export default function PricingPage() {
               <Link href="/find-crew" className="bd-secondary-cta">
                 {text.findCrew}
               </Link>
-              <Link href="/contact" className="bd-primary-cta">
+              <Link href="/support" className="bd-primary-cta">
                 {text.contact}
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>

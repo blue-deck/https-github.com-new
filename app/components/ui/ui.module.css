@@ -895,6 +895,13 @@ button.row:hover {
   font-size: 13px;
   line-height: 1.55;
 }
+.hint a,
+.cardHint a {
+  color: var(--bluedeck-accent-on-light);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .fieldError {
   margin-top: 7px;
   color: var(--bluedeck-danger-ink);
