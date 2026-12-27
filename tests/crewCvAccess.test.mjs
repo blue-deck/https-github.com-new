@@ -68,7 +68,7 @@ function baseTables() {
   };
 }
 
-function fakeServiceClient({ tables = baseTables(), admins = [ids.admin], publishers = [ids.employer, ids.otherEmployer], failTable = "" } = {}) {
+function fakeServiceClient({ tables = baseTables(), admins = [ids.admin], publishers = [ids.employer, ids.otherEmployer], failTable = "", blocks = [] } = {}) {
   const calls = [];
   return {
     calls,
@@ -82,6 +82,11 @@ function fakeServiceClient({ tables = baseTables(), admins = [ids.admin], publis
     },
     async rpc(name, args) {
       calls.push(["rpc", name, args]);
+      if (name === "bluedeck_member_is_out_of_reach") {
+        if (failTable === "blocks") return { data: null, error: { message: "fixture failure" } };
+        const pair = [args.p_user_id, args.p_other_user_id];
+        return { data: blocks.some((block) => pair.every((id) => block.includes(id))), error: null };
+      }
       assert.equal(name, "bluedeck_can_manage_job");
       const post = tables.job_posts.find((row) => row.id === args.p_job_post_id);
       return { data: Boolean(post && post.created_by === args.p_actor_user_id && publishers.includes(args.p_actor_user_id)), error: null };
@@ -134,6 +139,17 @@ test("the CV owner always sees their own portal and CV without further lookups",
 
 test("an employer whose own job post received the application keeps access", async () => {
   assert.deepEqual(await decide(viewer(ids.employer)), { allowed: true, basis: "job_application" });
+});
+
+test("a block between the two closes the CV, also when it cannot be read", async () => {
+  for (const pair of [[ids.employer, ids.crewUser], [ids.crewUser, ids.employer]]) {
+    assert.deepEqual(await decide(viewer(ids.employer), { blocks: [pair] }), { allowed: false, action: "pricing" });
+  }
+  assert.deepEqual(await decide(viewer(ids.employer), { blocks: [[ids.employer, ids.otherCrew]] }), {
+    allowed: true,
+    basis: "job_application",
+  });
+  assert.deepEqual(await decide(viewer(ids.employer), { failTable: "blocks" }), { allowed: false, action: "unavailable" });
 });
 
 test("an employer without publisher authority does not get access through an old post", async () => {
@@ -239,7 +255,7 @@ function loadRoute({ tables, listed = true, path = "app/api/crew/[crewId]/cv/rou
   const context = {
     crewId,
     profile,
-    discovery: { availabilityStatus: listed ? "Available" : "Not available" },
+    listed,
     serviceClient: service,
   };
   const photo = (kind, id) => `${storageUrl}/public/crew-portfolio/${ids.crewProfile}/${kind}-${id}.png`;

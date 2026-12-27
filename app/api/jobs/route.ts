@@ -1,5 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { jobsToHide } from "../../lib/blockedPeopleServer";
+import { authenticateMember } from "../../lib/memberRequestServer";
 import { parsePublicJobSearchParams } from "../../lib/publicJobSearch";
 import { publicJobSearchTaxonomy } from "../../lib/publicJobSearchConfig";
 import { searchPublicJobs } from "../../lib/publicJobSearchServer";
@@ -31,7 +33,24 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const result = await searchPublicJobs(parsed.filters, parsed.cursor);
+  let isHidden: Awaited<ReturnType<typeof jobsToHide>>;
+  try {
+    isHidden = await jobsToHide(
+      request.headers.has("authorization")
+        ? await authenticateMember(request)
+        : null,
+    );
+  } catch {
+    return publicResponse(
+      { ok: false, error: "Job posts could not be loaded." },
+      503,
+    );
+  }
+  const result = await searchPublicJobs(
+    parsed.filters,
+    parsed.cursor,
+    isHidden,
+  );
   if (!result.ok) {
     return publicResponse(
       { ok: false, error: result.error },

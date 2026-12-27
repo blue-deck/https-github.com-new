@@ -26,6 +26,7 @@ export function useAccountCopy() {
     try {
       const data = await memberApi<Record<string, unknown>>(
         "/api/account/export",
+        { seconds: 70 },
       );
       const packed = await packAccountCopy(data, language, (done, total) =>
         setState({ step: "collecting", done, total }),

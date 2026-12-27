@@ -17,6 +17,7 @@ const postStates: Record<JobPostState, Label> = {
   expired: { tone: "neutral", en: "Expired", tr: "Süresi doldu" },
   filled: { tone: "info", en: "Filled", tr: "Dolduruldu" },
   cancelled: { tone: "neutral", en: "Closed", tr: "Kapatıldı" },
+  removed: { tone: "danger", en: "Removed", tr: "Kaldırıldı" },
 };
 
 export function jobPostStateLabel(state: JobPostState, language: Language) {

@@ -13,8 +13,11 @@ import {
 } from "../../lib/memberApi";
 import { positionLabel } from "../../lib/yachtLabels";
 import { useLanguage } from "../LanguageProvider";
+import { MessageButton } from "../safety/MessageButton";
+import { SafetyMenu } from "../safety/SafetyMenu";
 import { Button } from "../ui/Button";
 import { FormError } from "../ui/Form";
+import { ActionRow } from "../ui/Page";
 import styles from "./invitations.module.css";
 
 const copy = {
@@ -26,6 +29,7 @@ const copy = {
     until: (day: string) => `You can answer until ${day}.`,
     join: "Join the yacht",
     decline: "Decline",
+    ask: "Ask the captain",
     joined: (yacht: string) => `Welcome aboard! You now belong to ${yacht}.`,
     declineTitle: "Decline this invitation?",
     declineText:
@@ -41,6 +45,7 @@ const copy = {
     until: (day: string) => `${day} tarihine kadar yanıtlayabilirsiniz.`,
     join: "Yata katıl",
     decline: "Reddet",
+    ask: "Kaptana sor",
     joined: (yacht: string) => `Hoş geldiniz! Artık ${yacht} ekibindesiniz.`,
     declineTitle: "Bu davet reddedilsin mi?",
     declineText:
@@ -99,6 +104,7 @@ export function InvitationOffer({
   const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
   const [problem, setProblem] = useState("");
   const position = positionLabel(invitation.position, language);
+  const subject = { kind: "invitation", id: invitation.token } as const;
 
   async function answer(choice: "accept" | "decline") {
     if (
@@ -166,6 +172,17 @@ export function InvitationOffer({
             {c.decline}
           </Button>
         </div>
+        <ActionRow>
+          <MessageButton subject={subject} look="text">
+            {c.ask}
+          </MessageButton>
+        </ActionRow>
+      </div>
+      <div className={styles.more}>
+        <SafetyMenu
+          subject={subject}
+          title={invitation.captainName || invitation.yachtName}
+        />
       </div>
     </section>
   );

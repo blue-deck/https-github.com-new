@@ -83,11 +83,14 @@ export function signedIn(role, more = {}) {
     capabilities: {
       role,
       position: "",
+      crewId: works ? "BDTEST01" : "",
       canManageYachts: hires,
       canPostJobs: hires,
       canApplyToJobs: works,
       canUseCrewWorkspace: works,
       canSeeCrewPersonalDetails: hires,
+      profileHidden: false,
+      blocksPeople: false,
       ...more,
     },
   };

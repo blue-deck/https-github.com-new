@@ -85,6 +85,7 @@
 }
 
 .header :global(.bd-site-account-trigger) {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -96,6 +97,18 @@
   background: transparent;
   color: #f3f6fc;
   cursor: pointer;
+}
+
+/* A dot on the account button while there are unread messages. */
+.header :global(.bd-site-account-news) {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bluedeck-header-surface);
+  border-radius: 50%;
+  background: #f6b73c;
 }
 
 .header :global(.bd-site-account-trigger:hover) {

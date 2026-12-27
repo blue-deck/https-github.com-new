@@ -9,7 +9,8 @@ import {
   type jobPostMutationColumns,
   logJobPostError,
 } from "./jobPostsServer";
-import { apiFailure } from "./memberRequestServer";
+import { apiFailure, refusedWordsFailure } from "./memberRequestServer";
+import { hasRefusedWords } from "./refusedWords";
 
 /** A job post of this account, or null. Throws when it cannot be read. */
 export async function loadOwnJobPost(
@@ -81,6 +82,7 @@ export function jobPostChangeFailure(
   const code = error.code || "";
   const message = error.message || "";
   if (code === "40001") return staleJobPost();
+  if (hasRefusedWords(error)) return refusedWordsFailure();
   if (code === "42501") {
     return apiFailure(
       "This account cannot publish or change job posts at the moment.",

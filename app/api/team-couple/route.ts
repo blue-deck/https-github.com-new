@@ -32,6 +32,7 @@ type TeamCoupleErrorCode =
   | "CONTENT_TYPE_REQUIRED"
   | "REQUEST_TOO_LARGE"
   | "INVITE_UNAVAILABLE"
+  | "BLOCKED"
   | "RELATIONSHIP_CONFLICT"
   | "RELATIONSHIP_STALE"
   | "MEMBER_LIMIT"
@@ -298,7 +299,9 @@ async function authorizeTeamCoupleRequest(
   };
 }
 
-async function readTeamCoupleBody(request: NextRequest): Promise<
+async function readTeamCoupleBody(
+  request: NextRequest,
+): Promise<
   | { ok: true; body: Record<string, unknown> }
   | { ok: false; response: Response }
 > {
@@ -341,27 +344,31 @@ function mutationErrorResponse(
   const status = rpcErrorStatus(error);
   const detail = errorMessage(error).toLowerCase();
   const publicCode: TeamCoupleErrorCode =
-    code === "23505"
-      ? "RELATIONSHIP_CONFLICT"
-      : code === "54000"
-        ? detail.includes("pending")
-          ? "PENDING_INVITE_LIMIT"
-          : "MEMBER_LIMIT"
-        : code === "42501" || code === "40001"
-          ? fallbackCode === "INVITE_UNAVAILABLE"
-            ? "INVITE_UNAVAILABLE"
-            : "RELATIONSHIP_STALE"
-          : code === "P0002" || code === "22023"
-            ? fallbackCode
-            : "MUTATION_FAILED";
+    code === "BD002"
+      ? "BLOCKED"
+      : code === "23505"
+        ? "RELATIONSHIP_CONFLICT"
+        : code === "54000"
+          ? detail.includes("pending")
+            ? "PENDING_INVITE_LIMIT"
+            : "MEMBER_LIMIT"
+          : code === "42501" || code === "40001"
+            ? fallbackCode === "INVITE_UNAVAILABLE"
+              ? "INVITE_UNAVAILABLE"
+              : "RELATIONSHIP_STALE"
+            : code === "P0002" || code === "22023"
+              ? fallbackCode
+              : "MUTATION_FAILED";
   const message =
-    code === "23505"
-      ? "This crew member already has a Team/Couple connection or invite with you."
-      : code === "54000"
-        ? detail.includes("pending")
-          ? "Too many Team/Couple invitations are pending."
-          : "The Team/Couple member limit has been reached."
-        : fallback;
+    code === "BD002"
+      ? "You blocked this person. Remove the block in Settings first."
+      : code === "23505"
+        ? "This crew member already has a Team/Couple connection or invite with you."
+        : code === "54000"
+          ? detail.includes("pending")
+            ? "Too many Team/Couple invitations are pending."
+            : "The Team/Couple member limit has been reached."
+          : fallback;
   return teamCoupleResponse(
     { ok: false, code: publicCode, error: message },
     status,
@@ -372,7 +379,7 @@ function rpcErrorStatus(error: unknown) {
   const code = errorCode(error);
   if (code === "42501") return 403;
   if (code === "P0002") return 404;
-  if (["23505", "23514", "40001", "54000", "P0001"].includes(code)) {
+  if (["BD002", "23505", "23514", "40001", "54000", "P0001"].includes(code)) {
     return 409;
   }
   if (code === "22023") return 400;

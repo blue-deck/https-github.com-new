@@ -387,6 +387,10 @@ test("limits of the database come back as something the member can act on", asyn
     ),
     [400, "incomplete"],
   );
+  assert.deepEqual((await answerTo("BD010", "secret detail")).slice(0, 2), [
+    400,
+    "refused_words",
+  ]);
   assert.deepEqual(await answerTo("XX000", "secret detail"), [
     500,
     "failed",

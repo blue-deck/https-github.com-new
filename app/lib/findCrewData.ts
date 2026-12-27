@@ -140,6 +140,8 @@ export type EligiblePublicCrewContext = {
   profile: CrewProfileRow;
   account: User;
   discovery: CrewDiscoverySettings;
+  /** False after "Not available" and while BlueDeck has taken it down. */
+  listed: boolean;
   serviceClient: SupabaseClient;
 };
 
@@ -166,7 +168,10 @@ export async function listDiscoverableCrewPage(
   requestedFilters: CrewSearchFilters = defaultCrewSearchFilters,
   // A filter reveals the detail it filters by, so the caller must have checked
   // crewPersonalDetailsAccess before turning this on.
-  { personalFilters = false }: { personalFilters?: boolean } = {},
+  {
+    personalFilters = false,
+    hiddenPeople,
+  }: { personalFilters?: boolean; hiddenPeople?: ReadonlySet<string> } = {},
 ): Promise<DiscoverableCrewPage> {
   const filters = normalizeCrewSearchFilters(requestedFilters);
   if (!personalFilters && hasPersonalCrewFilters(filters)) {
@@ -180,7 +185,10 @@ export async function listDiscoverableCrewPage(
     throw new Error("find_crew_cursor_invalid");
   }
 
-  const safeRecords = await cachedCrewSearchRecords();
+  const everyone = await cachedCrewSearchRecords();
+  const safeRecords = hiddenPeople
+    ? everyone.filter((record) => !hiddenPeople.has(record.userId))
+    : everyone;
 
   const filtered = safeRecords
     .filter((record) => crewSearchRecordMatches(record, filters))
@@ -980,18 +988,17 @@ export async function loadEligiblePublicCrewContext(
   crewId: string,
 ): Promise<EligiblePublicCrewContext | null> {
   const context = await loadCrewCvContext(crewId);
-  if (!context || !isCrewVisibleInDirectory(context.discovery)) return null;
-  return context;
+  return context?.listed ? context : null;
 }
 
 /**
  * Boundary for the full Crew Portal / CV and its photos. Every call verifies
  * the current profile state, workspace entitlement and live Auth account.
  *
- * Not available only takes a member out of the public directory. The member,
- * and an employer they applied to, still open the CV, so callers must decide
- * access with canViewCrewCv and treat a hidden profile as missing for anyone
- * that rule refuses.
+ * A profile that is not listed only left the public directory. The member, and
+ * an employer they applied to, still open the CV, so callers must decide
+ * access with canViewCrewCv and treat it as missing for anyone that rule
+ * refuses.
  */
 export async function loadCrewCvContext(
   crewId: string,
@@ -1009,14 +1016,21 @@ export async function loadCrewCvContext(
 
   const discovery = getPublicCrewDiscoverySettings(profile.notes);
 
-  const account = await loadEligibleCrewAccount(serviceClient, profile);
+  const [account, takenDown] = await Promise.all([
+    loadEligibleCrewAccount(serviceClient, profile),
+    serviceClient.rpc("bluedeck_profile_is_hidden", {
+      p_crew_profile_id: profile.id,
+    }),
+  ]);
   if (!account) return null;
+  if (takenDown.error) throw new Error("find_crew_profile_unavailable");
 
   return {
     crewId: cleanCrewId,
     profile,
     account,
     discovery,
+    listed: isCrewVisibleInDirectory(discovery) && takenDown.data !== true,
     serviceClient,
   };
 }

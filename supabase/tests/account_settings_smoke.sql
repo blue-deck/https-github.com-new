@@ -192,7 +192,13 @@ begin
   perform pg_temp.expect(
     overview = jsonb_build_object(
       'role', 'captain', 'position', 'Relief Captain',
-      'canPublishJobs', true, 'complete', true
+      'canPublishJobs', true, 'complete', true,
+      'profileHidden', false, 'blocksPeople', false,
+      'crewId', (
+        select public_crew_id
+        from public.crew_profiles
+        where user_id = person_id
+      )
     ),
     'An older account was not completed: ' || overview::text
   );

@@ -31,6 +31,8 @@ import {
   jobPrimarySearchCopy,
 } from "../components/JobSearchFields";
 import { useLanguage } from "../components/LanguageProvider";
+import { useAccountAccess } from "../lib/accountAccess";
+import { memberListHeaders } from "../lib/memberListHeaders";
 import { formatCountryWithFlag, nationalityOptions } from "../lib/countries";
 import {
   formatJobEmploymentType,
@@ -100,6 +102,9 @@ export function JobsClient({
   const { language } = useLanguage();
   const c = copy[language];
   const viewer = useJobListingViewer();
+  // The first list is the same for everyone. The one for a member leaves out
+  // employers behind a block, so it is asked for once the member is known.
+  const asMember = useAccountAccess().status === "ready";
   const parsedInitialJobs = initialJobs
     ? parsePublicJobCards(initialJobs)
     : null;
@@ -121,6 +126,7 @@ export function JobsClient({
   const initialPageRef = useRef(suppliedInitialPage);
   const initialLoadErrorRef = useRef(initialLoadError);
   const skipInitialFetch = useRef(false);
+  const shownFilters = useRef<PublicJobSearchFilters | null>(null);
   const requestSequence = useRef(0);
   const hasInitialPage = Boolean(initialFilters && suppliedInitialPage);
   const hasInitialError = Boolean(initialFilters && initialLoadError);
@@ -226,6 +232,7 @@ export function JobsClient({
         setLoadState("ready");
         setRefreshing(false);
         skipInitialFetch.current = true;
+        shownFilters.current = nextFilters;
       } else {
         setJobs([]);
         setTotal(0);
@@ -255,14 +262,22 @@ export function JobsClient({
     if (!initialized || validationError) return;
     if (skipInitialFetch.current) {
       skipInitialFetch.current = false;
-      return;
+      if (!asMember) return;
     }
+    // The list that is already there stays when its second look fails.
+    const unnoticed = shownFilters.current === filters;
     const requestId = ++requestSequence.current;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetchJobsPage(filters, null, controller.signal);
+        const response = await fetchJobsPage(
+          filters,
+          null,
+          controller.signal,
+          asMember,
+        );
         if (requestId !== requestSequence.current) return;
+        shownFilters.current = filters;
         setJobs(response.jobs);
         setTotal(response.total);
         setNextCursor(response.nextCursor);
@@ -270,7 +285,11 @@ export function JobsClient({
         setLoadMoreFailed(false);
         setLoadState("ready");
       } catch (error) {
-        if (isAbortError(error) || requestId !== requestSequence.current)
+        if (
+          unnoticed ||
+          isAbortError(error) ||
+          requestId !== requestSequence.current
+        )
           return;
         setJobs([]);
         setTotal(0);
@@ -291,7 +310,7 @@ export function JobsClient({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [filters, initialized, requestVersion, validationError]);
+  }, [asMember, filters, initialized, requestVersion, validationError]);
 
   const isEmployerViewer =
     viewer.kind === "signed-in" &&
@@ -362,6 +381,7 @@ export function JobsClient({
   }
 
   function retry() {
+    shownFilters.current = null;
     setRefreshing(true);
     setLoadState("loading");
     setRequestVersion((current) => current + 1);
@@ -382,6 +402,7 @@ export function JobsClient({
         filters,
         requestedCursor,
         controller.signal,
+        asMember,
       );
       if (requestId !== requestSequence.current) return;
       if (response.hasMore && response.nextCursor === requestedCursor) {
@@ -404,6 +425,7 @@ export function JobsClient({
         isCursorRefreshError(error) &&
         requestId === requestSequence.current
       ) {
+        shownFilters.current = null;
         setLoadMoreFailed(false);
         setRefreshing(true);
         setLoadState("loading");
@@ -1565,11 +1587,12 @@ async function fetchJobsPage(
   filters: PublicJobSearchFilters,
   cursor: string | null,
   signal: AbortSignal,
+  asMember: boolean,
 ) {
   const params = publicJobSearchParams(filters, cursor);
   const response = await fetch(`/api/jobs?${params.toString()}`, {
     cache: "no-store",
-    headers: { Accept: "application/json" },
+    headers: await memberListHeaders(asMember),
     signal,
   });
   const payload: unknown = await response.json().catch(() => null);

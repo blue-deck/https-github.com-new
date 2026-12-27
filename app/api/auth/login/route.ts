@@ -80,6 +80,24 @@ export async function POST(request: NextRequest) {
     password,
     options: { captchaToken },
   });
+  const serviceClient = createClient(resolveSupabaseUrl(supabaseUrl), serviceKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+  if (error?.code === "user_banned") {
+    // It answers so before it looks at the password.
+    const { data: suspended } = await serviceClient.rpc(
+      "bluedeck_account_is_suspended",
+      { p_email: email, p_password: password },
+    );
+    return loginError(
+      suspended === true ? "account_suspended" : "invalid_credentials",
+      400,
+    );
+  }
   if (error) {
     const code = publicLoginErrorCode(error.code);
     return loginError(code, code === "rate_limited" ? 429 : 400);
@@ -88,13 +106,6 @@ export async function POST(request: NextRequest) {
     return loginError("service_unavailable", 503);
   }
 
-  const serviceClient = createClient(resolveSupabaseUrl(supabaseUrl), serviceKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  });
   const account = await authenticateActiveBearer({
     token: data.session.access_token,
     authClient: supabase,

@@ -7,7 +7,7 @@ export async function saveCrewProfileByUserId<T = Record<string, unknown>>(
   userId: string,
   payload: CrewProfilePayload,
   selectColumns = "*"
-): Promise<{ data: T | null; error: { message: string } | null }> {
+): Promise<{ data: T | null; error: { message: string; code?: string } | null }> {
   const profilePayload = { ...payload, user_id: userId };
   const { data: existingProfile, error: lookupError } = await client
     .from("crew_profiles")

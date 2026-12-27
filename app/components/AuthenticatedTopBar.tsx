@@ -10,6 +10,7 @@ const authenticatedAppRoutePrefixes = [
   "/crew/tasks",
   "/dashboard",
   "/hiring",
+  "/messages",
   "/my-blue",
   "/portal/applications",
   "/profile",

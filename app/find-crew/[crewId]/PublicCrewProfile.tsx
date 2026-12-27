@@ -8,9 +8,18 @@ import { crewAvailabilityLabel } from "../../components/crewProfileTexts";
 import { CrewPortalAccessLink } from "../../components/CrewPortalAccessLink";
 import { InviteToYachtDialog } from "../../components/invitations/InviteToYachtDialog";
 import { useLanguage } from "../../components/LanguageProvider";
+import { BlockedNote } from "../../components/safety/BlockedNote";
+import { SafetyActions } from "../../components/safety/SafetyActions";
+import { useOwnBlock } from "../../components/safety/useBlocking";
 import { SaveButton } from "../../components/SaveButton";
 import { Button } from "../../components/ui/Button";
-import { Card, CardBody, CardHint, Facts } from "../../components/ui/Card";
+import {
+  Card,
+  CardBody,
+  CardFooter,
+  CardHint,
+  Facts,
+} from "../../components/ui/Card";
 import { ActionRow, BackLink, Stack } from "../../components/ui/Page";
 import { useAccountAccess } from "../../lib/accountAccess";
 import {
@@ -34,6 +43,7 @@ const copy = {
     personalDetailsHidden:
       "Height, weight, marital status and similar details are shown only to captain and yacht accounts.",
     logIn: "Log in",
+    blocked: "You blocked this person. You cannot invite or write to them.",
   },
   tr: {
     back: "Mürettebat Bul",
@@ -48,6 +58,7 @@ const copy = {
     personalDetailsHidden:
       "Boy, kilo, medeni durum ve benzeri bilgiler yalnızca kaptan ve yat hesaplarına gösterilir.",
     logIn: "Giriş yap",
+    blocked: "Bu kişiyi engellediniz. Davet gönderemez ve yazışamazsınız.",
   },
 };
 
@@ -111,6 +122,10 @@ export function PublicCrewProfile({
   const personal = useCrewPersonalDetails(profile.crewId);
   const [inviting, setInviting] = useState(false);
   const page = `/find-crew/${encodeURIComponent(profile.crewId)}`;
+  const subject = { kind: "crew", id: profile.crewId } as const;
+  const blockId = useOwnBlock(subject);
+  const own =
+    account.capabilities?.crewId.toUpperCase() === profile.crewId.toUpperCase();
 
   return (
     <section
@@ -145,45 +160,54 @@ export function PublicCrewProfile({
           actions={
             <Card title={c.contact}>
               <CardBody>
-                <Stack>
-                  <Facts
-                    items={[
-                      {
-                        label: c.available,
-                        value: profile.availabilityStatus
-                          ? crewAvailabilityLabel(
-                              profile.availabilityStatus,
-                              language,
-                            )
-                          : c.notProvided,
-                      },
-                    ]}
-                  />
-                  <ActionRow>
-                    {profile.portalAvailable && profile.publicCrewId ? (
-                      <CrewPortalAccessLink
-                        publicCrewId={profile.publicCrewId}
-                        returnCrewId={profile.crewId}
-                      >
-                        {c.cv}
-                      </CrewPortalAccessLink>
-                    ) : null}
-                    {account.capabilities?.canManageYachts &&
-                    profile.publicCrewId ? (
-                      <Button
-                        icon={ShipWheel}
-                        onClick={() => setInviting(true)}
-                      >
-                        {c.invite}
-                      </Button>
-                    ) : null}
-                    <SaveButton kind="crew" id={profile.crewId} page={page} />
-                  </ActionRow>
-                  <CardHint>
-                    {profile.portalAvailable ? c.cvNote : c.noCv}
-                  </CardHint>
-                </Stack>
+                {blockId ? (
+                  <BlockedNote blockId={blockId}>{c.blocked}</BlockedNote>
+                ) : (
+                  <Stack>
+                    <Facts
+                      items={[
+                        {
+                          label: c.available,
+                          value: profile.availabilityStatus
+                            ? crewAvailabilityLabel(
+                                profile.availabilityStatus,
+                                language,
+                              )
+                            : c.notProvided,
+                        },
+                      ]}
+                    />
+                    <ActionRow>
+                      {profile.portalAvailable && profile.publicCrewId ? (
+                        <CrewPortalAccessLink
+                          publicCrewId={profile.publicCrewId}
+                          returnCrewId={profile.crewId}
+                        >
+                          {c.cv}
+                        </CrewPortalAccessLink>
+                      ) : null}
+                      {account.capabilities?.canManageYachts &&
+                      profile.publicCrewId ? (
+                        <Button
+                          icon={ShipWheel}
+                          onClick={() => setInviting(true)}
+                        >
+                          {c.invite}
+                        </Button>
+                      ) : null}
+                      <SaveButton kind="crew" id={profile.crewId} page={page} />
+                    </ActionRow>
+                    <CardHint>
+                      {profile.portalAvailable ? c.cvNote : c.noCv}
+                    </CardHint>
+                  </Stack>
+                )}
               </CardBody>
+              {own || account.status === "checking" ? null : (
+                <CardFooter>
+                  <SafetyActions subject={subject} blocked={Boolean(blockId)} />
+                </CardFooter>
+              )}
             </Card>
           }
         />

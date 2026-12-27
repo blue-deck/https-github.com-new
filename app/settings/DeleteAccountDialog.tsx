@@ -32,6 +32,7 @@ const copy = {
         ? `your ${count === 1 ? "yacht" : `${count} yachts`} with crew list, checklists and documents`
         : "",
     jobPosts: "your job posts with the applications you received",
+    messages: "your conversations, for the other person too",
     stays:
       "Tasks you finished on a yacht stay in its checklists, without your name.",
     copyTitle: "Keep a copy?",
@@ -54,6 +55,7 @@ const copy = {
         ? `${count === 1 ? "yatınız" : `${count} yatınız`}; ekip listesi, kontrol listeleri ve belgeleriyle`
         : "",
     jobPosts: "ilanlarınız ve aldığınız başvurular",
+    messages: "yazışmalarınız; karşınızdaki kişide de silinir",
     stays: "Yatlarda tamamladığınız görevler listelerde adınız olmadan kalır.",
     copyTitle: "Bir kopya saklamak ister misiniz?",
     copy: "Verilerimi indir",
@@ -88,6 +90,7 @@ export function DeleteAccountDialog({
     worksOnBoard ? c.applications : "",
     runsYachts ? c.yachts(account.ties.yachts) : "",
     runsYachts ? c.jobPosts : "",
+    c.messages,
   ].filter(Boolean);
 
   async function remove() {
@@ -101,6 +104,7 @@ export function DeleteAccountDialog({
       await memberApi("/api/account/deletion", {
         method: "POST",
         body: { password },
+        seconds: 70,
       });
     } catch (error) {
       setProblem(translatePhrase(memberApiMessage(error), language));

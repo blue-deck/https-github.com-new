@@ -136,6 +136,16 @@ export async function POST(request: NextRequest) {
     },
   });
 
+  // The database refuses these words as well, but only once there is an account.
+  const nameCheck = await adminSupabase.rpc("bluedeck_is_name_refused", {
+    p_name: fullName,
+  });
+  if (nameCheck.error) {
+    console.error("BlueDeck signup name check failed", { code: nameCheck.error.code });
+    return signupError("service_unavailable", 503);
+  }
+  if (nameCheck.data === true) return signupError("name_refused", 400);
+
   // Store the validated signup choices before Auth inserts the user. Its
   // database trigger consumes this opaque reference in the same transaction,
   // so a terminated HTTP request cannot leave the requested role unfinished.

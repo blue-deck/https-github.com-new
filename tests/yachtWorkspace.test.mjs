@@ -209,6 +209,14 @@ test("failed database create cleans uploaded photo and respects the durable yach
   assert.equal(calls.find(call=>call[0]==="insert")[1].owner_id,userId);
 });
 
+test("a yacht with refused words is not saved and leaves no photo behind", async () => {
+  const calls=mockClients({writeError:{code:"BD010"}});
+  const response=await server.saveYachtWorkspace(formRequest(validDetails,validPhoto));
+  assert.equal(response.status,400);
+  assert.equal((await response.json()).code,"refused_words");
+  assert.deepEqual(calls.find(call=>call[0]==="remove"),["remove",calls.find(call=>call[0]==="upload")[1]]);
+});
+
 test("failed edit retains existing photo; successful replacement removes only old bound photo", async () => {
   const oldPath=`${userId}/${yachtId}/${photoId}.jpg`;
   const existing={id:yachtId,owner_id:userId,name:"Old yacht",model:null,flag:"GB",yacht_type:null,crew_size:null,photo_path:oldPath};

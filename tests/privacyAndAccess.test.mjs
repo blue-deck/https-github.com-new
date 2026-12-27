@@ -116,7 +116,12 @@ function memberMocks({ signedIn = true, role = "crew", admin = false } = {}) {
                 id: viewerId,
                 app_metadata: admin ? { bluedeck_admin: true } : {},
               },
-              service: {},
+              service: {
+                rpc: async () => ({
+                  data: { crew: [], jobs: [] },
+                  error: null,
+                }),
+              },
             }
           : {
               response: Response.json(
@@ -159,6 +164,97 @@ test("the directory address refuses personal filters to visitors and crew", asyn
   assert.equal(await status("?gender=Female", { role: "captain" }), 200);
   assert.equal(await status("?smoker=No", { role: "crew", admin: true }), 200);
   assert.deepEqual(requested, [false, true, true]);
+});
+
+test("people who blocked each other do not meet in the crew list", async () => {
+  const total = async (hiddenPeople) =>
+    (
+      await directory().listDiscoverableCrewPage("", undefined, {
+        hiddenPeople,
+      })
+    ).total;
+  assert.equal(await total(), 1);
+  assert.equal(await total(new Set([viewerId])), 1);
+  assert.equal(await total(new Set([crewUserId])), 0);
+});
+
+test("the lists ask about blocks only for a member who is signed in", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const ask = async (path, { blocks, ...viewer } = {}) => {
+    const asked = [];
+    const mocks = memberMocks(viewer);
+    const members = mocks["app/lib/memberRequestServer.ts"];
+    const { GET } = loadModule(`app/api/${path}/route.ts`, {
+      ...mocks,
+      "app/lib/memberRequestServer.ts": {
+        ...members,
+        authenticateMember: async () => {
+          const member = await members.authenticateMember();
+          return "response" in member
+            ? member
+            : {
+                ...member,
+                service: {
+                  rpc: async (name, args) => (asked.push([name, args]), blocks),
+                },
+              };
+        },
+      },
+      "next/server": { NextResponse: { json: Response.json } },
+      "app/lib/findCrewData.ts": {
+        listDiscoverableCrewPage: async (_cursor, _filters, options) => ({
+          hidden: [...(options.hiddenPeople || [])],
+        }),
+      },
+      "app/lib/publicJobSearchServer.ts": {
+        searchPublicJobs: async (_filters, _cursor, isHidden) => ({
+          ok: true,
+          jobs: [
+            ["a post", crewUserId],
+            ["a post", crewProfileId],
+            // This member knows already whose post it is.
+            ["a known post", crewProfileId],
+          ].filter(([post, employer]) => isHidden?.(post, employer)),
+        }),
+      },
+    });
+    const response = await GET({
+      nextUrl: new URL(`https://www.bluedeck.app/api/${path}`),
+      headers: new Headers(
+        "signedIn" in viewer ? { Authorization: "Bearer token" } : {},
+      ),
+    });
+    const { hidden, jobs } = await response.json();
+    return [response.status, hidden || jobs, asked];
+  };
+  const blocks = {
+    data: {
+      crew: [crewUserId],
+      employers: [crewProfileId],
+      exceptJobs: ["a known post"],
+    },
+    error: null,
+  };
+  const question = [["bluedeck_people_to_hide", { p_user_id: viewerId }]];
+  for (const [path, hidden] of [
+    ["find-crew", crewUserId],
+    ["jobs", ["a post", crewProfileId]],
+  ]) {
+    assert.deepEqual(await ask(path), [200, [], []], path);
+    // A session that has just ended still shows the public list.
+    assert.deepEqual(await ask(path, { signedIn: false }), [200, [], []]);
+    assert.deepEqual(await ask(path, { signedIn: true, blocks }), [
+      200,
+      [hidden],
+      question,
+    ]);
+    // Better no list than one with somebody who was blocked.
+    const [status, list] = await ask(path, {
+      signedIn: true,
+      blocks: { data: null, error: { code: "PGRST002" } },
+    });
+    assert.deepEqual([status, list], [503, undefined], path);
+  }
 });
 
 test("one profile's personal details open for hiring accounts only", async () => {
@@ -296,7 +392,10 @@ test("a CV claims nothing the crew member did not write", () => {
   const empty = render("");
   assert.doesNotMatch(empty, /verified|About Me|looking for a professional/i);
   assert.match(empty, /BlueDeck Crew Profile/);
-  assert.match(render("Ten years at sea."), /About Me[\s\S]*Ten years at sea\./);
+  assert.match(
+    render("Ten years at sea."),
+    /About Me[\s\S]*Ten years at sea\./,
+  );
 
   for (const path of [
     "app/profile/page.tsx",

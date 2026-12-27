@@ -91,6 +91,7 @@ import {
   photoInputAccept,
   preparePhotoUpload,
 } from "../lib/photoUpload";
+import { hasRefusedWords, refusedWordsMessage } from "../lib/refusedWords";
 import { resolveSupabaseUrl } from "../lib/supabaseConfig";
 import { useUnsavedChangesGuard } from "../lib/useUnsavedChangesGuard";
 import { canonicalPosition, positionTitles } from "../lib/yachtOperations";
@@ -687,7 +688,11 @@ export default function ProfilePage() {
         options.notifyOnError !== false
       ) {
         console.error("The profile could not be saved.", error);
-        notify.error("Your profile could not be saved. Please try again.");
+        notify.error(
+          hasRefusedWords(error)
+            ? refusedWordsMessage
+            : "Your profile could not be saved. Please try again.",
+        );
       }
       return false;
     }

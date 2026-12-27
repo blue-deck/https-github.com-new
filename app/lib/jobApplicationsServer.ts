@@ -23,6 +23,7 @@ import {
   safeCandidateMeasurement,
 } from "./crewCandidateDataServer";
 import {
+  closedJobAvailability,
   isJobApplicationMode,
   isJobApplicationStatus,
   type EmployerJobApplication,
@@ -1152,13 +1153,13 @@ export function jobApplicationSummaryFromRow(
     return null;
   }
 
-  const availability =
-    closureReason ||
-    (status !== "published" || closesAt === null
+  const availability = closureReason
+    ? closedJobAvailability(closureReason)
+    : status !== "published" || closesAt === null
       ? "unavailable"
       : Date.parse(closesAt) > Date.now()
         ? "active"
-        : "expired");
+        : "expired";
 
   return {
     id,

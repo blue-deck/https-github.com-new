@@ -8,7 +8,10 @@ import {
   isSupportedJobListingNumber,
   type JobClosureReason,
 } from "./jobPosts";
-import type { JobApplicationJobAvailability } from "./jobApplications";
+import {
+  closedJobAvailability,
+  type JobApplicationJobAvailability,
+} from "./jobApplications";
 import {
   logJobApplicationError,
   ownJobApplicationFromRow,
@@ -262,7 +265,7 @@ function deriveJobAvailability({
   closureReason: JobClosureReason | null;
   availabilityReferenceTime: number;
 }): JobApplicationJobAvailability {
-  if (closureReason) return closureReason;
+  if (closureReason) return closedJobAvailability(closureReason);
   if (status !== "published" || !closesAt) return "unavailable";
 
   return Date.parse(closesAt) <= availabilityReferenceTime

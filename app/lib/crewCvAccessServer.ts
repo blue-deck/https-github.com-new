@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { isOutOfReach } from "./blockedPeopleServer";
 import { isPlatformAdmin } from "./employerAccess";
 
 export type CrewCvSubject = {
@@ -26,7 +27,8 @@ const applicationLookupLimit = 500;
  * - The crew member always sees their own portal and CV.
  * - A platform administrator (app_metadata.bluedeck_admin) always has access.
  * - An employer keeps access to a candidate who applied to one of the
- *   employer's own job posts, while that application is not withdrawn.
+ *   employer's own job posts, while that application is not withdrawn and
+ *   neither has blocked the other.
  * - Every other signed-in member is sent to /pricing.
  *
  * A future paid membership belongs here as one more allowed condition, just
@@ -59,7 +61,11 @@ export async function canViewCrewCv({
 
   const applicant = await crewAppliedToViewerJobPost(serviceClient, viewerId, crew);
   if (applicant === null) return { allowed: false, action: "unavailable" };
-  if (applicant) return { allowed: true, basis: "job_application" };
+  if (applicant) {
+    const apart = await blockStandsBetween(serviceClient, viewerId, crew);
+    if (apart === null) return { allowed: false, action: "unavailable" };
+    if (!apart) return { allowed: true, basis: "job_application" };
+  }
 
   return { allowed: false, action: "pricing" };
 }
@@ -93,6 +99,19 @@ async function viewerIsPlatformAdministrator(
     );
   } catch (error) {
     logCrewCvAccessError("administrator_lookup_failed", error);
+    return null;
+  }
+}
+
+async function blockStandsBetween(
+  serviceClient: SupabaseClient,
+  viewerId: string,
+  crew: CrewCvSubject,
+) {
+  try {
+    return await isOutOfReach(serviceClient, viewerId, crew.userId);
+  } catch (error) {
+    logCrewCvAccessError("block_lookup_failed", error);
     return null;
   }
 }

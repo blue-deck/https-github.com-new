@@ -9,6 +9,7 @@ import {
   accountProvisioningIsReady,
   recoverSignupAccount,
 } from "./accountProvisioningServer";
+import { isAuthServiceFailure } from "./authSessionErrors";
 
 export type ActiveBearerFailureReason =
   "invalid_session" | "account_not_ready" | "session_check_unavailable";
@@ -37,85 +38,93 @@ export async function authenticateActiveBearer({
   serviceClient: SupabaseClient;
 }): Promise<ActiveBearerSuccess | ActiveBearerFailure> {
   try {
-    const userResponse = await authClient.auth.getUser(token);
-    const user = userResponse.data.user;
-    if (userResponse.error || !user || !isCanonicalUuid(user.id)) {
-      return invalidSession(userResponse.error);
+    // Every member request passes here, so the two run at the same time.
+    const [userResponse, claimsResponse] = await Promise.all([
+      authClient.auth.getUser(token),
+      // This one throws for a token that is out of date.
+      authClient.auth
+        .getClaims(token)
+        .catch((error: unknown) => ({ data: null, error })),
+    ]);
+    const problem = userResponse.error || claimsResponse.error;
+    if (problem) {
+      return isAuthServiceFailure(problem)
+        ? sessionUnknown(problem)
+        : invalidSession(problem);
     }
-
-    const claimsResponse = await authClient.auth.getClaims(token);
+    const user = userResponse.data.user;
     const claims = claimsResponse.data?.claims;
     if (
-      claimsResponse.error ||
+      !user ||
+      !isCanonicalUuid(user.id) ||
       !claims ||
       !activeBearerClaimsAreValid(claims, user.id)
     ) {
-      return invalidSession(claimsResponse.error);
+      return invalidSession();
     }
 
-    let provisioning = await accountProvisioningIsReady(
-      serviceClient,
-      user.id,
-    );
-    if (!provisioning.error && !provisioning.ready) {
-      // Only verified password sessions reach this service-only recovery path.
-      // The database rechecks the live session and recovers pending signups
-      // without changing existing roles, profile data, or failed-account state.
-      provisioning = await recoverSignupAccount(
-        serviceClient,
-        user.id,
-        claims.session_id as string,
-      );
-    }
-    if (provisioning.error) {
-      return {
-        ok: false,
-        reason: "session_check_unavailable",
-        error: "Account setup could not be verified. Please try again.",
-        status: 503,
-        cause: provisioning.error,
-      };
-    }
-    if (!provisioning.ready) {
-      return {
-        ok: false,
-        reason: "account_not_ready",
-        error: "Account setup is incomplete.",
-        status: 403,
-        cause: provisioning.error,
-      };
-    }
-
-    const sessionResponse = await serviceClient.rpc(
-      "bluedeck_bearer_session_is_live",
-      {
+    const sessionIsLive = () =>
+      serviceClient.rpc("bluedeck_bearer_session_is_live", {
         p_user_id: user.id,
         p_session_id: claims.session_id,
-      },
-    );
-    if (sessionResponse.error) {
-      return {
-        ok: false,
-        reason: "session_check_unavailable",
-        error: "Login session could not be verified.",
-        status: 503,
-        cause: sessionResponse.error,
-      };
-    }
-    if (sessionResponse.data !== true) {
-      return invalidSession();
+      });
+    let session = await sessionIsLive();
+    if (session.error) return sessionUnknown(session.error);
+
+    // The database only counts a session of an account that is set up. Almost
+    // every request ends here; the rest finds out which of the two is missing.
+    if (session.data !== true) {
+      let provisioning = await accountProvisioningIsReady(
+        serviceClient,
+        user.id,
+      );
+      if (provisioning.ready) return invalidSession();
+      if (!provisioning.error) {
+        // Only verified password sessions reach this service-only recovery path.
+        // The database rechecks the live session and recovers pending signups
+        // without changing existing roles, profile data, or failed-account state.
+        provisioning = await recoverSignupAccount(
+          serviceClient,
+          user.id,
+          claims.session_id as string,
+        );
+      }
+      if (provisioning.error) {
+        return {
+          ok: false,
+          reason: "session_check_unavailable",
+          error: "Account setup could not be verified. Please try again.",
+          status: 503,
+          cause: provisioning.error,
+        };
+      }
+      if (!provisioning.ready) {
+        return {
+          ok: false,
+          reason: "account_not_ready",
+          error: "Account setup is incomplete.",
+          status: 403,
+        };
+      }
+      session = await sessionIsLive();
+      if (session.error) return sessionUnknown(session.error);
+      if (session.data !== true) return invalidSession();
     }
 
     return { ok: true, user, claims };
   } catch (cause) {
-    return {
-      ok: false,
-      reason: "session_check_unavailable",
-      error: "Login session could not be verified.",
-      status: 503,
-      cause,
-    };
+    return sessionUnknown(cause);
   }
+}
+
+function sessionUnknown(cause: unknown): ActiveBearerFailure {
+  return {
+    ok: false,
+    reason: "session_check_unavailable",
+    error: "Login session could not be verified.",
+    status: 503,
+    cause,
+  };
 }
 
 function invalidSession(cause?: unknown): ActiveBearerFailure {

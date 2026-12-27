@@ -304,6 +304,7 @@ test("what keeps an application from being sent is said in words", async (t) => 
     ["42501", 403, /not accepting applications/],
     ["54000", 429, /limit has been reached/],
     ["22023", 400, /not available for this role/],
+    ["BD010", 400, /Some words are not allowed/],
     ["XX000", 500, /could not be submitted/],
   ]) {
     const [answered, error] = await send(refused(code));
@@ -339,6 +340,8 @@ test("the own list tells what became of the job post", async () => {
   assert.equal(await availability({ closes_at: daysFromNow(-1) }), "expired");
   assert.equal(await availability(closed("filled")), "filled");
   assert.equal(await availability(closed("cancelled")), "cancelled");
+  // Why BlueDeck took a post down is between BlueDeck and the employer.
+  assert.equal(await availability(closed("removed")), "unavailable");
 
   // An account that only hires has no applications of its own.
   const database = applied({ roles: { [stranger]: "management" } });

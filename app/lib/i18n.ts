@@ -233,6 +233,11 @@ const en = {
   "login.notice.loginService":
     "BlueDeck could not reach the login service. Please try again in a moment.",
   "login.notice.invalidCredentials": "Email or password is incorrect.",
+  "login.notice.suspended":
+    "BlueDeck has suspended this account. If you think this is a mistake, write to us.",
+  "login.contactSupport": "Write to support",
+  "login.notice.nameRefused":
+    "This name cannot be used on BlueDeck. Please enter your real name.",
   "login.notice.passwordUpgrade":
     "This password no longer meets BlueDeck security requirements. Use Forgot password to replace it securely.",
   "login.notice.emailNotConfirmed":
@@ -506,6 +511,11 @@ const tr: Record<TranslationKey, string> = {
     "Güvenlik doğrulaması tamamlanamadı. Lütfen yeniden deneyin. Sorun sürerse VPN’i veya reklam engelleyiciyi kapatın ya da başka bir tarayıcı kullanın.",
   "login.notice.loginService": "BlueDeck giriş servisine ulaşamadı. Lütfen biraz sonra tekrar deneyin.",
   "login.notice.invalidCredentials": "E-posta veya şifre hatalı.",
+  "login.notice.suspended":
+    "BlueDeck bu hesabı askıya aldı. Bunun bir hata olduğunu düşünüyorsanız bize yazın.",
+  "login.contactSupport": "Desteğe yazın",
+  "login.notice.nameRefused":
+    "Bu ad BlueDeck’te kullanılamaz. Lütfen gerçek adınızı yazın.",
   "login.notice.passwordUpgrade":
     "Bu şifre artık BlueDeck güvenlik koşullarını karşılamıyor. Güvenli biçimde yenilemek için Şifremi unuttum bağlantısını kullanın.",
   "login.notice.emailNotConfirmed":

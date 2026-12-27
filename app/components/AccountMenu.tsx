@@ -14,6 +14,7 @@ import {
   LifeBuoy,
   LogOut,
   Menu,
+  MessageCircle,
   Settings,
   ShieldCheck,
   Ship,
@@ -32,6 +33,8 @@ import {
   isMarketplaceAccountRole,
   marketplaceCapabilitiesForRole,
 } from "../lib/marketplaceCapabilities";
+import { useMemberData } from "../lib/memberApi";
+import { holdPageScroll } from "../lib/pageScroll";
 import { supabase } from "../lib/supabase";
 import { endWebBrowserSession } from "../lib/webBrowserSession";
 import { useLanguage } from "./LanguageProvider";
@@ -133,8 +136,7 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
   useEffect(() => {
     if (!menuOpen) return;
 
-    const previousBodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const letPageScroll = holdPageScroll();
     const focusFrame = window.requestAnimationFrame(() =>
       closeButtonRef.current?.focus(),
     );
@@ -177,10 +179,19 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
 
     return () => {
       window.cancelAnimationFrame(focusFrame);
-      document.body.style.overflow = previousBodyOverflow;
+      letPageScroll();
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [menuOpen]);
+
+  // Asked once the account is known: a visitor of a public page whose session
+  // has ended must not be sent to the sign-in page.
+  const unread =
+    useMemberData<{ count: number }>(identity ? "/api/messages/unread" : null, {
+      refreshSeconds: 60,
+    }).data?.count || 0;
+  const unreadLabel =
+    language === "tr" ? `${unread} yeni mesaj` : `${unread} new`;
 
   const displayName =
     identity?.fullName || identity?.email || t("topbar.accountFallback");
@@ -195,6 +206,12 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
     Boolean(identity) && capabilities.canUseCrewWorkspace;
   const navigationItems = [
     { href: "/dashboard", label: t("topbar.dashboard"), icon: LayoutDashboard },
+    {
+      href: "/messages",
+      label: language === "tr" ? "Mesajlar" : "Messages",
+      icon: MessageCircle,
+      badge: unread,
+    },
     ...(hasCrewWorkspace
       ? [
           { href: "/profile", label: t("topbar.myProfile"), icon: UserRound },
@@ -247,7 +264,12 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
       <button
         ref={menuButtonRef}
         type="button"
-        aria-label={menuOpen ? t("topbar.closeMenu") : t("topbar.openMenu")}
+        aria-label={[
+          menuOpen ? t("topbar.closeMenu") : t("topbar.openMenu"),
+          unread ? unreadLabel : "",
+        ]
+          .filter(Boolean)
+          .join(", ")}
         aria-haspopup="dialog"
         aria-expanded={menuOpen}
         aria-controls={menuOpen ? menuId : undefined}
@@ -273,6 +295,7 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
             <span data-i18n-ignore>{getInitials(displayName)}</span>
           )}
         </span>
+        {unread ? <span className="bd-site-account-news" aria-hidden /> : null}
       </button>
       {menuOpen
         ? createPortal(
@@ -406,6 +429,15 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
                           >
                             {item.label}
                           </span>
+                          {"badge" in item && item.badge ? (
+                            <span
+                              data-i18n-ignore
+                              className="rounded-full bg-cyan-700 px-2 py-0.5 text-xs font-bold text-white"
+                              aria-label={unreadLabel}
+                            >
+                              {item.badge}
+                            </span>
+                          ) : null}
                         </Link>
                       );
                     })}

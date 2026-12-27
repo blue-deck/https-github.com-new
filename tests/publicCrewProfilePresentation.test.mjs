@@ -65,6 +65,9 @@ const personal = {
   visibleTattoos: "",
 };
 
+// Everybody can report a profile and block the person.
+const safety = ["Report", "Block"];
+
 test("a visitor reads the profile and learns who sees the rest", () => {
   const html = page(null);
   const text = readable(html);
@@ -79,16 +82,17 @@ test("a visitor reads the profile and learns who sees the rest", () => {
         label === "Log in" && address === "/login?next=%2Ffind-crew%2F3A77719F",
     ),
   );
-  assert.deepEqual(buttons(html), ["Save"]);
+  assert.deepEqual(buttons(html), ["Save", ...safety]);
 });
 
 test("only an account with yachts is offered to invite and to save", () => {
   assert.deepEqual(buttons(page(signedIn("captain"))), [
     "Invite to my yacht",
     "Save",
+    ...safety,
   ]);
   const crew = page(signedIn("crew"));
-  assert.deepEqual(buttons(crew), []);
+  assert.deepEqual(buttons(crew), safety);
   assert.match(readable(crew), /shown only to captain and yacht accounts/);
   assert.doesNotMatch(readable(crew), /Log in/);
   assert.doesNotMatch(

@@ -1,3 +1,4 @@
+import { isOutOfReach } from "../../../../lib/blockedPeopleServer";
 import {
   loadCrewCvContext,
   loadEligiblePublicCrewContext,
@@ -38,8 +39,14 @@ async function changeSavedCrew(
       : await loadCrewCvContext(crewId);
     if (!crew?.profile.id) {
       return saved
-        ? apiFailure("Crew profile not found.", 404)
+        ? crewNotFound()
         : privateNextResponse.json({ ok: true, saved });
+    }
+    if (
+      saved &&
+      (await isOutOfReach(member.service, member.user.id, crew.account.id))
+    ) {
+      return crewNotFound();
     }
     const failure = saved
       ? await saveToList(
@@ -58,4 +65,8 @@ async function changeSavedCrew(
   } catch (error) {
     return savedListFailure("save_failed", error);
   }
+}
+
+function crewNotFound() {
+  return apiFailure("Crew profile not found.", 404);
 }

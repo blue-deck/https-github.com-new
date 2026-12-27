@@ -12,6 +12,10 @@ import {
 } from "../../../../lib/jobApplicationsServer";
 import { canWithdrawJobApplication } from "../../../../lib/jobApplications";
 import { cleanText, isRecord, isUuid } from "../../../../lib/employerAccessServer";
+import {
+  hasRefusedWords,
+  refusedWordsMessage,
+} from "../../../../lib/refusedWords";
 import { consumeRequestRateLimit } from "../../../../lib/requestRateLimitServer";
 import { parseTeamCoupleDashboard } from "../../../../lib/teamCouple";
 import { getClientIp } from "../../../../lib/turnstileServer";
@@ -229,6 +233,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
     },
   );
 
+  if (hasRefusedWords(error)) {
+    return applicationResponse(
+      { ok: false, error: refusedWordsMessage, code: "refused_words" },
+      400,
+    );
+  }
   if (error) {
     const code = cleanText(error.code);
     logJobApplicationError("application_submit_failed", error, {

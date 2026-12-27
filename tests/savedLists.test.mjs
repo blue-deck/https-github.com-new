@@ -165,14 +165,18 @@ test("saved job posts that closed stay on the list and say why", async () => {
 });
 
 /** The directory with one visible person and one who left it. */
+const visiblePerson = { profile: { id: crewProfileId }, account: { id: crew } };
 const directory = {
   "app/lib/findCrewData.ts": {
     loadEligiblePublicCrewContext: async (crewId) =>
-      crewId === "3A77719F" ? { profile: { id: crewProfileId } } : null,
+      crewId === "3A77719F" ? visiblePerson : null,
     loadCrewCvContext: async (crewId) =>
       ({
-        "3A77719F": { profile: { id: crewProfileId } },
-        "55DF22F1": { profile: { id: otherProfileId } },
+        "3A77719F": visiblePerson,
+        "55DF22F1": {
+          profile: { id: otherProfileId },
+          account: { id: "22222222-2222-4222-8222-000000000009" },
+        },
       })[crewId] || null,
     listDiscoverableCrewCards: async (profileIds) =>
       profileIds
@@ -181,19 +185,32 @@ const directory = {
   },
 };
 
-function hiringDatabase(rows = []) {
+function hiringDatabase(rows = [], blocks = []) {
   const account = (userId, role) => ({
     ...postingAccount(userId, { account_role: role }),
     plan_code: "free",
     entitlement_source: "self_service",
   });
-  return fakeDatabase({
-    saved_crew_profiles: rows,
-    marketplace_entitlements: [
-      account(captain, "captain"),
-      account(crew, "crew"),
-    ],
-  });
+  return fakeDatabase(
+    {
+      saved_crew_profiles: rows,
+      marketplace_entitlements: [
+        account(captain, "captain"),
+        account(crew, "crew"),
+      ],
+    },
+    {
+      onRpc: (name, { p_user_id: user, p_other_user_id: other }) => {
+        assert.equal(name, "bluedeck_member_is_out_of_reach");
+        return {
+          data: blocks.some(
+            (pair) => pair.includes(user) && pair.includes(other),
+          ),
+          error: null,
+        };
+      },
+    },
+  );
 }
 
 test("accounts that hire keep a list of crew, others do not", async () => {
@@ -219,6 +236,23 @@ test("accounts that hire keep a list of crew, others do not", async () => {
   const [status, answer] = await change("PUT", "3A77719F", crew);
   assert.deepEqual([status, answer.code], [403, "hiring_account_required"]);
   assert.equal(database.writes.length, 1);
+});
+
+test("nobody is saved across a block, but an entry can still be taken off", async () => {
+  const database = hiringDatabase(
+    [{ user_id: captain, crew_profile_id: crewProfileId }],
+    [[crew, captain]],
+  );
+  const change = (method) =>
+    ask("app/api/find-crew/[crewId]/saved/route.ts", method, database, {
+      userId: captain,
+      params: { crewId: "3A77719F" },
+      mocks: directory,
+    });
+
+  const [status, answer] = await change("PUT");
+  assert.deepEqual([status, answer.error], [404, "Crew profile not found."]);
+  assert.deepEqual(await change("DELETE"), [200, { ok: true, saved: false }]);
 });
 
 test("someone who left the directory is counted and can be taken off", async () => {

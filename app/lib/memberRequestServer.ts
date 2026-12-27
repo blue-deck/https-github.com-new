@@ -7,6 +7,7 @@ import {
 } from "@supabase/supabase-js";
 import { authenticateActiveBearer } from "./activeBearerServer";
 import { privateNextResponse } from "./privateApiResponse";
+import { refusedWordsMessage } from "./refusedWords";
 import { readLimitedJsonObjectDetailed } from "./requestBodyServer";
 import { consumeRequestRateLimit } from "./requestRateLimitServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
@@ -37,6 +38,11 @@ export function apiFailure(
     { ok: false, error, ...(code ? { code } : {}) },
     { status, headers },
   );
+}
+
+/** The answer when the database refused a text because of its words. */
+export function refusedWordsFailure() {
+  return apiFailure(refusedWordsMessage, 400, "refused_words");
 }
 
 export async function authenticateMember(

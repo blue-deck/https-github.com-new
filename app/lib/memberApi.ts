@@ -1,7 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
-import { isExpiredAuthSession } from "./authSessionErrors";
+import {
+  isAuthServiceFailure,
+  isExpiredAuthSession,
+} from "./authSessionErrors";
 import { supabase } from "./supabase";
 
 /** A refused request, with a text the member can read. */
@@ -22,7 +25,13 @@ export const connectionProblem =
 type MemberRequest = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
+  /** How long to wait for the answer; for what takes the server longer. */
+  seconds?: number;
 };
+
+// On a bad connection somebody is told, not kept waiting for ever.
+const usualSeconds = 30;
+const uploadSeconds = 300;
 
 // An invitation link also opens without a session; it then tells less.
 const openAddresses = ["/api/crew-invitations/"];
@@ -34,13 +43,14 @@ function answersEveryone(path: string) {
 /** Calls one of BlueDeck's own addresses as the signed-in member. */
 export async function memberApi<T>(
   path: string,
-  { method = "GET", body }: MemberRequest = {},
+  request: MemberRequest = {},
 ): Promise<T> {
   const {
     data: { session },
     error: sessionProblem,
   } = await supabase.auth.getSession();
-  if (!session && !(method === "GET" && answersEveryone(path))) {
+  const reads = !request.method || request.method === "GET";
+  if (!session && !(reads && answersEveryone(path))) {
     // Without a connection a session cannot be renewed, but it has not ended.
     if (sessionProblem && !isExpiredAuthSession(sessionProblem)) {
       throw connectionLost();
@@ -48,38 +58,72 @@ export async function memberApi<T>(
     return signInAgain();
   }
 
-  // Forms with a file are sent as they are; everything else is JSON.
-  const form = body instanceof FormData ? body : null;
-  let response: Response;
-  try {
-    response = await fetch(path, {
-      method,
-      cache: "no-store",
-      headers: {
-        ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
-        ...(form || body === undefined
-          ? {}
-          : { "Content-Type": "application/json" }),
-      },
-      body: form || (body === undefined ? undefined : JSON.stringify(body)),
-    });
-  } catch {
-    throw connectionLost();
+  let { status, payload } = await ask(path, request, session?.access_token);
+  if (status === 401 && session) {
+    // A device with a wrong clock does not notice that its pass ran out. Only
+    // a session that cannot be renewed has really ended.
+    const token = await renewedToken();
+    if (token) ({ status, payload } = await ask(path, request, token));
   }
-  if (response.status === 401) return signInAgain();
+  if (status === 401) return signInAgain();
 
-  const payload: unknown = await response.json().catch(() => null);
   const result = isRecord(payload) ? payload : {};
-  if (!response.ok || result.ok === false) {
+  if (status >= 400 || result.ok === false) {
     throw new MemberApiError(
       typeof result.error === "string" ? result.error : connectionProblem,
-      response.status,
+      status,
       typeof result.code === "string" ? result.code : "",
     );
   }
   // Every answer is an object; anything else was cut off on its way.
   if (!isRecord(payload)) throw connectionLost();
   return payload as T;
+}
+
+let renewing: ReturnType<typeof supabase.auth.refreshSession> | null = null;
+
+/** One renewal answers everything that was refused at the same moment. */
+async function renewedToken() {
+  renewing ??= supabase.auth.refreshSession().finally(() => {
+    renewing = null;
+  });
+  const { data, error } = await renewing;
+  if (isAuthServiceFailure(error)) throw connectionLost();
+  return data.session?.access_token;
+}
+
+async function ask(
+  path: string,
+  { method = "GET", body, seconds }: MemberRequest,
+  token: string | undefined,
+) {
+  // Forms with a file are sent as they are; everything else is JSON.
+  const form = body instanceof FormData ? body : null;
+  const waiting = new AbortController();
+  const timer = setTimeout(
+    () => waiting.abort(),
+    (seconds || (form ? uploadSeconds : usualSeconds)) * 1_000,
+  );
+  try {
+    const response = await fetch(path, {
+      method,
+      cache: "no-store",
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(form || body === undefined
+          ? {}
+          : { "Content-Type": "application/json" }),
+      },
+      body: form || (body === undefined ? undefined : JSON.stringify(body)),
+      signal: waiting.signal,
+    });
+    const payload: unknown = await response.json().catch(() => null);
+    return { status: response.status, payload };
+  } catch {
+    throw connectionLost();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function memberApiMessage(error: unknown) {
@@ -90,7 +134,7 @@ export function memberApiMessage(error: unknown) {
  * True when BlueDeck said no, so nothing was changed. After a lost connection
  * or a failure on the server nobody knows whether the change was made.
  */
-export function wasRefused(error: unknown) {
+export function wasRefused(error: unknown): error is MemberApiError {
   return (
     error instanceof MemberApiError && error.status >= 400 && error.status < 500
   );
@@ -243,11 +287,7 @@ export function useMemberData<T>(
   );
   const change = useCallback(
     (update: (current: T) => T) => {
-      const current = path ? entries.get(path)?.data : undefined;
-      if (!path || current === undefined) return;
-      // An answer that is already on its way does not know this change yet.
-      requests.delete(path);
-      write(path, { data: update(current as T), loading: false });
+      if (path) changeMemberData(path, update);
     },
     [path],
   );
@@ -259,6 +299,15 @@ export function useMemberData<T>(
     reload,
     change,
   };
+}
+
+/** Shows a change at once; the next load confirms it. */
+export function changeMemberData<T>(path: string, update: (current: T) => T) {
+  const current = entries.get(path)?.data;
+  if (current === undefined) return;
+  // An answer that is already on its way does not know this change yet.
+  requests.delete(path);
+  write(path, { data: update(current as T), loading: false });
 }
 
 /** After a change: brings everything below these addresses up to date. */

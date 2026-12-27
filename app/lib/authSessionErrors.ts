@@ -18,3 +18,17 @@ export function isExpiredAuthSession(error: unknown) {
       ].includes(candidate.code))
   );
 }
+
+/**
+ * True when the sign-in service gave no real answer. Only an answer can end a
+ * session: after an outage nobody should have to sign in again.
+ */
+export function isAuthServiceFailure(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const { name, status } = error as { name?: unknown; status?: unknown };
+  return (
+    name === "AuthRetryableFetchError" ||
+    name === "AuthUnknownError" ||
+    (typeof status === "number" && (status === 429 || status >= 500))
+  );
+}

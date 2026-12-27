@@ -17,10 +17,15 @@ import { CrewProfileView } from "../../../../../components/CrewCandidatePresenta
 import { crewAvailabilityLabel } from "../../../../../components/crewProfileTexts";
 import { InviteToYachtDialog } from "../../../../../components/invitations/InviteToYachtDialog";
 import { useLanguage } from "../../../../../components/LanguageProvider";
+import { BlockedNote } from "../../../../../components/safety/BlockedNote";
+import { MessageButton } from "../../../../../components/safety/MessageButton";
+import { SafetyActions } from "../../../../../components/safety/SafetyActions";
+import { useOwnBlock } from "../../../../../components/safety/useBlocking";
 import { Button, ButtonLink } from "../../../../../components/ui/Button";
 import {
   Card,
   CardBody,
+  CardFooter,
   CardHint,
   Facts,
   Pill,
@@ -70,6 +75,8 @@ const copy = {
     note: "Note from the applicant",
     cv: "Open CV",
     noCv: "This CV cannot be opened at the moment.",
+    write: "Send a message",
+    blocked: "You blocked this person. You cannot write to each other.",
     decision: "Your decision",
     decisionHint: "The applicant sees your decision under My applications.",
     shortlist: "Shortlist",
@@ -120,6 +127,8 @@ const copy = {
     note: "Adayın notu",
     cv: "CV’yi aç",
     noCv: "Bu CV şu anda açılamıyor.",
+    write: "Mesaj gönder",
+    blocked: "Bu kişiyi engellediniz. Birbirinize yazamazsınız.",
     decision: "Kararınız",
     decisionHint: "Aday kararınızı Başvurularım sayfasında görür.",
     shortlist: "Kısa listeye al",
@@ -217,6 +226,7 @@ export function ApplicationPage({
       <Decision
         view={data}
         candidate={candidate}
+        memberId={shownMember}
         availability={
           (!left &&
             data.application.members.find((person) => person.id === shownMember)
@@ -309,6 +319,7 @@ export function ApplicationPage({
 function Decision({
   view: { job, application },
   candidate,
+  memberId,
   availability,
   address,
   waiting,
@@ -316,6 +327,7 @@ function Decision({
 }: {
   view: View;
   candidate: View["candidate"];
+  memberId: string;
   availability: string;
   address: string;
   /** The application is just being marked as seen. */
@@ -333,6 +345,13 @@ function Decision({
   const [inviting, setInviting] = useState(false);
   const { status, version, coverNote, submittedAt, members } = application;
   const label = employerApplicationLabel(status, language);
+  const left = isDeletedAccount(candidate.displayName);
+  const subject = {
+    kind: "application",
+    id: application.id,
+    memberId,
+  } as const;
+  const blockId = useOwnBlock(subject);
   const everyone = members
     .map((person) => person.candidate.displayName)
     .filter((name) => !isDeletedAccount(name))
@@ -430,20 +449,33 @@ function Decision({
                 <p style={{ whiteSpace: "pre-line" }}>{coverNote}</p>
               </Note>
             ) : null}
-            {candidate.portalAvailable && candidate.publicCrewId ? (
-              <ActionRow>
-                <CrewPortalAccessLink
-                  publicCrewId={candidate.publicCrewId}
-                  returnCrewId={candidate.publicCrewId}
-                >
-                  {c.cv}
-                </CrewPortalAccessLink>
-              </ActionRow>
-            ) : isDeletedAccount(candidate.displayName) ? null : (
-              <CardHint>{c.noCv}</CardHint>
+            {left ? null : blockId ? (
+              <BlockedNote blockId={blockId}>{c.blocked}</BlockedNote>
+            ) : (
+              <>
+                <ActionRow>
+                  {candidate.portalAvailable && candidate.publicCrewId ? (
+                    <CrewPortalAccessLink
+                      publicCrewId={candidate.publicCrewId}
+                      returnCrewId={candidate.publicCrewId}
+                    >
+                      {c.cv}
+                    </CrewPortalAccessLink>
+                  ) : null}
+                  <MessageButton subject={subject}>{c.write}</MessageButton>
+                </ActionRow>
+                {candidate.portalAvailable ? null : (
+                  <CardHint>{c.noCv}</CardHint>
+                )}
+              </>
             )}
           </Stack>
         </CardBody>
+        {left ? null : (
+          <CardFooter>
+            <SafetyActions subject={subject} blocked={Boolean(blockId)} />
+          </CardFooter>
+        )}
       </Card>
 
       <Card title={c.decision}>

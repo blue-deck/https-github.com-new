@@ -14,8 +14,13 @@ import {
 export type OpenedAccount = {
   role: MarketplaceAccountRole;
   position: string;
+  crewId: string;
   /** False while the administrator has paused publishing for this account. */
   canPublishJobs: boolean;
+  /** True while the administrator has taken the profile out of Find Crew. */
+  profileHidden: boolean;
+  /** True when a block stands between this member and somebody else. */
+  blocksPeople: boolean;
 };
 
 /**
@@ -36,7 +41,10 @@ export async function openAccount(
   return {
     role: data.role,
     position: text(data.position),
+    crewId: text(data.crewId),
     canPublishJobs: data.canPublishJobs === true,
+    profileHidden: data.profileHidden === true,
+    blocksPeople: data.blocksPeople === true,
   };
 }
 
