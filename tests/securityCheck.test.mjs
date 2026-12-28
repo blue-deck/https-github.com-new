@@ -16,6 +16,7 @@ function form(
 ) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
   const seen = { runs: [], removed: [], reset: [], noted: [], loads: 0 };
+  let language = "en";
   const document = Object.assign(new EventTarget(), {
     visibilityState: "visible",
   });
@@ -52,7 +53,7 @@ function form(
     {
       react,
       "app/components/LanguageProvider.tsx": {
-        useLanguage: () => ({ language: "en" }),
+        useLanguage: () => ({ language }),
       },
       "app/lib/browserErrors.ts": {
         noteBrowserProblem: (message) => seen.noted.push(message),
@@ -105,6 +106,10 @@ function form(
     },
     get run() {
       return seen.runs.at(-1);
+    },
+    speak(chosen) {
+      language = chosen;
+      check.again();
     },
     resize(to) {
       width = to;
@@ -179,6 +184,23 @@ test("some people have to tick a box", async (t) => {
   page.run.callback("ticked");
   assert.equal(await pass, "ticked");
   assert.match(await page.look(), /data-unseen/);
+});
+
+test("the box speaks the language of the page", async (t) => {
+  const page = form(t, { atOnce: true });
+  await page.look();
+  assert.equal(page.run.language, "en");
+  page.run["before-interactive-callback"]();
+  assert.match(await page.look(), /Tick the box/);
+
+  page.speak("tr");
+  await page.look();
+  assert.deepEqual([page.run.language, page.removed], ["tr", ["1"]]);
+  // This run may well let somebody through without a box.
+  assert.match(await page.look(), /data-unseen/);
+  const pass = page.check.pass();
+  page.run.callback("yeni");
+  assert.equal(await pass, "yeni");
 });
 
 test("a hiccup is not reported", async (t) => {

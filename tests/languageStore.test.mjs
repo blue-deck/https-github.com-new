@@ -183,7 +183,10 @@ function provider(t, { page = "en", online = true, fields = [], ...device }) {
   const asked = [];
   const listeners = new Set();
   Object.assign(globalThis.document, {
-    querySelectorAll: () => fields,
+    querySelectorAll: () =>
+      fields.map(({ type = "text", ...field }) =>
+        Object.assign(new globalThis.HTMLInputElement(type), field),
+      ),
     addEventListener: (_type, listener) => listeners.add(listener),
     removeEventListener: (_type, listener) => listeners.delete(listener),
   });
@@ -278,6 +281,11 @@ test("nobody loses what they are writing to a new title", (t) => {
   });
   assert.equal(login.language, "tr");
   assert.deepEqual(login.asked, []);
+
+  // A box to tick always has a value; it is not something written.
+  const stay = { type: "checkbox", value: "on", defaultValue: "" };
+  const untouched = provider(t, { saved: "tr", fields: [stay] });
+  assert.deepEqual(untouched.asked, ["/settings"]);
 });
 
 test("a page that could not know the choice asks once", (t) => {
