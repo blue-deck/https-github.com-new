@@ -47,19 +47,19 @@ test("every area has a page and a name in both languages", () => {
 test("a member finds what the account can do, and nothing else", () => {
   const of = (role, more, isAdmin = false) =>
     memberAreas(signedIn(role, more).capabilities, isAdmin);
-  const own = ["deck", "profile", "photos", "applications"];
-  assert.deepEqual(of("crew"), ["dashboard", "messages", ...own]);
+  const own = ["deck", "profile", "photos", "applications", "team"];
+  assert.deepEqual(of("crew"), ["dashboard", ...own, "messages"]);
   assert.deepEqual(of("captain"), [
     "dashboard",
-    "messages",
     "yachts",
     "jobPosts",
     ...own,
+    "messages",
   ]);
   for (const role of ["owner", "management"]) {
     assert.deepEqual(
       of(role, {}, true),
-      ["dashboard", "messages", "yachts", "jobPosts", "administration"],
+      ["dashboard", "yachts", "jobPosts", "messages", "administration"],
       role,
     );
   }

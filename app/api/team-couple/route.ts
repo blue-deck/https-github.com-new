@@ -1,446 +1,199 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { NextRequest } from "next/server";
+import { deliverSoon } from "../../lib/deliveriesServer";
 import {
-  authenticatedEmployerClients,
-  cleanText,
-} from "../../lib/employerAccessServer";
-import { consumeRequestRateLimit } from "../../lib/requestRateLimitServer";
-import { readLimitedJsonObjectDetailed } from "../../lib/requestBodyServer";
+  apiFailure,
+  authenticateMember,
+  memberRateLimit,
+  readMemberJson,
+} from "../../lib/memberRequestServer";
+import { privateNextResponse } from "../../lib/privateApiResponse";
 import { noteFailure } from "../../lib/siteErrorsServer";
 import {
   isTeamCoupleRelationshipId,
   isTeamCoupleVersion,
-  maximumTeamCoupleCrewIdLength,
   normalizeTeamCoupleCrewId,
-  parseTeamCoupleDashboard,
-  type TeamCoupleRemoveAction,
 } from "../../lib/teamCouple";
-import { getClientIp } from "../../lib/turnstileServer";
+import { loadTeam } from "../../lib/teamServer";
 
-export const dynamic = "force-dynamic";
+const tenMinutes = 600_000;
 
-const maximumRequestBytes = 8_192;
+/** Whom the member applies for jobs with, and the requests that wait. */
+export async function GET(request: Request) {
+  const member = await authenticateMember(request);
+  if ("response" in member) return member.response;
+  const { service, user } = member;
+  const limited = memberRateLimit(`team:read:${user.id}`, 120, tenMinutes);
+  if (limited) return limited;
 
-type TeamCoupleMethod = "get" | "post" | "patch" | "delete";
-
-type TeamCoupleErrorCode =
-  | "AUTH_REQUIRED"
-  | "ACCESS_REQUIRED"
-  | "SERVICE_UNAVAILABLE"
-  | "LOAD_FAILED"
-  | "INVALID_CREW_ID"
-  | "INVALID_REQUEST"
-  | "CONTENT_TYPE_REQUIRED"
-  | "REQUEST_TOO_LARGE"
-  | "INVITE_UNAVAILABLE"
-  | "BLOCKED"
-  | "RELATIONSHIP_CONFLICT"
-  | "RELATIONSHIP_STALE"
-  | "MEMBER_LIMIT"
-  | "PENDING_INVITE_LIMIT"
-  | "RATE_LIMITED"
-  | "MUTATION_FAILED";
-
-const removeActions = new Set<TeamCoupleRemoveAction>([
-  "cancel",
-  "decline",
-  "remove",
-]);
-
-const methodLimits: Record<
-  TeamCoupleMethod,
-  { ip: number; user: number; windowMs: number }
-> = {
-  get: { ip: 180, user: 120, windowMs: 10 * 60 * 1_000 },
-  post: { ip: 60, user: 20, windowMs: 10 * 60 * 1_000 },
-  patch: { ip: 90, user: 45, windowMs: 10 * 60 * 1_000 },
-  delete: { ip: 90, user: 45, windowMs: 10 * 60 * 1_000 },
-};
-
-export async function GET(request: NextRequest) {
-  const authorized = await authorizeTeamCoupleRequest(request, "get");
-  if (!authorized.ok) return authorized.response;
-
-  const { data, error } = await authorized.serviceClient.rpc(
-    "bluedeck_team_couple_dashboard",
-    { p_actor_user_id: authorized.userId },
-  );
-
-  if (error) {
-    logTeamCoupleError("dashboard_load_failed", error, authorized.userId);
-    return teamCoupleResponse(
-      {
-        ok: false,
-        code: "LOAD_FAILED",
-        error: "Team/Couple details could not be loaded.",
-      },
-      rpcErrorStatus(error),
-    );
-  }
-
-  const dashboard = parseTeamCoupleDashboard(data);
-  if (!dashboard) {
-    logTeamCoupleError(
-      "invalid_dashboard_result",
-      undefined,
-      authorized.userId,
-    );
-    return teamCoupleResponse(
-      {
-        ok: false,
-        code: "LOAD_FAILED",
-        error: "Team/Couple details could not be loaded.",
-      },
+  try {
+    const dashboard = await loadTeam(service, user.id);
+    return privateNextResponse.json({ ok: true, dashboard });
+  } catch (error) {
+    if ((error as { code?: string }).code === "42501") {
+      return apiFailure(
+        "Only crew and captain accounts apply for jobs together.",
+        403,
+        "crew_only",
+      );
+    }
+    noteFailure("team-couple", "team_not_loaded", error);
+    return apiFailure(
+      "Your couple or team could not be loaded. Please try again.",
       500,
     );
   }
-
-  return teamCoupleResponse({ ok: true, dashboard });
 }
 
-export async function POST(request: NextRequest) {
-  const authorized = await authorizeTeamCoupleRequest(request, "post");
-  if (!authorized.ok) return authorized.response;
-
-  const parsed = await readTeamCoupleBody(request);
-  if (!parsed.ok) return parsed.response;
-  if (
-    Object.keys(parsed.body).some((key) => key !== "crewId") ||
-    typeof parsed.body.crewId !== "string" ||
-    parsed.body.crewId.trim().length > maximumTeamCoupleCrewIdLength
-  ) {
-    return teamCoupleResponse(
-      {
-        ok: false,
-        code: "INVALID_CREW_ID",
-        error: "Enter a valid Crew ID.",
-      },
-      400,
-    );
-  }
-
-  const crewId = normalizeTeamCoupleCrewId(parsed.body.crewId);
+/** Asks somebody whose Crew ID is known to apply for jobs together. */
+export async function POST(request: Request) {
+  const member = await authenticateChange(request, "ask", 20);
+  if ("response" in member) return member.response;
+  const { body, service, user } = member;
+  const crewId = normalizeTeamCoupleCrewId(body.crewId);
   if (!crewId) {
-    return teamCoupleResponse(
-      {
-        ok: false,
-        code: "INVALID_CREW_ID",
-        error: "Enter a valid Crew ID.",
-      },
-      400,
-    );
+    return apiFailure("Enter a valid Crew ID.", 400, "invalid_crew_id");
   }
 
-  const { error } = await authorized.serviceClient.rpc(
-    "bluedeck_invite_team_couple",
-    {
-      p_actor_user_id: authorized.userId,
-      p_recipient_public_crew_id: crewId,
-    },
-  );
-  if (error) {
-    if (rpcErrorStatus(error) === 500) {
-      logTeamCoupleError("invitation_create_failed", error, authorized.userId);
-    }
-    return mutationErrorResponse(
-      error,
-      "INVITE_UNAVAILABLE",
-      "The Team/Couple invite could not be sent.",
-    );
-  }
-
-  return teamCoupleResponse({ ok: true }, 201);
+  const { error } = await service.rpc("bluedeck_invite_team_couple", {
+    p_actor_user_id: user.id,
+    p_recipient_public_crew_id: crewId,
+  });
+  if (error) return requestRefused(error);
+  deliverSoon(service);
+  return privateNextResponse.json({ ok: true }, { status: 201 });
 }
 
-export async function PATCH(request: NextRequest) {
-  const authorized = await authorizeTeamCoupleRequest(request, "patch");
-  if (!authorized.ok) return authorized.response;
+/** Says yes to a request. */
+export async function PATCH(request: Request) {
+  const member = await authenticateChange(request, "answer", 45);
+  if ("response" in member) return member.response;
+  const { body, service, user } = member;
+  const link = readLink(body);
+  if (!link || body.action !== "accept") return invalidRequest();
 
-  const parsed = await readTeamCoupleBody(request);
-  if (!parsed.ok) return parsed.response;
+  const { error } = await service.rpc("bluedeck_respond_team_couple", {
+    p_actor_user_id: user.id,
+    p_relationship_id: link.id,
+    p_expected_version: link.version,
+  });
+  if (error) return changeRefused(error);
+  deliverSoon(service);
+  return privateNextResponse.json({ ok: true });
+}
+
+/** Takes a request back, says no to one, or ends a link. */
+export async function DELETE(request: Request) {
+  const member = await authenticateChange(request, "end", 45);
+  if ("response" in member) return member.response;
+  const { body, service, user } = member;
+  const link = readLink(body);
+  const { action } = body;
   if (
-    Object.keys(parsed.body).some(
-      (key) =>
-        key !== "relationshipId" &&
-        key !== "action" &&
-        key !== "expectedVersion",
-    ) ||
-    !isTeamCoupleRelationshipId(parsed.body.relationshipId) ||
-    parsed.body.action !== "accept" ||
-    !isTeamCoupleVersion(parsed.body.expectedVersion)
+    !link ||
+    (action !== "cancel" && action !== "decline" && action !== "remove")
   ) {
-    return teamCoupleResponse(
-      {
-        ok: false,
-        code: "INVALID_REQUEST",
-        error: "The Team/Couple response is invalid.",
-      },
-      400,
-    );
+    return invalidRequest();
   }
 
-  const { error } = await authorized.serviceClient.rpc(
-    "bluedeck_respond_team_couple",
-    {
-      p_actor_user_id: authorized.userId,
-      p_relationship_id: parsed.body.relationshipId.trim().toLowerCase(),
-      p_expected_version: parsed.body.expectedVersion,
-    },
-  );
-  if (error) {
-    if (rpcErrorStatus(error) === 500) {
-      logTeamCoupleError(
-        "invitation_response_failed",
-        error,
-        authorized.userId,
-      );
-    }
-    return mutationErrorResponse(
-      error,
-      "RELATIONSHIP_STALE",
-      "The Team/Couple invite could not be updated.",
-    );
-  }
-
-  return teamCoupleResponse({ ok: true });
+  const { error } = await service.rpc("bluedeck_remove_team_couple", {
+    p_actor_user_id: user.id,
+    p_relationship_id: link.id,
+    p_action: action,
+    p_expected_version: link.version,
+  });
+  return error ? changeRefused(error) : privateNextResponse.json({ ok: true });
 }
 
-export async function DELETE(request: NextRequest) {
-  const authorized = await authorizeTeamCoupleRequest(request, "delete");
-  if (!authorized.ok) return authorized.response;
-
-  const parsed = await readTeamCoupleBody(request);
-  if (!parsed.ok) return parsed.response;
-  if (
-    Object.keys(parsed.body).some(
-      (key) =>
-        key !== "relationshipId" &&
-        key !== "action" &&
-        key !== "expectedVersion",
-    ) ||
-    !isTeamCoupleRelationshipId(parsed.body.relationshipId) ||
-    typeof parsed.body.action !== "string" ||
-    !removeActions.has(parsed.body.action as TeamCoupleRemoveAction) ||
-    !isTeamCoupleVersion(parsed.body.expectedVersion)
-  ) {
-    return teamCoupleResponse(
-      {
-        ok: false,
-        code: "INVALID_REQUEST",
-        error: "The Team/Couple connection is invalid.",
-      },
-      400,
-    );
-  }
-
-  const { error } = await authorized.serviceClient.rpc(
-    "bluedeck_remove_team_couple",
-    {
-      p_actor_user_id: authorized.userId,
-      p_relationship_id: parsed.body.relationshipId.trim().toLowerCase(),
-      p_action: parsed.body.action,
-      p_expected_version: parsed.body.expectedVersion,
-    },
-  );
-  if (error) {
-    if (rpcErrorStatus(error) === 500) {
-      logTeamCoupleError("connection_remove_failed", error, authorized.userId);
-    }
-    return mutationErrorResponse(
-      error,
-      "RELATIONSHIP_STALE",
-      "The Team/Couple connection could not be removed.",
-    );
-  }
-
-  return teamCoupleResponse({ ok: true });
-}
-
-async function authorizeTeamCoupleRequest(
-  request: NextRequest,
-  method: TeamCoupleMethod,
-): Promise<
-  | { ok: true; userId: string; serviceClient: SupabaseClient }
-  | { ok: false; response: Response }
-> {
-  const limits = methodLimits[method];
-  const ipLimit = consumeRequestRateLimit(
-    `team-couple:${method}:ip:${getClientIp(request) || "unknown"}`,
-    limits.ip,
-    limits.windowMs,
-  );
-  if (!ipLimit.allowed) {
-    return {
-      ok: false,
-      response: rateLimitedResponse(ipLimit.retryAfterSeconds),
-    };
-  }
-
-  const clients = await authenticatedEmployerClients(request);
-  if ("error" in clients) {
-    return {
-      ok: false,
-      response: teamCoupleResponse(
-        {
-          ok: false,
-          code: authenticationErrorCode(clients.status),
-          error: clients.error,
-        },
-        clients.status,
-      ),
-    };
-  }
-
-  const userLimit = consumeRequestRateLimit(
-    `team-couple:${method}:user:${clients.user.id}`,
-    limits.user,
-    limits.windowMs,
-  );
-  if (!userLimit.allowed) {
-    return {
-      ok: false,
-      response: rateLimitedResponse(userLimit.retryAfterSeconds),
-    };
-  }
-
-  return {
-    ok: true,
-    userId: clients.user.id,
-    serviceClient: clients.serviceClient,
-  };
-}
-
-async function readTeamCoupleBody(
-  request: NextRequest,
-): Promise<
-  | { ok: true; body: Record<string, unknown> }
-  | { ok: false; response: Response }
-> {
-  const parsed = await readLimitedJsonObjectDetailed(
-    request,
-    maximumRequestBytes,
-  );
-  if (parsed.ok) return { ok: true, body: parsed.value };
-
-  const status =
-    parsed.error === "content-type"
-      ? 415
-      : parsed.error === "too-large"
-        ? 413
-        : 400;
-  const error =
-    parsed.error === "content-type"
-      ? "The request must use JSON."
-      : parsed.error === "too-large"
-        ? "The Team/Couple request is too large."
-        : "The Team/Couple request is invalid.";
-  const code: TeamCoupleErrorCode =
-    parsed.error === "content-type"
-      ? "CONTENT_TYPE_REQUIRED"
-      : parsed.error === "too-large"
-        ? "REQUEST_TOO_LARGE"
-        : "INVALID_REQUEST";
-  return {
-    ok: false,
-    response: teamCoupleResponse({ ok: false, code, error }, status),
-  };
-}
-
-function mutationErrorResponse(
-  error: unknown,
-  fallbackCode: TeamCoupleErrorCode,
-  fallback: string,
+async function authenticateChange(
+  request: Request,
+  kind: string,
+  limit: number,
 ) {
-  const code = errorCode(error);
-  const status = rpcErrorStatus(error);
-  const detail = errorMessage(error).toLowerCase();
-  const publicCode: TeamCoupleErrorCode =
-    code === "BD002"
-      ? "BLOCKED"
-      : code === "23505"
-        ? "RELATIONSHIP_CONFLICT"
-        : code === "54000"
-          ? detail.includes("pending")
-            ? "PENDING_INVITE_LIMIT"
-            : "MEMBER_LIMIT"
-          : code === "42501" || code === "40001"
-            ? fallbackCode === "INVITE_UNAVAILABLE"
-              ? "INVITE_UNAVAILABLE"
-              : "RELATIONSHIP_STALE"
-            : code === "P0002" || code === "22023"
-              ? fallbackCode
-              : "MUTATION_FAILED";
-  const message =
-    code === "BD002"
-      ? "You blocked this person. Remove the block in Settings first."
-      : code === "23505"
-        ? "This crew member already has a Team/Couple connection or invite with you."
-        : code === "54000"
-          ? detail.includes("pending")
-            ? "Too many Team/Couple invitations are pending."
-            : "The Team/Couple member limit has been reached."
-          : fallback;
-  return teamCoupleResponse(
-    { ok: false, code: publicCode, error: message },
-    status,
+  const member = await authenticateMember(request);
+  if ("response" in member) return member;
+  const limited = memberRateLimit(
+    `team:${kind}:${member.user.id}`,
+    limit,
+    tenMinutes,
   );
+  if (limited) return { response: limited };
+  const body = await readMemberJson(request, 1024);
+  return "response" in body ? body : { ...member, body: body.value };
 }
 
-function rpcErrorStatus(error: unknown) {
-  const code = errorCode(error);
-  if (code === "42501") return 403;
-  if (code === "P0002") return 404;
-  if (["BD002", "23505", "23514", "40001", "54000", "P0001"].includes(code)) {
-    return 409;
+/** The version says that nothing has changed since the member looked at it. */
+function readLink({
+  relationshipId,
+  expectedVersion,
+}: Record<string, unknown>) {
+  return isTeamCoupleRelationshipId(relationshipId) &&
+    isTeamCoupleVersion(expectedVersion)
+    ? { id: relationshipId.trim().toLowerCase(), version: expectedVersion }
+    : null;
+}
+
+type DatabaseRefusal = { code?: string; message?: string };
+
+function requestRefused(error: DatabaseRefusal) {
+  const { code, message = "" } = error;
+  if (code === "22023" && message.includes("your own")) {
+    return apiFailure("This is your own Crew ID.", 400, "own_crew_id");
   }
-  if (code === "22023") return 400;
-  return 500;
+  // Somebody who has blocked this member looks like nobody.
+  if (code === "22023") {
+    return apiFailure(
+      "Nobody can be asked with this Crew ID. Check it and try again.",
+      404,
+      "not_found",
+    );
+  }
+  if (code === "42501") {
+    return apiFailure(
+      "This account cannot link up with others at the moment.",
+      403,
+      "unavailable",
+    );
+  }
+  if (code === "BD002") {
+    return apiFailure(
+      "You blocked this person. Remove the block in Settings first.",
+      409,
+      "blocked",
+    );
+  }
+  if (code === "23505") {
+    return apiFailure(
+      "You are linked with this person already, or a request is waiting.",
+      409,
+      "already_linked",
+    );
+  }
+  if (code === "54000" && message.includes("pending")) {
+    return apiFailure(
+      "Too many requests are waiting for an answer. Please try again later.",
+      409,
+      "too_many_waiting",
+    );
+  }
+  return code === "54000" ? teamIsFull() : notSaved(error);
 }
 
-function errorCode(error: unknown) {
-  if (!error || typeof error !== "object" || Array.isArray(error)) return "";
-  return cleanText((error as Record<string, unknown>).code);
+function changeRefused(error: DatabaseRefusal) {
+  const { code = "" } = error;
+  if (code === "54000") return teamIsFull();
+  return ["22023", "40001", "42501", "P0002"].includes(code)
+    ? apiFailure("This has changed in the meantime.", 409, "changed")
+    : notSaved(error);
 }
 
-function errorMessage(error: unknown) {
-  if (!error || typeof error !== "object" || Array.isArray(error)) return "";
-  return cleanText((error as Record<string, unknown>).message);
+function teamIsFull() {
+  return apiFailure("A team can have up to eight people.", 409, "team_full");
 }
 
-function authenticationErrorCode(status: number): TeamCoupleErrorCode {
-  if (status === 401) return "AUTH_REQUIRED";
-  if (status === 403) return "ACCESS_REQUIRED";
-  return "SERVICE_UNAVAILABLE";
+function notSaved(error: DatabaseRefusal) {
+  noteFailure("team-couple", "change_failed", error);
+  return apiFailure("This could not be saved. Please try again.", 500);
 }
 
-function rateLimitedResponse(retryAfterSeconds: number) {
-  return teamCoupleResponse(
-    {
-      ok: false,
-      code: "RATE_LIMITED",
-      error: "Too many Team/Couple requests.",
-    },
-    429,
-    { "Retry-After": String(retryAfterSeconds) },
-  );
-}
-
-function teamCoupleResponse(
-  body: object,
-  status = 200,
-  extraHeaders?: HeadersInit,
-) {
-  const headers = new Headers(extraHeaders);
-  headers.set("Cache-Control", "private, no-store, max-age=0, must-revalidate");
-  headers.set("X-Content-Type-Options", "nosniff");
-  headers.set("Vary", "Authorization");
-  return Response.json(body, { status, headers });
-}
-
-function logTeamCoupleError(
-  event: string,
-  error: unknown,
-  actorUserId: string,
-) {
-  noteFailure("team-couple", event, error, { actorUserId });
+function invalidRequest() {
+  return apiFailure("The request is not valid.", 400, "invalid_request");
 }

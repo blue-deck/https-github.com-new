@@ -27,6 +27,14 @@ export type MyJobApplication = OwnJobApplication & {
   job: MyJobApplicationJob;
 };
 
+/** Somebody may still answer: not decided, and not taken offline early. */
+export function isRunningApplication({ status, job }: MyJobApplication) {
+  return (
+    ["submitted", "reviewing", "shortlisted"].includes(status) &&
+    ["active", "expired"].includes(job.jobAvailability)
+  );
+}
+
 export type MyJobApplicationsResponse = {
   ok: true;
   role: MarketplaceAccountRole;

@@ -292,7 +292,7 @@ export function parseJobPostMutation(
     return { ok: false, error: "Select a valid employment type." };
   }
   if (!isJobCandidateType(value.candidateType)) {
-    return { ok: false, error: "Select a valid Team / Couple option." };
+    return { ok: false, error: "Select a valid couple or team option." };
   }
   if (!isJobSmokerPolicy(value.smokerPolicy)) {
     return { ok: false, error: "Select a valid smoking preference." };

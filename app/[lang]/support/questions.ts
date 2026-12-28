@@ -52,6 +52,12 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
           link: { href: "/jobs", label: "See jobs" },
         },
         {
+          question: "How do I apply as a couple or team?",
+          answer:
+            "Open Couple or team on your dashboard and add the other person with their Crew ID. Once they accept, you can choose “Together” on job posts that welcome couples and teams.",
+          link: { href: "/portal/team", label: "Couple or team" },
+        },
+        {
           question: "Where do I see what happened to my application?",
           answer:
             "Under My applications. The status changes there as soon as the employer decides, and you can withdraw an application there.",
@@ -172,6 +178,12 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
           answer:
             "Mürettebat veya kaptan hesabınızla giriş yapın, profilinizi doldurun, ilanı açıp “Başvur”a dokunun. CV’niz profilinizden hazırlanır; dosya göndermeniz gerekmez.",
           link: { href: "/jobs", label: "İlanlara bak" },
+        },
+        {
+          question: "Çift veya ekip olarak nasıl başvururum?",
+          answer:
+            "Panelinizden Çift veya ekip’i açıp diğer kişiyi Crew ID’siyle ekleyin. Kabul ettiğinde, çift ve ekip kabul eden ilanlarda “Birlikte” seçeneğini kullanabilirsiniz.",
+          link: { href: "/portal/team", label: "Çift veya ekip" },
         },
         {
           question: "Başvurumun sonucunu nereden görürüm?",

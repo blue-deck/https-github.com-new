@@ -17,7 +17,7 @@ const copy = {
     text: "Ask for the Crew ID, or use the e-mail address of the BlueDeck account.",
     recipient: "Crew ID or e-mail",
     recipientHint:
-      "The Crew ID is at the top of every crew profile, for example 4C352B4B.",
+      "Everybody finds their own Crew ID on their dashboard, for example 4C352B4B.",
     recipientMissing: "Enter a Crew ID or an e-mail address.",
     position: "Position on this yacht",
     positionMissing: "Choose a position.",
@@ -41,7 +41,7 @@ const copy = {
     text: "Crew ID’sini isteyin ya da BlueDeck hesabının e-posta adresini yazın.",
     recipient: "Crew ID veya e-posta",
     recipientHint:
-      "Crew ID her mürettebat profilinin üstünde yazar, örneğin 4C352B4B.",
+      "Herkes kendi Crew ID’sini panelinde görür, örneğin 4C352B4B.",
     recipientMissing: "Bir Crew ID veya e-posta adresi yazın.",
     position: "Bu yattaki pozisyonu",
     positionMissing: "Bir pozisyon seçin.",

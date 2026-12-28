@@ -43,6 +43,12 @@
   background: var(--bluedeck-primary);
   color: #fff;
 }
+/* On navy the ring takes the colour behind it. */
+:global([data-on-dark]) .badge {
+  border-color: #052440;
+  background: #fff;
+  color: var(--bluedeck-primary);
+}
 .badge svg {
   width: 15px;
   height: 15px;

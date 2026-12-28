@@ -18,7 +18,7 @@ import {
   refusedWordsMessage,
 } from "../../../../lib/refusedWords";
 import { consumeRequestRateLimit } from "../../../../lib/requestRateLimitServer";
-import { parseTeamCoupleDashboard } from "../../../../lib/teamCouple";
+import { loadTeam } from "../../../../lib/teamServer";
 import { getClientIp } from "../../../../lib/turnstileServer";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   );
   if (!userLimit.allowed) return rateLimitedResponse(userLimit.retryAfterSeconds);
 
-  const [roleResult, membershipResult, eligibility, jobResult, teamResult] =
+  const [roleResult, membershipResult, eligibility, jobResult, partners] =
     await Promise.all([
     accountRole(clients.serviceClient, clients.user.id),
     clients.serviceClient.rpc("bluedeck_current_job_application_membership", {
@@ -65,9 +65,20 @@ export async function GET(request: NextRequest, context: RouteContext) {
       .select("candidate_type,created_by")
       .eq("id", jobPostId)
       .maybeSingle(),
-    clients.serviceClient.rpc("bluedeck_team_couple_dashboard", {
-      p_actor_user_id: clients.user.id,
-    }),
+    // Without them everybody can still apply alone, and only crew and captain
+    // accounts have any.
+    loadTeam(clients.serviceClient, clients.user.id).then(
+      (team) => team.members.filter((person) => person.isAvailable),
+      (error: { code?: string }) => {
+        if (error.code !== "42501") {
+          logJobApplicationError("application_team_options_load_failed", error, {
+            actorUserId: clients.user.id,
+            jobPostId,
+          });
+        }
+        return [];
+      },
+    ),
   ]);
 
   if (membershipResult.error || jobResult.error) {
@@ -136,20 +147,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
     );
   }
 
-  const teamDashboard = teamResult.error
-    ? null
-    : parseTeamCoupleDashboard(teamResult.data);
-  if (teamResult.error) {
-    logJobApplicationError("application_team_options_load_failed", teamResult.error, {
-      actorUserId: clients.user.id,
-      jobPostId,
-    });
-  }
   const teamApplicationAllowed = ["any", "team", "couple"].includes(
     cleanText(jobResult.data?.candidate_type).toLowerCase(),
   );
-  const availableTeamMembers =
-    teamDashboard?.members.filter((member) => member.isAvailable) || [];
   const isPrimaryApplicant = membershipRow
     ? membershipRow.is_primary === true
     : true;
@@ -165,7 +165,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         : application,
     canWithdraw: Boolean(application) && isPrimaryApplicant,
     teamApplicationAllowed,
-    teamMembers: teamApplicationAllowed ? availableTeamMembers : [],
+    teamMembers: teamApplicationAllowed ? partners : [],
   });
 }
 
@@ -253,13 +253,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
         ok: false,
         error:
           code === "23505"
-            ? "You or a Team/Couple member have already applied to this role."
+            ? "You or somebody you apply with has already applied for this job."
             : code === "42501"
               ? parsed.applyAsTeam
-                ? "This Team/Couple application is not eligible for the role."
+                ? "This job does not take an application from all of you together."
                 : "This role is not accepting applications."
               : code === "22023"
-                ? "Team/Couple applications are not available for this role."
+                ? "This job does not take joint applications at the moment."
                 : code === "54000"
                   ? "An application limit has been reached. Please try again later."
               : "Your application could not be submitted.",

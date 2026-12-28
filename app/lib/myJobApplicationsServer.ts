@@ -42,7 +42,7 @@ export async function listOwnJobApplications(
 
   // Membership is derived only from the server-verified access token. The
   // service client bypasses RLS, so no user id from request input is accepted.
-  // A Team/Couple teammate sees the same canonical parent application without
+  // Whoever applied together sees the same canonical parent application without
   // receiving authority to withdraw the primary applicant's submission.
   const { data: membershipRows, error: membershipError } = await serviceClient
     .from("job_application_team_members")

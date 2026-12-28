@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   type FormEvent,
   type ReactNode,
@@ -69,6 +70,23 @@ export function Dialog({
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, []);
+
+  // Fields are switched off while something is being saved, and the focus is
+  // gone with them. Afterwards everybody goes on where they were.
+  const workedOnRef = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (busy) {
+      workedOnRef.current = document.activeElement as HTMLElement | null;
+      return;
+    }
+    const place = workedOnRef.current;
+    workedOnRef.current = null;
+    if (!place?.isConnected) return;
+    const { activeElement, body } = document;
+    if (activeElement === body || activeElement === dialogRef.current) {
+      place.focus();
+    }
+  }, [busy]);
 
   const content = (
     <>

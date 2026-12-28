@@ -414,9 +414,9 @@ test("a report needs a reason and can block at the same time", async (t) => {
 test("only an own block is named when somebody cannot join a team", async (t) => {
   quiet(t);
   for (const [answer, status, code] of [
-    ["BD002", 409, "BLOCKED"],
+    ["BD002", 409, "blocked"],
     // The other person blocked this member, or cannot join for another reason.
-    ["22023", 400, "INVITE_UNAVAILABLE"],
+    ["22023", 404, "not_found"],
   ]) {
     const invited = await open("team-couple", {
       bluedeck_invite_team_couple: refused(answer),

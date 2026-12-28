@@ -54,7 +54,6 @@
     100svh - var(--public-header-height) - var(--safe-area-top) -
       var(--site-tabs-height)
   );
-  --topbar-height: 88px;
   --bd-page-gutter: 1.25rem;
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-right: env(safe-area-inset-right, 0px);
