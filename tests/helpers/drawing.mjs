@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { loadModule } from "./loadModule.mjs";
 
 const nothing = () => {};
-const { translations } = loadModule("app/lib/i18n.ts");
 
 /**
  * Draws parts of the app as plain HTML, the way the server would.
@@ -42,11 +41,7 @@ export function drawing({
       useSearchParams: () => searchParams,
     },
     "app/components/LanguageProvider.tsx": {
-      useLanguage: () => ({
-        language,
-        setLanguage: nothing,
-        t: (key) => translations[language][key],
-      }),
+      useLanguage: () => ({ language, setLanguage: nothing }),
     },
     "app/lib/accountAccess.ts": {
       accountAddress: "/api/account/capabilities",

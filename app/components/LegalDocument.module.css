@@ -1,40 +1,52 @@
 .layout {
   display: grid;
   gap: 40px;
-  padding-top: 36px;
-  padding-bottom: 88px;
 }
 
 .contents {
   display: none;
 }
 
+/* A white sheet, like every other card. */
 .document {
-  max-width: 760px;
+  min-width: 0;
+  padding: 24px 40px 40px;
+  border: 1px solid #e0e8ef;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(7, 31, 60, 0.045);
   color: #40566f;
   font-size: 16px;
   line-height: 1.75;
 }
+.document :is(p, li) {
+  max-width: 72ch;
+}
 
 .version {
-  color: #5e7288;
+  color: var(--bluedeck-muted);
   font-size: 14px;
 }
 
 .document section {
-  scroll-margin-top: 96px;
-  margin-top: 36px;
-  padding-top: 36px;
-  border-top: 1px solid #dfe8ee;
+  scroll-margin-top: 20px;
+}
+.document section + section {
+  margin-top: 32px;
+  padding-top: 32px;
+  border-top: 1px solid var(--bluedeck-hairline);
+}
+.version + section {
+  margin-top: 20px;
 }
 
 .document h2 {
-  margin-bottom: 12px;
-  color: #071f3c;
-  font-size: 22px;
+  margin-bottom: 10px;
+  color: var(--bluedeck-ink);
+  font-size: 20px;
   font-weight: 650;
   line-height: 1.3;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .document section p + p,
@@ -49,66 +61,65 @@
   padding-left: 20px;
   list-style: disc;
 }
-
 .document ol {
   list-style: decimal;
 }
-
 .document li::marker {
   color: #6ea7b8;
 }
-
 .document ol > li::marker {
-  color: #0c6278;
+  color: var(--bluedeck-accent-on-light);
   font-weight: 650;
 }
-
 .document strong {
-  color: #0b2843;
+  color: var(--bluedeck-ink);
   font-weight: 650;
 }
-
 .document a {
-  color: #0c6278;
+  color: var(--bluedeck-accent-on-light);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
+@media (max-width: 767px) {
+  .document {
+    padding: 18px 18px 26px;
+  }
+}
+
 @media (min-width: 1024px) {
   .layout {
-    grid-template-columns: 240px minmax(0, 1fr);
-    gap: 72px;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 56px;
   }
-
   .contents {
-    display: block;
     position: sticky;
-    top: 104px;
+    top: 28px;
+    display: block;
     align-self: start;
+    padding-top: 24px;
     font-size: 14px;
     line-height: 1.45;
   }
-
   .contents p {
-    color: #071f3c;
+    color: var(--bluedeck-ink);
     font-weight: 650;
   }
-
   .contents ol {
     display: grid;
-    gap: 10px;
-    margin-top: 14px;
+    gap: 2px;
+    margin-top: 10px;
     padding-left: 14px;
-    border-left: 1px solid #dfe8ee;
+    border-left: 1px solid #dde6ed;
   }
-
   .contents a {
-    color: #5e7288;
-    transition: color 160ms;
+    display: block;
+    padding: 5px 0;
+    border-radius: 4px;
+    color: var(--bluedeck-muted);
   }
-
   .contents a:hover {
-    color: #0c6278;
+    color: var(--bluedeck-accent-on-light);
   }
 }

@@ -9,9 +9,10 @@ async function source(path) {
 }
 
 test("browser chrome stays white across regular, installed, and offline routes", async () => {
-  const [layout, globalStyles, manifest, serviceWorker] = await Promise.all([
+  const [layout, globalStyles, frame, manifest, serviceWorker] = await Promise.all([
     source("app/[lang]/layout.tsx"),
     source("app/globals.css"),
+    source("app/components/site/site.module.css"),
     source("app/manifest.ts"),
     source("public/sw.js"),
   ]);
@@ -21,29 +22,15 @@ test("browser chrome stays white across regular, installed, and offline routes",
   assert.doesNotMatch(layout, /themeColor:\s*"#071631"/);
 
   assert.match(globalStyles, /html\s*\{[^}]*background:\s*#ffffff;/);
-  assert.match(
-    globalStyles,
-    /\.bd-public-header\s*\{[^}]*position:\s*relative;/,
-  );
+  assert.match(frame, /\.header\s*\{[^}]*position:\s*relative;/);
   assert.doesNotMatch(
-    globalStyles,
-    /\.bd-public-header\s*\{[^}]*position:\s*(?:fixed|sticky);/,
+    frame,
+    /\.header\s*\{[^}]*position:\s*(?:fixed|sticky);/,
   );
+  // The bar of a phone at the bottom is as white as the browser's own.
   assert.match(
-    globalStyles,
-    /\.bd-app-topbar\s*\{[^}]*position:\s*relative;/,
-  );
-  assert.doesNotMatch(
-    globalStyles,
-    /\.bd-app-topbar\s*\{[^}]*position:\s*(?:fixed|sticky);/,
-  );
-  assert.match(
-    globalStyles,
-    /\.bd-app-topbar-placeholder\s*\{[^}]*position:\s*relative;/,
-  );
-  assert.doesNotMatch(
-    globalStyles,
-    /\.bd-app-topbar-placeholder\s*\{[^}]*position:\s*(?:fixed|sticky);/,
+    frame,
+    /\.tabs\s*\{[^}]*position:\s*fixed;[^}]*background:\s*#fff;/,
   );
 
   assert.match(manifest, /theme_color:\s*"#ffffff"/);

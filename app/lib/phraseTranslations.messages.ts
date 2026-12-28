@@ -262,7 +262,7 @@ export const messageTurkishPhrases: Record<string, string> = {
   "Invitation could not be declined.": "Davet reddedilemedi.",
   "This invitation has already been answered or cancelled.": "Bu davet daha önce yanıtlanmış ya da iptal edilmiş.",
   "The captain can no longer add crew to this yacht.": "Kaptan artık bu yata kişi ekleyemiyor.",
-  "My Deck could not be loaded. Please try again.": "My Deck yüklenemedi. Lütfen yeniden deneyin.",
+  "My Deck could not be loaded. Please try again.": "Güvertem açılamadı. Lütfen yeniden deneyin.",
   "You could not leave the yacht. Please try again.": "Yattan ayrılamadınız. Lütfen yeniden deneyin.",
 
   // Checklists, documents and crew lists

@@ -71,7 +71,10 @@ function open(address, entries, { language = "tr", account, ...more } = {}) {
     address,
     language,
     account,
-    mocks: { "app/lib/devicePush.ts": { useDevicePush: () => "on" } },
+    mocks: {
+      "app/lib/devicePush.ts": { useDevicePush: () => "on" },
+      "app/components/site/SiteFooter.tsx": { SiteFooter: () => null },
+    },
   });
   const first = entries && {
     search,

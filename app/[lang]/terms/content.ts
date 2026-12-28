@@ -2,8 +2,7 @@ import type { LegalContent } from "../../components/LegalDocument";
 
 export const termsContent: Record<"en" | "tr", LegalContent> = {
   en: {
-    eyebrow: "Terms of Use",
-    title: "Practical terms for professional yacht work.",
+    title: "Terms of Use",
     intro:
       "What you can expect from BlueDeck, and what we expect from everyone who uses it.",
     sections: [
@@ -112,8 +111,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
     ],
   },
   tr: {
-    eyebrow: "Kullanım Şartları",
-    title: "Profesyonel yat işleri için açık kurallar.",
+    title: "Kullanım Şartları",
     intro:
       "BlueDeck’ten ne bekleyebilirsiniz ve BlueDeck’i kullanan herkesten ne bekliyoruz.",
     sections: [

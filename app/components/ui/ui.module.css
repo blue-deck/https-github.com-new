@@ -2,7 +2,7 @@
    touch targets, and the same spacing everywhere. */
 
 .page {
-  min-height: calc(100svh - var(--public-header-height));
+  min-height: var(--page-height);
   padding: 34px 24px 80px;
   background: var(--bluedeck-canvas);
   color: var(--bluedeck-text);
@@ -45,6 +45,11 @@
   flex-shrink: 0;
   margin-left: -3px;
 }
+@media (max-width: 767px) {
+  :global(html[data-member]:has([data-site-tabs])) .back[data-to-dashboard] {
+    display: none;
+  }
+}
 
 .header {
   display: flex;
@@ -73,6 +78,21 @@
   color: var(--bluedeck-muted);
   font-size: 15px;
   line-height: 1.6;
+}
+
+.header[data-size="large"] {
+  margin-bottom: 36px;
+}
+.header[data-size="large"] h1 {
+  font-size: clamp(30px, 4.4vw, 46px);
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.header[data-size="large"] p {
+  margin-top: 14px;
+  font-size: 17px;
+  line-height: 1.65;
 }
 
 .headerActions {
@@ -1396,6 +1416,20 @@ button.row:hover {
 .dialog[data-size="small"] {
   width: min(440px, calc(100% - 32px));
 }
+/* A menu that comes from the side. */
+.dialog[data-placement="side"] {
+  inset: 0 0 0 auto;
+  width: min(380px, calc(100% - 44px));
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: var(--safe-area-top) var(--safe-area-right) 0 0;
+  border-width: 0;
+  border-radius: 20px 0 0 20px;
+}
+.dialog[data-placement="side"][open] {
+  animation-name: menuIn;
+}
 .dialog[open] {
   display: flex;
   flex-direction: column;
@@ -1411,6 +1445,12 @@ button.row:hover {
     transform: translateY(14px);
   }
 }
+@keyframes menuIn {
+  from {
+    opacity: 0.6;
+    transform: translateX(56px);
+  }
+}
 @keyframes backdropIn {
   from {
     opacity: 0;
@@ -1424,6 +1464,10 @@ button.row:hover {
   justify-content: space-between;
   gap: 14px;
   padding: 24px 24px 18px 26px;
+}
+.dialogHeader > div {
+  min-width: 0;
+  flex: 1;
 }
 .dialogHeader h2 {
   overflow-wrap: anywhere;
@@ -1500,7 +1544,6 @@ button.row:hover {
 
 @media (max-width: 767px) {
   .page {
-    min-height: calc(100svh - var(--public-header-height-mobile));
     padding: 18px 16px 56px;
   }
   .header {
@@ -1509,6 +1552,13 @@ button.row:hover {
   }
   .header p {
     font-size: 14px;
+  }
+  .header[data-size="large"] {
+    margin-bottom: 24px;
+  }
+  .header[data-size="large"] p {
+    margin-top: 10px;
+    font-size: 16px;
   }
   .headerActions {
     width: 100%;

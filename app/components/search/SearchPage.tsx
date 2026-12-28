@@ -4,8 +4,8 @@ import { SearchX, SlidersHorizontal, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import type { SearchList } from "../../lib/searchList";
 import { useLanguage } from "../LanguageProvider";
-import { PublicFooter } from "../PublicSiteChrome";
 import { useEarlyForm } from "../signin/useEarlyForm";
+import { SiteFooter } from "../site/SiteFooter";
 import { Button, TextButton } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { SearchInput } from "../ui/Form";
@@ -182,7 +182,7 @@ export function SearchPage<Entry>({
         ) : null}
         {below}
       </Page>
-      <PublicFooter />
+      <SiteFooter />
     </>
   );
 }

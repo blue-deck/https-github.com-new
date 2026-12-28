@@ -62,7 +62,7 @@ const copy = {
     expiryHint: "BlueDeck 3 ay önceden hatırlatır.",
     renewHint: "Yeni sürümün tarihini de girin.",
     shared: "Ekibe göster",
-    sharedHint: "Yattaki herkes My Deck sayfasında açabilir.",
+    sharedHint: "Yattaki herkes Güvertem sayfasında açabilir.",
     cancel: "Vazgeç",
     save: "Kaydet",
     remove: "Sil",

@@ -1,6 +1,5 @@
 export const aboutContent = {
   en: {
-    eyebrow: "About BlueDeck",
     title: ["Crew management.", "Software for yachting."],
     intro: "We bring professional crew management and purpose-built software together for the people behind every yacht.",
     photoAlt: "A white motor yacht on clear blue water under a bright Mediterranean sky.",
@@ -37,7 +36,6 @@ export const aboutContent = {
     },
   },
   tr: {
-    eyebrow: "BlueDeck Hakkında",
     title: ["Mürettebat yönetimi.", "Yatçılık için yazılım."],
     intro: "Her yatın arkasındaki insanlar için profesyonel mürettebat yönetimini, yatçılığın ihtiyaçlarına özel geliştirilen yazılımlarla bir araya getiriyoruz.",
     photoAlt: "Aydınlık Akdeniz göğünün altında, berrak mavi sularda beyaz bir motor yat.",

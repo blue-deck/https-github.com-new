@@ -388,7 +388,7 @@
   .page {
     --hero-navy: #041629;
     --cinematic-scene-height: clamp(580px, 169.23vw, 1000px);
-    --cinematic-header-height: var(--public-header-height-mobile);
+    --cinematic-header-height: var(--public-header-height);
   }
 
   .heroStage {

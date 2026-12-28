@@ -41,7 +41,7 @@ const copy = {
     cancel: "Vazgeç",
     redoTitle: "Ne yeniden yapılmalı?",
     redoText: (name: string) =>
-      `${name} listeyi My Deck sayfasında yeniden görür. Seçmedikleriniz yapıldı olarak kalır.`,
+      `${name} listeyi Güvertem sayfasında yeniden görür. Seçmedikleriniz yapıldı olarak kalır.`,
     redoNote: "Eksik olan ne?",
     redoNotePlaceholder: "Örn. Fotoğrafta iskele tarafı görünmüyor",
     redo: "Geri gönder",

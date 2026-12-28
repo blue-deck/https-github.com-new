@@ -64,10 +64,10 @@ const copy = {
     leaveFailed: "This did not work. Please try again.",
   },
   tr: {
-    back: "My Deck",
+    back: "Güvertem",
     goneTitle: "Bu yatta değilsiniz",
     goneText: "Yattan ayrıldınız ya da kaptan sizi ekipten çıkardı.",
-    toMyDeck: "My Deck’e dön",
+    toMyDeck: "Güvertem’e dön",
     captain: "Kaptan",
     position: "Göreviniz",
     department: "Bölüm",

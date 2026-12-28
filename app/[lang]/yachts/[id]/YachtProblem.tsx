@@ -19,8 +19,8 @@ const copy = {
   tr: {
     captainTitle: "Bu bölüm kaptana ait",
     captainHelp:
-      "Bu yatta çalışıyorsanız görevleriniz ve kontrol listeleriniz My Deck sayfasında.",
-    openMyDeck: "My Deck’i aç",
+      "Bu yatta çalışıyorsanız görevleriniz ve kontrol listeleriniz Güvertem sayfasında.",
+    openMyDeck: "Güvertem’i aç",
     missingTitle: "Yat bulunamadı",
     missingHelp: "Böyle bir yat yok ya da silinmiş.",
     myYachts: "Yatlarım",

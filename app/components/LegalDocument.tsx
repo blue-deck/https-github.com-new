@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLanguage } from "./LanguageProvider";
 import styles from "./LegalDocument.module.css";
-import { PublicPageShell } from "./PublicSiteChrome";
+import { PublicPage } from "./site/PublicPage";
 
 export type LegalSection = {
   id: string;
@@ -17,13 +17,17 @@ export type LegalSection = {
 };
 
 export type LegalContent = {
-  eyebrow: string;
   title: string;
   intro: string;
   sections: LegalSection[];
 };
 
 const contactAddress = "info@bluedeck.app";
+
+const copy = {
+  en: { contents: "Contents", effective: "Effective date: " },
+  tr: { contents: "İçindekiler", effective: "Yürürlük tarihi: " },
+};
 
 /**
  * Privacy Policy, Terms of Use and the way to delete an account: the same page
@@ -37,69 +41,61 @@ export function LegalDocument({
   content: Record<"en" | "tr", LegalContent>;
 }) {
   const { language } = useLanguage();
-  const document = content[language];
+  const c = copy[language];
+  const { title, intro, sections } = content[language];
 
   return (
-    <div data-i18n-ignore lang={language}>
-      <PublicPageShell
-        eyebrow={document.eyebrow}
-        title={document.title}
-        intro={document.intro}
-      >
-        <div className={`bd-public-container ${styles.layout}`}>
-          <nav
-            className={styles.contents}
-            aria-label={language === "tr" ? "İçindekiler" : "Contents"}
-          >
-            <p>{language === "tr" ? "İçindekiler" : "Contents"}</p>
-            <ol>
-              {document.sections.map((section) => (
-                <li key={section.id}>
-                  <a href={`#${section.id}`}>{section.title}</a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-
-          <div className={styles.document}>
-            {version ? (
-              <p className={styles.version}>
-                {language === "tr" ? "Yürürlük tarihi: " : "Effective date: "}
-                <time dateTime={version}>{longDate(version, language)}</time>
-              </p>
-            ) : null}
-            {document.sections.map((section) => (
-              <section key={section.id} id={section.id}>
-                <h2>{section.title}</h2>
-                {section.paragraphs.map((paragraph) => (
-                  <p key={paragraph}>{withContactLink(paragraph)}</p>
-                ))}
-                {section.steps ? (
-                  <ol>
-                    {section.steps.map((step) => (
-                      <li key={step}>{step}</li>
-                    ))}
-                  </ol>
-                ) : null}
-                {section.bullets ? (
-                  <ul>
-                    {section.bullets.map((bullet) => (
-                      <li key={bullet}>{withLeadingLabel(bullet)}</li>
-                    ))}
-                  </ul>
-                ) : null}
-                {section.closing ? <p>{section.closing}</p> : null}
-                {section.link ? (
-                  <p>
-                    <Link href={section.link.href}>{section.link.label}</Link>
-                  </p>
-                ) : null}
-              </section>
+    <PublicPage title={title} intro={intro}>
+      <div className={styles.layout}>
+        <nav className={styles.contents} aria-label={c.contents}>
+          <p aria-hidden>{c.contents}</p>
+          <ol>
+            {sections.map((section) => (
+              <li key={section.id}>
+                <a href={`#${section.id}`}>{section.title}</a>
+              </li>
             ))}
-          </div>
+          </ol>
+        </nav>
+
+        <div className={styles.document}>
+          {version ? (
+            <p className={styles.version}>
+              {c.effective}
+              <time dateTime={version}>{longDate(version, language)}</time>
+            </p>
+          ) : null}
+          {sections.map((section) => (
+            <section key={section.id} id={section.id}>
+              <h2>{section.title}</h2>
+              {section.paragraphs.map((paragraph) => (
+                <p key={paragraph}>{withContactLink(paragraph)}</p>
+              ))}
+              {section.steps ? (
+                <ol>
+                  {section.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              ) : null}
+              {section.bullets ? (
+                <ul>
+                  {section.bullets.map((bullet) => (
+                    <li key={bullet}>{withLeadingLabel(bullet)}</li>
+                  ))}
+                </ul>
+              ) : null}
+              {section.closing ? <p>{section.closing}</p> : null}
+              {section.link ? (
+                <p>
+                  <Link href={section.link.href}>{section.link.label}</Link>
+                </p>
+              ) : null}
+            </section>
+          ))}
         </div>
-      </PublicPageShell>
-    </div>
+      </div>
+    </PublicPage>
   );
 }
 

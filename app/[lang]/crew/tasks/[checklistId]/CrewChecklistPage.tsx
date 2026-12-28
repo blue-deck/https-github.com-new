@@ -74,11 +74,11 @@ const copy = {
     pdfFailed: "The PDF could not be created. Please try again.",
   },
   tr: {
-    back: "My Deck",
+    back: "Güvertem",
     goneTitle: "Bu liste artık yok",
     goneText:
       "Kaptan silmiş olabilir, yattan ayrılmış olabilirsiniz ya da 6 aylık saklama süresi dolmuştur.",
-    toMyDeck: "My Deck’e dön",
+    toMyDeck: "Güvertem’e dön",
     returnedTitle: "Kaptanınız bu listeyi geri gönderdi",
     returnedText: "Lütfen açık görevleri yeniden yapın.",
     received: (moment: string) => `Geldi: ${moment}`,

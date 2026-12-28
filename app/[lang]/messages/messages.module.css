@@ -43,7 +43,7 @@
    below stay in view. ------------------------------------------------------- */
 
 .page {
-  min-height: calc(100svh - var(--public-header-height));
+  min-height: var(--page-height);
   overflow-anchor: none;
   color: var(--bluedeck-text);
 }
@@ -316,9 +316,6 @@
 }
 
 @media (max-width: 767px) {
-  .page {
-    min-height: calc(100svh - var(--public-header-height-mobile));
-  }
   .conversation {
     border-inline: 0;
   }

@@ -35,8 +35,8 @@ test("retired contract URLs redirect instead of returning 404", async () => {
 
 test("menus, dashboard, yacht home and crew workspace no longer offer contracts", () => {
   for (const path of [
-    "app/components/AccountMenu.tsx",
-    "app/components/AuthenticatedTopBar.tsx",
+    "app/components/site/areas.ts",
+    "app/components/site/SiteFooter.tsx",
     "app/[lang]/dashboard/DashboardPage.tsx",
     "app/[lang]/yachts/[id]/YachtPage.tsx",
     "app/[lang]/yachts/[id]/crew/YachtCrewPage.tsx",

@@ -35,7 +35,7 @@ const copy = {
   },
   tr: {
     title: "Yat günlüğü",
-    back: "My Deck",
+    back: "Güvertem",
     download: "PDF kaydet",
     failed: "PDF oluşturulamadı. Lütfen tekrar deneyin.",
     emptyTitle: "Günlüğünüz henüz boş",

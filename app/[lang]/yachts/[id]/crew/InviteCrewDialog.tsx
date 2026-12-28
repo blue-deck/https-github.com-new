@@ -49,7 +49,7 @@ const copy = {
     send: "Davet gönder",
     sentTitle: "Davet gönderildi",
     sentText: (recipient: string) =>
-      `${recipient} daveti My Deck sayfasında görür ve 14 gün içinde kabul edebilir.`,
+      `${recipient} daveti Güvertem sayfasında görür ve 14 gün içinde kabul edebilir.`,
     sentByEmail: (recipient: string) =>
       `${recipient} daveti e-postayla ya da BlueDeck’te görür ve 14 gün içinde kabul edebilir.`,
     share: "Bağlantıyı örneğin WhatsApp’tan kendiniz de paylaşabilirsiniz.",

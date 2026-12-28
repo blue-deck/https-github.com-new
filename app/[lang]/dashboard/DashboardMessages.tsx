@@ -2,6 +2,7 @@
 
 import { MessageCircle, ShieldCheck } from "lucide-react";
 import { useLanguage } from "../../components/LanguageProvider";
+import { areas } from "../../components/site/areas";
 import { ButtonLink } from "../../components/ui/Button";
 import { Note } from "../../components/ui/State";
 import type { AdminOverview } from "../../lib/adminReports";
@@ -51,13 +52,13 @@ export function DashboardMessages() {
 }
 
 export function DashboardAdministration() {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const c = copy[language];
   const { data } = useMemberData<AdminOverview>("/api/admin/overview");
   return (
     <DashboardEntry
       href="/admin"
-      title={t("topbar.administration")}
+      title={areas.administration[language]}
       description={c.administrationText}
       icon={ShieldCheck}
       badge={data?.reports ? c.reports(data.reports) : undefined}

@@ -5,8 +5,7 @@ import type { LegalContent } from "../../components/LegalDocument";
 // legalPolicies.ts gets a new version.
 export const privacyContent: Record<"en" | "tr", LegalContent> = {
   en: {
-    eyebrow: "Privacy Policy",
-    title: "Clear privacy for crew and yachts.",
+    title: "Privacy Policy",
     intro:
       "What BlueDeck stores, who can see it, how long it is kept and what you can do about it.",
     sections: [
@@ -176,8 +175,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
     ],
   },
   tr: {
-    eyebrow: "Gizlilik Politikası",
-    title: "Mürettebat ve yatlar için açık gizlilik.",
+    title: "Gizlilik Politikası",
     intro:
       "BlueDeck hangi bilgileri saklar, bunları kim görür, ne kadar süre tutar ve siz neler yapabilirsiniz.",
     sections: [

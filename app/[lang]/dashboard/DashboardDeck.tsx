@@ -3,6 +3,7 @@
 import { Ship } from "lucide-react";
 import { InvitationOffer } from "../../components/invitations/InvitationOffer";
 import { useLanguage } from "../../components/LanguageProvider";
+import { areas } from "../../components/site/areas";
 import type { CrewWorkspace } from "../../lib/crewWorkspace";
 import { useMemberData } from "../../lib/memberApi";
 import { positionLabel } from "../../lib/yachtLabels";
@@ -39,7 +40,7 @@ export function DashboardInvitations() {
 }
 
 export function DashboardDeckEntry() {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const c = copy[language];
   const workspace = useCrewWorkspace();
   const yachts = workspace?.yachts || [];
@@ -47,7 +48,7 @@ export function DashboardDeckEntry() {
   return (
     <DashboardEntry
       href="/crew/tasks"
-      title={t("topbar.myDeck")}
+      title={areas.deck[language]}
       description={
         yachts.length === 1
           ? [yachts[0].name, positionLabel(yachts[0].position, language)]
