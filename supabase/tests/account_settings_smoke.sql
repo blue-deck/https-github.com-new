@@ -194,11 +194,11 @@ begin
       'role', 'captain', 'position', 'Relief Captain',
       'canPublishJobs', true, 'complete', true,
       'profileHidden', false, 'blocksPeople', false,
-      'crewId', (
-        select public_crew_id
-        from public.crew_profiles
-        where user_id = person_id
-      )
+      'name', 'Older Account', 'photo', ''
+    ) || (
+      select jsonb_build_object('crewId', public_crew_id, 'profileId', id)
+      from public.crew_profiles
+      where user_id = person_id
     ),
     'An older account was not completed: ' || overview::text
   );
