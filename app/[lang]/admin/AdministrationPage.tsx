@@ -14,6 +14,7 @@ const copy = {
     reports: "Reports",
     reportsText: "What members report to BlueDeck",
     open: (count: number) => `${count} open`,
+    fresh: (count: number) => `${count} new`,
     messages: "Support messages",
     messagesText: "What people write on the support page",
     yachts: "Yachts",
@@ -31,6 +32,7 @@ const copy = {
     reports: "Şikâyetler",
     reportsText: "Üyelerden gelen şikâyetler",
     open: (count: number) => `${count} açık`,
+    fresh: (count: number) => `${count} yeni`,
     messages: "Destek mesajları",
     messagesText: "Destek sayfasından gelen mesajlar",
     yachts: "Yatlar",
@@ -73,6 +75,11 @@ export function AdministrationPage() {
             icon={Mail}
             title={c.messages}
             detail={c.messagesText}
+            trailing={
+              data?.messages ? (
+                <Pill tone="info">{c.fresh(data.messages)}</Pill>
+              ) : null
+            }
           />
           <Row
             href="/admin/yachts"

@@ -8,7 +8,7 @@ import { Segments } from "../../components/ui/Form";
 import { Stack } from "../../components/ui/Page";
 import { EmptyState } from "../../components/ui/State";
 import {
-  BLOG_CATEGORIES,
+  blogCategories,
   blogCategoryNames,
   type ArticleSummary,
   type BlogCategoryId,
@@ -43,7 +43,7 @@ export function BlogPage({
   const c = copy[language];
   const [topic, setTopic] = useState<BlogCategoryId | "all">("all");
   const all = articles[language];
-  const topics = BLOG_CATEGORIES.filter((id) =>
+  const topics = blogCategories.filter((id) =>
     all.some(({ categoryId }) => categoryId === id),
   );
   return (

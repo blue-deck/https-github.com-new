@@ -1,13 +1,12 @@
 "use client";
 
-import Image from "next/image";
-import { ImagePlus, Upload } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { CountryField } from "../../components/CountryField";
 import { useLanguage } from "../../components/LanguageProvider";
-import { Button, TextButton } from "../../components/ui/Button";
+import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
 import { Field, FieldPair, Fields, FormError } from "../../components/ui/Form";
+import { PhotoField } from "../../components/ui/PhotoField";
 import {
   countryOptionFromCode,
   countryOptionFromNationalityValue,
@@ -18,13 +17,7 @@ import {
   type JobYachtType,
 } from "../../lib/jobPosts";
 import { memberApi, MemberApiError } from "../../lib/memberApi";
-import { photoInputAccept, preparePhotoUpload } from "../../lib/photoUpload";
-import {
-  maximumYachtPhotoBytes,
-  yachtPhotoMimeTypes,
-  type YachtWorkspaceCard,
-} from "../../lib/yachtWorkspace";
-import styles from "./yachts.module.css";
+import type { YachtWorkspaceCard } from "../../lib/yachtWorkspace";
 
 const copy = {
   en: {
@@ -44,10 +37,6 @@ const copy = {
     legacyFlagHelp: "Select a country to update it.",
     photo: "Photo",
     photoHelp: "Any photo from your phone or computer.",
-    optional: "Optional",
-    upload: "Choose photo",
-    replace: "Change photo",
-    remove: "Remove",
     photoAlt: "Yacht photo preview",
     cancel: "Cancel",
     save: "Save",
@@ -69,10 +58,6 @@ const copy = {
     legacyFlagHelp: "Değiştirmek için bir ülke seçin.",
     photo: "Fotoğraf",
     photoHelp: "Telefonunuzdan veya bilgisayarınızdan herhangi bir fotoğraf.",
-    optional: "İsteğe bağlı",
-    upload: "Fotoğraf seç",
-    replace: "Fotoğrafı değiştir",
-    remove: "Kaldır",
     photoAlt: "Yat fotoğrafı önizlemesi",
     cancel: "Vazgeç",
     save: "Kaydet",
@@ -135,7 +120,6 @@ export function YachtForm({
 }) {
   const { language } = useLanguage();
   const c = copy[language];
-  const fileRef = useRef<HTMLInputElement>(null);
   const flagRef = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(yacht?.name || "");
   const [yachtType, setYachtType] = useState<string>(yacht?.yachtType || "");
@@ -146,48 +130,13 @@ export function YachtForm({
   const [flag, setFlag] = useState(
     countryOptionFromNationalityValue(yacht?.flag)?.code || yacht?.flag || "",
   );
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [removePhoto, setRemovePhoto] = useState(false);
+  const [photo, setPhoto] = useState<File | string>(yacht?.photoUrl || "");
   const [preparing, setPreparing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
-  const shownPhoto = preview || (removePhoto ? null : yacht?.photoUrl);
   const legacyFlag = Boolean(
     flag && !countryOptionFromCode(flag) && flag === yacht?.flag,
   );
-
-  useEffect(() => {
-    if (!photo) {
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(photo);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
-
-  async function choosePhoto(chosen: File | undefined) {
-    if (!chosen) return;
-    setPreparing(true);
-    const file = await preparePhotoUpload(chosen).catch(() => null);
-    setPreparing(false);
-    if (
-      !file ||
-      !file.size ||
-      !(yachtPhotoMimeTypes as readonly string[]).includes(file.type)
-    ) {
-      setProblem("photoFile");
-      return;
-    }
-    if (file.size > maximumYachtPhotoBytes) {
-      setProblem("photoSize");
-      return;
-    }
-    setProblem(null);
-    setPhoto(file);
-    setRemovePhoto(false);
-  }
 
   async function save() {
     const crew = Number(crewSize);
@@ -215,8 +164,8 @@ export function YachtForm({
     form.set("model", model.trim());
     form.set("crewSize", String(crew));
     form.set("flag", flag);
-    if (photo) form.set("photo", photo);
-    if (removePhoto) form.set("removePhoto", "true");
+    if (photo instanceof File) form.set("photo", photo);
+    else if (!photo && yacht?.photoUrl) form.set("removePhoto", "true");
 
     setProblem(null);
     setSaving(true);
@@ -343,65 +292,16 @@ export function YachtForm({
             </Field>
           </div>
         </FieldPair>
-        <div>
-          <div className={styles.photoLabel}>
-            <span>{c.photo}</span>
-            <span>{c.optional}</span>
-          </div>
-          <div className={styles.uploadArea}>
-            <div className={styles.uploadPreview}>
-              {shownPhoto ? (
-                <Image
-                  src={shownPhoto}
-                  alt={c.photoAlt}
-                  fill
-                  unoptimized
-                  className={styles.photoImage}
-                  sizes="112px"
-                />
-              ) : (
-                <ImagePlus size={30} strokeWidth={1.4} aria-hidden />
-              )}
-            </div>
-            <div className={styles.uploadDetails}>
-              <input
-                ref={fileRef}
-                type="file"
-                accept={photoInputAccept}
-                hidden
-                onChange={(event) => {
-                  void choosePhoto(event.target.files?.[0]);
-                  event.target.value = "";
-                }}
-              />
-              <div className={styles.uploadActions}>
-                <Button
-                  size="small"
-                  tone="quiet"
-                  icon={Upload}
-                  pending={preparing}
-                  disabled={saving}
-                  onClick={() => fileRef.current?.click()}
-                >
-                  {shownPhoto ? c.replace : c.upload}
-                </Button>
-                {shownPhoto ? (
-                  <TextButton
-                    tone="danger"
-                    disabled={saving || preparing}
-                    onClick={() => {
-                      setPhoto(null);
-                      setRemovePhoto(true);
-                    }}
-                  >
-                    {c.remove}
-                  </TextButton>
-                ) : null}
-              </div>
-              <p>{c.photoHelp}</p>
-            </div>
-          </div>
-        </div>
+        <PhotoField
+          optional
+          label={c.photo}
+          hint={c.photoHelp}
+          alt={c.photoAlt}
+          photo={photo}
+          disabled={saving}
+          onChange={setPhoto}
+          onPreparing={setPreparing}
+        />
         <FormError message={problem ? problems[language][problem] : ""} />
       </Fields>
     </Dialog>

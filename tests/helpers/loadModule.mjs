@@ -110,15 +110,24 @@ export function signedInMocks(database, account = {}) {
   };
 }
 
-/** A request to one of BlueDeck's own addresses. */
-export function memberRequest(method, { userId, body, query = "" } = {}) {
+/**
+ * A request to one of BlueDeck's own addresses. `body` is a form, or data to
+ * send as JSON; `origin` the site whose page it comes from.
+ */
+export function memberRequest(
+  method,
+  { userId, body, query = "", origin = "https://www.bluedeck.app" } = {},
+) {
+  const isForm = body instanceof FormData;
   const request = new Request(`https://www.bluedeck.app/api/test${query}`, {
     method,
     headers: {
       ...(userId ? { Authorization: `Bearer ${userId}` } : {}),
-      ...(body ? { "Content-Type": "application/json" } : {}),
+      // Browsers name the site as soon as something is to be changed.
+      ...(method === "GET" ? {} : { Origin: origin }),
+      ...(body && !isForm ? { "Content-Type": "application/json" } : {}),
     },
-    body: body ? JSON.stringify(body) : undefined,
+    body: isForm ? body : body ? JSON.stringify(body) : undefined,
   });
   // What Next.js adds to a request.
   request.nextUrl = new URL(request.url);
@@ -152,16 +161,19 @@ function eitherOf(condition) {
  * A small stand-in for the Supabase client. Filters work on plain rows and
  * every write is recorded, so tests can check what a route really changed.
  * `files` are the stored files as "bucket/path"; without it every file exists.
- * `fail` names the tables that answer with an error code, or with "offline".
- * `defaults` say what a table adds to a new row by itself.
+ * `fail` names the tables and buckets that answer with an error code, or with
+ * "offline". `defaults` say what a table adds to a new row by itself, `onUpdate`
+ * what it does to a changed one, and `unique` the column that never holds a
+ * value twice.
  */
 export function fakeDatabase(
   tables,
-  { onRpc, fail = {}, files, defaults = {} } = {},
+  { onRpc, fail = {}, files, defaults = {}, onUpdate = {}, unique = {} } = {},
 ) {
   const writes = [];
   const rpcs = [];
   const removedFiles = [];
+  const uploads = [];
 
   function query(table) {
     const filters = [];
@@ -175,6 +187,14 @@ export function fakeDatabase(
       const rows = (tables[table] || []).filter((row) =>
         filters.every((matches) => matches(row)),
       );
+      const wanted = change?.values?.[unique[table]];
+      // A change that meets no row takes nothing away from the others.
+      const others = (tables[table] || []).filter((row) =>
+        change?.kind === "insert" ? true : rows.length && !rows.includes(row),
+      );
+      if (wanted && others.some((row) => row[unique[table]] === wanted)) {
+        return failure("23505");
+      }
       if (change?.kind === "insert") {
         const stored = (tables[table] ||= []);
         const added = [change.values]
@@ -192,7 +212,10 @@ export function fakeDatabase(
         return finish(added);
       }
       if (change?.kind === "update") {
-        for (const row of rows) Object.assign(row, change.values);
+        for (const row of rows) {
+          Object.assign(row, change.values);
+          onUpdate[table]?.(row);
+        }
         writes.push({ table, kind: "update", values: change.values, rows });
       }
       if (change?.kind === "delete") {
@@ -203,7 +226,9 @@ export function fakeDatabase(
       }
       return finish(rows.slice(skip, skip + limit));
     };
-    const finish = (rows) => {
+    const finish = (stored) => {
+      // What has been read once does not change by itself.
+      const rows = structuredClone(stored);
       if (!single) {
         return { data: rows, error: null, count: rows.length, status: 200 };
       }
@@ -216,6 +241,8 @@ export function fakeDatabase(
     const builder = {
       select: () => builder,
       order: () => builder,
+      abortSignal: () => builder,
+      retry: () => builder,
       or: (condition) => (filters.push(eitherOf(condition)), builder),
       limit: (count) => ((limit = count), builder),
       range: (from, to) => ((limit = to - from + 1), (skip = from), builder),
@@ -250,6 +277,7 @@ export function fakeDatabase(
     writes,
     rpcs,
     removedFiles,
+    uploads,
     from: query,
     async rpc(name, args) {
       rpcs.push({ name, args });
@@ -271,6 +299,11 @@ export function fakeDatabase(
                 data: { signedUrl: `https://signed.example/${bucket}/${path}` },
                 error: null,
               },
+        upload: async (path, bytes, options) => {
+          if (fail[bucket]) return failure(fail[bucket]);
+          uploads.push({ file: `${bucket}/${path}`, bytes, options });
+          return { data: { path }, error: null };
+        },
         remove: async (paths) => {
           removedFiles.push(...paths.map((path) => `${bucket}/${path}`));
           return { data: paths, error: null };

@@ -53,7 +53,9 @@ export function CardSection({
     <section className={styles.cardSection} aria-labelledby={titleId}>
       <div className={styles.cardSectionHeader}>
         <h3 id={titleId}>{title}</h3>
-        {actions}
+        {actions ? (
+          <div className={styles.cardSectionActions}>{actions}</div>
+        ) : null}
       </div>
       {children}
     </section>
@@ -68,6 +70,11 @@ export function CardFooter({ children }: { children: ReactNode }) {
 /** Small print inside a card. */
 export function CardHint({ children }: { children: ReactNode }) {
   return <p className={styles.cardHint}>{children}</p>;
+}
+
+/** What somebody wrote, line by line as they wrote it. */
+export function WrittenText({ children }: { children: string }) {
+  return <p className={styles.writtenText}>{children}</p>;
 }
 
 /** A list inside a card. Its children are <Row>s. */

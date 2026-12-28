@@ -1,81 +1,33 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
+import { articleDocument, articleTexts as texts } from "./helpers/blog.mjs";
 import { drawing, links, readable } from "./helpers/drawing.mjs";
 import { partsOf, stage } from "./helpers/hooks.mjs";
 import { loadModule } from "./helpers/loadModule.mjs";
 import { pageExists } from "./helpers/pages.mjs";
 
-const { articleIn, articleSummary, createEmptyBlogTranslation } =
-  loadModule("app/lib/blog.ts");
+const { articleIn, articleSummary } = loadModule("app/lib/blog.ts");
 
-const texts = {
-  en: {
-    ...createEmptyBlogTranslation(),
-    title: "Your first yacht job",
-    description: "Where to begin.",
-    imageAlt: "A white motor yacht",
-    takeaway: "Say clearly what you can do.",
-    sections: [
-      {
-        id: "choose-a-role",
-        title: "Choose a role",
-        paragraphs: ["Every department works differently.", "Ask around."],
-        bullets: ["Deck", "Interior"],
-      },
-    ],
-    checklist: ["My CV is up to date."],
-    ctaTitle: "Begin with your profile",
-    ctaDescription: "Everything in one place.",
-    ctaLabel: "Open my profile",
-    ctaHref: "/profile",
-    seoTitle: "How to find your first yacht job | BlueDeck Blog",
-    seoDescription: "The first steps.",
-  },
-  tr: {
-    ...createEmptyBlogTranslation(),
-    title: "Yatta ilk işiniz </script>",
-    description: "Nereden başlamalı?",
-    imageAlt: "Beyaz bir motor yat",
-    sections: [
-      {
-        id: "rol-secin",
-        title: "Bir rol seçin",
-        paragraphs: ["Her bölüm farklı çalışır."],
-      },
-    ],
-    checklist: ["CV’m güncel."],
-  },
-};
-
-/** An article as the database keeps it. */
+/** A published article as the pages get it from the database. */
 const post = (slug, more = {}, content = texts) => ({
   id: slug,
-  status: "published",
-  draft: null,
-  published: {
-    slug,
-    categoryId: "career",
-    coverImage: "/media/guides/yacht-career-v1.webp",
-    author: "BlueDeck Blog",
-    content,
-    ...more,
-  },
+  document: articleDocument({ slug, content, ...more }),
   publishedAt: "2026-09-26T21:30:00Z",
-  publishedUpdatedAt: "2026-10-02T09:00:00Z",
+  updatedAt: "2026-10-02T09:00:00Z",
 });
 
 test("an article is there in the language asked for, or in its only one", () => {
-  const { published, publishedAt } = post("first-yacht-job");
-  const tr = articleIn(published, "tr", publishedAt);
+  const { document, publishedAt } = post("first-yacht-job");
+  const tr = articleIn(document, "tr", publishedAt);
   assert.equal(tr.language, "tr");
   assert.equal(tr.category, "Kariyer");
   // The day in Türkiye, wherever the page is prepared.
   assert.equal(tr.date, "27 Eylül 2026");
-  assert.equal(articleIn(published, "en", publishedAt).category, "Career");
+  assert.equal(articleIn(document, "en", publishedAt).category, "Career");
   assert.equal(tr.minutes, 1);
 
-  const onlyTurkish = { ...published, content: { tr: texts.tr } };
+  const onlyTurkish = { ...document, content: { tr: texts.tr } };
   const instead = articleIn(onlyTurkish, "en", null);
   assert.equal(instead.language, "tr");
   assert.equal(instead.title, texts.tr.title);
@@ -84,8 +36,8 @@ test("an article is there in the language asked for, or in its only one", () => 
 });
 
 test("a list does not carry the texts of its articles", () => {
-  const { published, publishedAt } = post("first-yacht-job");
-  assert.deepEqual(articleSummary(articleIn(published, "en", publishedAt)), {
+  const { document, publishedAt } = post("first-yacht-job");
+  assert.deepEqual(articleSummary(articleIn(document, "en", publishedAt)), {
     slug: "first-yacht-job",
     categoryId: "career",
     category: "Career",
@@ -135,10 +87,6 @@ test("the pages get what is published, in both languages", async () => {
     slug: "newest",
     changedAt: "2026-10-02T09:00:00Z",
   });
-
-  // A working copy never gets out by mistake.
-  const draft = { ...post("draft"), published: null };
-  await assert.rejects(blog(draft).blogArticles(), /no published text/);
 });
 
 const picture = {

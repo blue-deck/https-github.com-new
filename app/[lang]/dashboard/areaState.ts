@@ -51,10 +51,12 @@ const copy = {
       unread: "You have unread messages",
     },
     administration: {
-      about: "Reports, yachts and the blog",
+      about: "Reports, messages and the blog",
       none: "Nothing is waiting",
       reports: (count: number) =>
         count === 1 ? "1 report" : `${count} reports`,
+      messages: (count: number) =>
+        count === 1 ? "1 message" : `${count} messages`,
       errors: (count: number) =>
         count === 1 ? "1 site error" : `${count} site errors`,
     },
@@ -102,9 +104,10 @@ const copy = {
       unread: "Okunmamış mesajınız var",
     },
     administration: {
-      about: "Şikâyetler, yatlar ve blog",
+      about: "Şikâyetler, mesajlar ve blog",
       none: "Bekleyen bir şey yok",
       reports: (count: number) => `${count} şikâyet`,
+      messages: (count: number) => `${count} mesaj`,
       errors: (count: number) => `${count} site hatası`,
     },
     fresh: (count: number) => `${count} yeni`,
@@ -206,13 +209,18 @@ export function areaState(
       return say(
         administration,
         c.administration.about,
-        ({ reports, siteErrors }) => ({
+        ({ reports, messages, siteErrors }) => ({
           text: siteErrors
             ? c.administration.errors(siteErrors)
-            : reports
+            : reports || messages
               ? c.administration.about
               : c.administration.none,
-          waits: reports ? c.administration.reports(reports) : undefined,
+          // A report cannot wait; a message can.
+          waits: reports
+            ? c.administration.reports(reports)
+            : messages
+              ? c.administration.messages(messages)
+              : undefined,
         }),
       );
     default:

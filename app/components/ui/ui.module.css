@@ -422,10 +422,29 @@ div + .facts {
 .card > .cardSection:first-child > .cardSectionHeader {
   border-top: 0;
 }
+.cardSectionActions {
+  display: flex;
+  flex-shrink: 0;
+}
+.cardSectionActions:has(> .iconButton) {
+  margin-right: -12px;
+}
 .cardHint {
   color: var(--bluedeck-muted);
   font-size: 13px;
   line-height: 1.6;
+}
+.writtenText {
+  overflow-wrap: anywhere;
+  color: #33495f;
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+.noteBody .writtenText {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 
 .rows {
@@ -657,14 +676,6 @@ button.row:hover {
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
-}
-
-.sectionTitle {
-  color: var(--bluedeck-ink);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.2px;
-  line-height: 1.4;
 }
 
 /* Status ------------------------------------------------------------------- */
@@ -1020,6 +1031,10 @@ button.row:hover {
 }
 .field textarea {
   min-height: 96px;
+  /* Where the browser knows how, a field grows with its text. It begins as
+     tall as its rows. */
+  min-height: calc(attr(rows type(<number>), 3) * 1lh + 24px);
+  field-sizing: content;
   resize: vertical;
 }
 .hint {
@@ -1120,6 +1135,46 @@ button.row:hover {
 }
 .moreFields > .form {
   margin-top: 14px;
+}
+
+/* A photo that goes with a form. */
+.photoField {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px;
+  border: 1px dashed #c3d3df;
+  border-radius: 12px;
+  background: #fafcfd;
+}
+.photoPreview {
+  display: grid;
+  width: 112px;
+  height: 92px;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #eaf2f6;
+  color: #809bab;
+}
+.photoField[data-wide] .photoPreview {
+  width: 176px;
+  height: 99px;
+}
+.photoPreview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photoField > :last-child {
+  min-width: 0;
+}
+.photoActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
 }
 
 /* Several controls that make one answer, such as an amount and its currency. */
@@ -1387,6 +1442,22 @@ button.row:hover {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
+}
+/* The buttons of a long form stay in view. */
+.formActions[data-bottom-bar] {
+  position: sticky;
+  z-index: 10;
+  bottom: calc(max(var(--site-tabs-height), var(--safe-area-bottom)) + 10px);
+  margin-top: 22px;
+  padding: 11px;
+  border: 1px solid #e0e8ef;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 30px rgb(7 31 60 / 14%);
+}
+form:has(> .formActions[data-bottom-bar])
+  :is(input, textarea, select, button, summary) {
+  scroll-margin-bottom: 100px;
 }
 
 .switchRow {
@@ -1722,6 +1793,19 @@ button.row:hover {
   .search input {
     font-size: 16px;
   }
+  .photoPreview {
+    width: 84px;
+    height: 84px;
+  }
+  .photoField[data-wide] {
+    display: block;
+  }
+  .photoField[data-wide] .photoPreview {
+    width: 100%;
+    height: auto;
+    margin-bottom: 14px;
+    aspect-ratio: 16 / 9;
+  }
   .dialog,
   .dialog[data-size="small"] {
     width: 100%;
@@ -1754,6 +1838,16 @@ button.row:hover {
   .dialogFooter > *,
   .formActions > * {
     flex: 1;
+  }
+  .formActions[data-bottom-bar] {
+    margin-top: 16px;
+  }
+  .formActions[data-bottom-bar] > * {
+    flex: 1 1 auto;
+  }
+  /* While somebody writes, the keyboard needs the room. */
+  form:has(:is(textarea, input):focus) > .formActions[data-bottom-bar] {
+    position: static;
   }
   .dialogFooter > .choiceCount {
     flex: 0 1 auto;

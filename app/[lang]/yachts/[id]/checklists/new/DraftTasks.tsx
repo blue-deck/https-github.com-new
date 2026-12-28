@@ -1,10 +1,11 @@
 "use client";
 
 import { ImagePlus, LoaderCircle, Trash2, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
 import styles from "../../../../../components/checklists/checklists.module.css";
 import { useLanguage } from "../../../../../components/LanguageProvider";
 import { Button } from "../../../../../components/ui/Button";
+import { useChosenPhoto } from "../../../../../components/ui/useChosenPhoto";
 import { usePhotoPicker } from "../../../../../components/ui/usePhotoPicker";
 import {
   maximumChecklistTaskLength,
@@ -12,6 +13,7 @@ import {
 } from "../../../../../lib/checklists";
 import { checklistTaskIdeas } from "../../../../../lib/checklistTaskIdeas";
 import { notify } from "../../../../../lib/feedback";
+import { listLines } from "../../../../../lib/textLines";
 
 export type DraftTask = { id: string; text: string; photo: File | null };
 
@@ -79,11 +81,7 @@ export function DraftTasks({
   const suggestions = checklistTaskIdeas(typed, category, language);
 
   function add(text: string) {
-    const lines = text
-      .split(/\r?\n/)
-      // Pasted lists often bring their own numbers, bullets and boxes.
-      .map((line) => line.replace(/^\s*(?:[-*•–☐✓]|\d{1,3}[.)])\s+/, "").trim())
-      .filter(Boolean);
+    const lines = listLines(text);
     if (!lines.length) return;
     const room = maximumChecklistTasks - tasks.length;
     if (lines.length > room) notify.error(c.limit);
@@ -233,17 +231,7 @@ function TaskPhotoButton({
   const { language } = useLanguage();
   const c = copy[language];
   const picker = usePhotoPicker(onChange, onPreparing);
-  const [preview, setPreview] = useState("");
-
-  useEffect(() => {
-    if (!task.photo) {
-      setPreview("");
-      return;
-    }
-    const url = URL.createObjectURL(task.photo);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [task.photo]);
+  const preview = useChosenPhoto(task.photo);
 
   return (
     <>

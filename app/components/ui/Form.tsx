@@ -26,7 +26,6 @@ export function Field({
   children: (control: FieldControl) => ReactNode;
 }) {
   const id = useId();
-  const { language } = useLanguage();
   const describedBy =
     [hint ? `${id}-hint` : "", error ? `${id}-error` : ""]
       .filter(Boolean)
@@ -35,11 +34,7 @@ export function Field({
     <div className={styles.field} data-invalid={error ? true : undefined}>
       <label htmlFor={id}>
         <span>{label}</span>
-        {optional ? (
-          <span className={styles.optional}>
-            {language === "tr" ? "İsteğe bağlı" : "Optional"}
-          </span>
-        ) : null}
+        {optional ? <Optional /> : null}
       </label>
       {children({
         id,
@@ -60,19 +55,33 @@ export function Field({
   );
 }
 
+function Optional() {
+  const { language } = useLanguage();
+  return (
+    <span className={styles.optional}>
+      {language === "tr" ? "İsteğe bağlı" : "Optional"}
+    </span>
+  );
+}
+
 /** A label above something that is not a single input, such as <Segments>. */
 export function FieldGroup({
   label,
   hint,
+  optional,
   children,
 }: {
   label: ReactNode;
   hint?: ReactNode;
+  optional?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className={styles.field}>
-      <span className={styles.fieldLabel}>{label}</span>
+      <span className={styles.fieldLabel}>
+        <span>{label}</span>
+        {optional ? <Optional /> : null}
+      </span>
       <div className={styles.groupBody}>{children}</div>
       {hint ? <p className={styles.hint}>{hint}</p> : null}
     </div>
@@ -134,9 +143,22 @@ export function FieldPair({ children }: { children: ReactNode }) {
   return <div className={styles.fieldGrid}>{children}</div>;
 }
 
-/** The buttons at the end of a form on a page. */
-export function FormActions({ children }: { children: ReactNode }) {
-  return <div className={styles.formActions}>{children}</div>;
+/**
+ * The buttons at the end of a form on a page. Those of a long one stay in
+ * view: they then stand directly in the <form>, below everything else.
+ */
+export function FormActions({
+  stay,
+  children,
+}: {
+  stay?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.formActions} data-bottom-bar={stay}>
+      {children}
+    </div>
+  );
 }
 
 /**

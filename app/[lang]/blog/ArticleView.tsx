@@ -63,7 +63,7 @@ export function ArticleView({
             {paragraphs.map((paragraph, index) => (
               <p key={index}>{paragraph}</p>
             ))}
-            {bullets?.length ? (
+            {bullets.length ? (
               <ul>
                 {bullets.map((bullet, index) => (
                   <li key={index}>{bullet}</li>

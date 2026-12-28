@@ -1,11 +1,11 @@
-import { administratorFailure } from "../../../lib/administratorServer";
-import { isPlatformAdmin } from "../../../lib/employerAccess";
+import {
+  administratorFailure,
+  authenticateAdministrator,
+} from "../../../lib/administratorServer";
 import { isLanguage, type Language } from "../../../lib/i18n";
 import { sendMail, memberMail } from "../../../lib/mailServer";
 import {
   apiFailure,
-  authenticateMember,
-  memberRateLimit,
   readMemberJson,
   type MemberRequest,
 } from "../../../lib/memberRequestServer";
@@ -16,9 +16,9 @@ export const runtime = "nodejs";
 
 /** Whether BlueDeck can send notifications by e-mail. */
 export async function GET(request: Request) {
-  const access = await openMailService(request);
-  if ("response" in access) return access.response;
-  const { data, error } = await access.member.service.rpc(
+  const member = await openMailService(request);
+  if ("response" in member) return member.response;
+  const { data, error } = await member.service.rpc(
     "bluedeck_read_delivery_keys",
   );
   return error
@@ -28,9 +28,8 @@ export async function GET(request: Request) {
 
 /** Keeps the key of the mail service once an e-mail has gone out with it. */
 export async function PUT(request: Request) {
-  const access = await openMailService(request);
-  if ("response" in access) return access.response;
-  const { member } = access;
+  const member = await openMailService(request);
+  if ("response" in member) return member.response;
 
   const body = await readMemberJson(request, 2 * 1_024);
   if ("response" in body) return body.response;
@@ -55,8 +54,8 @@ export async function PUT(request: Request) {
 
 /** From now on nothing goes out by e-mail. */
 export async function DELETE(request: Request) {
-  const access = await openMailService(request);
-  return "response" in access ? access.response : save(access.member, null);
+  const member = await openMailService(request);
+  return "response" in member ? member.response : save(member, null);
 }
 
 async function save(member: MemberRequest, key: string | null) {
@@ -69,23 +68,8 @@ async function save(member: MemberRequest, key: string | null) {
     : privateNextResponse.json({ ok: true, active: Boolean(key) });
 }
 
-async function openMailService(
-  request: Request,
-): Promise<{ member: MemberRequest } | { response: Response }> {
-  const member = await authenticateMember(request);
-  if ("response" in member) return member;
-  if (!isPlatformAdmin(member.user.app_metadata)) {
-    return {
-      response: administratorFailure("mail_service", { code: "42501" }),
-    };
-  }
-  const limited = memberRateLimit(
-    `admin-mail-service:${member.user.id}`,
-    30,
-    10 * 60 * 1_000,
-  );
-  return limited ? { response: limited } : { member };
-}
+const openMailService = (request: Request) =>
+  authenticateAdministrator(request, "mail-service", 30);
 
 function trialMail(language: Language) {
   return memberMail(

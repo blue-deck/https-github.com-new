@@ -10,7 +10,7 @@ import { crewFacts, type DescribedCrew } from "./crewFacts";
 import { crewProfileTexts, nationalityLabel } from "./crewProfileTexts";
 import { useLanguage } from "./LanguageProvider";
 import { ListingHead } from "./search/ListingHead";
-import { Card, CardBody, Facts, Tags } from "./ui/Card";
+import { Card, CardBody, Facts, Tags, WrittenText } from "./ui/Card";
 import { Columns } from "./ui/Page";
 import { Photo } from "./ui/Photo";
 import { PhotoGrid, PhotoViewer } from "./ui/Photos";
@@ -141,15 +141,7 @@ export function CrewProfileView({
         {profile.professionalSummary ? (
           <Card title={c.summary}>
             <CardBody>
-              <p
-                style={{
-                  overflowWrap: "anywhere",
-                  lineHeight: 1.75,
-                  whiteSpace: "pre-line",
-                }}
-              >
-                {profile.professionalSummary}
-              </p>
+              <WrittenText>{profile.professionalSummary}</WrittenText>
             </CardBody>
           </Card>
         ) : null}

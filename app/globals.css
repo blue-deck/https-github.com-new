@@ -49,6 +49,12 @@
   --public-header-height: 72px;
   /* The bar of a member at the bottom of a phone, see components/site. */
   --site-tabs-height: 0px;
+  /* What stands at the bottom of the screen; short notes appear above it. */
+  --bottom-bar-height: 0px;
+  --bottom-height: calc(
+    max(var(--site-tabs-height), var(--safe-area-bottom)) +
+      var(--bottom-bar-height)
+  );
   /* What a page fills at least. */
   --page-height: calc(
     100svh - var(--public-header-height) - var(--safe-area-top) -
@@ -87,6 +93,11 @@ html,
 body {
   max-width: 100%;
   overflow-x: clip;
+}
+
+/* A field to write a message, or the buttons of a long form. */
+html:has([data-bottom-bar]) {
+  --bottom-bar-height: 72px;
 }
 
 html {
@@ -217,7 +228,7 @@ textarea:-webkit-autofill:focus {
   align-items: center;
   gap: 0.5rem;
   padding: 0 calc(1rem + var(--safe-area-right))
-    calc(1rem + max(var(--site-tabs-height), var(--safe-area-bottom)))
+    calc(1rem + var(--bottom-height))
     calc(1rem + var(--safe-area-left));
   pointer-events: none;
 }
@@ -365,11 +376,7 @@ textarea:-webkit-autofill:focus {
 .bd-network-banner {
   position: fixed;
   right: max(0.9rem, var(--safe-area-right));
-  bottom: max(
-    0.9rem,
-    var(--safe-area-bottom),
-    calc(0.6rem + var(--site-tabs-height))
-  );
+  bottom: calc(0.9rem + var(--bottom-height));
   left: max(0.9rem, var(--safe-area-left));
   z-index: 110;
   display: flex;
@@ -393,11 +400,6 @@ textarea:-webkit-autofill:focus {
   width: 18px;
   height: 18px;
   flex: none;
-}
-
-/* Above the field in which somebody writes a message. */
-html:has([data-bottom-bar]) .bd-network-banner {
-  bottom: calc(80px + var(--safe-area-bottom));
 }
 
 html[data-display-mode="standalone"] .fixed.inset-0 {

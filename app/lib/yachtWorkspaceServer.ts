@@ -1,12 +1,11 @@
 import "server-only";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import sharp from "sharp";
 import { authenticateActiveBearer } from "./activeBearerServer";
 import { isCanonicalUuid } from "./activeBearerClaims";
-import { hasExpectedRasterSignature } from "./imageSafetyServer";
 import { canManageYachts } from "./marketplaceCapabilities";
 import { loadOrEnsureMarketplaceEntitlement } from "./marketplaceEntitlementsServer";
+import { readPhotoFile } from "./photoFileServer";
 import { photoLink } from "./photoLinksServer";
 import { privateNextResponse } from "./privateApiResponse";
 import { hasRefusedWords, refusedWordsMessage } from "./refusedWords";
@@ -15,9 +14,7 @@ import { noteFailure } from "./siteErrorsServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 import {
   isYachtPhotoPath,
-  maximumYachtPhotoBytes,
   parseYachtWorkspaceDetails,
-  yachtPhotoMimeTypes,
   type YachtWorkspaceCard,
 } from "./yachtWorkspace";
 import { readYachtWorkspaceForm, YachtWorkspaceRequestError } from "./yachtWorkspaceRequest";
@@ -79,12 +76,13 @@ export async function saveYachtWorkspace(request: Request, yachtId?: string) {
       return failure("Choose an image file for the yacht photo.", 400, "invalid_photo");
     }
     if (photoEntry && removePhoto) return failure("Choose a replacement photo or remove the existing photo.", 400, "invalid_photo");
-    const photo = photoEntry ? await readYachtPhoto(photoEntry) : null;
+    const photo = photoEntry ? await readPhotoFile(photoEntry) : null;
+    if (photo && "error" in photo) return failure(photo.error, photo.status, photo.code);
     const id = yachtId || crypto.randomUUID();
     if (photo) {
-      uploadedPath = `${auth.userId}/${id}/${crypto.randomUUID()}.${photo.extension}`;
-      const upload = await auth.service.storage.from(yachtPhotoBucket).upload(uploadedPath, photo.bytes, {
-        contentType: photo.contentType, upsert: false, cacheControl: "3600",
+      uploadedPath = `${auth.userId}/${id}/${crypto.randomUUID()}.webp`;
+      const upload = await auth.service.storage.from(yachtPhotoBucket).upload(uploadedPath, photo.picture, {
+        contentType: "image/webp", upsert: false, cacheControl: "3600",
       });
       if (upload.error) {
         logFailure("photo_upload_failed", upload.error);
@@ -169,33 +167,6 @@ export function yachtCards(rows: YachtRow[]): YachtWorkspaceCard[] {
     model: row.model || null, crewSize: row.crew_size ?? null, flag: row.flag || null,
     photoUrl: isYachtPhotoPath(row.photo_path, row.owner_id, row.id) ? photoLink(yachtPhotoBucket, row.photo_path) || null : null,
   }));
-}
-
-export async function readYachtPhoto(file: File) {
-  const contentType = file.type.toLowerCase();
-  if (!(yachtPhotoMimeTypes as readonly string[]).includes(contentType) || file.size <= 0) {
-    throw new YachtWorkspaceRequestError("Use a JPG, PNG, WebP or AVIF photo.", 415, "invalid_photo_type");
-  }
-  if (file.size > maximumYachtPhotoBytes) throw new YachtWorkspaceRequestError("The photo must be 4 MB or smaller.", 413, "photo_too_large");
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  if (bytes.byteLength !== file.size || bytes.byteLength < 32 || !hasExpectedRasterSignature(bytes, contentType)) {
-    throw new YachtWorkspaceRequestError("This file is not a valid image. Choose another photo.", 415, "invalid_photo_data");
-  }
-  try {
-    // Decode the full raster, reject corrupt/oversized inputs, normalize EXIF
-    // orientation, then store a compact image without source metadata.
-    const normalized = await sharp(bytes, { limitInputPixels: 40_000_000, failOn: "warning", animated: false })
-      .rotate()
-      .resize({ width: 1920, height: 1440, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 85 })
-      .toBuffer();
-    if (normalized.byteLength > maximumYachtPhotoBytes) {
-      throw new Error("Normalized photo exceeds size limit");
-    }
-    return { bytes: normalized, contentType: "image/webp", extension: "webp" };
-  } catch {
-    throw new YachtWorkspaceRequestError("This file is not a valid image. Choose another photo.", 415, "invalid_photo_data");
-  }
 }
 
 async function removeYachtPhoto(service: SupabaseClient, path: string) {

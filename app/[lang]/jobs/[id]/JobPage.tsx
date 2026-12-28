@@ -9,7 +9,13 @@ import { areas } from "../../../components/site/areas";
 import { CheckList } from "../../../components/site/blocks";
 import { SiteFooter } from "../../../components/site/SiteFooter";
 import { Button } from "../../../components/ui/Button";
-import { Card, CardBody, Facts, Tags } from "../../../components/ui/Card";
+import {
+  Card,
+  CardBody,
+  Facts,
+  Tags,
+  WrittenText,
+} from "../../../components/ui/Card";
 import { BackLink, Columns, Page, Stack } from "../../../components/ui/Page";
 import { useShare } from "../../../components/ui/useShare";
 import { formatCountryWithFlag } from "../../../lib/countries";
@@ -232,7 +238,7 @@ export function JobPage({ job }: { job: PublicJobPost }) {
         >
           {about ? (
             <Part title={c.about}>
-              <p className={styles.text}>{about}</p>
+              <WrittenText>{about}</WrittenText>
             </Part>
           ) : null}
           {lists.length ? (

@@ -19,6 +19,7 @@ import {
   type JobYachtProgram,
   type JobYachtType,
 } from "./jobPosts";
+import { listLines } from "./textLines";
 
 export const minimumJobDescriptionLength = 60;
 export const maximumJobDescriptionLength = 8_000;
@@ -209,10 +210,7 @@ function yachtLengthOf(form: JobPostForm) {
 }
 
 function benefitsOf(form: JobPostForm) {
-  return form.benefits
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
+  return listLines(form.benefits);
 }
 
 function numberOf(value: string) {

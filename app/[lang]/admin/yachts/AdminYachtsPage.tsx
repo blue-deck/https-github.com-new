@@ -1,6 +1,6 @@
 "use client";
 
-import { LockKeyhole, Ship } from "lucide-react";
+import { Ship } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLanguage } from "../../../components/LanguageProvider";
 import { Button } from "../../../components/ui/Button";
@@ -28,13 +28,13 @@ import {
   refreshMemberData,
   useMemberData,
 } from "../../../lib/memberApi";
+import { AdministratorsOnly } from "../AdministratorsOnly";
 
 const copy = {
   en: {
     title: "Yachts",
     text: "Every captain can invite crew right away. Pause the invitations of a captain when something is wrong.",
     back: "Administration",
-    denied: "This page is for BlueDeck administrators",
     search: "Yacht, captain or e-mail",
     none: "No yacht found",
     more: `These are the first ${adminYachtListSize} yachts. Use the search to find the others.`,
@@ -63,7 +63,6 @@ const copy = {
     title: "Yatlar",
     text: "Her kaptan hemen mürettebat davet edebilir. Bir sorun olursa kaptanın davetlerini buradan durdurun.",
     back: "Yönetim",
-    denied: "Bu sayfa BlueDeck yöneticileri içindir",
     search: "Yat, kaptan veya e-posta",
     none: "Yat bulunamadı",
     more: `İlk ${adminYachtListSize} yat gösteriliyor. Diğerleri için aramayı kullanın.`,
@@ -118,7 +117,7 @@ export function AdminYachtsPage() {
         back={{ href: "/admin", label: c.back }}
       />
       {error?.status === 403 ? (
-        <EmptyState icon={LockKeyhole} title={c.denied} />
+        <AdministratorsOnly />
       ) : error && !list ? (
         <ErrorState onRetry={() => void reload()} />
       ) : list ? (

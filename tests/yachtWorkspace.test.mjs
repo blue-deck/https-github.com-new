@@ -102,14 +102,15 @@ test("streamed multipart limit rejects chunked requests even with a dishonest Co
 });
 
 test("photo validation decodes images, normalizes to webp, rejects forged signatures and enforces 4MB", async () => {
-  const photo = await server.readYachtPhoto(validPhoto);
-  assert.equal(photo.extension,"webp");
-  assert.equal((await sharp(photo.bytes).metadata()).format,"webp");
+  const { readPhotoFile } = await import(await loadModule("app/lib/photoFileServer.ts"));
+  const { photoFileLimit } = await import(await loadModule("app/lib/photoFiles.ts"));
+  const { picture } = await readPhotoFile(validPhoto);
+  assert.equal((await sharp(picture).metadata()).format,"webp");
   const forged = new File([Uint8Array.from([0xff,0xd8,0xff,...Array(40).fill(0)])],"fake.jpg",{type:"image/jpeg"});
-  await assert.rejects(server.readYachtPhoto(forged),error=>error.code==="invalid_photo_data");
-  await assert.rejects(server.readYachtPhoto(new File(["<svg>unsafe</svg>"],"fake.jpg",{type:"image/jpeg"})),error=>error.code==="invalid_photo_data");
-  await assert.rejects(server.readYachtPhoto(new File([new Uint8Array(shared.maximumYachtPhotoBytes+1)],"large.jpg",{type:"image/jpeg"})),error=>error.status===413);
-  await assert.rejects(server.readYachtPhoto(new File(["<svg/>"],"boat.svg",{type:"image/svg+xml"})),error=>error.status===415);
+  assert.equal((await readPhotoFile(forged)).code,"invalid_photo_data");
+  assert.equal((await readPhotoFile(new File(["<svg>unsafe</svg>"],"fake.jpg",{type:"image/jpeg"}))).code,"invalid_photo_data");
+  assert.equal((await readPhotoFile(new File([new Uint8Array(photoFileLimit+1)],"large.jpg",{type:"image/jpeg"}))).status,413);
+  assert.equal((await readPhotoFile(new File(["<svg/>"],"boat.svg",{type:"image/svg+xml"}))).status,415);
 });
 
 function mockClients({ existing = null, writeError = null, authFailure = false, listing = [], role = "captain" } = {}) {

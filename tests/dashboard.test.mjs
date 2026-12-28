@@ -120,7 +120,7 @@ test("every area says what is in it and what waits there", () => {
         team: { requests: [], names: ["Mert Işık"] },
       }),
       [unread]: { conversations: 3, notifications: 0 },
-      [administration]: { reports: 1, siteErrors: 0 },
+      [administration]: { reports: 1, messages: 0, siteErrors: 0 },
     },
   });
   assert.deepEqual(
@@ -134,7 +134,7 @@ test("every area says what is in it and what waits there", () => {
       "Başvurularım 2 başvuru sürüyor",
       "Çift veya ekip Mert Işık",
       "Mesajlar 3 yeni Okunmamış mesajınız var",
-      "Yönetim 1 şikâyet Şikâyetler, yatlar ve blog",
+      "Yönetim 1 şikâyet Şikâyetler, mesajlar ve blog",
     ],
   );
 });
@@ -152,17 +152,31 @@ test("an empty area says how to begin", () => {
     assert.equal(state(name).waits, undefined, name);
     assert.equal(state(name, {}, "en").text, en);
   }
-  const none = { reports: 0, siteErrors: 0 };
+  const none = { reports: 0, messages: 0, siteErrors: 0 };
   assert.equal(
     state("administration", { administration: none }).text,
     "Bekleyen bir şey yok",
   );
 });
 
+test("what waits longest for an administrator is said first", () => {
+  const said = (reports, messages, siteErrors) => {
+    const { text, waits } = state("administration", {
+      administration: { reports, messages, siteErrors },
+    });
+    return [waits, text];
+  };
+  const about = "Şikâyetler, mesajlar ve blog";
+  assert.deepEqual(said(2, 5, 0), ["2 şikâyet", about]);
+  assert.deepEqual(said(0, 5, 0), ["5 mesaj", about]);
+  assert.deepEqual(said(0, 1, 4), ["1 mesaj", "4 site hatası"]);
+  assert.deepEqual(said(0, 0, 4), [undefined, "4 site hatası"]);
+});
+
 test("numbers are said the way people say them", () => {
   const known = {
     unread: { conversations: 1 },
-    administration: { reports: 2, siteErrors: 1 },
+    administration: { reports: 2, messages: 3, siteErrors: 1 },
     overview: overview({
       yachts: ["A", "B", "C"],
       jobPosts: { online: 2, fresh: 0 },
