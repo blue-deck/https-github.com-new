@@ -171,7 +171,7 @@ test("a withdrawn application no longer opens the CV", async () => {
   assert.deepEqual(await decide(viewer(ids.employer), { tables }), { allowed: false, action: "pricing" });
 });
 
-test("a Team/Couple partner follows the parent application status", async () => {
+test("somebody in a couple or team follows the application they belong to", async () => {
   const tables = baseTables();
   tables.job_applications = [
     { id: ids.teamApplication, job_post_id: ids.ownPost, applicant_user_id: ids.partner, status: "submitted" },
@@ -262,19 +262,16 @@ function loadRoute({ tables, listed = true } = {}) {
     "app/lib/findCrewData.ts": {
       loadCrewCvContext: async (requested) => (requested === crewId ? context : null),
     },
-    "app/lib/crewCvDataServer.ts": {
-      loadCrewCvDocument: async (_crew, release = { dateOfBirth: false }) => ({
-        profile: {
-          full_name: profile.full_name,
+    "app/lib/crewProfileServer.ts": {
+      loadCrewCv: async (crew, { dateOfBirth }) => {
+        assert.equal(crew, context);
+        return {
+          name: profile.full_name,
           phone: profile.phone,
           email: profile.email,
-          ...(release.dateOfBirth === true ? { date_of_birth: profile.date_of_birth } : {}),
-        },
-        documents: [],
-        experiences: [],
-        references: [],
-        photos: [],
-      }),
+          dateOfBirth: dateOfBirth === true ? profile.date_of_birth : "",
+        };
+      },
     },
   });
 }
@@ -322,7 +319,9 @@ test("route: owner, applicant's employer and administrator receive the CV privat
   for (const token of ["token-owner", "token-employer", "token-admin"]) {
     const result = await call(route, { token });
     assert.equal(result.status, 200, token);
-    assert.equal(result.body.data.profile.full_name, secretValues[0]);
+    assert.equal(result.body.cv.name, secretValues[0]);
+    // Whoever hires somebody needs no day of birth to do so.
+    assert.equal(result.body.cv.dateOfBirth, token === "token-employer" ? "" : secretValues[3]);
     assert.match(result.cache, /private, no-store/);
     const probe = await call(route, { token, view: "access" });
     assert.deepEqual(probe.body, { ok: true, access: "allowed" });

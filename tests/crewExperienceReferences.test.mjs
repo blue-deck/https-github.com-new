@@ -1,125 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  countExperienceReferences,
-  referenceMatchesExperience,
-  referencesForExperience,
-  unlinkedExperienceReferences,
-} from "../app/lib/crewExperienceReferences.ts";
+import { countExperienceReferences } from "../app/lib/crewExperienceReferences.ts";
 
-const yachtExperienceId = "00000000-0000-4000-8000-000000000001";
-const secondYachtExperienceId = "00000000-0000-4000-8000-000000000002";
-const otherWorkExperienceId = "00000000-0000-4000-8000-000000000003";
-const secondOtherWorkExperienceId = "00000000-0000-4000-8000-000000000004";
-const orphanExperienceId = "00000000-0000-4000-8000-000000000099";
+const id = (number) => `00000000-0000-4000-8000-00000000000${number}`;
 
-test("isolates references between yacht experiences with the same name", () => {
-  const firstExperience = { id: yachtExperienceId, yacht_name: "Aurora" };
-  const secondExperience = {
-    id: secondYachtExperienceId,
-    yacht_name: "Aurora",
-  };
-  const reference = {
-    id: "reference-one",
-    crew_experience_id: yachtExperienceId,
-    vessel: "Aurora",
-  };
-
-  assert.deepEqual(referencesForExperience(firstExperience, [reference]), [
-    reference,
-  ]);
-  assert.deepEqual(referencesForExperience(secondExperience, [reference]), []);
-  assert.equal(
-    countExperienceReferences(
-      [firstExperience, secondExperience],
-      [reference],
-    ),
-    1,
-  );
-});
-
-test("does not use yacht-name substring matches", () => {
-  const aurora = { id: yachtExperienceId, yacht_name: "Aurora" };
-  const auroraTwo = {
-    id: secondYachtExperienceId,
-    yacht_name: "Aurora II",
-  };
-  const reference = {
-    crew_experience_id: secondYachtExperienceId,
-    vessel: "Aurora",
-  };
-
-  assert.equal(referenceMatchesExperience(reference, aurora), false);
-  assert.equal(referenceMatchesExperience(reference, auroraTwo), true);
-});
-
-test("uses the same ID-only isolation for Other Work Experience", () => {
-  const firstExperience = {
-    id: otherWorkExperienceId,
-    yacht_name: "Blue Marine",
-    yacht_type: "__BLUDECK_OTHER_WORK__",
-  };
-  const secondExperience = {
-    id: secondOtherWorkExperienceId,
-    yacht_name: "Blue Marine",
-    yacht_type: "__BLUDECK_OTHER_WORK__",
-  };
-  const reference = {
-    crew_experience_id: secondOtherWorkExperienceId,
-    vessel: "Blue Marine",
-  };
-
-  assert.deepEqual(referencesForExperience(firstExperience, [reference]), []);
-  assert.deepEqual(referencesForExperience(secondExperience, [reference]), [
-    reference,
-  ]);
-});
-
-test("keeps a reference linked when its experience is renamed", () => {
-  const reference = {
-    crew_experience_id: yachtExperienceId,
-    vessel: "Old yacht name",
-  };
-  const beforeRename = {
-    id: yachtExperienceId,
-    yacht_name: "Old yacht name",
-  };
-  const afterRename = {
-    id: yachtExperienceId,
-    yacht_name: "New yacht name",
-  };
-  const unrelatedSameName = {
-    id: secondYachtExperienceId,
-    yacht_name: "New yacht name",
-  };
-
-  assert.equal(referenceMatchesExperience(reference, beforeRename), true);
-  assert.equal(referenceMatchesExperience(reference, afterRename), true);
-  assert.equal(referenceMatchesExperience(reference, unrelatedSameName), false);
-});
-
-test("ignores null, malformed, and orphan reference links", () => {
-  const experience = { id: yachtExperienceId, yacht_name: "Aurora" };
-  const linked = { crew_experience_id: yachtExperienceId };
-  const nullLink = { crew_experience_id: null };
-  const missingLink = {};
-  const malformedLink = { crew_experience_id: "Aurora" };
-  const orphanLink = { crew_experience_id: orphanExperienceId };
-  const references = [
-    linked,
-    nullLink,
-    missingLink,
-    malformedLink,
-    orphanLink,
+test("only references that stand at one of the experiences are counted", () => {
+  // Two yachts may carry the same name, so the name says nothing.
+  const experiences = [
+    { id: id(1), yacht_name: "Aurora" },
+    { id: id(2), yacht_name: "Aurora" },
   ];
-
-  assert.equal(countExperienceReferences([experience], references), 1);
-  assert.deepEqual(referencesForExperience(experience, references), [linked]);
-  assert.deepEqual(unlinkedExperienceReferences([experience], references), [
-    nullLink,
-    missingLink,
-    malformedLink,
-    orphanLink,
-  ]);
-  assert.deepEqual(referencesForExperience({}, references), []);
+  const count = (...references) =>
+    countExperienceReferences(experiences, references);
+  assert.equal(count(), 0);
+  assert.equal(
+    count({ crew_experience_id: id(1) }, { crew_experience_id: id(2) }),
+    2,
+  );
+  assert.equal(
+    count(
+      { crew_experience_id: id(9), vessel: "Aurora" },
+      { crew_experience_id: null, vessel: "Aurora" },
+      { crew_experience_id: "Aurora" },
+      {},
+    ),
+    0,
+  );
+  assert.equal(countExperienceReferences([{}], [{}]), 0);
 });

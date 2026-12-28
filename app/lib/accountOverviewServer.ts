@@ -20,7 +20,7 @@ import { noteFailure } from "./siteErrorsServer";
 import { loadTeam } from "./teamServer";
 
 const completionColumns =
-  "profile_photo_url,full_name,current_position,current_positions,date_of_birth,nationality,gender,height_cm,weight_kg,smoker,visible_tattoos,phone,email,location,bio,languages,personal_skills,personal_characteristics,work_preferences,notes";
+  "profile_photo_url,full_name,current_position,current_positions,date_of_birth,nationality,gender,height_cm,weight_kg,smoker,visible_tattoos,phone,email,location,bio,languages,personal_skills,personal_characteristics,seeking_positions,work_preferences,notes";
 
 /** Everything the dashboard says about the areas of an account. */
 export async function loadAccountOverview(

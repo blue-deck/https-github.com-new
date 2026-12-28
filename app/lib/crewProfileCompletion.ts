@@ -1,8 +1,8 @@
 import { parseCrewDiscoverySettings } from "./crewDiscovery";
-import { countExperienceReferences as countLinkedExperienceReferences } from "./crewExperienceReferences";
 import {
   crewExperienceBreakdownFromDateRanges,
   crewExperienceYearsFromDateRanges,
+  otherWorkExperienceMarker,
 } from "./crewExperience";
 
 export const premiumProfileCompletionThreshold = 85;
@@ -26,6 +26,7 @@ export type CompletionProfile = {
   languages?: unknown;
   personal_skills?: unknown;
   personal_characteristics?: unknown;
+  seeking_positions?: unknown;
   work_preferences?: unknown;
   notes?: unknown;
 };
@@ -43,75 +44,36 @@ export type CompletionExperience = {
   description?: unknown;
 };
 
-export type CompletionReference = {
-  crew_experience_id?: unknown;
+/** The parts of a profile that can still be filled in. */
+export type ProfilePart =
+  | "photo"
+  | "basics"
+  | "personal"
+  | "about"
+  | "experience"
+  | "languages"
+  | "skills"
+  | "wishes";
+
+export type ProfileCompletion = {
+  /** From 0 to 100. */
+  percent: number;
+  complete: boolean;
+  /** Where something is missing; what would help the most comes first. */
+  missing: ProfilePart[];
 };
 
-const otherWorkExperienceMarker = "__BLUDECK_OTHER_WORK__";
 const experienceMetadataPrefix = "__BLUDECK_EXPERIENCE_META__";
 
-export function calculateCrewProfileCompletion({
-  profile,
-  experiences,
-}: {
+type CompletionInput = {
   profile: CompletionProfile;
   experiences: CompletionExperience[];
-}) {
-  const discovery = parseCrewDiscoverySettings(text(profile.notes));
-  const visibleSkills = [
-    ...stringArray(profile.personal_skills),
-    ...stringArray(profile.personal_characteristics),
-  ];
-  const visiblePreferences = Array.from(
-    new Set([
-      ...stringArray(profile.work_preferences),
-      ...discovery.preferredLocations,
-      ...discovery.employmentTypes,
-    ]),
-  );
-  const visibleLanguages = languageEntries(profile.languages);
-  const normalizedExperiences = experiences.map(normalizeCompletionExperience);
-  const yachtExperiences = normalizedExperiences.filter(
-    (experience) => text(experience.yacht_type) !== otherWorkExperienceMarker,
-  );
-  const otherWorkExperiences = normalizedExperiences.filter(
-    (experience) => text(experience.yacht_type) === otherWorkExperienceMarker,
-  );
-  const firstPageExperiences = [...yachtExperiences, ...otherWorkExperiences].slice(0, 3);
-  const firstPageExperienceScore =
-    firstPageExperiences.reduce(
-      (sum, experience) => sum + experienceCompletionRatio(experience),
-      0,
-    ) / 3;
+};
 
-  const completionChecks: Array<{ ratio: number; weight: number }> = [
-    { ratio: text(profile.profile_photo_url) ? 1 : 0, weight: 8 },
-    { ratio: text(profile.full_name) ? 1 : 0, weight: 5 },
-    { ratio: currentPosition(profile) ? 1 : 0, weight: 5 },
-    {
-      ratio: filledRatio([
-        profile.date_of_birth,
-        profile.nationality,
-        profile.gender,
-        profile.height_cm,
-        profile.weight_kg,
-        profile.smoker,
-        profile.visible_tattoos,
-      ]),
-      weight: 14,
-    },
-    {
-      ratio: filledRatio([profile.phone, profile.email, profile.location]),
-      weight: 12,
-    },
-    { ratio: textCompletionRatio(profile.bio, 200), weight: 14 },
-    { ratio: firstPageExperienceScore, weight: 24 },
-    { ratio: Math.min(visibleLanguages.length / 4, 1), weight: 6 },
-    { ratio: Math.min(visibleSkills.length / 10, 1), weight: 8 },
-    { ratio: Math.min(visiblePreferences.length / 5, 1), weight: 4 },
-  ];
-  const totalWeight = completionChecks.reduce((sum, item) => sum + item.weight, 0);
-  const completedWeight = completionChecks.reduce(
+export function calculateCrewProfileCompletion(input: CompletionInput) {
+  const checks = completionChecks(input);
+  const totalWeight = checks.reduce((sum, item) => sum + item.weight, 0);
+  const completedWeight = checks.reduce(
     (sum, item) => sum + item.ratio * item.weight,
     0,
   );
@@ -120,6 +82,96 @@ export function calculateCrewProfileCompletion({
     0,
     Math.min(100, Math.round((completedWeight / totalWeight) * 100)),
   );
+}
+
+/** What the owner of a profile is told about it. */
+export function describeProfileCompletion(
+  input: CompletionInput,
+): ProfileCompletion {
+  const lost = new Map<ProfilePart, number>();
+  for (const { part, ratio, weight } of completionChecks(input)) {
+    lost.set(part, (lost.get(part) || 0) + (1 - ratio) * weight);
+  }
+  const percent = calculateCrewProfileCompletion(input);
+  return {
+    percent,
+    complete: isPremiumCrewProfile(percent),
+    missing: [...lost]
+      .filter(([, weight]) => weight >= 0.5)
+      .sort(([, first], [, second]) => second - first)
+      .map(([part]) => part),
+  };
+}
+
+function completionChecks({ profile, experiences }: CompletionInput): Array<{
+  part: ProfilePart;
+  ratio: number;
+  weight: number;
+}> {
+  const discovery = parseCrewDiscoverySettings(text(profile.notes));
+  const visibleSkills = [
+    ...stringArray(profile.personal_skills),
+    ...stringArray(profile.personal_characteristics),
+  ];
+  const visiblePreferences = Array.from(
+    new Set([
+      ...stringArray(profile.seeking_positions),
+      ...stringArray(profile.work_preferences),
+      ...discovery.preferredLocations,
+      ...discovery.employmentTypes,
+    ]),
+  );
+  const visibleLanguages = languageEntries(profile.languages);
+  // Two are enough: whoever has only begun can have a complete profile too.
+  const [best = 0, second = 0] = experiences
+    .map(normalizeCompletionExperience)
+    .map(experienceCompletionRatio)
+    .sort((first, next) => next - first);
+
+  return [
+    {
+      part: "photo",
+      ratio: text(profile.profile_photo_url) ? 1 : 0,
+      weight: 8,
+    },
+    { part: "basics", ratio: text(profile.full_name) ? 1 : 0, weight: 5 },
+    { part: "basics", ratio: currentPosition(profile) ? 1 : 0, weight: 5 },
+    {
+      part: "basics",
+      ratio: filledRatio([profile.phone, profile.email, profile.location]),
+      weight: 12,
+    },
+    { part: "basics", ratio: text(profile.nationality) ? 1 : 0, weight: 2 },
+    {
+      part: "personal",
+      ratio: filledRatio([
+        profile.date_of_birth,
+        profile.gender,
+        profile.height_cm,
+        profile.weight_kg,
+        profile.smoker,
+        profile.visible_tattoos,
+      ]),
+      weight: 12,
+    },
+    { part: "about", ratio: textCompletionRatio(profile.bio, 200), weight: 14 },
+    { part: "experience", ratio: (best + second) / 2, weight: 24 },
+    {
+      part: "languages",
+      ratio: Math.min(visibleLanguages.length / 2, 1),
+      weight: 6,
+    },
+    {
+      part: "skills",
+      ratio: Math.min(visibleSkills.length / 6, 1),
+      weight: 8,
+    },
+    {
+      part: "wishes",
+      ratio: Math.min(visiblePreferences.length / 5, 1),
+      weight: 4,
+    },
+  ];
 }
 
 export function crewExperienceYears(
@@ -142,21 +194,22 @@ export function crewExperienceBreakdown(
   );
 }
 
-export function countExperienceReferences(
-  experiences: CompletionExperience[],
-  references: CompletionReference[],
-) {
-  return countLinkedExperienceReferences(experiences, references);
-}
-
 export function isPremiumCrewProfile(completionPercent: number) {
   return completionPercent > premiumProfileCompletionThreshold;
 }
 
 function currentPosition(profile: CompletionProfile) {
-  return text(profile.current_position) || stringArray(profile.current_positions)[0] || "";
+  return (
+    text(profile.current_position) ||
+    stringArray(profile.current_positions)[0] ||
+    ""
+  );
 }
 
+/**
+ * An application keeps what was written when it was sent. In old ones the
+ * yacht of an experience stands in front of its description.
+ */
 function normalizeCompletionExperience(
   experience: CompletionExperience,
 ): CompletionExperience {
@@ -172,7 +225,8 @@ function normalizeCompletionExperience(
       lineBreak === -1 ? undefined : lineBreak,
     )
     .trim();
-  const description = lineBreak === -1 ? "" : rawDescription.slice(lineBreak + 1);
+  const description =
+    lineBreak === -1 ? "" : rawDescription.slice(lineBreak + 1);
 
   try {
     const metadata = JSON.parse(metadataText) as Record<string, unknown>;
@@ -192,11 +246,11 @@ function normalizeCompletionExperience(
 
 function experienceCompletionRatio(experience: CompletionExperience) {
   const isOtherWork = text(experience.yacht_type) === otherWorkExperienceMarker;
+  // Whoever still works there has no end date: it is never missing.
   const fields = [
     text(experience.yacht_name),
     text(experience.position),
     text(experience.start_date),
-    text(experience.end_date),
     text(experience.location),
     isOtherWork ? "other-work" : text(experience.yacht_type),
     isOtherWork ? "other-work" : text(experience.yacht_program),

@@ -37,11 +37,6 @@ export const safeImageUploadMimeTypes = new Set([
   "image/webp",
 ]);
 
-export const safePortfolioUploadMimeTypes = new Set([
-  ...safeImageUploadMimeTypes,
-  "image/gif",
-]);
-
 export const safeDocumentUploadMimeTypes = new Set([
   ...safeImageUploadMimeTypes,
   "application/pdf",

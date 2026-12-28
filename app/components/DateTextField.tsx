@@ -10,16 +10,11 @@ export type DateTextFieldProps = {
   invalidText?: string;
   disabled?: boolean;
   required?: boolean;
-  className?: string;
-  labelClassName?: string;
-  inputClassName?: string;
+  className: string;
+  labelClassName: string;
+  inputClassName: string;
   autoComplete?: string;
 };
-
-const defaultLabelClassName =
-  "mb-1.5 block select-text text-xs font-semibold leading-4 text-slate-700";
-const defaultInputClassName =
-  "h-12 w-full rounded-xl border border-slate-200 bg-white px-3 py-0 text-base font-medium text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-65 sm:text-sm";
 
 export function DateTextField({
   label,
@@ -29,9 +24,9 @@ export function DateTextField({
   invalidText = "Enter a valid date in DD/MM/YYYY format.",
   disabled = false,
   required = false,
-  className = "",
-  labelClassName = defaultLabelClassName,
-  inputClassName = defaultInputClassName,
+  className,
+  labelClassName,
+  inputClassName,
   autoComplete,
 }: DateTextFieldProps) {
   const generatedId = useId();
@@ -67,7 +62,7 @@ export function DateTextField({
   }
 
   return (
-    <div className={`block ${className}`}>
+    <div className={className}>
       <label htmlFor={inputId} className={labelClassName}>
         {label}
       </label>

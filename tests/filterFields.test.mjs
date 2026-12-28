@@ -139,6 +139,20 @@ test("a short list of choices is tapped on the page", () => {
   assert.deepEqual(field.value, ["Galley"]);
 });
 
+test("an answer that is no longer on the list stands in nobody's way", () => {
+  const given = { maximum: 2, value: ["Steam engine", "Deck"] };
+  const { field, buttons, press } = choices(["Deck", "Interior"], given);
+  assert.deepEqual(
+    buttons().map((part) => part.props.disabled),
+    [false, false],
+  );
+  press("Interior");
+  assert.deepEqual(field.value, ["Deck", "Interior"]);
+  const other = choices(["Deck", "Interior"], given);
+  other.press("Deck");
+  assert.deepEqual(other.field.value, []);
+});
+
 test("a long list of choices opens in a window of its own", () => {
   const positions = Array.from({ length: 13 }, (_, index) => `No ${index}`);
   const { field, buttons, press } = choices(positions, { value: ["No 7"] });

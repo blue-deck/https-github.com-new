@@ -153,24 +153,3 @@ export function publicStructuredStringArray(
     ),
   ).slice(0, safeLimit);
 }
-
-export function publicStringArray(
-  value: unknown,
-  limit = 18,
-  maxItemLength = 120,
-) {
-  if (!Array.isArray(value)) return [];
-
-  const safeLimit = Math.max(0, Math.min(limit, 50));
-
-  return Array.from(
-    new Set(
-      value
-        .filter((item): item is string => typeof item === "string")
-        .map((item) =>
-          redactPublicContactDetails(item, maxItemLength),
-        )
-        .filter(Boolean),
-    ),
-  ).slice(0, safeLimit);
-}

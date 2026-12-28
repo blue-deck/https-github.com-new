@@ -29,9 +29,9 @@ const everything = () => ({
   experiences: [
     {
       yacht: "S/Y Meltem",
-      yachtType: null,
-      description:
-        '__BLUDECK_EXPERIENCE_META__{"yacht_type":"Sailing Yacht","yacht_size":"28 m"}\nNight watches',
+      yachtType: "Sailing Yacht",
+      yachtSize: "28 m",
+      description: "Night watches",
     },
     { yacht: "Mavi Otel", yachtType: "__BLUDECK_OTHER_WORK__" },
   ],
@@ -140,8 +140,6 @@ test("a member gets everything about them, with links to the files", async () =>
     yacht: "S/Y Meltem",
     yachtType: "Sailing Yacht",
     yachtSize: "28 m",
-    program: null,
-    location: null,
     description: "Night watches",
   });
   assert.equal(copy.experiences[1].workplace, "Mavi Otel");

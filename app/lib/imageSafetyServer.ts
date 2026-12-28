@@ -1,13 +1,5 @@
 import "server-only";
 
-export const safeRasterImageContentTypes = new Set([
-  "image/avif",
-  "image/gif",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
-
 export function hasExpectedRasterSignature(
   value: Uint8Array,
   contentType: string,

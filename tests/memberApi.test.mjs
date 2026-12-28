@@ -264,12 +264,16 @@ test("a session that cannot be renewed without a connection has not ended", asyn
   assert.equal(error.code, "offline");
   assert.deepEqual(lost.visited, [], "nobody is sent to the login page");
 
-  const expired = browser(t, {
-    session: null,
-    sessionProblem: refused,
-  });
-  await assert.rejects(expired.memberApi("/api/yachts"));
-  assert.equal(expired.visited.length, 1);
+  for (const sessionProblem of [
+    refused,
+    { name: "AuthSessionMissingError", status: 400 },
+    { name: "AuthApiError", status: 401 },
+    { name: "AuthApiError", status: 400, code: "session_expired" },
+  ]) {
+    const expired = browser(t, { session: null, sessionProblem });
+    await assert.rejects(expired.memberApi("/api/yachts"));
+    assert.equal(expired.visited.length, 1, sessionProblem.name);
+  }
 });
 
 test("an answer that was cut off is not taken for an empty one", async (t) => {

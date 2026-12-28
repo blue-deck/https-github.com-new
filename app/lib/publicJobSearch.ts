@@ -404,12 +404,6 @@ export function canonicalPublicJobSearchFilters(
   }).toString();
 }
 
-export function hasPublicJobSearchFilters(filters: PublicJobSearchFilters) {
-  const defaults = createDefaultPublicJobSearchFilters();
-  return canonicalPublicJobSearchFilters(filters) !==
-    canonicalPublicJobSearchFilters({ ...defaults, sort: filters.sort });
-}
-
 export function matchesPublicJobSearch(
   job: PublicJobPost,
   filters: PublicJobSearchFilters,

@@ -9,20 +9,21 @@ async function source(path) {
 }
 
 test("every place in the app is searched the same way", async () => {
-  const [filters, editor, form, locationSearch, combobox, places] =
+  const [filters, editor, basics, experience, field, combobox, places] =
     await Promise.all([
       source("app/[lang]/jobs/JobFilters.tsx"),
       source("app/[lang]/hiring/jobs/JobPostEditor.tsx"),
+      source("app/[lang]/profile/BasicsDialog.tsx"),
+      source("app/[lang]/profile/ExperienceDialog.tsx"),
       source("app/components/LocationField.tsx"),
-      source("app/components/LocationSearchField.tsx"),
       source("app/components/ui/useCombobox.ts"),
       source("app/lib/useLocationSuggestions.ts"),
     ]);
 
-  for (const page of [filters, editor]) assert.match(page, /<LocationField/);
-  for (const field of [form, locationSearch]) {
-    assert.match(field, /useLocationSuggestions\(/);
+  for (const page of [filters, editor, basics, experience]) {
+    assert.match(page, /<LocationField/);
   }
+  assert.match(field, /useLocationSuggestions\(/);
   // One request after a pause, not one for every letter.
   assert.match(places, /https:\/\/geocoding-api\.open-meteo\.com\/v1\/search/);
   assert.match(places, /\}, 450\)/);

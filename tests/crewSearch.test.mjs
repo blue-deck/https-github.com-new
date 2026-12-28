@@ -20,7 +20,6 @@ const {
   crewExperienceMatchesFilters,
   crewExperienceMatchesYachtExperienceOption,
   crewPositionsMatchFilters,
-  crewSearchFilterCount,
   crewSearchParamKeys,
   crewSearchParams,
   defaultCrewSearchFilters,
@@ -34,24 +33,6 @@ import {
   formatJobMinimumYachtExperience,
   jobMinimumYachtExperiences,
 } from "../app/lib/jobPosts.ts";
-import { capitalizeInitialInput } from "../app/lib/inputText.ts";
-
-test("crew text inputs capitalize their first typed letter for the site language", async () => {
-  const nationalityField = await readFile(
-    new URL("../app/components/NationalitySearchField.tsx", import.meta.url),
-    "utf8",
-  );
-
-  assert.equal(capitalizeInitialInput("captain", "en"), "Captain");
-  assert.equal(capitalizeInitialInput("  stewardess", "en"), "  Stewardess");
-  assert.equal(capitalizeInitialInput("istanbul", "tr"), "İstanbul");
-  assert.equal(capitalizeInitialInput("2nd engineer", "en"), "2nd engineer");
-  assert.match(
-    nationalityField,
-    /setQuery\(capitalizeInitialInput\(event\.target\.value, language\)\)/,
-  );
-  assert.match(nationalityField, /autoCapitalize="sentences"/);
-});
 
 test("find crew excludes Not available from filters while My Profile keeps it", async () => {
   const [searchContract, profile] = await Promise.all([
@@ -59,7 +40,10 @@ test("find crew excludes Not available from filters while My Profile keeps it", 
       new URL("../app/lib/crewSearchRequest.ts", import.meta.url),
       "utf8",
     ),
-    readFile(new URL("../app/[lang]/profile/page.tsx", import.meta.url), "utf8"),
+    readFile(
+      new URL("../app/[lang]/profile/ProfileSide.tsx", import.meta.url),
+      "utf8",
+    ),
   ]);
 
   assert.deepEqual([...crewAvailabilityStatuses], [
@@ -80,7 +64,6 @@ test("find crew excludes Not available from filters while My Profile keeps it", 
     /availabilities: crewDirectoryAvailabilityStatuses/,
   );
   assert.match(profile, /crewAvailabilityStatuses\.map/);
-  assert.doesNotMatch(profile, /<option value="">Select availability<\/option>/);
 });
 
 test("missing availability defaults to Available and explicit unavailability stays hidden", () => {
@@ -166,7 +149,6 @@ test("round-trips every public crew search criterion through the URL contract", 
   assert.equal(filters.smoker, "No");
   assert.equal(filters.visibleTattoos, "Yes");
   assert.equal(filters.hasTeamCouple, true);
-  assert.equal(crewSearchFilterCount(filters), 15);
 });
 
 test("canonicalizes repeated crew positions and matches any exact selected role", () => {

@@ -5,10 +5,8 @@ import { countryListSource } from "../scripts/make-country-list.mjs";
 import { loadModule } from "./helpers/loadModule.mjs";
 
 const {
-  blueDeckCountries,
   canonicalNationalityValue,
   countryNameForLanguage,
-  countryOfPhone,
   countryOptionFromNationalityValue,
   nationalityOptions,
   nationalityOptionsForLanguage,
@@ -95,44 +93,4 @@ test("country values are unique for new profiles and recognize legacy demonyms",
   assert.equal(canonicalNationalityValue("Turkish"), "Turkey");
   assert.equal(canonicalNationalityValue(" turkish "), "Turkey");
   assert.equal(nationalityValueMatchesCountry("Turkish", "Turkey"), true);
-});
-
-test("a country has the dial code people know it by", () => {
-  const dial = (code) =>
-    nationalityOptions.find((country) => country.code === code).dial;
-  assert.deepEqual(
-    ["TR", "US", "CA", "RU", "KZ", "DO", "GB", "VA", "BS"].map(dial),
-    ["+90", "+1", "+1", "+7", "+7", "+1", "+44", "+39", "+1242"],
-  );
-  for (const country of blueDeckCountries) {
-    assert.match(country.dial, /^\+\d{1,6}$/, country.code);
-  }
-});
-
-test("a phone number shows its country", () => {
-  const found = (number, chosen) => countryOfPhone(number, chosen)?.code;
-  assert.equal(found("+90 555 111 22 33"), "TR");
-  assert.equal(found("+44 7700 900123"), "GB");
-  assert.equal(found("+1 305 555 0100"), "US");
-  assert.equal(found("+1242 555 0100"), "BS");
-  assert.equal(found("0555 111 22 33"), undefined);
-  assert.equal(found(""), undefined);
-
-  // Canada has the code of the United States, so what was chosen counts.
-  const canada = nationalityOptions.find((country) => country.code === "CA");
-  assert.equal(found("", canada), "CA");
-  assert.equal(found("+1 416 555 0100", canada), "CA");
-  assert.equal(found("+90 555 111 22 33", canada), "TR");
-});
-
-test("My Profile keeps the country and not how it was typed", async () => {
-  const profilePage = await readFile(
-    new URL("../app/[lang]/profile/page.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.match(profilePage, /<NationalitySearchField/);
-  assert.match(
-    profilePage,
-    /nationality: canonicalNationalityValue\(profile\.nationality\)/,
-  );
 });

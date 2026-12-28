@@ -25,6 +25,8 @@ export function Choices<T extends string>({
   options,
   value,
   maximum = options.length,
+  open: allOpen = options.length <= maximumOpenChoices,
+  disabled,
   onChange,
 }: {
   label: string;
@@ -32,22 +34,26 @@ export function Choices<T extends string>({
   options: ReadonlyArray<Choice<T>>;
   value: readonly T[];
   maximum?: number;
+  /** Shows a long list right away, where there is room for it. */
+  open?: boolean;
+  disabled?: boolean;
   onChange: (value: T[]) => void;
 }) {
   const id = useId();
   const { language } = useLanguage();
   const tr = language === "tr";
   const [open, setOpen] = useState(false);
-  const full = value.length >= maximum;
+  // In the order of the list, whatever was tapped first. An answer that is no
+  // longer on the list does not count, and goes with the next tap.
+  const answers = options.map((option) => option.value);
+  const chosen = answers.filter((answer) => value.includes(answer));
+  const full = chosen.length >= maximum;
 
   function toggle(choice: T) {
     onChange(
-      value.includes(choice)
-        ? value.filter((chosen) => chosen !== choice)
-        : // Kept in the order of the list, whatever was tapped first.
-          options
-            .map((option) => option.value)
-            .filter((option) => option === choice || value.includes(option)),
+      answers.filter(
+        (answer) => chosen.includes(answer) !== (answer === choice),
+      ),
     );
   }
 
@@ -63,20 +69,25 @@ export function Choices<T extends string>({
         <span id={`${id}-label`} className={styles.fieldLabel}>
           {label}
         </span>
+        {hint ? (
+          <p id={`${id}-hint`} className={styles.hint}>
+            {hint}
+          </p>
+        ) : null}
         <div className={styles.chips}>
-          {options.length <= maximumOpenChoices ? (
+          {allOpen ? (
             options.map((option) => {
-              const chosen = value.includes(option.value);
+              const pressed = chosen.includes(option.value);
               return (
                 <button
                   key={option.value}
                   type="button"
                   className={styles.chip}
-                  aria-pressed={chosen}
-                  disabled={full && !chosen}
+                  aria-pressed={pressed}
+                  disabled={disabled || (full && !pressed)}
                   onClick={() => toggle(option.value)}
                 >
-                  {chosen ? <Check aria-hidden /> : null}
+                  {pressed ? <Check aria-hidden /> : null}
                   {option.label}
                 </button>
               );
@@ -84,13 +95,14 @@ export function Choices<T extends string>({
           ) : (
             <>
               {options
-                .filter((option) => value.includes(option.value))
+                .filter((option) => chosen.includes(option.value))
                 .map((option) => (
                   <button
                     key={option.value}
                     type="button"
                     className={styles.chip}
                     data-chosen
+                    disabled={disabled}
                     aria-label={
                       tr ? `${option.label}: kaldır` : `Remove ${option.label}`
                     }
@@ -104,11 +116,12 @@ export function Choices<T extends string>({
                 type="button"
                 className={styles.chip}
                 data-add
+                disabled={disabled}
                 aria-label={tr ? `${label}: seç` : `Choose ${label}`}
                 onClick={() => setOpen(true)}
               >
                 <Plus aria-hidden />
-                {value.length
+                {chosen.length
                   ? tr
                     ? "Değiştir"
                     : "Change"
@@ -119,17 +132,12 @@ export function Choices<T extends string>({
             </>
           )}
         </div>
-        {hint ? (
-          <p id={`${id}-hint`} className={styles.hint}>
-            {hint}
-          </p>
-        ) : null}
       </div>
       {open ? (
         <ChoicesDialog
           label={label}
           options={options}
-          value={value}
+          value={chosen}
           maximum={maximum}
           onToggle={toggle}
           onClose={() => setOpen(false)}

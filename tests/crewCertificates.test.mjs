@@ -21,10 +21,10 @@ test("every certificate name appears once and knows its group", () => {
 });
 
 test("the CV shows the identity papers first and then what expires first", () => {
-  const paper = (document_type, expiry_date = "", no_expiry = false) => ({
-    document_type,
-    expiry_date,
-    no_expiry,
+  const paper = (name, validUntil = "", neverExpires = false) => ({
+    name,
+    validUntil,
+    neverExpires,
   });
   const list = [
     paper("WSET Level 1"),
@@ -33,10 +33,10 @@ test("the CV shows the identity papers first and then what expires first", () =>
     paper("Passport", "2032-01-01"),
   ];
   const before = JSON.stringify(list);
-  assert.equal(sortCertificates(list)[0].document_type, "Passport");
+  assert.equal(sortCertificates(list)[0].name, "Passport");
   const rest = sortCertificates(list)
     .slice(1)
-    .map((entry) => entry.document_type);
+    .map((entry) => entry.name);
   assert.ok(
     rest.indexOf("STCW Basic Safety Training") < rest.indexOf("ENG1 Medical"),
     "what expires first comes first",

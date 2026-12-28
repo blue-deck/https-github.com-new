@@ -1,16 +1,18 @@
 "use client";
 
 import { Camera, ImagePlus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useImperativeHandle, useState, type Ref } from "react";
 import { accountAddress } from "../lib/accountAccess";
 import type { AccountPerson } from "../lib/accountCapabilities";
 import { crewPortfolioBucket } from "../lib/crewPortfolioStorage";
+import { crewProfileAddress } from "../lib/crewProfile";
 import { notify } from "../lib/feedback";
 import { translatePhrase } from "../lib/i18n";
 import {
   changeMemberData,
   memberApi,
   memberApiMessage,
+  refreshMemberData,
 } from "../lib/memberApi";
 import { createSafeStoragePath } from "../lib/storage";
 import { FileUploadError, useStoredFiles } from "../lib/storedFiles";
@@ -52,15 +54,20 @@ const copy = {
 
 const address = "/api/account/photo";
 
+export type OwnPhotoHandle = { open: () => void };
+
 /**
  * The one photo of a member. Without a photo a tap opens the camera or the
  * library at once, otherwise it shows the photo and what can be done with it.
  */
 export function OwnPhoto({
+  ref,
   userId,
   person,
   onProfile,
 }: {
+  /** Does from elsewhere on the page what a tap on the photo does. */
+  ref?: Ref<OwnPhotoHandle>;
   userId: string;
   person: AccountPerson;
   /** False for accounts that have no profile in Find Crew. */
@@ -74,6 +81,12 @@ export function OwnPhoto({
   const picker = usePhotoPicker((photo) => void change(photo));
   const working = Boolean(busy) || picker.preparing;
 
+  function tap() {
+    if (person.photo) setOpen(true);
+    else picker.open();
+  }
+  useImperativeHandle(ref, () => ({ open: tap }));
+
   async function run(
     action: "change" | "remove",
     request: () => Promise<{ photo: string }>,
@@ -86,6 +99,7 @@ export function OwnPhoto({
         ...current,
         photo,
       }));
+      refreshMemberData(crewProfileAddress);
       setOpen(false);
       notify.success(done);
     } catch (problem) {
@@ -126,7 +140,7 @@ export function OwnPhoto({
         aria-label={person.photo ? c.open : c.add}
         aria-busy={working || undefined}
         disabled={working}
-        onClick={() => (person.photo ? setOpen(true) : picker.open())}
+        onClick={tap}
         data-i18n-ignore
       >
         <PersonPhoto person={person} />

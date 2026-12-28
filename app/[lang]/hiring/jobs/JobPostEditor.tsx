@@ -68,6 +68,7 @@ import {
   type EmployerJobPost,
   type JobCandidateType,
 } from "../../../lib/jobPosts";
+import { leaveQuestion } from "../../../lib/leaveQuestion";
 import {
   memberApi,
   memberApiMessage,
@@ -130,10 +131,6 @@ const copy = {
     published: "Your job post is online. It stays there for one month.",
     draftSaved: "Draft saved.",
     saved: "Changes saved.",
-    leaveTitle: "Leave without saving?",
-    leaveText: "What you typed here will be lost.",
-    leave: "Leave",
-    stay: "Stay here",
     problems: {
       position: "Choose a position.",
       employmentType: "Choose the kind of employment.",
@@ -201,10 +198,6 @@ const copy = {
     published: "İlanınız yayında. Bir ay boyunca görünecek.",
     draftSaved: "Taslak kaydedildi.",
     saved: "Değişiklikler kaydedildi.",
-    leaveTitle: "Kaydetmeden çıkılsın mı?",
-    leaveText: "Burada yazdıklarınız kaybolacak.",
-    leave: "Çık",
-    stay: "Burada kal",
     problems: {
       position: "Bir pozisyon seçin.",
       employmentType: "Çalışma türünü seçin.",
@@ -284,12 +277,7 @@ export function JobPostEditor({
     setForm(formOf(job));
   }
 
-  useUnsavedChangesGuard(dirty && !saving, {
-    title: c.leaveTitle,
-    message: c.leaveText,
-    confirmLabel: c.leave,
-    cancelLabel: c.stay,
-  });
+  useUnsavedChangesGuard(dirty && !saving, leaveQuestion[language]);
 
   useEffect(() => {
     if (!attempts) return;

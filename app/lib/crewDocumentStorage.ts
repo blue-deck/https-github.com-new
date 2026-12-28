@@ -6,6 +6,7 @@ import {
   type PrivateStorageReference,
 } from "./privateStorageUrls";
 import { resolvePrivateStorageUrls } from "./signedLinksServer";
+import { resolveSupabaseUrl } from "./supabaseConfig";
 
 const crewDocumentsBucket = "crew-documents";
 
@@ -23,6 +24,21 @@ export function crewDocumentPath(
     parsePrivateStorageReference(fileReference(value, profileId), supabaseUrl)
       ?.path ?? null
   );
+}
+
+/** True when the path is an uploaded file of this crew member. */
+export async function crewDocumentFileExists(
+  service: SupabaseClient,
+  profileId: string,
+  path: unknown,
+) {
+  const supabaseUrl = resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const own = crewDocumentPath(path, profileId, supabaseUrl);
+  if (!own || own !== path) return false;
+  const { data, error } = await service.storage
+    .from(crewDocumentsBucket)
+    .createSignedUrl(own, 60);
+  return !error && Boolean(data?.signedUrl);
 }
 
 /**

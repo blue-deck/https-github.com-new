@@ -15,7 +15,7 @@ const withPhoto = { ...person, photo: link };
  */
 function ownPhoto(
   shown,
-  { uploadError = null, answer = { photo: link } } = {},
+  { uploadError = null, answer = { photo: link }, handle } = {},
 ) {
   const { react, show } = stage();
   const made = {
@@ -23,6 +23,7 @@ function ownPhoto(
     removed: [],
     requests: [],
     changes: [],
+    loadedAgain: [],
     told: [],
   };
   const bucket = {
@@ -56,6 +57,7 @@ function ownPhoto(
       },
       changeMemberData: (address, change) =>
         made.changes.push([address, change({ ...shown })]),
+      refreshMemberData: (address) => made.loadedAgain.push(address),
     },
     "app/lib/feedback.ts": {
       notify: {
@@ -70,7 +72,9 @@ function ownPhoto(
       },
     },
   });
-  const part = show(() => OwnPhoto({ userId, person: shown, onProfile: true }));
+  const part = show(() =>
+    OwnPhoto({ ref: handle, userId, person: shown, onProfile: true }),
+  );
   /** Every element of what is shown, also those handed over as `footer`. */
   const all = (node) => {
     if (Array.isArray(node)) return node.flatMap(all);
@@ -116,7 +120,21 @@ test("without a photo one tap opens the camera or the library", async () => {
   ]);
   // The menu shows it at once as well.
   assert.deepEqual(mine.changes, [["/api/account", withPhoto]]);
+  // The profile counts a photo among what makes it complete.
+  assert.deepEqual(mine.loadedAgain, ["/api/crew/profile"]);
   assert.deepEqual(mine.told, [["success", "Your photo was saved."]]);
+});
+
+test("the page can open the photo from elsewhere", () => {
+  const without = { current: null };
+  const first = ownPhoto(person, { handle: without });
+  without.current.open();
+  assert.deepEqual([first.opened, first.dialog], [1, false]);
+
+  const handle = { current: null };
+  const mine = ownPhoto(withPhoto, { handle });
+  handle.current.open();
+  assert.deepEqual([mine.opened, mine.dialog], [0, true]);
 });
 
 test("a photo is looked at before it is changed or removed", async () => {
