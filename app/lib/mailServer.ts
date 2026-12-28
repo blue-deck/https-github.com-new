@@ -1,5 +1,6 @@
 import "server-only";
 
+import { openedFromNews } from "./deviceNews";
 import type { Language } from "./i18n";
 import { absoluteSiteUrl } from "./site";
 import { positionLabel } from "./yachtLabels";
@@ -70,10 +71,14 @@ export type MailLine = { title: string; body: string; link: string };
 
 /** One e-mail about one or several things. */
 export function memberMail(
-  lines: MailLine[],
+  news: MailLine[],
   language: Language,
 ): Pick<Mail, "subject" | "html" | "text"> {
   const c = copy[language];
+  const lines = news.map((line) => ({
+    ...line,
+    link: `${line.link}${openedFromNews}`,
+  }));
   const [first] = lines;
   const settings = absoluteSiteUrl("/settings/notifications");
   const subject = lines.length === 1 ? first.title : c.several(lines.length);

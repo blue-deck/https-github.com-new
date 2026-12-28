@@ -211,7 +211,7 @@ begin
   set local session_replication_role = replica;
   update public.job_posts as job
   set created_at = moment.published, published_at = moment.published,
-      closes_at = moment.ends
+      extended_at = null, closes_at = moment.ends
   from (
     select published, (
       (published at time zone 'UTC') + interval '1 month'
@@ -362,6 +362,15 @@ begin
     'The applicant does not hear the last decision.'
   );
 
+  update public.job_applications
+  set status = 'reviewing', updated_by = captain where id = application;
+  perform pg_temp.expect(
+    pg_temp.told(crew) = '{}',
+    'A decision the employer took back is still announced.'
+  );
+  update public.job_applications
+  set status = 'rejected', updated_by = captain where id = application;
+
   -- Withdrawn: neither side needs an entry any more.
   perform public.bluedeck_withdraw_job_application(
     application, crew,
@@ -442,6 +451,15 @@ begin
     pg_temp.told(captain) = array['job_ending'], 'The same end is announced again.'
   );
 
+  perform public.bluedeck_extend_job_post(
+    captain, second_post,
+    (select post.version from public.job_posts as post where post.id = second_post)
+  );
+  perform pg_temp.expect(
+    pg_temp.told(captain) = '{}',
+    'A post that stays online longer still ends soon.'
+  );
+
   perform pg_temp.ends_between(second_post, -30, 0);
   perform private.bluedeck_expire_due_job_posts();
   perform pg_temp.expect(
@@ -474,6 +492,7 @@ declare
   stranger uuid := pg_temp.kept('stranger');
   post uuid;
   draft uuid;
+  older uuid;
   alert jsonb;
 begin
   perform pg_temp.start_over();
@@ -528,6 +547,28 @@ begin
       select 1 from private.bluedeck_unmatched_job_posts where job_post_id = draft
     ),
     'A draft that goes online is forgotten.'
+  );
+
+  -- Many at once: the newest come first, five in a round.
+  for number in 1..5 loop
+    older := pg_temp.post(captain);
+    update private.bluedeck_unmatched_job_posts
+    set created_at = now() - interval '1 hour' * number
+    where job_post_id = older;
+  end loop;
+  perform pg_temp.expect(
+    public.bluedeck_unmatched_job_posts() -> 'jobPostIds' = (
+      select jsonb_agg(waiting.job_post_id order by waiting.created_at desc)
+      from (
+        select unmatched.*
+        from private.bluedeck_unmatched_job_posts as unmatched
+        where unmatched.created_at < now() - interval '5 seconds'
+        order by unmatched.created_at desc
+        limit 5
+      ) as waiting
+    )
+      and public.bluedeck_unmatched_job_posts() #>> '{jobPostIds,0}' = post::text,
+    'The newest posts are not compared first.'
   );
 
   -- Never the employer, nobody twice, and nobody who already applied.
@@ -622,11 +663,19 @@ begin
   perform public.bluedeck_save_mail_key(
     pg_temp.kept('admin'), 'key-of-the-mail-service'
   );
-  code := pg_temp.invite(captain, yacht, '', upper(pg_temp.address(person)));
+  perform pg_temp.invite(captain, yacht, '', pg_temp.address(person));
   perform pg_temp.expect(
     (select count(*) = 1 from private.bluedeck_deliveries where user_id is null),
     'An invitation to a new address does not go out by e-mail.'
   );
+  -- Taken back and written again: the link that works goes out.
+  update public.crew_invitations
+  set status = 'revoked', revoked_by = captain
+  where invited_email = pg_temp.address(person) and status = 'pending';
+  perform public.bluedeck_take_deliveries(10);
+  update public.yachts set name = 'M/Y ' || repeat('Notes ', 100)
+  where id = yacht;
+  code := pg_temp.invite(captain, yacht, '', upper(pg_temp.address(person)));
   -- Another yacht invites the same address on the same day.
   perform pg_temp.invite(
     pg_temp.kept('stranger'),
@@ -638,12 +687,29 @@ begin
       and (
         select taken #>> '{0,email}' = pg_temp.address(person)
           and taken #>> '{0,invitation,link}' = '/invitations/' || code
-          and taken #>> '{0,invitation,yacht}' = 'M/Y Notes'
+          and taken #>> '{0,invitation,yacht}' like 'M/Y Notes Notes%'
+          and char_length(taken #>> '{0,invitation,yacht}') <= 120
           and taken #>> '{0,invitation,name}' = 'Kay Captain'
         from public.bluedeck_take_deliveries(10) as taken
       ),
     'The e-mail to an invited address is wrong, or goes out twice.'
   );
+  -- Nobody is written to without an end by taking invitations back.
+  for number in 1..3 loop
+    update public.crew_invitations
+    set status = 'revoked', revoked_by = captain
+    where lower(invited_email) = pg_temp.address(person)
+      and yacht_id = yacht and status = 'pending';
+    code := pg_temp.invite(captain, yacht, '', pg_temp.address(person));
+  end loop;
+  perform pg_temp.expect(
+    not exists (
+      select 1 from private.bluedeck_deliveries as waiting
+      where waiting.user_id is null and waiting.attempts = 0
+    ),
+    'A captain writes to a stranger as often as they like.'
+  );
+  update public.yachts set name = 'M/Y Notes' where id = yacht;
   -- They create an account and find the invitations there.
   perform pg_temp.start_over();
   insert into auth.users (
@@ -660,7 +726,7 @@ begin
   );
   update public.crew_invitations
   set status = 'revoked', revoked_by = invited_by
-  where invited_email = pg_temp.address(person) and status = 'pending';
+  where lower(invited_email) = pg_temp.address(person) and status = 'pending';
   perform pg_temp.expect(
     pg_temp.told(person) = '{}' and pg_temp.told(captain) = '{}',
     'A withdrawn invitation is still announced.'
@@ -693,6 +759,38 @@ begin
   perform public.bluedeck_save_mail_key(pg_temp.kept('admin'), null);
 end;
 $invitations$;
+
+-- Whoever is blocked is not told: no answer to the invitation, no decision.
+do $blocks$
+declare
+  captain uuid := pg_temp.keep('blocked_captain', pg_temp.account('captain', 'Bo Captain'));
+  crew uuid := pg_temp.account('crew', 'Una Crew');
+  applicant uuid := pg_temp.account('crew', 'Vic Crew');
+  code uuid;
+  application uuid;
+begin
+  code := pg_temp.invite(
+    captain, pg_temp.yacht(captain, 'M/Y Blocked'), pg_temp.crew_id_of(crew)
+  );
+  application := pg_temp.apply(applicant, pg_temp.post(captain));
+  perform pg_temp.start_over();
+  perform public.bluedeck_block_member(crew, 'invitation', code::text, null);
+  perform public.bluedeck_block_member(
+    captain, 'application', application::text, null
+  );
+  perform pg_temp.expect(
+    (
+      select invitation.status = 'declined'
+      from public.crew_invitations as invitation
+      where invitation.token = code::text
+    )
+      and pg_temp.status_of(application) = 'rejected'
+      and pg_temp.told(captain) = '{}'
+      and pg_temp.told(applicant) = '{}',
+    'Somebody is told that they were blocked.'
+  );
+end;
+$blocks$;
 
 do $checklists$
 declare
@@ -749,27 +847,63 @@ begin
   );
 
   -- What the captain gave out today has its own entry; an older one that is
-  -- due today is part of the morning.
-  perform private.bluedeck_note_what_is_due();
+  -- due today is part of the morning, at eight o'clock where the yacht is.
+  update public.yacht_checklists
+  set due_date = '2027-03-05', recurrence_time_zone = 'America/New_York'
+  where id = list;
+  set local session_replication_role = replica;
+  update public.yacht_checklists set created_at = '2027-03-05 05:30+00'
+  where id = list;
+  set local session_replication_role = origin;
   perform pg_temp.expect(
-    pg_temp.told(crew) = array['checklist_assigned'],
+    private.bluedeck_note_checklists_of_today('2027-03-05 14:10+00') = 0,
     'A checklist of today is announced twice.'
   );
   set local session_replication_role = replica;
-  update public.yacht_checklists set created_at = now() - interval '3 days'
+  update public.yacht_checklists set created_at = '2027-03-05 04:30+00'
   where id = list;
   set local session_replication_role = origin;
-  perform private.bluedeck_note_what_is_due();
   perform pg_temp.expect(
-    pg_temp.told(crew, 'count') @> array['checklists_due:1']
+    private.bluedeck_note_checklists_of_today('2027-03-04 14:10+00') = 0
+      and private.bluedeck_note_checklists_of_today('2027-03-05 05:10+00') = 0
+      and private.bluedeck_note_checklists_of_today('2027-03-05 12:10+00') = 0
+      and pg_temp.told(crew) = array['checklist_assigned'],
+    'Somebody is told of the day while it is still night on board.'
+  );
+  perform pg_temp.expect(
+    private.bluedeck_note_checklists_of_today('2027-03-05 13:10+00') = 1
+      and pg_temp.told(crew, 'count') @> array['checklists_due:1']
       and pg_temp.link_to(crew, 'checklists_due') = '/crew/tasks',
     'Nobody hears what has to be done today.'
+  );
+  update private.bluedeck_notifications
+  set created_at = '2027-03-05 13:10+00' where kind = 'checklists_due';
+  perform pg_temp.expect(
+    private.bluedeck_note_checklists_of_today('2027-03-05 14:10+00') = 0
+      and private.bluedeck_note_checklists_of_today('2027-03-06 04:10+00') = 0
+      and private.bluedeck_note_checklists_of_today('2027-03-06 13:10+00') = 0,
+    'Somebody is told of the same day again.'
   );
   delete from public.yacht_checklists where id = list;
   perform pg_temp.expect(
     not pg_temp.told(crew) @> array['checklist_assigned'],
     'A deleted checklist is still announced.'
   );
+
+  -- A captain can write a checklist for anybody, but not reach anybody.
+  insert into public.yacht_checklists (
+    yacht_id, title, department, assigned_to, status
+  )
+  values (
+    yacht, 'You cannot block me', 'Deck',
+    pg_temp.profile_of(pg_temp.kept('partner')), 'open'
+  )
+  returning id into list;
+  perform pg_temp.expect(
+    pg_temp.told(pg_temp.kept('partner')) = '{}',
+    'Somebody who is not on board hears of a checklist.'
+  );
+  delete from public.yacht_checklists where id = list;
 end;
 $checklists$;
 
@@ -1252,6 +1386,46 @@ begin
     ),
     'One e-mail comes right after the other.'
   );
+  -- Also what came up while the e-mail was on its way.
+  perform pg_temp.hurry();
+  taken := public.bluedeck_take_deliveries(10);
+  update private.bluedeck_notification_settings set emailed_at = null
+  where user_id = captain;
+  perform private.bluedeck_notify(
+    captain, 'job_ended', 'on the way', '/hiring/jobs/way', '{}'
+  );
+  perform public.bluedeck_finish_deliveries(
+    array[(taken #>> '{0,id}')::bigint], '{}'
+  );
+  perform pg_temp.expect(
+    (
+      select waiting.due_at = statement_timestamp() + interval '3 hours'
+      from private.bluedeck_deliveries as waiting
+    ),
+    'A second e-mail follows the one that was on its way.'
+  );
+  -- Switched off while it was waiting.
+  perform public.bluedeck_save_notification_settings(captain, null, null, false);
+  perform pg_temp.hurry();
+  taken := public.bluedeck_take_deliveries(10);
+  perform pg_temp.expect(
+    taken = '[]' and not exists (select 1 from private.bluedeck_deliveries),
+    'An e-mail goes out after e-mails were switched off.'
+  );
+  perform public.bluedeck_save_notification_settings(captain, null, null, true);
+  perform private.bluedeck_notify(
+    captain, 'job_ended', 'topic', '/hiring/jobs/topic', '{}'
+  );
+  perform public.bluedeck_save_notification_settings(captain, null, array['work'], null);
+  perform pg_temp.hurry();
+  taken := public.bluedeck_take_deliveries(10);
+  perform pg_temp.expect(
+    taken = '[]' and not exists (select 1 from private.bluedeck_deliveries),
+    'Something goes out after its topic was switched off.'
+  );
+  perform public.bluedeck_save_notification_settings(captain, null, '{}', null);
+  update private.bluedeck_notification_settings set emailed_at = null
+  where user_id = captain;
   -- What was read meanwhile does not bring the rest forward.
   perform pg_temp.start_over();
   perform private.bluedeck_notify(
@@ -1307,6 +1481,19 @@ begin
       jsonb_build_object('yacht', 'M/Y ' || number, 'empty', null)
     );
   end loop;
+  perform private.bluedeck_notify(
+    crew, 'crew_removed', 'long', '/crew/tasks',
+    jsonb_build_object('yacht', repeat('x', 5000), 'count', 3)
+  );
+  perform pg_temp.expect(
+    (
+      select entry.facts = jsonb_build_object('yacht', repeat('x', 160), 'count', 3)
+      from private.bluedeck_notifications as entry
+      where entry.subject = 'long'
+    ),
+    'A name without an end fills a whole message.'
+  );
+  delete from private.bluedeck_notifications where subject = 'long';
   perform private.bluedeck_notify(crew, 'job_match', 'x', '/jobs/x', '{}');
   page := public.bluedeck_list_notifications(crew, null, 4);
   oldest := (page #>> '{notifications,3,id}')::bigint;

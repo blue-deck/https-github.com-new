@@ -261,7 +261,9 @@ begin
 end;
 $function$;
 
--- What somebody does on BlueDeck never fails because of the note about it.
+-- What somebody does on BlueDeck never fails because of the note about it, and
+-- never waits long for it: less than the time after which the database looks
+-- for two actions that wait for each other.
 create function private.bluedeck_notify(
   p_user_id uuid,
   p_kind text,
@@ -276,6 +278,7 @@ returns void
 language plpgsql
 security definer
 set search_path to ''
+set lock_timeout to '300ms'
 as $function$
 declare
   entry_id bigint;
@@ -305,7 +308,19 @@ begin
   )
   values (
     p_user_id, p_kind, p_subject, p_about_user_id, p_yacht_id, p_job_post_id,
-    jsonb_strip_nulls(p_facts), p_link
+    (
+      -- A name or a title somebody made endlessly long fits on no phone.
+      select coalesce(jsonb_object_agg(
+        fact.key,
+        case jsonb_typeof(fact.value)
+          when 'string' then to_jsonb(left(fact.value #>> '{}', 160))
+          else fact.value
+        end
+      ), '{}')
+      from jsonb_each(p_facts) as fact
+      where fact.value <> 'null'
+    ),
+    p_link
   )
   returning entry.id into entry_id;
 
@@ -334,13 +349,19 @@ create function private.bluedeck_forget_notifications(
   p_subject text
 )
 returns void
-language sql
+language plpgsql
 security definer
 set search_path to ''
+set lock_timeout to '300ms'
 as $function$
+begin
   delete from private.bluedeck_notifications as entry
   where entry.subject = p_subject
     and entry.kind = any (p_kinds);
+exception
+  when others then
+    raise warning 'Old notifications were not removed: % %', sqlstate, sqlerrm;
+end;
 $function$;
 
 -- 7. What members are told about ---------------------------------------------
@@ -396,6 +417,8 @@ begin
       from public.job_application_team_members as partner
       where partner.application_id = new.id
     loop
+      -- A block turns an application down as well. Nobody is told of a block.
+      continue when private.bluedeck_are_apart(post.created_by, person);
       perform private.bluedeck_notify(
         person,
         'application_decided',
@@ -407,6 +430,11 @@ begin
         post.id
       );
     end loop;
+  else
+    -- The employer took the decision back.
+    perform private.bluedeck_forget_notifications(
+      array['application_decided'], new.id::text
+    );
   end if;
   return null;
 end;
@@ -529,6 +557,26 @@ after update of status on public.job_posts
 for each row when (new.status = 'closed' and old.status = 'published')
 execute function private.bluedeck_note_closed_job_post();
 
+create function private.bluedeck_note_extended_job_post()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+begin
+  perform private.bluedeck_forget_notifications(
+    array['job_ending'], new.id::text
+  );
+  return null;
+end;
+$function$;
+
+-- Not "update of closes_at": another trigger moves that day, not the command.
+create trigger job_posts_zz_note_extended
+after update on public.job_posts
+for each row when (new.closes_at is distinct from old.closes_at)
+execute function private.bluedeck_note_extended_job_post();
+
 create function private.bluedeck_note_published_job_post()
 returns trigger
 language plpgsql
@@ -617,8 +665,9 @@ begin
   where target.invitation_id = new.id;
 
   if tg_op = 'INSERT' then
-    -- Nobody with this address is on BlueDeck yet. They get one e-mail a day
-    -- at most, however many yachts invite them.
+    -- Nobody with this address is on BlueDeck yet. They get one e-mail a day,
+    -- however many yachts invite them. Only an invitation that replaces one
+    -- this yacht took back brings its own link, up to three times.
     if new.status = 'pending'
       and new.identity_mode = 'email'
       and invited_user is null
@@ -633,7 +682,14 @@ begin
         where lower(other.invited_email) = lower(new.invited_email)
           and other.id <> new.id
           and other.created_at > statement_timestamp() - interval '1 day'
+          and (other.yacht_id <> new.yacht_id or other.status = 'pending')
       )
+      and (
+        select count(*)
+        from public.crew_invitations as sent
+        where lower(sent.invited_email) = lower(new.invited_email)
+          and sent.created_at > statement_timestamp() - interval '1 day'
+      ) <= 3
     then
       insert into private.bluedeck_deliveries (invitation_id)
       values (new.id);
@@ -647,7 +703,10 @@ begin
   perform private.bluedeck_forget_notifications(
     array['crew_invited'], new.id::text
   );
-  if new.status in ('accepted', 'declined') then
+  -- A block declines an invitation as well. Nobody is told of a block.
+  if new.status in ('accepted', 'declined')
+    and not private.bluedeck_are_apart(new.invited_by, invited_user)
+  then
     perform private.bluedeck_notify(
       new.invited_by,
       'invitation_answered',
@@ -825,7 +884,12 @@ begin
     return null;
   end if;
 
-  if list.status = 'open' then
+  -- Only somebody who is on board can open the checklist.
+  if list.status = 'open'
+    and private.bluedeck_has_active_checklist_assignee(
+      list.yacht_id, list.assigned_to
+    )
+  then
     perform private.bluedeck_notify(
       member_user,
       case
@@ -907,7 +971,8 @@ create trigger bluedeck_messages_note
 after insert on private.bluedeck_messages
 for each row execute function private.bluedeck_note_message();
 
--- Nobody hears any more from somebody they blocked.
+-- A block removes what the blocked person was about. While both are still on
+-- the same yacht, its captain goes on hearing about the work on board.
 create function private.bluedeck_forget_blocked_person()
 returns trigger
 language plpgsql
@@ -1025,7 +1090,7 @@ create trigger yacht_documents_note_change
 after update of expiry_date or delete on public.yacht_documents
 for each row execute function private.bluedeck_forget_expiry_reminder();
 
--- Once a day: what runs out or has to be done today.
+-- Once a day: what runs out.
 create function private.bluedeck_note_what_is_due(
   p_today date default current_date
 )
@@ -1145,22 +1210,58 @@ begin
     noted := noted + 1;
   end loop;
 
-  -- Only what falls on today: nobody is told the same again every morning.
+  return noted;
+end;
+$function$;
+
+-- Every hour, for the places where the day on board begins: what has to be
+-- done today. The captain wrote a repeating checklist in the time of the yacht.
+create function private.bluedeck_note_checklists_of_today(
+  p_now timestamptz default statement_timestamp()
+)
+returns integer
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  item record;
+  noted integer := 0;
+begin
   for item in
     select profile.user_id, count(*)::integer as waiting
     from public.yacht_checklists as list
+    left join public.yacht_checklists as series
+      on series.id = list.recurring_from
+    cross join lateral (
+      select coalesce(
+        list.recurrence_time_zone, series.recurrence_time_zone,
+        'Europe/Istanbul'
+      ) as name
+    ) as zone
     inner join public.crew_profiles as profile
       on profile.id = list.assigned_to
     inner join public.yachts as yacht on yacht.id = list.yacht_id
-    inner join public.yacht_crew_memberships as membership
-      on membership.crew_profile_id = profile.id
-     and membership.yacht_id = list.yacht_id
-     and membership.status = 'active'
     where list.status = 'open'
-      and list.due_date = p_today
-      and profile.user_id <> yacht.owner_id
+      and list.due_date = (p_now at time zone zone.name)::date
+      and (p_now at time zone zone.name)::time >= '08:00'
       -- One that was given out today has its own entry.
-      and (list.recurring_from is not null or list.created_at < p_today)
+      and (
+        list.recurring_from is not null
+        or (list.created_at at time zone zone.name)::date < list.due_date
+      )
+      and profile.user_id <> yacht.owner_id
+      and private.bluedeck_has_active_checklist_assignee(
+        list.yacht_id, list.assigned_to
+      )
+      -- Nobody is told twice on the same day.
+      and not exists (
+        select 1
+        from private.bluedeck_notifications as entry
+        where entry.user_id = profile.user_id
+          and entry.kind = 'checklists_due'
+          and entry.created_at > p_now - interval '20 hours'
+      )
     group by profile.user_id
   loop
     perform private.bluedeck_notify(
@@ -1503,7 +1604,8 @@ as $function$
   )
   select jsonb_build_object(
     'jobPostIds', coalesce(
-      jsonb_agg(waiting.job_post_id order by waiting.created_at), '[]'::jsonb
+      jsonb_agg(waiting.job_post_id order by waiting.created_at desc),
+      '[]'::jsonb
     ),
     'searches', case when count(*) = 0 then '[]'::jsonb else (
       select coalesce(jsonb_agg(jsonb_build_object(
@@ -1578,7 +1680,7 @@ begin
 end;
 $function$;
 
--- Read or answered in the meantime, or tried often enough.
+-- Read, answered or switched off in the meantime, or tried often enough.
 create function private.bluedeck_delivery_is_over(
   p_delivery private.bluedeck_deliveries
 )
@@ -1600,6 +1702,20 @@ as $function$
     or (
       p_delivery.user_id is not null
       and not public.bluedeck_account_is_ready(p_delivery.user_id)
+    )
+    or exists (
+      select 1
+      from private.bluedeck_notification_settings as settings
+      left join private.bluedeck_notifications as entry
+        on entry.id = p_delivery.notification_id
+      where settings.user_id = p_delivery.user_id
+        and (
+          (p_delivery.device_id is null and not settings.by_email)
+          or case
+            when p_delivery.conversation_id is not null then 'messages'
+            else private.bluedeck_notification_topic(entry.kind)
+          end = any (settings.topics_off)
+        )
     )
     or (
       p_delivery.notification_id is not null
@@ -1731,9 +1847,9 @@ begin
     ) end,
     'conversation', conversation.facts,
     'invitation', case when invitation.id is not null then jsonb_build_object(
-      'name', private.bluedeck_person_name(invitation.invited_by),
-      'yacht', yacht.name,
-      'position', invitation.position,
+      'name', left(private.bluedeck_person_name(invitation.invited_by), 120),
+      'yacht', left(yacht.name, 120),
+      'position', left(invitation.position, 120),
       'link', format('/invitations/%s', invitation.token)
     ) end
   ) order by claimed.id)
@@ -1785,6 +1901,7 @@ set search_path to ''
 as $function$
 declare
   people uuid[];
+  written_to uuid[];
 begin
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('bluedeck-deliveries', 0)
@@ -1827,15 +1944,31 @@ begin
       for update skip locked
     )
     returning delivery.user_id, delivery.device_id
+  ),
+  noted as (
+    insert into private.bluedeck_notification_settings as settings (
+      user_id, emailed_at
+    )
+    select distinct delivered.user_id, statement_timestamp()
+    from delivered
+    where delivered.device_id is null
+      and delivered.user_id is not null
+    on conflict (user_id) do update set emailed_at = excluded.emailed_at
+    returning settings.user_id
   )
-  insert into private.bluedeck_notification_settings as settings (
-    user_id, emailed_at
-  )
-  select distinct delivered.user_id, statement_timestamp()
-  from delivered
-  where delivered.device_id is null
-    and delivered.user_id is not null
-  on conflict (user_id) do update set emailed_at = excluded.emailed_at;
+  select array_agg(noted.user_id) into written_to from noted;
+  -- What came up while that e-mail was on its way waits for the next one.
+  update private.bluedeck_deliveries as delivery
+  set due_at = statement_timestamp() + interval '3 hours'
+  where delivery.id in (
+    select waiting.id
+    from private.bluedeck_deliveries as waiting
+    where waiting.user_id = any (written_to)
+      and waiting.device_id is null
+      and waiting.attempts = 0
+      and waiting.due_at < statement_timestamp() + interval '3 hours'
+    for update skip locked
+  );
 end;
 $function$;
 
@@ -1996,7 +2129,7 @@ begin
   if exists (
     select 1 from pg_available_extensions where name = 'pg_net'
   ) then
-    create extension if not exists pg_net;
+    create extension if not exists pg_net with schema extensions;
   end if;
 end;
 $extension$;
@@ -2060,6 +2193,12 @@ begin
           'bluedeck-note-what-is-due',
           '0 5 * * *',
           'select private.bluedeck_note_what_is_due();'
+        ),
+        -- After bluedeck-renew-recurring-checklists.
+        (
+          'bluedeck-note-checklists-of-today',
+          '10 * * * *',
+          'select private.bluedeck_note_checklists_of_today();'
         )
     ) as wanted (name, schedule, command)
   loop
@@ -2081,6 +2220,7 @@ revoke all on function
   private.bluedeck_note_application(),
   private.bluedeck_note_application_partner(),
   private.bluedeck_note_closed_job_post(),
+  private.bluedeck_note_extended_job_post(),
   private.bluedeck_note_published_job_post(),
   private.bluedeck_note_invited_person(),
   private.bluedeck_note_invitation(),
@@ -2093,6 +2233,7 @@ revoke all on function
   private.bluedeck_note_for_administrators(),
   private.bluedeck_forget_expiry_reminder(),
   private.bluedeck_note_what_is_due(date),
+  private.bluedeck_note_checklists_of_today(timestamptz),
   private.bluedeck_delivery_is_over(private.bluedeck_deliveries),
   private.bluedeck_purge_notifications(),
   private.bluedeck_wake_deliveries()

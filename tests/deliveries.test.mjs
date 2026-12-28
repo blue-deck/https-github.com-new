@@ -136,7 +136,10 @@ test("every device and address is told once, and what worked is crossed off", as
   const [one] = mails;
   assert.equal(one.subject, "BlueDeck'te 2 yeni bildiriminiz var");
   assert.match(one.textContent, /Kaan Demir size yazdı\n2 yeni mesaj/);
-  assert.match(one.textContent, /https:\/\/www\.bluedeck\.app\/messages\/c1/);
+  // The page learns from the mark that this has been read.
+  const link = "https://www.bluedeck.app/messages/c1#news";
+  assert.ok(one.textContent.includes(`${link}\n`));
+  assert.ok(one.htmlContent.includes(`href="${link}"`));
   assert.doesNotMatch(one.htmlContent + one.textContent, /09:00/);
   assert.match(one.htmlContent, /M\/Y &lt;Deniz&gt;/);
 });
