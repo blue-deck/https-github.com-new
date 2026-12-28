@@ -25,6 +25,7 @@ import {
 } from "../lib/messages";
 import { occasionLabel, partnerName } from "./labels";
 import styles from "./messages.module.css";
+import { useOutgoingMessages } from "./outbox";
 
 const copy = {
   en: {
@@ -34,6 +35,7 @@ const copy = {
     emptyText:
       "When you write with somebody about an application, an invitation or a yacht, you find it here.",
     you: "You",
+    unsent: "Not sent",
     news: (count: number) => `${count} new`,
     more: "Show more",
   },
@@ -44,6 +46,7 @@ const copy = {
     emptyText:
       "Bir başvuru, davet veya yat hakkında yazıştığınız kişiler burada görünür.",
     you: "Siz",
+    unsent: "Gönderilmedi",
     news: (count: number) => `${count} yeni`,
     more: "Daha fazla göster",
   },
@@ -121,6 +124,7 @@ function ConversationRow({
   const name = partnerName(entry.name, language);
   const today = formatNearDay(new Date().toISOString(), language);
   const day = formatNearDay(entry.at, language);
+  const unsent = useOutgoingMessages(entry.id).find(({ problem }) => problem);
   return (
     <Row
       href={`/messages/${entry.id}`}
@@ -132,8 +136,16 @@ function ConversationRow({
             className={styles.entryText}
             data-unread={entry.unread > 0 || undefined}
           >
-            {entry.mine ? `${c.you}: ` : ""}
-            {entry.text}
+            {unsent ? (
+              <>
+                <strong>{c.unsent}:</strong> {unsent.text}
+              </>
+            ) : (
+              <>
+                {entry.mine ? `${c.you}: ` : ""}
+                {entry.text}
+              </>
+            )}
           </span>
           {entry.about ? (
             <span className={styles.entryAbout}>

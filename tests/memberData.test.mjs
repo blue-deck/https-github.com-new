@@ -22,7 +22,7 @@ const opened = (t, given) => {
     const api = device.open("app/lib/memberApi.ts");
     const { useMemberData, useAgeOfScreen, show } = api;
     const open = () => show(() => useMemberData(path, options));
-    return { open, page: open(), age: show(() => useAgeOfScreen()) };
+    return { api, open, page: open(), age: show(() => useAgeOfScreen()) };
   };
   return { device, visit };
 };
@@ -240,4 +240,59 @@ test("a change is on the screen at once and an older answer does not undo it", a
   arrive(yachts("Aurora"));
   await loading;
   assert.deepEqual(shown(page).yachts, ["Aurora II"]);
+});
+
+test("an older answer that comes late does not replace the newer kept one", async (t) => {
+  const { device, visit } = opened(t);
+  let late;
+  let asked = 0;
+  device.answer = () =>
+    (asked += 1) === 1
+      ? new Promise((resolve) => (late = resolve))
+      : yachts("Aurora II");
+  const { api } = visit();
+  await settle();
+  // Something was saved in the meantime.
+  api.refreshMemberData(address);
+  await settle();
+  late(yachts("Aurora"));
+  await settle();
+  device.offline = true;
+  const { page } = visit();
+  await settle();
+  assert.deepEqual(shown(page).yachts, ["Aurora II"]);
+});
+
+test("only what is not confirmed is asked again, and only by an open page", async (t) => {
+  const { device, visit } = opened(t);
+  const other = "/api/messages";
+  for (const path of [address, other]) await visit(path);
+  await settle();
+
+  // The list of yachts is in trouble; everything else works.
+  device.answer = (path) => (path === address ? refused(500) : yachts());
+  const { api, age } = visit();
+  api.show(() => api.useMemberData(other));
+  await settle();
+  assert.ok(age.now.unconfirmedSince > 0);
+  assert.equal(age.now.isFault, true, "the connection is fine");
+
+  device.requests.length = 0;
+  device.visible = false;
+  api.confirmShownData();
+  assert.deepEqual(device.requests, []);
+  device.visible = true;
+  api.confirmShownData();
+  api.confirmShownData();
+  await settle();
+  assert.deepEqual(device.requests, [address]);
+
+  device.answer = () => yachts("Aurora");
+  api.confirmShownData();
+  await settle();
+  assert.equal(age.now.unconfirmedSince, 0);
+  assert.equal(age.now.isFault, false);
+  device.requests.length = 0;
+  api.confirmShownData();
+  assert.deepEqual(device.requests, []);
 });

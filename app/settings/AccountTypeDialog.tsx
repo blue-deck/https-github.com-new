@@ -117,7 +117,7 @@ export function AccountTypeDialog({
 }: {
   account: AccountSettings;
   onClose: () => void;
-  onChanged: () => void;
+  onChanged: (change?: Pick<AccountSettings, "role" | "position">) => void;
 }) {
   const { language } = useLanguage();
   const c = copy[language];
@@ -150,11 +150,9 @@ export function AccountTypeDialog({
     }
     setProblem("");
     setSaving(true);
+    const chosen = { role, position };
     try {
-      await memberApi("/api/account/type", {
-        method: "POST",
-        body: { role, position },
-      });
+      await memberApi("/api/account/type", { method: "POST", body: chosen });
     } catch (error) {
       setProblem(translatePhrase(memberApiMessage(error), language));
       setSaving(false);
@@ -164,7 +162,7 @@ export function AccountTypeDialog({
       }
       return;
     }
-    onChanged();
+    onChanged(chosen);
     // Every page asks again what this account may do.
     void refreshAccountAccess();
     refreshMemberData("/api/");

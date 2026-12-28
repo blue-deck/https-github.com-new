@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { whileSaving } from "../lib/saving";
 import { CvStudioShell, type CvStudioTab } from "./CvStudioShell";
 import studioStyles from "./cvStudio.module.css";
 import { useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
@@ -911,14 +912,14 @@ export default function ProfilePage() {
       return { ok: false, error: "Login session is required." };
     }
 
-    const response = await fetch("/api/crew-profile/related", {
+    const response = await whileSaving(fetch("/api/crew-profile/related", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${session.access_token}`,
       },
       body: JSON.stringify({ ...input, profileId: profile.id }),
-    });
+    }));
     const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
 
     if (!response.ok || !result?.ok) {

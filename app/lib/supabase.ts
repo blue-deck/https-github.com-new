@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { whileSaving } from "./saving";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 import { resolveWebSessionId } from "./webSessionInactivity";
 
@@ -31,6 +32,13 @@ export const supabase =
       autoRefreshToken: true,
       detectSessionInUrl: false,
       storageKey: supabaseAuthStorageKey,
+    },
+    global: {
+      fetch: (address, request) => {
+        const answer = fetch(address, request);
+        const reads = !request?.method || request.method === "GET";
+        return reads ? answer : whileSaving(answer);
+      },
     },
   });
 

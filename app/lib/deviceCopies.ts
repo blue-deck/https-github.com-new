@@ -12,6 +12,11 @@ import { readPersistedSupabaseBrowserSession } from "./supabase";
  */
 const pagesStore = "bluedeck-pages";
 const answersStore = "bluedeck-answers";
+/**
+ * Raise this when an answer gets another shape: a newer page would not
+ * understand what an older one has kept.
+ */
+const shapeOfAnswers = 1;
 /** The program itself, without anything personal; the worker adds to it. */
 const filesStore = "bluedeck-files";
 
@@ -36,14 +41,15 @@ function keepsCopies(userId: string) {
 
 /** Every account has a store of its own, so nobody sees another one's. */
 function answersOf(userId: string) {
-  return `${answersStore}-${userId}`;
+  return `${answersStore}-${shapeOfAnswers}-${userId}`;
 }
 
 /** Some questions name the day, and yesterday's answer is better than none. */
 function withoutDay(address: string) {
   const { pathname, searchParams } = new URL(address, window.location.origin);
   searchParams.delete("today");
-  return searchParams.size ? `${pathname}?${searchParams}` : pathname;
+  const question = searchParams.toString();
+  return question ? `${pathname}?${question}` : pathname;
 }
 
 export async function keepAnswer(
@@ -104,19 +110,20 @@ export async function keepPage(userId: string, pathname: string) {
   }
   const build = document.documentElement.dataset.build || "";
   const kept = await caches.match(pathname, { cacheName: pagesStore });
-  if (kept?.headers.get(buildHeader) === build) return;
+  if (kept?.headers.get(buildHeader) === build) {
+    // Now it is the page that was open last, and the last one to go.
+    await keep(userId, pagesStore, pathname, kept, mostPages);
+    return;
+  }
 
   const answer = await fetch(pathname, { headers: { Accept: "text/html" } });
   const html = await answer.text();
   // This window belongs to the BlueDeck it began with. A renewed one has files
   // that nobody has loaded here yet.
   if (!answer.ok || answer.redirected || buildOf(html) !== build) return;
-  const files = await caches.open(filesStore);
-  await Promise.all(
-    [...new Set([...filesOf(html), ...filesOfThisWindow()])].map((file) =>
-      keepFile(files, file),
-    ),
-  );
+  const store = await caches.open(filesStore);
+  const files = [...new Set([...filesOf(html), ...filesOfThisWindow()])];
+  await Promise.all(files.map((file) => keepFile(store, file)));
   const headers = new Headers(answer.headers);
   headers.delete("Content-Encoding");
   headers.delete("Content-Length");
@@ -125,10 +132,10 @@ export async function keepPage(userId: string, pathname: string) {
     userId,
     pagesStore,
     pathname,
-    new Response(html, { headers }),
+    new Response(html + noteOf(files), { headers }),
     mostPages,
   );
-  await tidyFiles(files);
+  await tidyFiles(store);
 }
 
 function buildOf(html: string) {
@@ -156,6 +163,21 @@ function isPicture(file: string) {
   return file.startsWith("/_next/image?url=%2F");
 }
 
+// A page does not name what it loads later, so a kept one gets a note of all
+// its files.
+const noteBegins = "<!--files ";
+const noteEnds = "-->";
+
+function noteOf(files: string[]) {
+  return `${noteBegins}${files.join(" ")}${noteEnds}`;
+}
+
+function filesInNote(html: string) {
+  const begins = html.lastIndexOf(noteBegins);
+  if (begins < 0) return [];
+  return html.slice(begins + noteBegins.length, -noteEnds.length).split(" ");
+}
+
 async function keepFile(files: Cache, file: string) {
   if (await files.match(file)) return;
   const answer = await fetch(file, { headers: { Accept: "image/webp,*/*" } });
@@ -172,7 +194,7 @@ async function tidyFiles(files: Cache) {
   const needed = new Set(filesOfThisWindow());
   for (const page of await pages.keys()) {
     const html = await (await pages.match(page))?.text();
-    for (const file of filesOf(html || "")) needed.add(file);
+    for (const file of filesInNote(html || "")) needed.add(file);
   }
   for (const { url } of all) {
     const file = url.slice(window.location.origin.length);

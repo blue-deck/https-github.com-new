@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { elif, mert, openDevice, settle } from "./helpers/device.mjs";
 import {
   buttons,
   drawing,
@@ -133,6 +134,42 @@ test("the list names the person, the matter and what is new", () => {
     ["/dashboard", `/messages/${id}`, `/messages/${jobId}`],
   );
   assert.deepEqual(buttons(html), ["Daha fazla göster"]);
+});
+
+test("the list says which conversation has a message that was not sent", () => {
+  const entry = {
+    id,
+    name: "Mert Işık",
+    about: job(),
+    text: "When can we talk?",
+    mine: false,
+    at: daysAgo(1),
+    unread: 0,
+  };
+  const { draw } = drawing({
+    language: "tr",
+    account: signedIn("captain"),
+    answers: {
+      "/api/messages?show=30": {
+        conversations: [entry, { ...entry, id: jobId, name: "Elif Kaya" }],
+        more: false,
+      },
+    },
+    mocks: {
+      "app/messages/outbox.ts": {
+        useOutgoingMessages: (conversation) =>
+          conversation === id
+            ? [
+                { text: "On its way", problem: "" },
+                { text: "Tomorrow at nine", problem: "No connection" },
+              ]
+            : [],
+      },
+    },
+  });
+  const text = readable(draw("app/messages/Messages.tsx", "Messages"));
+  assert.match(text, /Mert Işık Gönderilmedi: Tomorrow at nine Gemici/);
+  assert.match(text, /Elif Kaya When can we talk\? Gemici/);
 });
 
 test("an empty list says how a conversation begins", () => {
@@ -286,10 +323,15 @@ function outbox() {
   const requests = [];
   const written = [];
   const refreshed = [];
-  const memberApi = loadModule("app/lib/memberApi.ts", {
-    "app/lib/supabase.ts": { supabase: {} },
-  });
+  const nobody = {
+    "app/lib/supabase.ts": {
+      supabase: {},
+      readPersistedSupabaseBrowserSession: () => ({ userId: "" }),
+    },
+  };
+  const memberApi = loadModule("app/lib/memberApi.ts", nobody);
   const box = loadModule("app/messages/outbox.ts", {
+    ...nobody,
     react: {
       // Reads the store the way a component would.
       useSyncExternalStore: (_subscribe, read) => read(),
@@ -446,4 +488,166 @@ test("what somebody was writing is still there when they come back", () => {
   assert.equal(box.draftOf(jobId), "");
   box.keepDraft(id, "");
   assert.equal(box.draftOf(id), "");
+});
+
+/** A member's own phone or computer with BlueDeck open. */
+function ownDevice(t, given) {
+  const device = openDevice(t, {
+    offline: true,
+    answer: (_address, { body }) => {
+      const { text, key } = JSON.parse(body);
+      const sent = message(9, { mine: true, text, key });
+      return Response.json({ ok: true, message: sent });
+    },
+    ...given,
+  });
+  const kept = () =>
+    Object.keys(device.storage).filter((name) => name.includes("unsent"));
+  /** BlueDeck is opened (again); the memory of the visit before is gone. */
+  const visit = () => {
+    const box = device.open("app/messages/outbox.ts");
+    const shown = box.show(() => box.useOutgoingMessages(id));
+    const waiting = () =>
+      shown.now.map(({ text, problem }) => [text, Boolean(problem)]);
+    return { ...box, shown, waiting };
+  };
+  return { device, kept, visit };
+}
+
+test("what was not sent is still there when BlueDeck opens anew", async (t) => {
+  const { device, kept, visit } = ownDevice(t);
+  const before = visit();
+  before.sendMessage(id, "First");
+  before.sendMessage(id, "Second");
+  before.keepDraft(id, "And then");
+  await settle();
+  const both = [
+    ["First", true],
+    ["Second", true],
+  ];
+  assert.deepEqual(before.waiting(), both);
+  const keys = before.shown.now.map(({ key }) => key);
+
+  const after = visit();
+  assert.deepEqual(after.waiting(), both);
+  assert.equal(after.draftOf(id), "And then");
+
+  // As soon as there is a connection they leave, in their order.
+  const sent = [];
+  const { answer } = device;
+  device.answer = (address, options) => {
+    sent.push(JSON.parse(options.body));
+    return answer(address, options);
+  };
+  device.offline = false;
+  after.resumeSending();
+  await settle();
+  assert.deepEqual(
+    sent.map(({ text, key }) => [text, key]),
+    [
+      ["First", keys[0]],
+      ["Second", keys[1]],
+    ],
+  );
+  assert.deepEqual(after.waiting(), []);
+  assert.equal(kept().length, 1, "only the draft is left");
+  after.keepDraft(id, "");
+  assert.deepEqual(kept(), []);
+});
+
+test("a message of the day before is not sent without its writer", async (t) => {
+  const { device, visit } = ownDevice(t);
+  const before = visit();
+  before.sendMessage(id, "I can come at once");
+  await settle();
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now + 25 * 60 * 60 * 1_000);
+  device.offline = false;
+  device.requests.length = 0;
+  const after = visit();
+  after.resumeSending();
+  await settle();
+  assert.deepEqual(device.requests, []);
+  assert.deepEqual(after.waiting(), [["I can come at once", true]]);
+  after.sendAgain(id);
+  await settle();
+  assert.deepEqual(after.waiting(), []);
+});
+
+test("a message that was on its way when BlueDeck closed goes again", async (t) => {
+  const { device, visit } = ownDevice(t, {
+    offline: false,
+    answer: () => new Promise(() => {}),
+  });
+  visit().sendMessage(id, "Hello");
+  await settle();
+  const after = visit();
+  assert.deepEqual(after.waiting(), [["Hello", false]]);
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now + 25 * 60 * 60 * 1_000);
+  // Much later nobody believes that it is still on its way.
+  assert.deepEqual(visit().waiting(), [["Hello", true]]);
+  assert.equal(device.requests.length, 1);
+});
+
+test("nothing that was written stays on a shared computer", async (t) => {
+  const { kept, visit } = ownDevice(t, { own: false });
+  const before = visit();
+  before.sendMessage(id, "Hello");
+  before.keepDraft(id, "And then");
+  await settle();
+  assert.deepEqual(before.waiting(), [["Hello", true]]);
+  assert.deepEqual(kept(), []);
+  assert.deepEqual(visit().waiting(), []);
+});
+
+test("what was written goes with its writer", async (t) => {
+  const { device, kept, visit } = ownDevice(t);
+  const before = visit();
+  before.sendMessage(id, "Hello");
+  before.keepDraft(id, "And then");
+  await settle();
+  const { tidyUnsent } = device.open("app/messages/unsent.ts");
+  tidyUnsent(mert);
+  assert.equal(kept().length, 2);
+
+  // Somebody else signs in on this device.
+  device.signIn(elif);
+  const other = visit();
+  assert.deepEqual(other.waiting(), []);
+  assert.equal(other.draftOf(id), "");
+  tidyUnsent(elif);
+  assert.deepEqual(kept(), []);
+});
+
+test("two windows know the same about what was not sent", async (t) => {
+  const { device, kept, visit } = ownDevice(t);
+  const one = visit();
+  const other = visit();
+  one.sendMessage(id, "Hello");
+  await settle();
+  device.tell("storage", { key: kept()[0] });
+  assert.deepEqual(other.waiting(), [["Hello", true]]);
+
+  other.takeBack(id, other.shown.now[0]);
+  device.tell("storage", { key: "bluedeck.language" });
+  assert.deepEqual(one.waiting(), [["Hello", true]]);
+  device.tell("storage", { key: "bluedeck.unsent.x" });
+  assert.deepEqual(one.waiting(), []);
+});
+
+test("a deleted conversation leaves nothing behind", async (t) => {
+  const { device, kept, visit } = ownDevice(t);
+  const box = visit();
+  box.sendMessage(id, "Hello");
+  box.keepDraft(id, "And then");
+  await settle();
+  box.forgetUnsent(id);
+  assert.deepEqual(box.waiting(), []);
+  assert.equal(box.draftOf(id), "");
+  assert.deepEqual(kept(), []);
+
+  // Something that cannot be read any more does no harm.
+  device.storage.setItem(`bluedeck.unsent.${mert}.${id}.key`, "{");
+  assert.deepEqual(visit().waiting(), []);
 });

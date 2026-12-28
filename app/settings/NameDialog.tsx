@@ -39,7 +39,7 @@ export function NameDialog({
   name: string;
   hasProfile: boolean;
   onClose: () => void;
-  onChanged: () => void;
+  onChanged: (change: { name: string }) => void;
 }) {
   const { language } = useLanguage();
   const c = copy[language];
@@ -60,7 +60,7 @@ export function NameDialog({
         method: "PATCH",
         body: { name: next },
       });
-      onChanged();
+      onChanged({ name: next });
       notify.success(c.saved);
       onClose();
     } catch (error) {

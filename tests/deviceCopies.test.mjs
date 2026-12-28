@@ -3,7 +3,7 @@ import test from "node:test";
 import { elif, mert, openDevice, settle, site } from "./helpers/device.mjs";
 
 const day = 24 * 60 * 60 * 1_000;
-const answersOf = (user) => `bluedeck-answers-${user}`;
+const answersOf = (user) => `bluedeck-answers-1-${user}`;
 
 /** A page as Next.js builds it, with the files it needs. */
 const html = (build, files = ["app-1.js", "style-1.css"]) =>
@@ -160,7 +160,12 @@ test("a page is kept with everything it needs, once for every build", async (t) 
   // The text is stored unpacked.
   assert.equal(page.headers.get("Content-Encoding"), null);
   assert.equal(page.headers.get("Content-Length"), null);
-  assert.equal(await page.clone().text(), html("build-1"));
+  const chunks = "/_next/static/chunks/";
+  assert.equal(
+    await page.clone().text(),
+    // At the end stands everything it needs, also what it does not name.
+    `${html("build-1")}<!--files ${chunks}app-1.js ${chunks}style-1.css ${chunks}menu-1.js-->`,
+  );
 
   device.requests.length = 0;
   await keepPage(mert, "/yachts");
@@ -175,6 +180,34 @@ test("a page is kept with everything it needs, once for every build", async (t) 
     "/yachts",
     "/_next/static/chunks/app-2.js",
   ]);
+});
+
+test("the page that was open last is the last one to go", async (t) => {
+  const { device, keepPage } = opened(t);
+  await keepPage(mert, "/dashboard");
+  for (let i = 0; i < 59; i += 1) await keepPage(mert, `/messages/${i}`);
+  await keepPage(mert, "/dashboard");
+  await keepPage(mert, "/messages/59");
+  const kept = inStore(device, "bluedeck-pages");
+  assert.equal(kept.length, 60);
+  assert.ok(kept.includes("/dashboard"));
+  assert.ok(!kept.includes("/messages/0"));
+});
+
+test("a browser that cannot count the parts of an address keeps them apart", async (t) => {
+  // Safari before 17.
+  const size = Object.getOwnPropertyDescriptor(
+    URLSearchParams.prototype,
+    "size",
+  );
+  delete URLSearchParams.prototype.size;
+  t.after(() => Object.defineProperty(URLSearchParams.prototype, "size", size));
+  const { keepAnswer, keptAnswer } = opened(t);
+  const application = "/api/employer/job-posts/1/applications/1?member=";
+  await keepAnswer(mert, `${application}A`, { name: "Ada" });
+  await keepAnswer(mert, `${application}B`, { name: "Can" });
+  const { data } = await keptAnswer(mert, `${application}A`);
+  assert.deepEqual(data, { name: "Ada" });
 });
 
 test("a window of the old build does not keep pages of the new one", async (t) => {
@@ -207,6 +240,28 @@ test("a page without one of its files is not kept", async (t) => {
   });
   await assert.rejects(keepPage(mert, "/yachts"));
   assert.deepEqual(inStore(device, "bluedeck-pages"), []);
+});
+
+test("a kept page of an older build keeps what it loads later", async (t) => {
+  const file = (name) => `/_next/static/chunks/${name}`;
+  const { device, keepPage } = opened(t, {
+    loaded: [`${site}${file("menu-1.js")}`],
+  });
+  await keepPage(mert, "/yachts");
+  const files = await device.openStore("bluedeck-files");
+  for (let i = 0; i < 620; i += 1) {
+    await files.put(file(`other-${i}.js`), new Response("file"));
+  }
+  device.build = "build-2";
+  device.answer = server("build-2", ["app-2.js"]);
+  device.loaded = [];
+  await keepPage(mert, "/dashboard");
+  assert.deepEqual(inStore(device, "bluedeck-files").sort(), [
+    file("app-1.js"),
+    file("app-2.js"),
+    file("menu-1.js"),
+    file("style-1.css"),
+  ]);
 });
 
 test("files that no kept page needs any more are cleared away", async (t) => {

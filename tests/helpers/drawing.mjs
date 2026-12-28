@@ -10,12 +10,13 @@ const { translations } = loadModule("app/lib/i18n.ts");
  *
  * `account` is the signed-in account. `answers` are what BlueDeck's own
  * addresses have answered: data, or an error to show. An address without an
- * answer is still loading.
+ * answer is still loading. `old`: they are from an earlier visit.
  */
 export function drawing({
   language = "en",
   account = null,
   answers = {},
+  old = false,
   mocks = {},
 } = {}) {
   const requested = [];
@@ -55,7 +56,7 @@ export function drawing({
           data: failed || answer === undefined ? null : answer,
           error: failed ? answer : null,
           loading: address !== null && answer === undefined,
-          old: false,
+          old,
           reload: nothing,
           change: nothing,
         };

@@ -12,6 +12,24 @@ export async function settle() {
   }
 }
 
+/** What a site has written into the browser, as a plain object with texts. */
+export function deviceStorage(kept = {}) {
+  const storage = { ...kept };
+  const methods = {
+    getItem: (name) => storage[name] ?? null,
+    setItem: (name, text) => void (storage[name] = String(text)),
+    removeItem: (name) => void delete storage[name],
+    key: (index) => Object.keys(storage)[index] ?? null,
+  };
+  for (const [name, value] of Object.entries(methods)) {
+    Object.defineProperty(storage, name, { value });
+  }
+  Object.defineProperty(storage, "length", {
+    get: () => Object.keys(storage).length,
+  });
+  return storage;
+}
+
 /** The stores a browser keeps for a site. */
 export function deviceStores(fetchFile) {
   const stores = new Map();
@@ -71,8 +89,15 @@ export function openDevice(t, given = {}) {
     loaded: [],
     requests: [],
     visited: [],
+    /** What stays in the browser from one visit to the next. */
+    storage: deviceStorage(),
     ...given,
   };
+  const own = "bluedeck.own-device";
+  Object.defineProperty(device.storage, own, {
+    get: () => (device.own ? "yes" : "no"),
+    configurable: true,
+  });
   const heard = new Map();
   const events = {
     addEventListener(name, listener) {
@@ -94,9 +119,11 @@ export function openDevice(t, given = {}) {
         return !device.offline;
       },
       serviceWorker: {
+        ...events,
         get controller() {
           return device.worker ? {} : null;
         },
+        getRegistrations: async () => [],
       },
     },
     document: {
@@ -120,11 +147,10 @@ export function openDevice(t, given = {}) {
       caches,
       setInterval: () => 0,
       clearInterval() {},
-      matchMedia: () => ({ matches: false }),
-      localStorage: {
-        getItem: (name) =>
-          name === "bluedeck.own-device" ? (device.own ? "yes" : "no") : null,
-      },
+      setTimeout: () => 0,
+      clearTimeout() {},
+      matchMedia: () => ({ matches: false, ...events }),
+      localStorage: device.storage,
       location: {
         origin: site,
         search: "",
@@ -151,9 +177,10 @@ export function openDevice(t, given = {}) {
       : null;
   return Object.assign(device, {
     stores: caches.stores,
+    openStore: caches.open,
     /** Something the browser tells the page. */
-    tell(name) {
-      for (const listener of [...(heard.get(name) || [])]) listener();
+    tell(name, event) {
+      for (const listener of [...(heard.get(name) || [])]) listener(event);
     },
     /** Everything that is kept, as [store, addresses]. */
     kept: () =>

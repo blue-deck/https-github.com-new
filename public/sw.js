@@ -63,7 +63,7 @@ self.addEventListener("fetch", function (event) {
 let slowUntil = 0;
 
 /** The answer, or nothing when it does not come in time. */
-async function inTime(answer) {
+async function inTime(answer, began) {
   const patience = Date.now() < slowUntil ? PATIENCE_WHEN_SLOW : PATIENCE;
   const first = await Promise.race([
     answer,
@@ -71,8 +71,17 @@ async function inTime(answer) {
       setTimeout(resolve, patience);
     })
   ]);
-  // The next page does not have to find out again.
+  // The next page does not have to find out again, unless this answer still
+  // comes soon enough. Then the next one is worth waiting for.
   slowUntil = first ? 0 : Date.now() + 60000;
+  if (!first) {
+    answer.then(
+      function (late) {
+        if (late && Date.now() - began < PATIENCE) slowUntil = 0;
+      },
+      function () {}
+    );
+  }
   return first;
 }
 
@@ -81,7 +90,7 @@ async function showPage(event, url) {
   const network = loadPage(event).catch(function () {});
   // Also when it comes too late, so that the browser does not break it off.
   event.waitUntil(network);
-  const answer = await (kept ? inTime(network) : network);
+  const answer = await (kept ? inTime(network, Date.now()) : network);
   if (answer && !(kept && answer.status >= 500)) return answer;
   if (kept) return kept;
 
@@ -109,9 +118,17 @@ async function loadPage(event) {
  * page itself, and that one may be here.
  */
 async function showPart(event, url) {
+  const began = Date.now();
   const answer = fetch(event.request);
   if (!(await keptPage(url.pathname))) return answer;
-  return (await inTime(answer)) || Response.error();
+  while (!(await inTime(answer, began))) {
+    // A page that opens anew breaks off what is still being saved.
+    const page = await self.clients.get(event.clientId);
+    if (!page || (await ask(page, { type: "saving" }, 500)) === false) {
+      return Response.error();
+    }
+  }
+  return answer;
 }
 
 /** The name of a file changes with what is in it, so a kept one is right. */
@@ -130,7 +147,7 @@ async function showPicture(event) {
 async function loadFile(event) {
   const answer = await fetch(event.request);
   // Only a device that keeps pages needs the files that belong to them.
-  if (answer.ok && (await caches.has(PAGES))) {
+  if (answer.ok && (await keepsPages())) {
     const copy = answer.clone();
     event.waitUntil(
       caches
@@ -146,11 +163,28 @@ async function loadFile(event) {
 }
 
 function keptPage(pathname) {
-  return caches.match(pathname, { cacheName: PAGES, ignoreVary: true });
+  return find(pathname, PAGES);
 }
 
 function keptFile(request) {
-  return caches.match(request, { cacheName: FILES, ignoreVary: true });
+  return find(request, FILES);
+}
+
+// A device that cannot read its own storage still has the network.
+async function find(what, store) {
+  try {
+    return await caches.match(what, { cacheName: store, ignoreVary: true });
+  } catch {
+    return undefined;
+  }
+}
+
+async function keepsPages() {
+  try {
+    return await caches.has(PAGES);
+  } catch {
+    return false;
+  }
 }
 
 /** For a page that was never open on this device. */

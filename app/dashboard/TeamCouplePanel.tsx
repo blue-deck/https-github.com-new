@@ -15,6 +15,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { useLanguage } from "../components/LanguageProvider";
 import { SafetyActions } from "../components/safety/SafetyActions";
+import { whileSaving } from "../lib/saving";
 import { supabase } from "../lib/supabase";
 import {
   normalizeTeamCoupleCrewId,
@@ -270,14 +271,14 @@ export default function TeamCouplePanel() {
       } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error("AUTH_REQUIRED");
 
-      const response = await fetch("/api/team-couple", {
+      const response = await whileSaving(fetch("/api/team-couple", {
         method,
         headers: {
           Authorization: `Bearer ${session.access_token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify(body),
-      });
+      }));
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(apiErrorCode(payload, response.status));

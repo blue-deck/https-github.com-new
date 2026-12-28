@@ -186,10 +186,15 @@ test("a yacht document needs a file from the yacht's own folder", async (t) => {
   assert.equal(shared.added[0].visibility, "crew");
   const unclear = await add(ownFile, { shared: "yes" });
   assert.equal(unclear.added[0].visibility, "captain");
-  assert.equal(
-    (await add(ownFile, { expiryDate: "2027-02-30" })).body.code,
-    "invalid_date",
-  );
+  // A new document has to say everything about itself.
+  for (const [change, code] of [
+    [{ expiryDate: "2027-02-30" }, "invalid_date"],
+    [{ expiryDate: undefined }, "invalid_date"],
+    [{ title: undefined }, "invalid_title"],
+    [{ category: undefined }, "invalid_category"],
+  ]) {
+    assert.equal((await add(ownFile, change)).body.code, code);
+  }
 
   // The first answer got lost: the same file does not become a second record.
   const again = await add(ownFile, { title: "Class 2027" }, [
@@ -227,6 +232,76 @@ test("a yacht document needs a file from the yacht's own folder", async (t) => {
   );
   assert.deepEqual([full.status, full.body.code], [409, "document_limit"]);
   assert.deepEqual(full.added, []);
+});
+
+test("a document changes only in what its captain has changed", async (t) => {
+  quiet(t);
+  const newFile = `${yachtId}/document-2-class.pdf`;
+  const change = async (body) => {
+    const database = fakeDatabase(
+      {
+        yachts: yachts(),
+        yacht_documents: [
+          {
+            id: recordId,
+            yacht_id: yachtId,
+            title: "Class certificate",
+            category: "License",
+            expiry_date: "2031-12-22",
+            visibility: "captain",
+            file_url: `${yachtId}/document-1-class.pdf`,
+          },
+        ],
+      },
+      { files: [`documents/${newFile}`] },
+    );
+    const response = await route(
+      "app/api/yachts/[id]/documents/[documentId]/route.ts",
+      database,
+      {
+        "app/lib/storageDeletionServer.ts": {
+          drainStorageDeletions: async () => {},
+        },
+      },
+    ).PATCH(
+      memberRequest("PATCH", { userId: captain, body }),
+      context({ id: yachtId, documentId: recordId }),
+    );
+    const { code = "" } = await response.json();
+    return {
+      answer: [response.status, code],
+      written: database.writes.map((write) => write.values),
+    };
+  };
+
+  const cases = [
+    [{ title: "Class 2031" }, { title: "Class 2031" }],
+    [{ expiryDate: null }, { expiry_date: null }],
+    [{ expiryDate: "2032-01-01" }, { expiry_date: "2032-01-01" }],
+    [{ shared: true }, { visibility: "crew" }],
+    [{ shared: false }, { visibility: "captain" }],
+    [{ category: "Insurance" }, { category: "Insurance" }],
+    [
+      { path: newFile, fileName: "class.pdf" },
+      { file_url: newFile, file_name: "class.pdf" },
+    ],
+  ];
+  for (const [body, row] of cases) {
+    const { answer, written } = await change(body);
+    assert.deepEqual(answer, [200, ""]);
+    assert.deepEqual(written, [row]);
+  }
+  assert.deepEqual(await change({}), { answer: [200, ""], written: [] });
+  for (const [body, code] of [
+    [{ title: " " }, "invalid_title"],
+    [{ title: "x".repeat(121) }, "invalid_title"],
+    [{ category: "Secrets" }, "invalid_category"],
+    [{ expiryDate: "" }, "invalid_date"],
+    [{ expiryDate: "2027-02-30" }, "invalid_date"],
+    [{ path: `${otherYachtId}/a.pdf` }, "file_missing"],
+  ]) {
+    assert.deepEqual(await change(body), { answer: [400, code], written: [] });
+  }
 });
 
 test("administration refuses everybody the database does not know as administrator", async (t) => {

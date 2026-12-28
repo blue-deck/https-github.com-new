@@ -197,8 +197,8 @@ test("a link never leads to another site", async () => {
   assert.equal(next, "/dashboard");
 });
 
-const settings = (language, answer) =>
-  drawing({ language, answers: { "/api/account": answer } }).draw(
+const settings = (language, answer, old = false) =>
+  drawing({ language, old, answers: { "/api/account": answer } }).draw(
     "app/settings/AccountSettings.tsx",
     "AccountSettings",
   );
@@ -219,6 +219,16 @@ test("the settings show the account in the member's language", () => {
   );
   assert.match(english, /Confirm the new address/);
   assert.match(english, /Account type Crew · Chief Steward\/ess/);
+});
+
+test("an account type from an earlier visit is not changed", () => {
+  const type = /^Account type/;
+  assert.ok(buttons(settings("en", crew)).some((text) => type.test(text)));
+  const old = settings("en", crew, true);
+  assert.ok(!buttons(old).some((text) => type.test(text)));
+  assert.match(readable(old), /Account type Crew · Chief Steward/);
+  // What is changed on its own can be changed at any time.
+  assert.ok(buttons(old).some((text) => /^Name and surname/.test(text)));
 });
 
 test("a captain whose position is captain reads it only once", () => {

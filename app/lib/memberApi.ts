@@ -8,6 +8,7 @@ import {
 import { noteBrowserProblem } from "./browserErrors";
 import { forgetAnswer, keepAnswer, keptAnswer } from "./deviceCopies";
 import { isMemberPage } from "./memberPages";
+import { whileSaving } from "./saving";
 import { signedInUser, watchSignedInUser } from "./signedInUser";
 import { errorPlace } from "./siteErrors";
 import { readPersistedSupabaseBrowserSession, supabase } from "./supabase";
@@ -46,11 +47,20 @@ function answersEveryone(path: string) {
 }
 
 /** Calls one of BlueDeck's own addresses as the signed-in member. */
-export async function memberApi<T>(
+export function memberApi<T>(
   path: string,
   request: MemberRequest = {},
 ): Promise<T> {
   const reads = !request.method || request.method === "GET";
+  const answer = call<T>(path, request, reads);
+  return reads ? answer : whileSaving(answer);
+}
+
+async function call<T>(
+  path: string,
+  request: MemberRequest,
+  reads: boolean,
+): Promise<T> {
   const {
     data: { session },
     error: sessionProblem,
@@ -250,9 +260,6 @@ async function load(path: string) {
   try {
     const data = await memberApi(path);
     change = { data, error: null, loadedAt: Date.now(), old: false };
-    if (!answersEveryone(path)) {
-      void keepAnswer(account, path, data).catch(() => {});
-    }
   } catch (problem) {
     const error =
       problem instanceof MemberApiError ? problem : connectionLost();
@@ -270,6 +277,9 @@ async function load(path: string) {
   if (!isLatest()) return;
   requests.delete(path);
   write(path, { ...change, loading: false });
+  if (change.loadedAt && !answersEveryone(path)) {
+    void keepAnswer(account, path, change.data).catch(() => {});
+  }
 }
 
 let watching = false;
@@ -429,12 +439,35 @@ export function useAgeOfScreen() {
     () => oldestOnScreen(({ old }) => old),
     () => 0,
   );
-  return { loadedAt: all, unconfirmedSince: unconfirmed };
+  const broken = useSyncExternalStore(
+    watchScreen,
+    () => oldestOnScreen(({ old, error }) => old && isFault(error)) > 0,
+    () => false,
+  );
+  return {
+    loadedAt: all,
+    unconfirmedSince: unconfirmed,
+    /** It is not the connection: BlueDeck answers, but not as it should. */
+    isFault: broken,
+  };
+}
+
+function isFault(error: MemberApiError | null) {
+  return error !== null && error.status >= 500;
 }
 
 /** Something has happened elsewhere: loads again what is on the screen. */
 export function reloadShownData() {
   for (const [path, open] of listeners) if (open.size) void load(path);
+}
+
+/** Asks again for what the server has not confirmed yet. */
+export function confirmShownData() {
+  if (document.visibilityState !== "visible") return;
+  for (const [path, open] of listeners) {
+    const waits = entries.get(path)?.old && !requests.has(path);
+    if (open.size && waits) void load(path);
+  }
 }
 
 /** After a change: brings everything below these addresses up to date. */

@@ -24,7 +24,14 @@ import { Composer } from "./Composer";
 import { occasionAddress, occasionLabel, partnerName } from "./labels";
 import { MessageList } from "./MessageList";
 import styles from "./messages.module.css";
-import { draftOf, keepDraft, sendAgain, sendMessage, takeBack } from "./outbox";
+import {
+  draftOf,
+  forgetUnsent,
+  keepDraft,
+  sendAgain,
+  sendMessage,
+  takeBack,
+} from "./outbox";
 import { useConversation } from "./useConversation";
 
 const copy = {
@@ -195,6 +202,7 @@ function Header({
     if (!confirmed) return;
     try {
       await memberApi(conversationAddress(id), { method: "DELETE" });
+      forgetUnsent(id);
       notify.success(c.removed);
       router.replace("/messages");
       refreshMemberData("/api/messages");

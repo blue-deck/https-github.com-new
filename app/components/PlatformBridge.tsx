@@ -6,20 +6,26 @@ import { useEffect, useSyncExternalStore } from "react";
 import { clearLegacySensitiveClientStorage } from "../lib/clientStorageSecurity";
 import { formatMoment } from "../lib/dates";
 import { keepPage, tidyCopies } from "../lib/deviceCopies";
-import { reloadShownData, useAgeOfScreen } from "../lib/memberApi";
+import { confirmShownData, useAgeOfScreen } from "../lib/memberApi";
+import { isMemberPage } from "../lib/memberPages";
+import { isSaving } from "../lib/saving";
 import { useSignedInUser } from "../lib/signedInUser";
+import { resumeSending } from "../messages/outbox";
+import { tidyUnsent } from "../messages/unsent";
 import { useLanguage } from "./LanguageProvider";
 
 const copy = {
   en: {
     offline: "Offline",
     slow: "Weak connection",
+    fault: "Cannot be updated right now",
     updated: (moment: string) => `Last updated: ${moment}`,
     wait: "You can go on once you are connected again.",
   },
   tr: {
     offline: "Çevrimdışı",
     slow: "Bağlantı zayıf",
+    fault: "Şu an güncellenemiyor",
     updated: (moment: string) => `Son güncelleme: ${moment}`,
     wait: "Bağlantı gelince devam edebilirsiniz.",
   },
@@ -33,18 +39,41 @@ const betweenAttempts = 30_000;
 export function PlatformBridge() {
   const pathname = usePathname() || "/";
   const userId = useSignedInUser();
+  const sends = Boolean(userId) && isMemberPage(pathname);
 
   useEffect(() => {
     clearLegacySensitiveClientStorage();
     registerServiceWorker().catch((error) => {
       console.warn("BlueDeck could not prepare for being offline.", error);
     });
+    const worker = navigator.serviceWorker;
+    const answer = ({ data, ports }: MessageEvent) => {
+      if (data?.type === "saving") ports[0]?.postMessage(isSaving());
+    };
+    worker?.addEventListener("message", answer);
+    return () => worker?.removeEventListener("message", answer);
   }, []);
 
   useEffect(() => {
+    if (userId === null) return;
     // At the start and whenever somebody signs in or out.
     void tidyCopies().catch(() => {});
+    tidyUnsent(userId);
   }, [userId]);
+
+  useEffect(() => {
+    if (!sends) return;
+    const resume = () => {
+      if (document.visibilityState === "visible") resumeSending();
+    };
+    resume();
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [sends]);
 
   useEffect(() => {
     if (!userId) return;
@@ -81,12 +110,12 @@ function ConnectionNote() {
     () => navigator.onLine !== false,
     () => true,
   );
-  const { loadedAt, unconfirmedSince } = useAgeOfScreen();
+  const { loadedAt, unconfirmedSince, isFault } = useAgeOfScreen();
   const waiting = online && unconfirmedSince > 0;
 
   useEffect(() => {
     if (!waiting) return;
-    const timer = window.setInterval(reloadShownData, betweenAttempts);
+    const timer = window.setInterval(confirmShownData, betweenAttempts);
     return () => window.clearInterval(timer);
   }, [waiting]);
 
@@ -96,7 +125,7 @@ function ConnectionNote() {
     <div className="bd-network-banner" role="status" data-i18n-ignore>
       <WifiOff aria-hidden />
       <p>
-        <strong>{online ? c.slow : c.offline}</strong>{" "}
+        <strong>{!online ? c.offline : isFault ? c.fault : c.slow}</strong>{" "}
         {since
           ? c.updated(formatMoment(new Date(since).toISOString(), language))
           : c.wait}

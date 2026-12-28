@@ -13,10 +13,18 @@ const never = () => new Promise(() => {});
 
 /**
  * The service worker of a device that keeps these pages and files, each as
- * address → text. `answer(address)` is the network; change it at any time.
+ * address → text. `answer(address)` is the network and `saving` what the open
+ * page says when it is asked; change both at any time.
  */
-async function device({ pages, files = {}, answer } = {}) {
-  const made = { answer, asked: [], waits: [] };
+async function device({ pages, files = {}, answer, saving = false } = {}) {
+  const made = {
+    answer,
+    saving,
+    asked: [],
+    waits: [],
+    questions: 0,
+    now: 1e12,
+  };
   const fetch = async (request) => {
     made.asked.push(request.url.slice(site.length));
     return made.answer(request.url.slice(site.length));
@@ -40,8 +48,26 @@ async function device({ pages, files = {}, answer } = {}) {
         location: new URL(site),
         addEventListener: (name, listener) => (listeners[name] = listener),
         skipWaiting() {},
-        clients: { claim: async () => {} },
+        clients: {
+          claim: async () => {},
+          get: async (id) =>
+            id === "open page"
+              ? {
+                  postMessage({ type }, [port]) {
+                    assert.equal(type, "saving");
+                    made.questions += 1;
+                    port.postMessage(made.saving);
+                  },
+                }
+              : undefined,
+        },
         registration: {},
+      },
+      Date: { now: () => made.now },
+      MessageChannel: function () {
+        const [port1, port2] = [{}, {}];
+        port2.postMessage = (data) => port1.onmessage({ data });
+        return { port1, port2 };
       },
       URL,
       Response: class extends Response {
@@ -70,6 +96,7 @@ async function device({ pages, files = {}, answer } = {}) {
         url: new URL(address, site).href,
         headers: new Headers(request.headers),
       },
+      clientId: "open page",
       preloadResponse: Promise.resolve(request.preload),
       respondWith: (promise) => (answered = promise),
       waitUntil: (promise) => later.push(promise),
@@ -83,6 +110,7 @@ async function device({ pages, files = {}, answer } = {}) {
     return answer;
   };
   return Object.assign(made, {
+    caches,
     stores: caches.stores,
     ask,
     open: (address, request) => ask(address, { ...request, mode: "navigate" }),
@@ -100,6 +128,14 @@ async function device({ pages, files = {}, answer } = {}) {
 }
 
 const text = async (answer) => (await answer).text();
+
+/** Waits until the open page has been asked this often. */
+async function asked(here, times) {
+  for (let i = 0; i < 200 && here.questions < times; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.ok(here.questions >= times, `asked ${here.questions} times`);
+}
 
 test("with a connection every page comes from BlueDeck itself", async () => {
   const here = await device({
@@ -162,7 +198,8 @@ test("moving on inside BlueDeck ends in the kept page as well", async () => {
   const part = await here.ask("/yachts?_rsc=1", { headers });
   assert.equal(part.type, "error");
   assert.equal(await text(here.open("/yachts")), "kept");
-  assert.deepEqual(here.waits, [6_000, 1_500]);
+  // In between the page was asked whether it is saving something.
+  assert.deepEqual(here.waits, [6_000, 500, 1_500]);
 
   here.answer = () => new Response("part");
   assert.equal(await text(here.ask("/jobs?_rsc=1", { headers })), "part");
@@ -170,6 +207,71 @@ test("moving on inside BlueDeck ends in the kept page as well", async () => {
   // What is only loaded ahead has time.
   const ahead = { headers: { ...headers, "Next-Router-Prefetch": "1" } };
   assert.equal(await here.ask("/yachts?_rsc=1", ahead), null);
+});
+
+test("nothing that is being saved is broken off by a slow page", async () => {
+  const here = await device({
+    pages: { "/yachts": "kept" },
+    answer: never,
+    saving: true,
+  });
+  const headers = { RSC: "1" };
+  let arrive;
+  here.answer = () => new Promise((resolve) => (arrive = resolve));
+  const part = here.ask("/yachts?_rsc=1", { headers });
+  await asked(here, 3);
+  arrive(new Response("part"));
+  assert.equal(await text(part), "part");
+
+  // As soon as it is saved, the kept page may open.
+  const slow = here.ask("/yachts?_rsc=1", { headers });
+  await asked(here, 5);
+  here.saving = false;
+  assert.equal((await slow).type, "error");
+});
+
+test("a network that is only a little late is waited for again", async () => {
+  const here = await device({ pages: { "/yachts": "kept" }, answer: never });
+  await here.open("/yachts");
+  // The next page takes longer than the short patience, but not very long.
+  let arrive;
+  here.answer = () => new Promise((resolve) => (arrive = resolve));
+  assert.equal(await text(here.open("/yachts")), "kept");
+  here.now += 2_000;
+  arrive(new Response("new"));
+  await new Promise((next) => setTimeout(next, 1));
+  here.answer = () => new Response("new");
+  assert.equal(await text(here.open("/yachts")), "new");
+  assert.deepEqual(here.waits, [6_000, 1_500, 6_000]);
+
+  // One that takes far too long changes nothing.
+  here.answer = never;
+  await here.open("/yachts");
+  here.answer = () => new Promise((resolve) => (arrive = resolve));
+  await here.open("/yachts");
+  here.now += 20_000;
+  arrive(new Response("new"));
+  await new Promise((next) => setTimeout(next, 1));
+  await here.open("/yachts");
+  assert.deepEqual(here.waits.slice(3), [6_000, 1_500, 1_500]);
+});
+
+test("a device that cannot read its own store still has the network", async () => {
+  const here = await device({ answer: () => new Response("new") });
+  const broken = () => Promise.reject(new Error("Internal error"));
+  Object.assign(here.caches, { match: broken, has: broken, open: broken });
+  const headers = { RSC: "1" };
+  for (const answer of [
+    here.open("/dashboard"),
+    here.open("/jobs"),
+    here.ask("/jobs?_rsc=1", { headers }),
+    here.ask("/_next/static/chunks/a.js"),
+    here.ask("/_next/image?url=%2Flogo.png&w=384&q=75"),
+  ]) {
+    assert.equal(await text(answer), "new");
+  }
+  here.answer = offline;
+  assert.equal((await here.open("/dashboard")).status, 503);
 });
 
 test("a page that was never open here says so", async () => {

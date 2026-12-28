@@ -93,7 +93,7 @@ const copy = {
 export function AccountSettings() {
   const { language, setLanguage } = useLanguage();
   const c = copy[language];
-  const { data, error, loading, reload } =
+  const { data, error, loading, old, reload, change } =
     useMemberData<Account>("/api/account");
   const [open, setOpen] = useState<
     "name" | "email" | "type" | "password" | "blocked" | "copy" | "delete"
@@ -107,7 +107,8 @@ export function AccountSettings() {
   }
 
   /** The new state for this page, and for everything that reads the session. */
-  function changed() {
+  function changed(part: Partial<Account> = {}) {
+    change((current) => ({ ...current, ...part }));
     void reload();
     void supabase.auth.refreshSession();
   }
@@ -152,7 +153,9 @@ export function AccountSettings() {
                           type.toLocaleLowerCase(language)),
                   )
                   .join(" · ")}
-                onClick={() => setOpen("type")}
+                // Type and position are changed together, so both have to be
+                // the ones of today.
+                onClick={old ? undefined : () => setOpen("type")}
               />
             </Rows>
           </Card>

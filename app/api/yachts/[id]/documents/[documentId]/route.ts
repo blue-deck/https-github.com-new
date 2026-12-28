@@ -7,7 +7,7 @@ import {
 } from "../../../../../lib/memberRequestServer";
 import { privateNextResponse } from "../../../../../lib/privateApiResponse";
 import { drainStorageDeletions } from "../../../../../lib/storageDeletionServer";
-import { readYachtDocument } from "../../../../../lib/yachtDocumentRequest";
+import { readYachtDocumentChange } from "../../../../../lib/yachtDocumentRequest";
 import {
   yachtDocumentRow,
   yachtFileExists,
@@ -27,21 +27,23 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   const body = await readMemberJson(request, 16 * 1024);
   if ("response" in body) return body.response;
-  const document = readYachtDocument(body.value);
-  if ("problem" in document) {
-    return apiFailure(document.problem, 400, document.code);
+  const change = readYachtDocumentChange(body.value);
+  if ("problem" in change) {
+    return apiFailure(change.problem, 400, change.code);
   }
+  const row = yachtDocumentRow(change);
+  if (!Object.keys(row).length) return privateNextResponse.json({ ok: true });
 
   try {
     if (
-      document.file &&
-      !(await yachtFileExists(service, yacht.id, document.file.path))
+      change.file &&
+      !(await yachtFileExists(service, yacht.id, change.file.path))
     ) {
       return apiFailure("Choose the file again.", 400, "file_missing");
     }
     const { data, error } = await service
       .from("yacht_documents")
-      .update(yachtDocumentRow(document))
+      .update(row)
       .eq("id", documentId)
       .eq("yacht_id", yacht.id)
       .select("id")
@@ -55,7 +57,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       500,
     );
   }
-  if (document.file) removeOldFiles(target);
+  if (change.file) removeOldFiles(target);
   return privateNextResponse.json({ ok: true });
 }
 

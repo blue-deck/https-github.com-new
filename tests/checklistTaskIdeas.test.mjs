@@ -71,3 +71,20 @@ test("a photo keeps its link while that link works", (t) => {
   assert.equal(steadyLink("/logo.png"), "/logo.png");
   assert.equal(steadyLink(""), "");
 });
+
+test("a link that was kept from an earlier visit gives way when it has ended", (t) => {
+  const now = Date.parse("2026-12-27T08:00:00Z");
+  t.mock.method(Date, "now", () => now);
+  const link = (minutes, file) => {
+    const facts = { url: file, exp: Math.floor(now / 1_000) + minutes * 60 };
+    const middle = Buffer.from(JSON.stringify(facts)).toString("base64url");
+    return `https://files.example/${file}?token=head.${middle}.seal`;
+  };
+  assert.equal(steadyLink(link(-300, "c.jpg")), link(-300, "c.jpg"));
+  assert.equal(steadyLink(link(60, "c.jpg")), link(60, "c.jpg"));
+  // One that ends in a few minutes is not used for a photo that may be opened
+  // again in a while.
+  assert.equal(steadyLink(link(10, "d.jpg")), link(10, "d.jpg"));
+  assert.equal(steadyLink(link(60, "d.jpg")), link(60, "d.jpg"));
+  assert.equal(steadyLink(link(61, "d.jpg")), link(60, "d.jpg"));
+});

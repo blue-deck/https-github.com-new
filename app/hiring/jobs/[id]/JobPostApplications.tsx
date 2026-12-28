@@ -72,7 +72,8 @@ const applicationsPath = (jobId: string, filter: Filter, cursor = "") => {
   const search = new URLSearchParams();
   if (filter !== "all") search.set("status", filter);
   if (cursor) search.set("cursor", cursor);
-  return `/api/employer/job-posts/${jobId}/applications${search.size ? `?${search}` : ""}`;
+  const question = search.toString();
+  return `/api/employer/job-posts/${jobId}/applications${question && `?${question}`}`;
 };
 
 /** Who applied, newest first, with one tap to the person. */

@@ -162,7 +162,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         title: "Cookies and browser storage",
         paragraphs: [
           "BlueDeck keeps your sign-in session, your language, the time of your last activity and your choices for this device (staying signed in, notifications) in your browser, and uses a strictly necessary cookie while you reset your password. There are no advertising or tracking cookies.",
-          "On your phone, in the installed app and on a computer where you stay signed in, BlueDeck also keeps a copy of the pages you opened last and what they showed, so that you can read them without a connection. The copies stay on your device. They are deleted when you sign out and are not used for longer than 30 days. On a shared computer nothing of this is kept.",
+          "On your phone, in the installed app and on a computer where you stay signed in, BlueDeck also keeps a copy of the pages you opened last and what they showed, so that you can read them without a connection. Messages that could not be sent yet wait there as well. The copies stay on your device and are not used for longer than 30 days. All of this is deleted when you sign out. On a shared computer nothing of this is kept.",
         ],
       },
       {
@@ -333,7 +333,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         title: "Çerezler ve tarayıcı kayıtları",
         paragraphs: [
           "BlueDeck oturumunuzu, dilinizi, son işlem zamanınızı ve bu cihazla ilgili tercihlerinizi (oturumun açık kalması, bildirimler) tarayıcınızda tutar. Şifrenizi yenilerken yalnızca bu iş için gerekli bir çerez kullanır. Reklam veya takip çerezi yoktur.",
-          "Telefonunuzda, yüklü uygulamada ve oturumunuzun açık kaldığı bilgisayarda, son açtığınız sayfaların ve gösterdiklerinin bir kopyası da saklanır. Böylece bunları bağlantı olmadan da okuyabilirsiniz. Kopyalar cihazınızdan çıkmaz. Çıkış yaptığınızda silinir ve 30 günden uzun kullanılmaz. Ortak bir bilgisayarda bunların hiçbiri saklanmaz.",
+          "Telefonunuzda, yüklü uygulamada ve oturumunuzun açık kaldığı bilgisayarda, son açtığınız sayfaların ve gösterdiklerinin bir kopyası da saklanır. Böylece bunları bağlantı olmadan da okuyabilirsiniz. Henüz gönderilemeyen mesajlarınız da orada bekler. Kopyalar cihazınızdan çıkmaz ve 30 günden uzun kullanılmaz. Çıkış yaptığınızda bunların hepsi silinir. Ortak bir bilgisayarda hiçbiri saklanmaz.",
         ],
       },
       {
