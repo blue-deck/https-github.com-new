@@ -104,17 +104,22 @@ function useWrittenText(pathname: string) {
       ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
         "input, textarea",
       ),
-    ].some((field) => field.value !== field.defaultValue);
+    ].some((field) => !isChoice(field) && field.value !== field.defaultValue);
     const note = ({ target }: Event) => {
-      const isChoice =
-        target instanceof HTMLInputElement &&
-        (target.type === "radio" || target.type === "checkbox");
-      if (!isChoice) written.current = true;
+      if (!isChoice(target)) written.current = true;
     };
     document.addEventListener("input", note, true);
     return () => document.removeEventListener("input", note, true);
   }, [pathname]);
   return written;
+}
+
+/** A box is ticked again quickly, and its value says nothing. */
+function isChoice(field: EventTarget | null) {
+  return (
+    field instanceof HTMLInputElement &&
+    (field.type === "radio" || field.type === "checkbox")
+  );
 }
 
 export function useLanguage() {

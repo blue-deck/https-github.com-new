@@ -1,6 +1,7 @@
 export type TurnstileRenderOptions = {
   sitekey: string;
   action?: string;
+  language?: string;
   theme?: "light" | "dark" | "auto";
   size?: "normal" | "compact" | "flexible";
   appearance?: "always" | "execute" | "interaction-only";

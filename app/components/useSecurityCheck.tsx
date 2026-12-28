@@ -108,6 +108,7 @@ export function useSecurityCheck(
           key={round}
           siteKey={siteKey}
           action={action}
+          language={language}
           boxLabel={c.box}
           waitLabel={c.trying}
           slow={slow}

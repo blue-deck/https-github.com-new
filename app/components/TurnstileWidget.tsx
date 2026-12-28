@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Language } from "../lib/languages";
 import { loadTurnstile } from "../lib/turnstileClient";
 import styles from "./TurnstileWidget.module.css";
 
@@ -11,6 +12,8 @@ const stalledRetryMs = 20_000;
 type TurnstileWidgetProps = {
   siteKey: string;
   action: string;
+  /** Of the words in the box itself. */
+  language: Language;
   /** Stands above the box that some people have to tick. */
   boxLabel: string;
   waitLabel: string;
@@ -28,6 +31,7 @@ type TurnstileWidgetProps = {
 export function TurnstileWidget({
   siteKey,
   action,
+  language,
   boxLabel,
   waitLabel,
   slow,
@@ -122,6 +126,7 @@ export function TurnstileWidget({
         widgetId = api.render(containerRef.current, {
           sitekey: siteKey,
           action,
+          language,
           theme: "light",
           size: widgetSize,
           // Most people are let through without seeing anything of it.
@@ -181,6 +186,7 @@ export function TurnstileWidget({
     }
 
     callbacksRef.current.onExpire();
+    callbacksRef.current.onBox(false);
     void initialize();
     document.addEventListener("visibilitychange", checkResumedToken);
 
@@ -191,7 +197,7 @@ export function TurnstileWidget({
       document.removeEventListener("visibilitychange", checkResumedToken);
       removeWidget();
     };
-  }, [action, siteKey, size]);
+  }, [action, language, siteKey, size]);
 
   const label =
     status === "box"
