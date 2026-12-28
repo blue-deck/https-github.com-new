@@ -1652,15 +1652,17 @@ form:has(> .formActions[data-bottom-bar])
 .dialogHeader > .iconButton {
   margin: -8px -8px 0 0;
 }
+/* As high as what is in it, and no higher than the window. Safari takes the
+   zero in "flex: 1" at its word and would show the title only. */
 .dialogForm {
   display: flex;
   min-height: 0;
-  flex: 1;
+  flex: 1 1 auto;
   flex-direction: column;
 }
 .dialogBody {
   min-height: 0;
-  flex: 1;
+  flex: 1 1 auto;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 4px 26px 24px;
