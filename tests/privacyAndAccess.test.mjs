@@ -444,8 +444,9 @@ test("the current legal version is one the database accepts", () => {
     .filter((name) => name >= "20261228090000")
     .map((name) => read(`supabase/migrations/${name}`))
     .join("\n");
-  assert.ok(
-    migrations.includes(`('${privacyPolicyVersion}', true)`),
-    "add the version to private.bluedeck_legal_versions first",
+  assert.equal(
+    privacyPolicyVersion,
+    [...migrations.matchAll(/\('(\d{4}-\d{2}-\d{2})', true\)/g)].at(-1)[1],
+    "the newest version of private.bluedeck_legal_versions is the one in use",
   );
 });

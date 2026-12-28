@@ -93,14 +93,18 @@ test("answers about other people for the administrator are not kept", async (t) 
   assert.deepEqual(device.kept(), []);
 });
 
-test("what is older than a month is not shown any more", async (t) => {
-  const { keepAnswer, keptAnswer } = opened(t);
+test("what is older than a month is not shown any more and goes", async (t) => {
+  const { device, keepAnswer, keptAnswer, tidyCopies } = opened(t);
   await keepAnswer(mert, "/api/yachts", { yachts: [] });
   const now = Date.now();
   t.mock.method(Date, "now", () => now + 29 * day);
+  await keepAnswer(mert, "/api/messages", { conversations: [] });
+  await tidyCopies();
   assert.ok(await keptAnswer(mert, "/api/yachts"));
   t.mock.method(Date, "now", () => now + 31 * day);
   assert.equal(await keptAnswer(mert, "/api/yachts"), null);
+  await tidyCopies();
+  assert.deepEqual(inStore(device, answersOf(mert)), ["/api/messages"]);
 });
 
 test("only the newest hundred answers stay", async (t) => {

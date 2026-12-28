@@ -70,9 +70,16 @@ export async function keptAnswer(userId: string, address: string) {
   const kept = await caches.match(withoutDay(address), {
     cacheName: answersOf(userId),
   });
-  const at = Number(kept?.headers.get(keptAtHeader));
-  if (!kept || Date.now() - at > longestKept) return null;
-  return { data: (await kept.json()) as unknown, at };
+  if (!kept || isOutdated(kept)) return null;
+  return { data: (await kept.json()) as unknown, at: keptAt(kept) };
+}
+
+function keptAt(kept: Response) {
+  return Number(kept.headers.get(keptAtHeader));
+}
+
+function isOutdated(kept: Response) {
+  return Date.now() - keptAt(kept) > longestKept;
 }
 
 /** The server says that this does not exist any more. */
@@ -195,13 +202,20 @@ async function keep(
 
 /**
  * Deletes what this device may not keep: everything after signing out and on a
- * shared computer, otherwise what belongs to another account.
+ * shared computer, otherwise what belongs to another account or is too old.
  */
 export async function tidyCopies() {
   if (!("caches" in window)) return;
   const { userId } = readPersistedSupabaseBrowserSession();
   const kept = keepsCopies(userId) ? [pagesStore, answersOf(userId)] : [];
   const names = await caches.keys();
+  if (kept.length && names.includes(answersOf(userId))) {
+    const answers = await caches.open(answersOf(userId));
+    for (const address of await answers.keys()) {
+      const answer = await answers.match(address);
+      if (answer && isOutdated(answer)) await answers.delete(address);
+    }
+  }
   await Promise.all(
     names
       .filter((name) => name === pagesStore || name.startsWith(answersStore))
