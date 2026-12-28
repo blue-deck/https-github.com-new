@@ -1,15 +1,22 @@
-/* Small pictures of BlueDeck, drawn with the colours of the real pages. */
+/* Small pictures of BlueDeck, drawn with the parts of the real pages. */
 
 .preview {
+  --inset: 22px;
   width: 100%;
   max-width: 460px;
-  padding: 20px 22px 22px;
+  overflow: hidden;
+  padding-bottom: 8px;
+  border: 1px solid #e0e8ef;
   border-radius: 16px;
   background: #fff;
-  box-shadow: 0 18px 44px rgb(2 12 26 / 32%);
+  box-shadow: 0 10px 30px rgb(7 31 60 / 8%);
   color: var(--bluedeck-ink);
   font-size: 14px;
   line-height: 1.5;
+}
+[data-on-dark] .preview {
+  border-color: transparent;
+  box-shadow: 0 18px 44px rgb(2 12 26 / 32%);
 }
 
 .head {
@@ -18,6 +25,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 2px 14px;
+  padding: 20px var(--inset) 6px;
 }
 .head strong {
   font-size: 17px;
@@ -31,23 +39,32 @@
   font-size: 13px;
 }
 
+.yacht {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 2;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+
 .progress {
   display: grid;
   gap: 8px;
-  margin-top: 12px;
+  padding: 6px var(--inset) 0;
 }
 
-.preview ul {
-  margin-top: 8px;
+.tasks {
+  padding: 8px var(--inset) 0;
 }
-.preview li {
+.tasks li {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 11px 0;
   border-bottom: 1px solid var(--bluedeck-hairline);
 }
-.preview li > span {
+.tasks li > span {
   display: grid;
   width: 26px;
   height: 26px;
@@ -56,13 +73,13 @@
   border: 2px solid #c5d3de;
   border-radius: 8px;
 }
-.preview li svg {
+.tasks li svg {
   width: 14px;
   height: 14px;
   color: #fff;
   stroke-width: 3;
 }
-.preview li[data-done] > span {
+.tasks li[data-done] > span {
   border-color: #0b7f73;
   background: #0b7f73;
 }
@@ -71,7 +88,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  margin-top: 16px;
+  padding: 16px var(--inset) 14px;
 }
 .photos img {
   display: block;
@@ -79,4 +96,61 @@
   height: auto;
   margin-bottom: 6px;
   border-radius: 10px;
+}
+
+/* A sheet of paper, like the form that is printed. */
+.form {
+  padding: 22px var(--inset) 14px;
+  color: #10263f;
+  font-size: 12px;
+}
+.form > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.form strong {
+  font-size: 18px;
+  font-weight: 700;
+}
+.form dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 14px 0 10px;
+  border: 1px solid #6b7c8d;
+}
+.form dl > div {
+  padding: 7px 9px;
+}
+.form dl > div + div {
+  border-left: 1px solid #6b7c8d;
+}
+.form dt,
+.form th {
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.form table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.form :is(th, td) {
+  padding: 7px 8px;
+  border: 1px solid #6b7c8d;
+  text-align: left;
+  vertical-align: top;
+}
+.form th {
+  background: #f1f5f8;
+}
+
+@media (max-width: 767px) {
+  .preview {
+    --inset: 18px;
+    max-width: none;
+  }
+  .form {
+    padding: 18px 14px 8px;
+  }
 }

@@ -1,0 +1,96 @@
+/* An article: a calm column of text that is easy to read. */
+
+.article header {
+  margin-bottom: 28px;
+}
+.about {
+  display: block;
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  background: var(--bluedeck-tint-strong);
+  object-fit: cover;
+}
+
+.text {
+  max-width: 63ch;
+  margin: 34px 0 42px;
+  color: #2c4258;
+  font-size: 18px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.text p + p,
+.text ul {
+  margin-top: 18px;
+}
+.text h2 {
+  margin: 42px 0 12px;
+  color: var(--bluedeck-ink);
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.text section {
+  scroll-margin-top: 12px;
+}
+.text ul {
+  padding-left: 1.2em;
+  list-style: disc;
+}
+.text li + li {
+  margin-top: 8px;
+}
+.text li::marker {
+  color: var(--bluedeck-accent-on-light);
+}
+.text .takeaway {
+  padding-left: 20px;
+  border-left: 3px solid var(--bluedeck-outline);
+  color: var(--bluedeck-ink);
+  font-size: 20px;
+  line-height: 1.6;
+}
+
+.others {
+  margin-top: 56px;
+}
+.others h2 {
+  margin-bottom: 16px;
+  color: var(--bluedeck-ink);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 767px) {
+  .cover {
+    aspect-ratio: 3 / 2;
+    border-radius: 12px;
+  }
+  .text {
+    margin: 26px 0 32px;
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .text h2 {
+    margin-top: 34px;
+    font-size: 22px;
+  }
+  .text .takeaway {
+    padding-left: 16px;
+    font-size: 18px;
+  }
+  .others {
+    margin-top: 40px;
+  }
+}

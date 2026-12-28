@@ -1,4 +1,9 @@
-/* Articles as cards. The whole card leads to its article. */
+/* Articles as cards. The whole card leads to its article. They stand next to
+   each other where there is room for them, whatever the screen. */
+
+.space {
+  container-type: inline-size;
+}
 
 .cards {
   display: grid;
@@ -42,7 +47,7 @@
   gap: 6px;
   padding: 18px 20px;
 }
-.card h3 {
+.card :is(h2, h3) {
   overflow-wrap: anywhere;
   color: var(--bluedeck-ink);
   font-size: 18px;
@@ -75,7 +80,7 @@
   font-size: 13px;
 }
 
-@media (max-width: 1023px) {
+@container (max-width: 940px) {
   .cards {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
@@ -89,7 +94,7 @@
     flex-shrink: 0;
   }
 }
-@media (max-width: 767px) {
+@container (max-width: 600px) {
   .card {
     align-items: center;
     padding: 12px;
@@ -102,7 +107,7 @@
   .card > div {
     padding: 0 4px 0 14px;
   }
-  .card h3 {
+  .card :is(h2, h3) {
     font-size: 16px;
   }
   .text {

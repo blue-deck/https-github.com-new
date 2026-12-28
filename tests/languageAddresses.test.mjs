@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
 import { loadModule } from "./helpers/loadModule.mjs";
-import { pageAddresses } from "./helpers/pages.mjs";
+import { pageAddresses, pageExists } from "./helpers/pages.mjs";
 
 // The rules are judged by the framework's own reading of them.
 const require = createRequire(import.meta.url);
@@ -139,6 +139,19 @@ test("the inner addresses lead to the ones everybody knows", async () => {
     assert.deepEqual(await delivered(address, turkish), { redirect });
   }
   assert.deepEqual(await delivered("/contact"), { redirect: "/support" });
+});
+
+test("addresses that were given out earlier still lead somewhere", async () => {
+  for (const [address, redirect] of [
+    ["/guides", "/blog"],
+    ["/guides/crew-cv-hazirlama", "/blog/yacht-crew-cv"],
+    ["/guides/first-week-onboard", "/blog/first-week-onboard"],
+    ["/services", "/yacht-os"],
+    ["/management", "/yacht-os"],
+  ]) {
+    assert.deepEqual(await delivered(address), { redirect });
+    assert.ok(pageExists(redirect), redirect);
+  }
 });
 
 test("a program sees the same address as the visitor", () => {

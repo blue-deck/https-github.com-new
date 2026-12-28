@@ -127,6 +127,133 @@
   color: #0b7f73;
 }
 
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 22px 32px;
+  counter-reset: step;
+}
+.steps li {
+  counter-increment: step;
+}
+.steps li::before {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  place-items: center;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--bluedeck-primary);
+  color: #fff;
+  content: counter(step);
+  font-size: 16px;
+  font-weight: 700;
+}
+.steps strong {
+  color: var(--bluedeck-ink);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.steps p {
+  margin-top: 4px;
+  color: var(--bluedeck-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* Questions stand exactly below the title of their card. */
+.question {
+  border-top: 1px solid var(--bluedeck-hairline);
+}
+
+.question > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 14px 22px;
+  color: var(--bluedeck-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  list-style: none;
+}
+.question > summary::-webkit-details-marker {
+  display: none;
+}
+.question > summary:hover {
+  background: #f8fbfd;
+}
+.question > summary:focus-visible {
+  outline: 3px solid var(--bluedeck-focus);
+  outline-offset: -3px;
+}
+.question > summary svg {
+  flex-shrink: 0;
+  color: var(--bluedeck-muted);
+  transition: transform 180ms ease;
+}
+.question[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.question > p {
+  max-width: 68ch;
+  padding: 0 22px 12px;
+  color: var(--bluedeck-muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.question > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -6px 22px 8px;
+  color: var(--bluedeck-accent-on-light);
+  font-size: 15px;
+  font-weight: 650;
+}
+.question > a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.question:first-child {
+  border-top: 0;
+}
+
+.showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+  align-items: center;
+  gap: 40px 56px;
+  padding: 52px 56px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #052440 30%, #0c4a6b);
+}
+.words :is(h1, h2) {
+  text-wrap: balance;
+  color: #fff;
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.words h1 {
+  font-size: clamp(30px, 4.4vw, 46px);
+  line-height: 1.12;
+}
+.words p {
+  max-width: 40ch;
+  margin: 14px 0 26px;
+  color: #cbd8e6;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
 .closing {
   display: flex;
   align-items: center;
@@ -159,6 +286,14 @@
   gap: 10px;
 }
 
+@media (max-width: 1023px) {
+  .showcase {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px;
+    padding: 40px;
+  }
+}
+
 @media (max-width: 767px) {
   .section {
     grid-template-columns: minmax(0, 1fr);
@@ -171,6 +306,26 @@
     grid-template-columns: minmax(0, 1fr);
     padding: 15px 18px;
   }
+  .steps li {
+    display: flex;
+    gap: 16px;
+  }
+  .steps li::before {
+    margin-bottom: 0;
+  }
+  .question > :is(summary, p) {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+  .question > a {
+    margin-right: 18px;
+    margin-left: 18px;
+  }
+  .showcase {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 28px 18px 18px;
+    border-radius: 20px;
+  }
   .closing {
     flex-direction: column;
     align-items: stretch;
@@ -179,5 +334,11 @@
   }
   .closingActions > * {
     flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .question > summary svg {
+    transition: none;
   }
 }

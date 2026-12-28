@@ -1,4 +1,4 @@
-import { ArrowRight, Check, type LucideIcon } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import styles from "./blocks.module.css";
@@ -85,6 +85,72 @@ export function CheckList({ items }: { items: readonly string[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** What to do, one after the other. */
+export function Steps({
+  items,
+}: {
+  items: ReadonlyArray<{ title: string; text: string }>;
+}) {
+  return (
+    <ol className={styles.steps}>
+      {items.map(({ title, text }) => (
+        <li key={title}>
+          <div>
+            <strong>{title}</strong>
+            <p>{text}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export type Question = {
+  question: string;
+  answer: string;
+  link?: { href: string; label: string };
+};
+
+/** Questions that open with a tap; they belong into a card. */
+export function Questions({ items }: { items: readonly Question[] }) {
+  return items.map(({ question, answer, link }) => (
+    <details key={question} className={styles.question}>
+      <summary>
+        {question}
+        <ChevronDown size={18} aria-hidden />
+      </summary>
+      <p>{answer}</p>
+      {link ? <Link href={link.href}>{link.label}</Link> : null}
+    </details>
+  ));
+}
+
+/** Words beside a picture on navy: the one strong accent of a page. */
+export function Showcase({
+  level: Heading = "h2",
+  title,
+  text,
+  action,
+  children,
+}: {
+  level?: "h1" | "h2";
+  title: string;
+  text: string;
+  action: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className={styles.showcase} data-on-dark>
+      <div className={styles.words}>
+        <Heading>{title}</Heading>
+        <p>{text}</p>
+        {action}
+      </div>
+      {children}
+    </section>
   );
 }
 

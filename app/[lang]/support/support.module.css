@@ -4,8 +4,6 @@
 }
 
 .topics {
-  /* The questions stand exactly below the title of their card. */
-  --inset: 18px;
   display: grid;
   align-content: start;
   gap: 20px;
@@ -23,70 +21,6 @@
   margin-top: 20px;
 }
 
-.question {
-  border-top: 1px solid var(--bluedeck-hairline);
-}
-
-.question > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 56px;
-  padding: 14px var(--inset);
-  color: var(--bluedeck-ink);
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.4;
-  cursor: pointer;
-  list-style: none;
-}
-.question > summary::-webkit-details-marker {
-  display: none;
-}
-.question > summary:hover {
-  background: #f8fbfd;
-}
-.question > summary:focus-visible {
-  outline: 3px solid var(--bluedeck-focus);
-  outline-offset: -3px;
-}
-.question > summary svg {
-  flex-shrink: 0;
-  color: var(--bluedeck-muted);
-  transition: transform 180ms ease;
-}
-.question[open] > summary svg {
-  transform: rotate(180deg);
-}
-
-.question > p {
-  max-width: 68ch;
-  padding: 0 var(--inset) 12px;
-  color: var(--bluedeck-muted);
-  font-size: 15px;
-  line-height: 1.65;
-}
-.question > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin: -6px var(--inset) 8px;
-  color: var(--bluedeck-accent-on-light);
-  font-size: 15px;
-  font-weight: 650;
-}
-.question > a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-@media (min-width: 768px) {
-  .topics {
-    --inset: 22px;
-  }
-}
-
 @media (min-width: 1024px) {
   .layout {
     grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
@@ -96,11 +30,5 @@
     position: sticky;
     top: 28px;
     align-self: start;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .question > summary svg {
-    transition: none;
   }
 }

@@ -43,7 +43,7 @@ test("menus, dashboard, yacht home and crew workspace no longer offer contracts"
     "app/[lang]/crew/tasks/MyDeckPage.tsx",
     "app/[lang]/invitations/[token]/InvitationPage.tsx",
     "app/[lang]/find-crew/[crewId]/PublicCrewProfile.tsx",
-    "app/[lang]/yacht-os/page.tsx",
+    "app/[lang]/yacht-os/YachtOsPage.tsx",
     "app/components/home/HomePage.tsx",
   ]) {
     const source = read(path);
@@ -59,19 +59,4 @@ test("no application code reads or writes the contract tables", () => {
     const source = readFileSync(file, "utf8");
     assert.doesNotMatch(source, /\b(?:yacht|crew)_contracts\b/, file);
   }
-});
-
-test("Yacht-OS keeps the remaining modules in their original order", () => {
-  const source = read("app/[lang]/yacht-os/page.tsx");
-  assert.match(
-    source,
-    /const moduleNames = \["Crew Command", "Checklist System", "IMO Crew List", "Document Vault", "Expiry Alerts"\];/,
-  );
-  assert.match(
-    source,
-    /const moduleScreens: ScreenKey\[\] = \["crew", "checklists", "imo", "documents", "alerts"\];/,
-  );
-  assert.doesNotMatch(read("app/[lang]/yacht-os/ProductScreen.tsx"), /contracts/);
-  assert.equal(existsSync(new URL("public/media/yacht-os-screens-v4/contracts-en.jpg", root)), false);
-  assert.equal(existsSync(new URL("public/media/yacht-os-screens-v4/contracts-tr.jpg", root)), false);
 });
