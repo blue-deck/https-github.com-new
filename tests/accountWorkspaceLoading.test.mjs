@@ -75,7 +75,7 @@ function harness(options = {}) {
 
 test("profile account lookup failure stays retryable instead of redirecting away", async () => {
   const fixture = harness({ capabilities: async () => { throw new Error("no connection"); } });
-  await pageFunction("app/profile/page.tsx", "loadProfile", fixture.context)();
+  await pageFunction("app/[lang]/profile/page.tsx", "loadProfile", fixture.context)();
   assert.equal(fixture.state.loadFailed, true);
   assert.equal(fixture.state.loading, false);
   assert.deepEqual(fixture.redirects, []);
@@ -84,13 +84,13 @@ test("profile account lookup failure stays retryable instead of redirecting away
 
 test("the profile opens for its owner, and only where there is one", async () => {
   const fixture = harness();
-  await pageFunction("app/profile/page.tsx", "loadProfile", fixture.context)();
+  await pageFunction("app/[lang]/profile/page.tsx", "loadProfile", fixture.context)();
   assert.equal(fixture.state.loadFailed, false);
   assert.equal(fixture.state.loading, false);
   assert.equal(fixture.state.profile.user_id, user.id);
 
   const owner = harness({ capabilities: async () => ({ role: "owner", canUseCrewWorkspace: false }) });
-  await pageFunction("app/profile/page.tsx", "loadProfile", owner.context)();
+  await pageFunction("app/[lang]/profile/page.tsx", "loadProfile", owner.context)();
   assert.deepEqual(owner.redirects, ["/dashboard"]);
   assert.equal(owner.queries.length, 0);
 });
@@ -101,7 +101,7 @@ test("a missing or unreadable profile cannot create a duplicate or expose a phan
       data: null,
       error: missingProfile && !mutation ? null : { message: "new row violates row-level security policy" },
     }) });
-    await pageFunction("app/profile/page.tsx", "loadProfile", fixture.context)();
+    await pageFunction("app/[lang]/profile/page.tsx", "loadProfile", fixture.context)();
     assert.equal(fixture.state.loadFailed, true);
     assert.equal(fixture.state.loading, false);
     assert.equal(fixture.state.profile, undefined);
@@ -113,7 +113,7 @@ test("a missing or unreadable profile cannot create a duplicate or expose a phan
 test("a profile is never written into the account of somebody else", async () => {
   const fixture = harness();
   const said = [];
-  const save = pageFunction("app/profile/page.tsx", "persistProfile", {
+  const save = pageFunction("app/[lang]/profile/page.tsx", "persistProfile", {
     ...fixture.context, anotherAccount: "another account", notify: { error: (text) => said.push(text) },
   });
   // Somebody else has logged in in another window since this page was opened.
@@ -130,14 +130,14 @@ test("expired sessions return to login while auth network failures remain retrya
     { name: "AuthApiError", status: 400, code: "session_expired" },
   ]) {
     const fixture = harness({ authResult: { data: { user: null }, error } });
-    await pageFunction("app/profile/page.tsx", "loadProfile", fixture.context)();
+    await pageFunction("app/[lang]/profile/page.tsx", "loadProfile", fixture.context)();
     assert.deepEqual(fixture.redirects, ["/login"]);
     assert.equal(fixture.state.loading, true);
     assert.equal(fixture.state.loadFailed, false);
     assert.equal(fixture.queries.length, 0);
   }
   const fixture = harness({ authResult: { data: { user: null }, error: { name: "AuthRetryableFetchError", status: 503 } } });
-  await pageFunction("app/profile/page.tsx", "loadProfile", fixture.context)();
+  await pageFunction("app/[lang]/profile/page.tsx", "loadProfile", fixture.context)();
   assert.equal(fixture.redirects.length, 0);
   assert.equal(fixture.state.loading, false);
   assert.equal(fixture.state.loadFailed, true);

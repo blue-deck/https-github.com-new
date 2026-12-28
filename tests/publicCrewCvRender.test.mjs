@@ -137,7 +137,7 @@ function loadModules() {
   const overrides = new Map([
     [new URL("app/components/CvScaleFrame.tsx", root).href, { CvScaleFrame: ({ children }) => children }],
     [new URL("app/components/BlueDeckLogo.tsx", root).href, { BlueDeckMark: () => null }],
-    [new URL("app/crew/[crewId]/CrewCvClient.tsx", root).href, { CrewCvClient: ({ crewId }) => React.createElement("div", { "data-crew-id": crewId }) }],
+    [new URL("app/[lang]/crew/[crewId]/CrewCvClient.tsx", root).href, { CrewCvClient: ({ crewId }) => React.createElement("div", { "data-crew-id": crewId }) }],
   ]);
 
   function loadLocalModule(file) {
@@ -169,8 +169,8 @@ function loadModules() {
 
   return {
     data: loadLocalModule(new URL("app/lib/crewCvDataServer.ts", root)),
-    view: loadLocalModule(new URL("app/crew/[crewId]/CrewCvDocument.tsx", root)),
-    page: loadLocalModule(new URL("app/crew/[crewId]/page.tsx", root)),
+    view: loadLocalModule(new URL("app/[lang]/crew/[crewId]/CrewCvDocument.tsx", root)),
+    page: loadLocalModule(new URL("app/[lang]/crew/[crewId]/page.tsx", root)),
   };
 }
 
@@ -222,9 +222,9 @@ test("Open CV page HTML is a shell without crew data", async () => {
   const { page } = loadModules();
   const markup = renderToStaticMarkup(await page.default({ params: Promise.resolve({ crewId }) }));
   assert.equal(markup, `<div data-crew-id="${crewId}"></div>`);
-  assert.equal(page.metadata.title, "Crew CV | BlueDeck");
-  assert.deepEqual(page.metadata.robots, { index: false, follow: false });
-  assert.equal(typeof page.generateMetadata, "undefined");
+  const metadata = await page.generateMetadata({ params: Promise.resolve({ lang: "en", crewId }) });
+  assert.equal(metadata.title, "Crew CV | BlueDeck");
+  assert.deepEqual(metadata.robots, { index: false, follow: false });
 });
 
 test("Open CV does not publish an incomplete CV when selected records fail to load", async () => {

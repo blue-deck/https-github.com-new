@@ -10,7 +10,7 @@ async function source(path) {
 
 test("browser chrome stays white across regular, installed, and offline routes", async () => {
   const [layout, globalStyles, manifest, serviceWorker] = await Promise.all([
-    source("app/layout.tsx"),
+    source("app/[lang]/layout.tsx"),
     source("app/globals.css"),
     source("app/manifest.ts"),
     source("public/sw.js"),

@@ -1,7 +1,6 @@
 "use client";
 
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import {
   dismissNotice,
@@ -12,6 +11,7 @@ import {
   type Notice,
   type NoticeTone,
 } from "../lib/feedback";
+import { useSitePath } from "../lib/useSitePath";
 import { ConfirmationDialog } from "./ConfirmationDialog";
 import { useLanguage } from "./LanguageProvider";
 
@@ -35,7 +35,7 @@ export function FeedbackHost() {
     getFeedbackState,
     getServerFeedbackState,
   );
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const previousPathname = useRef(pathname);
   const noticesRef = useRef<HTMLDivElement>(null);
   const newestNotice = notices.at(-1)?.id;

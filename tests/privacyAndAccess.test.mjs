@@ -367,7 +367,7 @@ test("photos lose hidden camera details before other people receive them", async
 
 test("a CV claims nothing the crew member did not write", () => {
   const { CrewCvDocument } = loadModule(
-    "app/crew/[crewId]/CrewCvDocument.tsx",
+    "app/[lang]/crew/[crewId]/CrewCvDocument.tsx",
     {
       "app/components/BlueDeckLogo.tsx": { BlueDeckMark: () => null },
       "app/components/CrewBackLink.tsx": { CrewBackLink: () => null },
@@ -398,9 +398,9 @@ test("a CV claims nothing the crew member did not write", () => {
   );
 
   for (const path of [
-    "app/profile/page.tsx",
+    "app/[lang]/profile/page.tsx",
     "app/lib/cvPdfDownload.ts",
-    "app/crew/[crewId]/CrewCvDocument.tsx",
+    "app/[lang]/crew/[crewId]/CrewCvDocument.tsx",
   ]) {
     assert.doesNotMatch(
       read(path),
@@ -411,10 +411,10 @@ test("a CV claims nothing the crew member did not write", () => {
 });
 
 test("both languages of the legal pages say the same and match the product", () => {
-  const privacy = loadModule("app/privacy/content.ts").privacyContent;
-  const terms = loadModule("app/terms/content.ts").termsContent;
+  const privacy = loadModule("app/[lang]/privacy/content.ts").privacyContent;
+  const terms = loadModule("app/[lang]/terms/content.ts").termsContent;
   const deletion = loadModule(
-    "app/account-deletion/content.ts",
+    "app/[lang]/account-deletion/content.ts",
   ).accountDeletionContent;
   for (const content of [privacy, terms, deletion]) {
     const outline = (language) =>

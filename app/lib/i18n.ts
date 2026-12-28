@@ -1,15 +1,9 @@
 import { generatedPhraseTranslations } from "./phraseTranslations.generated";
 import { messageTurkishPhrases } from "./phraseTranslations.messages";
 import { reviewedTurkishPhrases } from "./phraseTranslations.reviewed";
+import type { Language } from "./languages";
 
-export const languages = [
-  { code: "en", label: "EN", flag: "🇬🇧", name: "English" },
-  { code: "tr", label: "TR", flag: "🇹🇷", name: "Türkçe" },
-] as const;
-
-export type Language = (typeof languages)[number]["code"];
-
-export const defaultLanguage: Language = "en";
+export * from "./languages";
 export const languageStorageKey = "bluedeck.language";
 
 const en = {
@@ -509,10 +503,6 @@ export function translatePhrase(phrase: string, language: Language): string {
     normalizedPhraseTranslations[normalized.toLocaleLowerCase("en-US")]?.[language] ||
     phrase
   );
-}
-
-export function isLanguage(value: unknown): value is Language {
-  return languages.some((language) => language.code === value);
 }
 
 export type { TranslationKey };

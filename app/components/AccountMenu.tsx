@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   BriefcaseBusiness,
@@ -26,6 +25,7 @@ import { languages } from "../lib/i18n";
 import { useMemberData } from "../lib/memberApi";
 import { unreadAddress, type UnreadOverview } from "../lib/notifications";
 import { holdPageScroll } from "../lib/pageScroll";
+import { useSitePath } from "../lib/useSitePath";
 import { endWebBrowserSession } from "../lib/webBrowserSession";
 import { useLanguage } from "./LanguageProvider";
 import { NotificationBell } from "./NotificationBell";
@@ -42,7 +42,7 @@ export function AccountMenu({
   userId: string;
   onOpen: () => void;
 }) {
-  const pathname = usePathname() || "/dashboard";
+  const pathname = useSitePath();
   const { language, setLanguage, t } = useLanguage();
   const { person, capabilities } = useAccountAccess();
   const [menuOpen, setMenuOpen] = useState(false);

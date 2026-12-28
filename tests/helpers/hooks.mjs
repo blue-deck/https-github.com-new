@@ -60,6 +60,7 @@ export function stage() {
         running.end = effect();
       });
     },
+    useLayoutEffect: (effect, needs) => hooks.useEffect(effect, needs),
     useSyncExternalStore(subscribe, read) {
       const { draw } = drawn;
       hooks.useEffect(() => subscribe(draw), [subscribe]);

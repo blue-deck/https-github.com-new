@@ -1,7 +1,6 @@
 "use client";
 
 import { WifiOff } from "lucide-react";
-import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { clearLegacySensitiveClientStorage } from "../lib/clientStorageSecurity";
 import { formatMoment } from "../lib/dates";
@@ -10,8 +9,9 @@ import { askToLogIn, confirmShownData, useAgeOfScreen } from "../lib/memberApi";
 import { isMemberPage } from "../lib/memberPages";
 import { isSaving } from "../lib/saving";
 import { useSignedInUser } from "../lib/signedInUser";
-import { resumeSending } from "../messages/outbox";
-import { tidyUnsent } from "../messages/unsent";
+import { resumeSending } from "../[lang]/messages/outbox";
+import { tidyUnsent } from "../[lang]/messages/unsent";
+import { useSitePath } from "../lib/useSitePath";
 import { useLanguage } from "./LanguageProvider";
 
 const copy = {
@@ -37,7 +37,7 @@ const betweenAttempts = 30_000;
 
 /** Between BlueDeck and the device: the connection, and what stays here. */
 export function PlatformBridge() {
-  const pathname = usePathname() || "/";
+  const pathname = useSitePath();
   const userId = useSignedInUser();
   const forMembers = isMemberPage(pathname);
   const sends = Boolean(userId) && forMembers;

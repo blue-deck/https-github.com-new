@@ -221,14 +221,29 @@ test("only pages of a member are kept, and only where they can be opened", async
   await keepPage(mert, "/jobs");
   await keepPage(mert, "/admin/reports");
   await keepPage("", "/dashboard");
-  device.worker = false;
-  await keepPage(mert, "/dashboard");
   assert.deepEqual(device.requests, []);
 
-  device.worker = true;
   device.answer = () => new Response(html("build-1"), { status: 500 });
   await keepPage(mert, "/dashboard");
   assert.deepEqual(device.kept(), []);
+});
+
+test("the first page waits for the worker that answers with it", async (t) => {
+  const { device, keepPage } = opened(t, { worker: false });
+  const keeping = keepPage(mert, "/dashboard");
+  await settle();
+  assert.deepEqual(device.requests, []);
+  device.worker = true;
+  await keeping;
+  assert.deepEqual(inStore(device, "bluedeck-pages"), ["/dashboard"]);
+
+  // Somebody who signs out in the meantime leaves nothing behind.
+  const other = opened(t, { worker: false });
+  const late = other.keepPage(mert, "/dashboard");
+  other.device.signIn("");
+  other.device.worker = true;
+  await late;
+  assert.deepEqual(other.device.requests, []);
 });
 
 test("a page without one of its files is not kept", async (t) => {

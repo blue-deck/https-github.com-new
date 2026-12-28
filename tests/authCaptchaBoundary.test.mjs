@@ -32,7 +32,7 @@ test("Supabase Auth remains the sole CAPTCHA enforcement boundary", async () => 
 
   // The sign-in service checks the present password itself. A second login
   // would need another captcha.
-  const settings = await source("app/settings/PasswordDialog.tsx");
+  const settings = await source("app/[lang]/settings/PasswordDialog.tsx");
   assert.doesNotMatch(settings, /auth\.signInWithPassword/);
   assert.match(settings, /current_password:/);
 });

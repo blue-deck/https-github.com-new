@@ -6,7 +6,7 @@ import { loadModule } from "./helpers/loadModule.mjs";
 const { messageText, messagesWaitingText, notificationText } = loadModule(
   "app/lib/notificationTexts.ts",
 );
-const { notificationLook } = loadModule("app/notifications/looks.ts");
+const { notificationLook } = loadModule("app/[lang]/notifications/looks.ts");
 
 const migration = readFileSync(
   new URL(

@@ -2,7 +2,7 @@
 
 import { Bell } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import {
   clearShownNews,
@@ -23,6 +23,7 @@ import {
   unreadAddress,
   type UnreadOverview,
 } from "../lib/notifications";
+import { useSitePath } from "../lib/useSitePath";
 import { useLanguage } from "./LanguageProvider";
 
 const copy = {
@@ -35,7 +36,7 @@ const copy = {
  * rest of the site and the device up to date about it.
  */
 export function NotificationBell({ userId }: { userId: string }) {
-  const pathname = usePathname() || "/";
+  const pathname = useSitePath();
   const c = copy[useLanguage().language];
   const overview = useMemberData<UnreadOverview>(
     userId ? unreadAddress : null,

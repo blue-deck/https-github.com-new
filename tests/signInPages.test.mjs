@@ -184,14 +184,14 @@ function open(
 }
 
 const refused = (code, wait = 0) => ({ ok: false, code, wait });
-const login = ["app/login/LoginForm.tsx", "LoginForm", { siteKey: "key" }];
+const login = ["app/[lang]/login/LoginForm.tsx", "LoginForm", { siteKey: "key" }];
 const signup = (role) => [
-  "app/signup/[type]/SignupForm.tsx",
+  "app/[lang]/signup/[type]/SignupForm.tsx",
   "SignupForm",
   { role, siteKey: "key" },
 ];
 const forgot = [
-  "app/forgot-password/ForgotPassword.tsx",
+  "app/[lang]/forgot-password/ForgotPassword.tsx",
   "ForgotPassword",
   { siteKey: "key" },
 ];
@@ -409,7 +409,7 @@ test("a button that was pressed too early counts once the page is ready", async 
 });
 
 test("until then the form waits, and a password never gets into the address", () => {
-  const source = readFileSync("app/layout.tsx", "utf8");
+  const source = readFileSync("app/[lang]/layout.tsx", "utf8");
   const [, script] = source.match(/beforeFirstPaint = `([^`]+)`/);
   const heard = {};
   const document = {
@@ -495,7 +495,7 @@ test("the link can be sent again", async (t) => {
 
 test("a new account begins with its type", () => {
   const html = drawing({ language: "tr" }).draw(
-    "app/signup/ChooseAccountType.tsx",
+    "app/[lang]/signup/ChooseAccountType.tsx",
     "ChooseAccountType",
   );
   assert.deepEqual(

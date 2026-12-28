@@ -1,10 +1,12 @@
 import { readdirSync } from "node:fs";
 
-const app = new URL("../../app/", import.meta.url);
+const app = new URL("../../app/[lang]/", import.meta.url);
 
 /** The addresses of all pages, such as "/jobs" and "/jobs/[id]". */
 export const pageAddresses = readdirSync(app, { recursive: true })
   .filter((path) => /(^|\/)page\.tsx$/.test(path))
+  // Every address nobody knows leads there.
+  .filter((path) => !path.startsWith("[...address]/"))
   .map(
     (path) =>
       `/${path

@@ -17,8 +17,8 @@ function recovery(look = async () => ({})) {
       return look();
     },
   };
-  const steps = loadModule("app/reset-password/recovery.ts", {
-    "../lib/supabase": { supabase: { auth } },
+  const steps = loadModule("app/[lang]/reset-password/recovery.ts", {
+    "app/lib/supabase.ts": { supabase: { auth } },
   });
   return Object.assign(did, steps);
 }
@@ -214,7 +214,7 @@ function page(t, answers) {
     asked.push([name, given]);
     return answers[name].shift();
   };
-  const { ResetPassword } = loadModule("app/reset-password/ResetPassword.tsx", {
+  const { ResetPassword } = loadModule("app/[lang]/reset-password/ResetPassword.tsx", {
     react,
     "next/link": { __esModule: true, default: "a" },
     "app/components/LanguageProvider.tsx": {
@@ -223,7 +223,7 @@ function page(t, answers) {
     "app/components/signin/SignInPage.tsx": {
       SignInPage: ({ children }) => children,
     },
-    "app/reset-password/recovery.ts": {
+    "app/[lang]/reset-password/recovery.ts": {
       openRecovery: say("open"),
       confirmRecovery: say("confirm"),
       savePassword: say("save"),

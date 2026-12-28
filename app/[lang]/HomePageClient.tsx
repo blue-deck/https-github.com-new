@@ -1,0 +1,300 @@
+"use client";
+
+import { getImageProps } from "next/image";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import {
+  ArrowRight,
+  Search,
+  X,
+} from "lucide-react";
+import { PublicFooter } from "../components/PublicSiteChrome";
+import { useLanguage } from "../components/LanguageProvider";
+import { parsePublicJobCards, type PublicJobCard } from "./jobs/job-data";
+import { useJobListingViewer } from "./jobs/JobListingAction";
+import {
+  PublicJobListingCard,
+  PublicJobListingSkeleton,
+} from "./jobs/PublicJobListingCard";
+import styles from "./homepage.module.css";
+import homeStyles from "./homeContent.module.css";
+import { HomePageSections, departmentLabel, homeCopy } from "./HomePageSections";
+import { DesktopReferenceHero } from "./DesktopReferenceHero";
+import { DesktopHomeSearch } from "./DesktopHomeSearch";
+import type { YachtDepartmentId } from "../lib/yachtOperations";
+import type { GuideLanguage, GuideSummary } from "./blog/_components/guide-index";
+
+type LoadState = "loading" | "ready" | "error";
+
+const opportunityDepartments = [
+  "Command",
+  "Engineering",
+  "Deck",
+  "Interior",
+  "Galley",
+] as const satisfies readonly YachtDepartmentId[];
+
+// Tablet and phone art direction remains independent of the desktop artwork.
+const { props: tabletHeroImage } = getImageProps({
+  src: "/media/bluedeck-yacht-hero-v2.webp",
+  alt: "",
+  fill: true,
+  quality: 90,
+  sizes: "100vw",
+});
+const { props: mobileHeroImage } = getImageProps({
+  src: "/media/bluedeck-mobile-cinematic-v1.webp",
+  alt: "",
+  fill: true,
+  quality: 90,
+  sizes: "100vw",
+  loading: "eager",
+  fetchPriority: "high",
+});
+
+const copy = {
+  en: {
+    eyebrow: "Yacht careers · crew · operations",
+    titleLine1: "Your career.",
+    titleLine2: "Your crew.",
+    titleLine3: "Your BlueDeck.",
+    introLine1: "Find your next role. Build your team.",
+    introLine2: "Keep life onboard connected.",
+    browseJobs: "Explore yacht jobs",
+    findCrew: "Find crew",
+    explorePlatform: "Explore Yacht-OS",
+    heroNavigation: "Explore BlueDeck",
+    careers: "Careers",
+    crew: "Crew",
+    jobsEyebrow: "Latest opportunities",
+    allJobs: "View all roles",
+    loadingJobs: "Loading the latest roles",
+    noJobsTitle: "New opportunities are on the horizon.",
+    noJobsText:
+      "Create your crew profile now and be ready when the next role is published.",
+    noJobsEmployerText:
+      "Publish your job post and the crew you are looking for will find it.",
+    createProfile: "Create crew profile",
+    manageProfile: "Manage crew profile",
+    postJob: "Post a job",
+    openDashboard: "Open dashboard",
+    jobsErrorTitle: "Roles are temporarily unavailable.",
+    jobsErrorText: "Open the full jobs board to try again.",
+    openJobs: "Open jobs board",
+  },
+  tr: {
+    eyebrow: "Yat kariyeri · mürettebat · operasyon",
+    titleLine1: "Kariyerin.",
+    titleLine2: "Ekibin.",
+    titleLine3: "Senin BlueDeck’in.",
+    introLine1: "Yeni işini bul. Ekibini kur.",
+    introLine2: "Teknedeki yaşamı birbirine bağla.",
+    browseJobs: "Yat ilanlarını keşfet",
+    findCrew: "Ekip bul",
+    explorePlatform: "Yacht-OS’u keşfet",
+    heroNavigation: "BlueDeck’i keşfet",
+    careers: "Kariyer",
+    crew: "Mürettebat",
+    jobsEyebrow: "Güncel fırsatlar",
+    allJobs: "Tüm ilanları gör",
+    loadingJobs: "Güncel ilanlar yükleniyor",
+    noJobsTitle: "Yeni fırsatlar yakında.",
+    noJobsText:
+      "Mürettebat profilinizi şimdi hazırlayın; yeni ilan yayınlandığında hazır olun.",
+    noJobsEmployerText:
+      "İlanınızı yayınlayın, aradığınız mürettebat sizi bulsun.",
+    createProfile: "Mürettebat profili oluştur",
+    manageProfile: "Profili yönet",
+    postJob: "İlan ver",
+    openDashboard: "Paneli aç",
+    jobsErrorTitle: "İlanlara şu anda ulaşılamıyor.",
+    jobsErrorText: "Tekrar denemek için tam ilan panosunu açın.",
+    openJobs: "İlan panosunu aç",
+  },
+} as const;
+
+export default function HomePageClient({ heroFontClassName, blogTranslations }: { heroFontClassName: string; blogTranslations: Record<GuideLanguage, GuideSummary[]> }) {
+  const { language } = useLanguage();
+  const c = copy[language];
+  const hc = homeCopy[language];
+  const [department, setDepartment] = useState("");
+  const jobViewer = useJobListingViewer();
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const [jobs, setJobs] = useState<PublicJobCard[]>([]);
+  const isEmployerViewer =
+    jobViewer.kind === "signed-in" &&
+    (jobViewer.role === "owner" || jobViewer.role === "management");
+  const noJobsAction =
+    loadState === "error"
+      ? { href: "/jobs", label: c.openJobs }
+      : isEmployerViewer
+        ? { href: "/hiring/jobs/new", label: c.postJob }
+        : jobViewer.kind === "signed-out"
+          ? {
+              href: "/signup/crew",
+              label: c.createProfile,
+            }
+          : jobViewer.kind === "signed-in" &&
+              (jobViewer.role === "crew" || jobViewer.role === "captain")
+            ? { href: "/profile", label: c.manageProfile }
+            : jobViewer.kind === "signed-in"
+              ? { href: "/dashboard", label: c.openDashboard }
+              : null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadJobs() {
+      try {
+        const query = department ? `?department=${encodeURIComponent(department)}` : "";
+        const response = await fetch(`/api/jobs${query}`, {
+          cache: "no-store",
+          headers: { Accept: "application/json" },
+          signal: controller.signal,
+        });
+        const payload: unknown = await response.json().catch(() => null);
+
+        if (!response.ok || !isRecord(payload) || payload.ok !== true) {
+          throw new Error("jobs_request_failed");
+        }
+
+        const parsedJobs = parsePublicJobCards(payload.jobs);
+        if (!parsedJobs || !Array.isArray(payload.jobs) || parsedJobs.length !== payload.jobs.length) {
+          throw new Error("jobs_response_invalid");
+        }
+
+        if (controller.signal.aborted) return;
+        setJobs(parsedJobs.slice(0, 3));
+        setLoadState("ready");
+      } catch (error) {
+        if (controller.signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return;
+        setLoadState("error");
+      }
+    }
+
+    void loadJobs();
+    return () => controller.abort();
+  }, [department]);
+
+  return (
+    <div className={`bd-site-shell min-h-screen ${styles.page} ${heroFontClassName}`}>
+      <link rel="preload" as="image" href="/media/bluedeck-desktop-reference-v1.png" media="(min-width: 960px)" />
+
+      <main id="main-content" data-i18n-ignore>
+        <DesktopReferenceHero />
+        <section className={styles.hero} aria-labelledby="home-heading">
+          <div className={styles.heroStage}>
+            <div className={styles.heroArt} aria-hidden="true">
+              <div className={styles.imageFrame}>
+                <picture>
+                  {/* Avoid downloading the hidden mobile artwork on desktop. */}
+                  <source media="(min-width: 960px)" srcSet="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" />
+                  <source media="(min-width: 641px)" srcSet={tabletHeroImage.srcSet} sizes="100vw" />
+                  {/* getImageProps supplies Next.js optimization for the native picture element. */}
+                  <img {...mobileHeroImage} alt="" className={styles.heroImage} />
+                </picture>
+              </div>
+              <svg className={styles.mobileWave} viewBox="0 0 800 120" preserveAspectRatio="none" focusable="false">
+                <path d="M0 0H800V10C510 10 410 112 0 112Z" fill="#06182c" />
+                <path d="M0 112C410 112 510 10 800 10" fill="none" stroke="#0877cd" strokeWidth="6" />
+                <path d="M0 110C410 110 510 8 800 8" fill="none" stroke="#c4d4eb" strokeWidth="1.5" />
+              </svg>
+              <div className={styles.cinematicShade} />
+              <svg className={styles.cinematicWave} viewBox="0 0 800 120" preserveAspectRatio="none" focusable="false">
+                <path d="M0 8Q400 210 800 8V120H0Z" fill="#041629" />
+                <path d="M0 10Q400 212 800 10" fill="none" stroke="#0756ae" strokeWidth="8" />
+                <path d="M0 7Q400 209 800 7" fill="none" stroke="#c4d4eb" strokeWidth="2.5" />
+              </svg>
+            </div>
+            <div className={styles.heroInner}>
+              <div className={styles.heroCopy}>
+                <div className={styles.heroMessage}>
+                  <p className={styles.eyebrow}>{c.eyebrow}</p>
+                  <h1 id="home-heading" className={styles.heroTitle}>
+                    <span>{c.titleLine1}</span>
+                    <span>{c.titleLine2}</span>
+                    <span className={styles.signature}>{c.titleLine3}</span>
+                  </h1>
+                  <p className={styles.heroIntro}>
+                    <span>{c.introLine1}</span>
+                    <span>{c.introLine2}</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <DesktopHomeSearch language={language} />
+
+        <section className={homeStyles.jobsSection} aria-labelledby="jobs-heading">
+          <div className={homeStyles.container}>
+            <div className={`${homeStyles.headingRow} ${homeStyles.jobsHeadingRow}`}>
+              <h2 id="jobs-heading" className={homeStyles.eyebrow}>{c.jobsEyebrow}</h2>
+              <Link href={department ? `/jobs?department=${encodeURIComponent(department)}` : "/jobs"} className={homeStyles.textLink}>
+                {c.allJobs}<ArrowRight aria-hidden />
+              </Link>
+            </div>
+            <div className={homeStyles.filters} role="group" aria-label={hc.department}>
+              {opportunityDepartments.map((value) => {
+                const selected = department === value;
+                const label = departmentLabel(value, language);
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={selected}
+                    aria-controls="home-job-results"
+                    aria-label={selected ? `${label} — ${hc.clearFilter}` : label}
+                    onClick={() => {
+                      setLoadState("loading");
+                      setDepartment((current) => current === value ? "" : value);
+                    }}
+                  >
+                    {selected ? (
+                      <span className={homeStyles.filterClear} aria-hidden="true">
+                        <X />
+                      </span>
+                    ) : null}
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <div id="home-job-results" className={homeStyles.jobsGrid} data-count={loadState === "loading" ? 3 : jobs.length} aria-live="polite" aria-busy={loadState === "loading"}>
+              {loadState === "loading" ? (
+                <>
+                  {[0, 1, 2].map((item) => <PublicJobListingSkeleton key={item} appearance="homepage" />)}
+                  <span className="sr-only">{c.loadingJobs}</span>
+                </>
+              ) : loadState === "ready" && jobs.length > 0 ? (
+                jobs.map((job) => <PublicJobListingCard key={job.id} job={job} language={language} viewer={jobViewer} appearance="homepage" />)
+              ) : (
+                <div className={homeStyles.jobsEmpty}>
+                  <Search aria-hidden />
+                  <div>
+                    <h3>{loadState === "error" ? c.jobsErrorTitle : department ? hc.filteredEmpty : c.noJobsTitle}</h3>
+                    <p>{loadState === "error" ? c.jobsErrorText : department ? hc.filteredText : isEmployerViewer ? c.noJobsEmployerText : c.noJobsText}</p>
+                  </div>
+                  {loadState !== "error" && department ? (
+                    <button type="button" className={homeStyles.textLink} onClick={() => { setLoadState("loading"); setDepartment(""); }}>{hc.clearFilter}<ArrowRight aria-hidden /></button>
+                  ) : noJobsAction ? (
+                    <Link href={noJobsAction.href} className={homeStyles.textLink}>{noJobsAction.label}<ArrowRight aria-hidden /></Link>
+                  ) : null}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <HomePageSections language={language} viewer={jobViewer} blogTranslations={blogTranslations} />
+      </main>
+
+      <PublicFooter />
+    </div>
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}

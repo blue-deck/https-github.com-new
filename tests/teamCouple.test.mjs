@@ -253,7 +253,7 @@ test("Team/Couple API keeps authentication, body, rate and response boundaries",
 });
 
 test("the Team/Couple manager is accessible", async () => {
-  const panel = await source("app/dashboard/TeamCouplePanel.tsx");
+  const panel = await source("app/[lang]/dashboard/TeamCouplePanel.tsx");
   assert.match(panel, /aria-haspopup="dialog"/);
   assert.match(panel, /<dialog/);
   assert.match(panel, /dialog\.showModal\(\)/);

@@ -56,9 +56,9 @@ const profile = {
 };
 
 const pages = {
-  "/jobs": ["app/jobs/JobSearch.tsx", "JobSearch", "WaitingJobSearch"],
+  "/jobs": ["app/[lang]/jobs/JobSearch.tsx", "JobSearch", "WaitingJobSearch"],
   "/find-crew": [
-    "app/find-crew/CrewSearch.tsx",
+    "app/[lang]/find-crew/CrewSearch.tsx",
     "CrewSearch",
     "WaitingCrewSearch",
   ],
@@ -135,7 +135,7 @@ test("the posts can be put in another order", () => {
 test("a job card shows what the employer has filled in and nothing else", () => {
   const card = (change = {}, language = "tr") =>
     readable(
-      drawing({ language }).draw("app/jobs/JobCard.tsx", "JobCard", {
+      drawing({ language }).draw("app/[lang]/jobs/JobCard.tsx", "JobCard", {
         job: { ...job, ...change },
       }),
     );
@@ -177,17 +177,21 @@ test("Find Crew shows people without their full name", () => {
 
   // What is not known is left out.
   const bare = readable(
-    drawing({ language: "tr" }).draw("app/find-crew/CrewCard.tsx", "CrewCard", {
-      profile: {
-        ...profile,
-        currentPosition: "",
-        nationality: "",
-        availabilityStatus: "",
-        yachtExperienceYears: 0,
-        otherExperienceYears: 0,
-        premiumProfile: false,
+    drawing({ language: "tr" }).draw(
+      "app/[lang]/find-crew/CrewCard.tsx",
+      "CrewCard",
+      {
+        profile: {
+          ...profile,
+          currentPosition: "",
+          nationality: "",
+          availabilityStatus: "",
+          yachtExperienceYears: 0,
+          otherExperienceYears: 0,
+          premiumProfile: false,
+        },
       },
-    }),
+    ),
   );
   assert.equal(bare, "MI Yat mürettebatı M•••• I••••");
 });
@@ -305,11 +309,11 @@ function filterWindow(path, name, props) {
   };
 }
 const jobFilters = (filters = {}) =>
-  filterWindow("app/jobs/JobFilters.tsx", "JobFilters", {
+  filterWindow("app/[lang]/jobs/JobFilters.tsx", "JobFilters", {
     filters: { ...anyJob(), ...filters },
   });
 const crewFilters = (filters = {}, personal = true) =>
-  filterWindow("app/find-crew/CrewFilters.tsx", "CrewFilters", {
+  filterWindow("app/[lang]/find-crew/CrewFilters.tsx", "CrewFilters", {
     filters: { ...anyCrew, ...filters },
     personal,
   });
@@ -398,7 +402,7 @@ test("the crew filters hand over what was chosen, and only when they are sent", 
 
 test("job posts are searched by the same answers that describe them", () => {
   const html = drawing({ language: "tr" }).draw(
-    "app/jobs/JobFilters.tsx",
+    "app/[lang]/jobs/JobFilters.tsx",
     "JobFilters",
     { filters: anyJob() },
   );
@@ -427,10 +431,14 @@ test("job posts are searched by the same answers that describe them", () => {
 
 test("people are searched by what they tell in their profile", () => {
   const draw = (personal, language = "tr") =>
-    drawing({ language }).draw("app/find-crew/CrewFilters.tsx", "CrewFilters", {
-      filters: anyCrew,
-      personal,
-    });
+    drawing({ language }).draw(
+      "app/[lang]/find-crew/CrewFilters.tsx",
+      "CrewFilters",
+      {
+        filters: anyCrew,
+        personal,
+      },
+    );
   const [start, experience, places, ...others] = optionsOf(
     draw(false),
     "select",
@@ -466,7 +474,7 @@ test("people are searched by what they tell in their profile", () => {
   assert.deepEqual(links(draw(false)), []);
   // After the login the search goes on where it was.
   const visitor = drawing({ language: "tr" }).draw(
-    "app/find-crew/CrewFilters.tsx",
+    "app/[lang]/find-crew/CrewFilters.tsx",
     "CrewFilters",
     {
       filters: { ...anyCrew, query: "refit" },
@@ -493,7 +501,7 @@ test("people are searched by what they tell in their profile", () => {
 
 /** What the server does for an address: a page to go to, or the first list. */
 async function deliver(kind, address, mocks) {
-  const file = loadModule(`app/${kind}/(list)/page.tsx`, {
+  const file = loadModule(`app/[lang]/${kind}/(list)/page.tsx`, {
     "next/headers": { headers: async () => new Headers() },
     "next/navigation": {
       redirect: (to) => {

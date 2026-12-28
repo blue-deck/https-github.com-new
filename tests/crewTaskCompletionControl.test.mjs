@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 
 const requireDependency = createRequire(import.meta.url);
-const componentFile = new URL("../app/crew/tasks/TaskCompletionControl.tsx", import.meta.url);
+const componentFile = new URL("../app/[lang]/crew/tasks/TaskCompletionControl.tsx", import.meta.url);
 const compiled = ts.transpileModule(readFileSync(componentFile, "utf8"), {
   fileName: componentFile.pathname,
   compilerOptions: {
@@ -26,7 +26,7 @@ function loadControl(language = "en") {
     if (specifier === "react") {
       return { ...React, useId: () => `task-control-${language}` };
     }
-    if (specifier === "../../components/LanguageProvider") {
+    if (specifier === "../../../components/LanguageProvider") {
       return { useLanguage: () => ({ language }) };
     }
     if (specifier === "react/jsx-runtime") {

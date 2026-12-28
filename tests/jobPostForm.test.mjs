@@ -26,7 +26,7 @@ const complete = { ...jobPostFormFrom(stored()) };
 
 function page(job, { language = "en", yachts = [] } = {}) {
   return drawing({ language, account: signedIn("captain") }).draw(
-    "app/hiring/jobs/JobPostEditor.tsx",
+    "app/[lang]/hiring/jobs/JobPostEditor.tsx",
     "JobPostEditor",
     { job, yachts },
   );

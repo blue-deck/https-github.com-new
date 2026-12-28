@@ -42,7 +42,7 @@ function page(account, { change = {}, language = "en" } = {}) {
     language,
     account,
     answers: { "/api/find-crew/saved": { crew: [], hidden: 0 } },
-  }).draw("app/find-crew/[crewId]/PublicCrewProfile.tsx", "PublicCrewProfile", {
+  }).draw("app/[lang]/find-crew/[crewId]/PublicCrewProfile.tsx", "PublicCrewProfile", {
     profile: { ...profile, ...change },
   });
 }

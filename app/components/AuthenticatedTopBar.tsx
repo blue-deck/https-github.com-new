@@ -1,13 +1,13 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useLayoutEffect } from "react";
 import { isMemberPage } from "../lib/memberPages";
 import { useSignedInUser } from "../lib/signedInUser";
+import { useSitePath } from "../lib/useSitePath";
 import { PublicHeader } from "./PublicSiteChrome";
 
 export function AuthenticatedTopBar() {
-  const pathname = usePathname() || "/";
+  const pathname = useSitePath();
   // Only the background of these pages differs; every page has the same header.
   const usesAccountShell = isMemberPage(pathname);
   const signedIn = Boolean(useSignedInUser());

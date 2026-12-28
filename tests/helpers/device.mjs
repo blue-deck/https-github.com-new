@@ -120,9 +120,19 @@ export function openDevice(t, given = {}) {
       },
       serviceWorker: {
         ...events,
-        get controller() {
-          return device.worker ? {} : null;
-        },
+        /** Comes once there is a worker, without one never. */
+        ready: new Promise((resolve) => {
+          let { worker } = device;
+          const start = () => worker && resolve({ active: {} });
+          Object.defineProperty(device, "worker", {
+            get: () => worker,
+            set(next) {
+              worker = next;
+              start();
+            },
+          });
+          start();
+        }),
         getRegistrations: async () => [],
       },
     },

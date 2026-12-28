@@ -57,8 +57,8 @@ function documents(kept = [certificate]) {
       }),
     },
   };
-  const { default: DocumentsPage } = loadModule(
-    "app/yachts/[id]/documents/page.tsx",
+  const { DocumentsPage } = loadModule(
+    "app/[lang]/yachts/[id]/documents/DocumentsPage.tsx",
     mocks,
   );
   const page = show(() => DocumentsPage());

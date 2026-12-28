@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fakeDatabase, loadModule } from "./helpers/loadModule.mjs";
 
-const jobs = loadModule("app/jobs/jobSearchTerms.ts");
-const crew = loadModule("app/find-crew/crewSearchTerms.ts");
+const jobs = loadModule("app/[lang]/jobs/jobSearchTerms.ts");
+const crew = loadModule("app/[lang]/find-crew/crewSearchTerms.ts");
 const { publicJobSearchParams } = loadModule("app/lib/publicJobSearch.ts");
 const { crewSearchParams } = loadModule("app/lib/crewSearch.ts");
 

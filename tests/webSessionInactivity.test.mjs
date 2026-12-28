@@ -333,13 +333,13 @@ test("global guard covers browser and installed PWA lifecycle edges", async () =
     authConfig,
   ] =
     await Promise.all([
-      source("app/layout.tsx"),
+      source("app/[lang]/layout.tsx"),
       source("app/components/WebSessionInactivityGuard.tsx"),
       source("app/lib/webBrowserSession.ts"),
       source("app/lib/supabase.ts"),
       source("app/api/auth/logout/route.ts"),
       source("app/lib/supabaseSessionRevocation.ts"),
-      source("app/login/page.tsx"),
+      source("app/[lang]/login/page.tsx"),
       source("app/components/AccountMenu.tsx"),
       source("app/components/PublicSiteChrome.tsx"),
       source("supabase/config.toml"),

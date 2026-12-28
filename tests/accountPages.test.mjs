@@ -116,7 +116,7 @@ function open(
     }),
     signOut: async (options) => calls.push(["signOut", options]),
   };
-  const { confirmLink } = loadModule("app/auth/confirm/emailLink.ts", {
+  const { confirmLink } = loadModule("app/[lang]/auth/confirm/emailLink.ts", {
     "@supabase/supabase-js": {
       createClient: (_url, _key, options) => {
         // The login of this browser is neither read nor replaced.
@@ -222,13 +222,13 @@ test("after a lost connection the same link can be tried again", async (t) => {
     delete globalThis.window;
   });
   const { react, show } = stage();
-  const { ConfirmLink } = loadModule("app/auth/confirm/ConfirmLink.tsx", {
+  const { ConfirmLink } = loadModule("app/[lang]/auth/confirm/ConfirmLink.tsx", {
     react,
     "next/link": { __esModule: true, default: "a" },
     "app/components/LanguageProvider.tsx": {
       useLanguage: () => ({ language: "en" }),
     },
-    "app/auth/confirm/emailLink.ts": {
+    "app/[lang]/auth/confirm/emailLink.ts": {
       confirmLink: async (link) => (asked.push(link), answers.shift()),
     },
   });
@@ -290,7 +290,7 @@ test("a link never leads to another site", async () => {
 
 const settings = (language, answer, old = false) =>
   drawing({ language, old, answers: { "/api/account": answer } }).draw(
-    "app/settings/AccountSettings.tsx",
+    "app/[lang]/settings/AccountSettings.tsx",
     "AccountSettings",
   );
 
@@ -333,7 +333,7 @@ test("a captain whose position is captain reads it only once", () => {
 
 const typeDialog = (account, language = "en") =>
   drawing({ language }).draw(
-    "app/settings/AccountTypeDialog.tsx",
+    "app/[lang]/settings/AccountTypeDialog.tsx",
     "AccountTypeDialog",
     { account, onClose() {}, onChanged() {} },
   );
@@ -353,7 +353,7 @@ test("another account type says what becomes of the profile", () => {
   const says = (from, to) => {
     const { react, show } = stage();
     const { AccountTypeDialog } = loadModule(
-      "app/settings/AccountTypeDialog.tsx",
+      "app/[lang]/settings/AccountTypeDialog.tsx",
       {
         react,
         "app/components/LanguageProvider.tsx": {
@@ -390,7 +390,7 @@ test("another account type says what becomes of the profile", () => {
 
 test("a new address that waits can be asked for again", () => {
   const dialog = (waiting) =>
-    drawing().draw("app/settings/EmailDialog.tsx", "EmailDialog", {
+    drawing().draw("app/[lang]/settings/EmailDialog.tsx", "EmailDialog", {
       email: crew.email,
       waiting,
       onClose() {},
@@ -412,7 +412,7 @@ test("a new address that waits can be asked for again", () => {
 
 test("a new password asks for the present one and shows the rules", () => {
   const html = drawing({ language: "tr" }).draw(
-    "app/settings/PasswordDialog.tsx",
+    "app/[lang]/settings/PasswordDialog.tsx",
     "PasswordDialog",
     { email: crew.email, onClose() {} },
   );
@@ -443,7 +443,7 @@ const gallery = (language, photos) => {
           : { profileId: "p", crewId: "55DF22F1", photos },
     },
   });
-  return page.draw("app/my-blue/MyPhotos.tsx", "MyPhotos");
+  return page.draw("app/[lang]/my-blue/MyPhotos.tsx", "MyPhotos");
 };
 
 test("the photos say who sees them", () => {
@@ -484,7 +484,7 @@ test("an account without a profile is told what photos are for", () => {
 test("a photo offers only what can be done with it", () => {
   const offered = (props) =>
     buttons(
-      drawing().draw("app/my-blue/PhotoDialog.tsx", "PhotoDialog", {
+      drawing().draw("app/[lang]/my-blue/PhotoDialog.tsx", "PhotoDialog", {
         label: "Photo 1",
         first: false,
         full: false,

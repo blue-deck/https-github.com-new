@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { Mail, MapPin, Menu, ShieldCheck, X } from "lucide-react";
 import { languages, type TranslationKey } from "../lib/i18n";
 import { useSignedInUser } from "../lib/signedInUser";
+import { useSitePath } from "../lib/useSitePath";
 import { BlueDeckLogoLink } from "./BlueDeckLogo";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useLanguage } from "./LanguageProvider";
@@ -50,7 +50,7 @@ function mainContentTarget() {
 
 /** One header is mounted in the root layout for both public and account routes. */
 export function PublicHeader() {
-  const pathname = usePathname() || "/";
+  const pathname = useSitePath();
   const { language, setLanguage, t } = useLanguage();
   const userId = useSignedInUser();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -103,7 +103,7 @@ export function PublicHeader() {
   }, [menuOpen]);
 
   return (
-    <header className={`bd-public-header ${styles.header}`}>
+    <header data-i18n-ignore className={`bd-public-header ${styles.header}`}>
       <a
         className="bd-skip-link"
         href="#main-content"
@@ -279,7 +279,7 @@ export function PublicFooter() {
   const { language, t } = useLanguage();
 
   return (
-    <footer className="bd-public-footer">
+    <footer data-i18n-ignore className="bd-public-footer">
       <div className={`bd-public-footer-grid ${styles.footerGrid}`}>
         <div className="bd-public-footer-brand">
           <BlueDeckLogoLink
