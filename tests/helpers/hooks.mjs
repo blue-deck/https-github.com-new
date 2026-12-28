@@ -1,5 +1,16 @@
 import { React } from "./loadModule.mjs";
 
+/** Every element a component has returned, also those inside a field. */
+export function partsOf(node) {
+  if (Array.isArray(node)) return node.flatMap(partsOf);
+  if (!node?.props) return [];
+  const { children } = node.props;
+  return [
+    node,
+    ...partsOf(typeof children === "function" ? children({}) : children),
+  ];
+}
+
 const differs = (before, after) =>
   !before || !after || after.some((value, i) => !Object.is(value, before[i]));
 
@@ -30,6 +41,7 @@ export function stage() {
       ];
     },
     useRef: (initial) => place(() => ({ current: initial })),
+    useId: () => `id-${drawn.places.indexOf(place(() => ({})))}`,
     useMemo(make, needs) {
       const memo = place(() => ({}));
       if (differs(memo.needs, needs)) {

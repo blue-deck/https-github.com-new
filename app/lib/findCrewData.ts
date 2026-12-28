@@ -44,9 +44,13 @@ import {
   type CrewSearchFacets,
   type CrewSearchFilters,
 } from "./crewSearch";
-import { nationalityValueMatchesCountry } from "./countries";
+import {
+  countryOptionFromNationalityValue,
+  nationalityValueMatchesCountry,
+} from "./countries";
 import type { CrewPersonalDetails } from "./crewPersonalDetails";
 import { profilePhotoLimit } from "./crewPhotos";
+import { translatePhrase } from "./i18n";
 import { canUseCrewWorkspace } from "./marketplaceCapabilities";
 import {
   getPublicCrewDiscoverySettings,
@@ -57,9 +61,11 @@ import {
   safeOwnedPublicMediaUrl,
   selectOwnedPublicCrewGallerySources,
 } from "./publicCrewSafety";
+import { hasWords, searchWords } from "./searchText";
 import { noteFailure } from "./siteErrorsServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
-import { canonicalPosition } from "./yachtOperations";
+import { departmentLabel } from "./yachtLabels";
+import { canonicalPosition, getPosition } from "./yachtOperations";
 
 export type DiscoverableCrewPreview = {
   crewId: string;
@@ -629,22 +635,34 @@ function toCrewSearchRecord(
     galleryRows,
     [profileId, userId],
   ).length;
-  const searchText = normalizeCrewSearchText(
-    [
-      preview.displayName,
-      preview.currentPosition,
-      ...preview.seekingPositions,
-      preview.location,
-      ...preview.preferredLocations,
-      preview.nationality,
-      preview.availabilityStatus,
-      ...preview.employmentTypes,
-      ...preview.personalSkills,
-      ...characteristics,
-      ...workPreferences,
-      ...languages.flatMap((item) => [item.name, item.level]),
-    ].join(" "),
+  const positions = [preview.currentPosition, ...preview.seekingPositions];
+  const departments = positions.flatMap(
+    (position) => getPosition(position)?.department ?? [],
   );
+  const country = countryOptionFromNationalityValue(preview.nationality);
+  const described = [
+    ...positions,
+    preview.location,
+    ...preview.preferredLocations,
+    preview.nationality,
+    preview.availabilityStatus,
+    ...preview.employmentTypes,
+    ...preview.personalSkills,
+    ...characteristics,
+    ...workPreferences,
+    ...languages.flatMap((item) => [item.name, item.level]),
+  ];
+  // Kept in English, but looked for in the language of the member.
+  const searchText = [
+    preview.displayName,
+    ...described,
+    ...described.map((value) => translatePhrase(value, "tr")),
+    ...departments,
+    ...departments.map((value) => departmentLabel(value, "tr")),
+    country?.countryTr,
+    country?.countryEn,
+    country?.nationality,
+  ].join(" ");
 
   return {
     profileId,
@@ -670,8 +688,7 @@ function crewSearchRecordMatches(
   filters: CrewSearchFilters,
 ) {
   const preview = record.preview;
-  const terms = normalizeCrewSearchText(filters.query).split(" ").filter(Boolean);
-  if (terms.some((term) => !record.searchText.includes(term))) return false;
+  if (filters.query && !hasWords(record.searchText, filters.query)) return false;
   if (!crewPositionsMatchFilters(
     [preview.currentPosition, ...preview.seekingPositions],
     filters.positions,
@@ -722,17 +739,7 @@ function crewSearchRecordMatches(
 }
 
 function sameCrewValue(left: string, right: string) {
-  return normalizeCrewSearchText(left) === normalizeCrewSearchText(right);
-}
-
-function normalizeCrewSearchText(value: string) {
-  return value
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("en-US")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()
-    .replace(/\s+/g, " ");
+  return searchWords(left) === searchWords(right);
 }
 
 function crewSearchFacets(records: CrewSearchRecord[]): CrewSearchFacets {

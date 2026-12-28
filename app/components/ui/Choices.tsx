@@ -191,11 +191,18 @@ function ChoicesDialog<T extends string>({
         </>
       }
     >
-      <SearchInput
-        label={tr ? "Ara" : "Search"}
-        value={search}
-        onChange={setSearch}
-      />
+      <div
+        onKeyDown={(event) => {
+          // Enter must not send the form this window belongs to.
+          if (event.key === "Enter") event.preventDefault();
+        }}
+      >
+        <SearchInput
+          label={tr ? "Ara" : "Search"}
+          value={search}
+          onChange={setSearch}
+        />
+      </div>
       {shown.length ? (
         <div className={styles.choiceList}>
           {shown.map((option) => {

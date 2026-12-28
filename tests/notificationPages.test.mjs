@@ -241,31 +241,6 @@ test("saved searches are listed in words and can be removed", () => {
   );
 });
 
-test("a search is described with everything that was chosen", () => {
-  const { jobSearchLabel } = loadModule("app/jobs/jobSearchLabel.ts");
-  const search =
-    "q=refit&position=Chef&department=Galley&location=G%C3%B6cek" +
-    "&candidateType=couple&candidateType=team&yachtFlag=TR&lengthMin=30" +
-    "&salaryCurrency=EUR&salaryPeriod=month&salaryMin=3000";
-  const turkish = jobSearchLabel(search, "tr");
-  for (const part of [
-    "“refit”",
-    "Şef",
-    "Göcek",
-    "Çift veya ekip",
-    "Türkiye",
-    "30 m ve üzeri",
-    "3.000",
-  ]) {
-    assert.ok(turkish.includes(part), `${part}: ${turkish}`);
-  }
-  // Couple and team are one choice for the reader.
-  assert.equal(turkish.split("Çift veya ekip").length, 2);
-  assert.equal(jobSearchLabel("lengthMax=30", "en"), "up to 30 m");
-  assert.equal(jobSearchLabel("lengthMin=30&lengthMax=40", "en"), "30–40 m");
-  assert.equal(jobSearchLabel("", "en"), "Every job post");
-});
-
 test("the job page offers to tell about new posts", () => {
   const { parsePublicJobSearchParams } = loadModule(
     "app/lib/publicJobSearch.ts",
@@ -285,24 +260,25 @@ test("the job page offers to tell about new posts", () => {
       answers: answer ? { [settings]: answer } : {},
       mocks: device("on"),
     });
-    const html = page.draw("app/jobs/JobAlertButton.tsx", "JobAlertButton", {
+    const html = page.draw("app/jobs/JobAlertOffer.tsx", "JobAlertOffer", {
       filters: search,
     });
     return { html, texts: buttons(html), requested: page.requested };
   };
 
   const visitor = button(null);
-  assert.deepEqual(visitor.texts, ["Yeni ilanları haber ver"]);
+  assert.deepEqual(visitor.texts, ["Haber ver"]);
+  assert.match(readable(visitor.html), /Yeni ilanlardan haberiniz olsun/);
   assert.deepEqual(visitor.requested, [null]);
 
   const off = button(signedIn("crew"), chosen());
-  assert.deepEqual(off.texts, ["Yeni ilanları haber ver"]);
+  assert.deepEqual(off.texts, ["Haber ver"]);
   assert.match(off.html, /aria-pressed="false"/);
   const on = button(
     signedIn("captain"),
     chosen({ jobAlerts: [{ id: alertId, search: "position=Chef" }] }),
   );
-  assert.deepEqual(on.texts, ["Yeni ilanlar haber veriliyor"]);
+  assert.deepEqual(on.texts, ["Haber veriliyor"]);
   assert.match(on.html, /aria-pressed="true"/);
   // The keyboard of a phone adds a space; the search is still the same.
   const typed = button(
@@ -312,10 +288,10 @@ test("the job page offers to tell about new posts", () => {
     }),
     { ...filters, query: " yat  refit " },
   );
-  assert.deepEqual(typed.texts, ["Yeni ilanlar haber veriliyor"]);
+  assert.deepEqual(typed.texts, ["Haber veriliyor"]);
 
-  assert.deepEqual(button(signedIn("owner")).texts, []);
-  assert.deepEqual(button({ status: "checking" }).texts, []);
+  assert.equal(button(signedIn("owner")).html, "");
+  assert.equal(button({ status: "checking" }).html, "");
 });
 
 test("an administrator sees whether e-mails go out", () => {

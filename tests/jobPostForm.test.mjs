@@ -182,7 +182,7 @@ test("the salary is one field with its currency and its period", () => {
     ["select", "per"],
   ]);
   assert.match(salary, /inputMode="numeric"/i);
-  assert.match(salary, /value="3\.500"/);
+  assert.match(salary, /value="3,500"/);
 });
 
 test("a post that is online is saved, a draft can also be published", () => {

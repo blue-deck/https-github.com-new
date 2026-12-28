@@ -41,6 +41,7 @@ import {
   formatJobEmploymentType,
   formatJobMinimumYachtExperience,
   formatJobRequiredLanguage,
+  formatJobSalaryAmountInput,
   formatJobSalaryPeriod,
   formatJobSmokerPolicy,
   formatJobVisa,
@@ -440,8 +441,11 @@ export function JobPostEditor({
                       {...control}
                       inputMode="numeric"
                       autoComplete="off"
-                      placeholder="3.500"
-                      value={form.salaryAmount}
+                      placeholder={formatJobSalaryAmountInput(3500, language)}
+                      value={formatJobSalaryAmountInput(
+                        form.salaryAmount,
+                        language,
+                      )}
                       disabled={disabled}
                       onChange={(event) =>
                         set(

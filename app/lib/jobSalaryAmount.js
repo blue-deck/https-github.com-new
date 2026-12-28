@@ -18,18 +18,26 @@ export function normalizeJobSalaryAmountInput(value) {
 }
 
 /**
+ * Forms keep an amount as "3.000"; an English page shows it as "3,000".
+ *
  * @param {number | string | null | undefined} value
+ * @param {"en" | "tr"} [language]
  * @returns {string}
  */
-export function formatJobSalaryAmountInput(value) {
-  if (value === null || value === undefined || value === "") return "";
-  if (typeof value === "string") {
-    return normalizeJobSalaryAmountInput(value);
+export function formatJobSalaryAmountInput(value, language = "tr") {
+  const amount =
+    typeof value === "string"
+      ? parseJobSalaryAmountInput(normalizeJobSalaryAmountInput(value))
+      : value;
+  if (typeof amount !== "number" || !Number.isFinite(amount) || amount < 0) {
+    return "";
   }
-  if (!Number.isFinite(value) || value < 0) return "";
 
-  const digits = String(Math.trunc(value));
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const digits = String(Math.trunc(amount));
+  return digits.replace(
+    /\B(?=(\d{3})+(?!\d))/g,
+    language === "en" ? "," : ".",
+  );
 }
 
 /**

@@ -1,32 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
+import { loadModule } from "./helpers/loadModule.mjs";
 
-// Next resolves extensionless local TypeScript imports; use the same source
-// modules in Node so these tests exercise the real destination parsers.
-const libraryRoot = new URL("../app/lib/", import.meta.url);
-const loader = registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (
-      specifier.startsWith(".") &&
-      context.parentURL?.startsWith(libraryRoot.href) &&
-      !/\.[a-z]+$/i.test(specifier)
-    ) {
-      return nextResolve(`${specifier}.ts`, context);
-    }
-    return nextResolve(specifier, context);
-  },
-});
-const [homeSearch, jobSearch, crewSearch, crewRequest, config, countries] =
-  await Promise.all([
-    import("../app/lib/homeSearch.ts"),
-    import("../app/lib/publicJobSearch.ts"),
-    import("../app/lib/crewSearch.ts"),
-    import("../app/lib/crewSearchRequest.ts"),
-    import("../app/lib/publicJobSearchConfig.ts"),
-    import("../app/lib/countries.ts"),
-  ]);
-loader.deregister();
+const [homeSearch, jobSearch, crewSearch, crewRequest, config, countries] = [
+  "homeSearch",
+  "publicJobSearch",
+  "crewSearch",
+  "crewSearchRequest",
+  "publicJobSearchConfig",
+  "countries",
+].map((name) => loadModule(`app/lib/${name}.ts`));
 
 const { homeJobsSearchHref, homeCrewSearchHref } = homeSearch;
 const { parsePublicJobSearchParams, publicJobSearchParams } = jobSearch;

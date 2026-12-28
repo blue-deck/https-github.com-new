@@ -1,4 +1,4 @@
-import { jobSearchLabel } from "../jobs/jobSearchLabel";
+import { jobSearchLabel } from "../jobs/jobSearchTerms";
 import { accountType } from "../lib/accountTypes";
 import { CONTACT_TOPIC_LABELS } from "../lib/contactForm";
 import { translatePhrase, type Language } from "../lib/i18n";

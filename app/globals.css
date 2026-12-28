@@ -1828,7 +1828,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
       input[type="week"],
       input[type="file"],
       textarea,
-      select
+      select:not([data-plain])
     ) {
     border-color: var(--bluedeck-control-border) !important;
     background-color: var(--bluedeck-control-bg) !important;
@@ -1859,7 +1859,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
       input[type="week"],
       input[type="file"],
       textarea,
-      select
+      select:not([data-plain])
     ):hover:not(:disabled) {
     border-color: var(--bluedeck-control-border-hover) !important;
     background-color: var(--bluedeck-control-bg-hover) !important;

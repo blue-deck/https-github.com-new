@@ -4,6 +4,7 @@ import { Bell, BellRing } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLanguage } from "../components/LanguageProvider";
+import styles from "../components/search/SearchPage.module.css";
 import { Button } from "../components/ui/Button";
 import { useAccountAccess } from "../lib/accountAccess";
 import { confirmAction, notify } from "../lib/feedback";
@@ -28,8 +29,10 @@ import { useDevicePushSwitch } from "../notifications/useDevicePushSwitch";
 
 const copy = {
   en: {
-    tellMe: "Tell me about new jobs",
-    on: "You hear about new jobs",
+    title: "Hear about new jobs",
+    text: "We tell you as soon as a new job post fits this search.",
+    tellMe: "Tell me",
+    on: "Switched on",
     done: "You will hear about every new job post for this search.",
     ended: "You no longer hear about new job posts for this search.",
     deviceTitle: "Also on this device?",
@@ -39,8 +42,10 @@ const copy = {
     deviceNo: "Not now",
   },
   tr: {
-    tellMe: "Yeni ilanları haber ver",
-    on: "Yeni ilanlar haber veriliyor",
+    title: "Yeni ilanlardan haberiniz olsun",
+    text: "Bu aramaya uyan yeni bir ilan çıkınca size hemen haber verelim.",
+    tellMe: "Haber ver",
+    on: "Haber veriliyor",
     done: "Bu aramaya uyan her yeni ilanı size haber vereceğiz.",
     ended: "Bu arama için artık haber verilmeyecek.",
     deviceTitle: "Bu cihaza da bildirim gelsin mi?",
@@ -51,7 +56,7 @@ const copy = {
 } as const;
 
 /** Keeps the search and tells the member about every new post that fits. */
-export function JobAlertButton({
+export function JobAlertOffer({
   filters,
 }: {
   filters: PublicJobSearchFilters;
@@ -127,15 +132,20 @@ export function JobAlertButton({
   // Captains look for crew, not for work.
   if (!usable && account.status !== "signed-out") return null;
   return (
-    <Button
-      icon={alert ? BellRing : Bell}
-      aria-pressed={usable ? Boolean(alert) : undefined}
-      pending={busy}
-      disabled={usable && !settings.data}
-      onClick={() => void change()}
-      data-i18n-ignore
-    >
-      {alert ? c.on : c.tellMe}
-    </Button>
+    <aside className={styles.offer}>
+      <div>
+        <h2>{c.title}</h2>
+        <p>{c.text}</p>
+      </div>
+      <Button
+        icon={alert ? BellRing : Bell}
+        aria-pressed={usable ? Boolean(alert) : undefined}
+        pending={busy}
+        disabled={usable && !settings.data}
+        onClick={() => void change()}
+      >
+        {alert ? c.on : c.tellMe}
+      </Button>
+    </aside>
   );
 }

@@ -12,13 +12,30 @@ const motion = {
 };
 
 /**
- * How one page follows another; app/globals.css says what it looks like. It
- * goes around everything a page shows, never into a layout: a layout stays
+ * A page that waits for what the server brings, and the one that takes its
+ * place. They look like one page: only the first comes in, only the second
+ * leaves.
+ */
+export type PageStep = "waiting" | "ready";
+
+/**
+ * How one page follows another; app/pageMotion.css says what it looks like.
+ * It goes around everything a page shows, never into a layout: a layout stays
  * when the page changes.
  */
-export function PageMotion({ children }: { children: ReactNode }) {
+export function PageMotion({
+  children,
+  step,
+}: {
+  children: ReactNode;
+  step?: PageStep;
+}) {
   return (
-    <ViewTransition enter={motion} exit={motion} default="none">
+    <ViewTransition
+      enter={step === "ready" ? "none" : motion}
+      exit={step === "waiting" ? "none" : motion}
+      default="none"
+    >
       {children}
     </ViewTransition>
   );

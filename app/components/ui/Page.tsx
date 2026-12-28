@@ -1,7 +1,7 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { back as backwards, PageMotion } from "./PageMotion";
+import { back as backwards, PageMotion, type PageStep } from "./PageMotion";
 import styles from "./ui.module.css";
 
 /** The frame of a page. Its texts bring their own translation. */
@@ -9,15 +9,18 @@ export function Page({
   children,
   width = "wide",
   busy,
+  step,
 }: {
   children: ReactNode;
   /** "full" is for a document that needs the whole screen, "form" for a page
       with nothing but a short form. */
   width?: "wide" | "narrow" | "full" | "form";
   busy?: boolean;
+  /** For a page that has a waiting page (loading.tsx), and for that one. */
+  step?: PageStep;
 }) {
   return (
-    <PageMotion>
+    <PageMotion step={step}>
       <main
         className={`bd-app-page ${styles.page}`}
         aria-busy={busy}

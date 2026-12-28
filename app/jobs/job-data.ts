@@ -386,7 +386,7 @@ export function formatJobSalary(
         ? formatAmount(salary.min)
         : `${formatAmount(salary.min)} – ${formatAmount(salary.max)}`;
   } else if (salary.min !== null) {
-    amount = `${language === "tr" ? "Başlangıç" : "From"} ${formatAmount(salary.min)}`;
+    amount = `${language === "tr" ? "En az" : "From"} ${formatAmount(salary.min)}`;
   } else if (salary.max !== null) {
     amount = `${language === "tr" ? "En fazla" : "Up to"} ${formatAmount(salary.max)}`;
   }

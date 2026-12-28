@@ -7,7 +7,10 @@ import type {
   JobYachtType,
   PublicJobPost,
 } from "./jobPosts";
+import { translatePhrase } from "./i18n";
 import { maximumJobSalaryAmount } from "./jobSalaryAmount.js";
+import { hasWords, searchWords } from "./searchText";
+import { departmentLabel } from "./yachtLabels";
 import { canonicalPosition, getPosition } from "./yachtOperations";
 
 export const publicJobSearchSorts = [
@@ -412,7 +415,7 @@ export function matchesPublicJobSearch(
 ) {
   if (
     filters.query &&
-    !keywordMatches(publicJobSearchDocument(job), filters.query)
+    !hasWords(publicJobSearchDocument(job), filters.query)
   ) {
     return false;
   }
@@ -425,7 +428,7 @@ export function matchesPublicJobSearch(
   }
   if (
     filters.location &&
-    !foldText(job.location).includes(foldText(filters.location))
+    !searchWords(job.location).includes(searchWords(filters.location))
   ) {
     return false;
   }
@@ -753,6 +756,16 @@ function publicJobSearchDocument(job: PublicJobPost) {
     smokerAliases[job.smokerPolicy],
     tattooAliases[job.visibleTattooPolicy],
     experienceAliases[job.minimumYachtExperience || ""],
+    departmentLabel(job.department, "tr"),
+    // Kept in English, but looked for in the language of the member.
+    ...[
+      job.title,
+      job.position,
+      ...job.requiredLanguages,
+      ...job.requiredSkills,
+      ...job.requiredCharacteristics,
+      ...job.requiredCertificates,
+    ].map((value) => translatePhrase(value, "tr")),
   ];
   return [
     job.listingNumber,
@@ -853,24 +866,6 @@ const experienceAliases: Record<string, string> = {
   "15_plus_years": "15 plus years yıl yil",
   "20_plus_years": "20 plus years yıl yil",
 };
-
-function keywordMatches(document: string, query: string) {
-  const haystack = foldText(document);
-  return foldText(query)
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((token) => haystack.includes(token));
-}
-
-function foldText(value: string) {
-  return value
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toLocaleLowerCase("en-US")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 function enumList<Option extends string>(
   params: URLSearchParams,
