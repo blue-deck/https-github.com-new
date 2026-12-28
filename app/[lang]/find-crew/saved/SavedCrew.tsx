@@ -19,6 +19,7 @@ import { Page, PageHeader } from "../../../components/ui/Page";
 import { EmptyState, ErrorState, Loading } from "../../../components/ui/State";
 import { useShowMore } from "../../../components/ui/useShowMore";
 import { useMemberData } from "../../../lib/memberApi";
+import { placeLabel } from "../../../lib/places";
 import type { SavedCrewList } from "../../../lib/savedLists";
 import { positionLabel } from "../../../lib/yachtLabels";
 
@@ -102,7 +103,7 @@ export function SavedCrew() {
                 detail={[
                   positionLabel(person.currentPosition, language),
                   nationalityLabel(person.nationality, language),
-                  person.location,
+                  placeLabel(person.location, language),
                 ]
                   .filter(Boolean)
                   .join(" · ")}

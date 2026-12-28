@@ -34,6 +34,7 @@ import {
   type PublicJobPost,
 } from "../../../lib/jobPosts";
 import { formatJobSalary } from "../../../lib/jobSalary";
+import { placeLabel } from "../../../lib/places";
 import { departmentLabel, positionLabel } from "../../../lib/yachtLabels";
 import { jobFacts } from "../jobFacts";
 import { PostedDay } from "../PostedDay";
@@ -198,7 +199,7 @@ export function JobPage({ job }: { job: PublicJobPost }) {
           head={
             <ListingHead
               title={position}
-              detail={job.location}
+              detail={placeLabel(job.location, language)}
               facts={jobFacts(job, language)}
               actions={
                 <>

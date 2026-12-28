@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import type { CrewPersonalDetails } from "../lib/crewPersonalDetails";
 import { translatePhrase } from "../lib/i18n";
 import type { EmployerJobApplicationDetails } from "../lib/jobApplications";
+import { placeLabel } from "../lib/places";
 import { positionLabel } from "../lib/yachtLabels";
 import { crewFacts, type DescribedCrew } from "./crewFacts";
 import {
@@ -72,7 +73,7 @@ export function CrewProfileView({
       label: c.nationality,
       value: nationalityLabel(profile.nationality, language),
     },
-    { label: c.location, value: profile.location },
+    { label: c.location, value: placeLabel(profile.location, language) },
     ...(personal
       ? [
           { label: c.gender, value: own(personal.gender) },

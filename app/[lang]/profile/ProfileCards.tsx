@@ -40,6 +40,7 @@ import type { CrewExperience, CrewProfile } from "../../lib/crewProfile";
 import type { ProfilePart } from "../../lib/crewProfileCompletion";
 import { formatDay } from "../../lib/dates";
 import { translatePhrase } from "../../lib/i18n";
+import { placeLabel } from "../../lib/places";
 import { positionLabel } from "../../lib/yachtLabels";
 import styles from "./profile.module.css";
 
@@ -164,7 +165,7 @@ export function ProfileCards({
       <Part title={c.basics} filled onChange={change("basics")}>
         <CardBody>
           {facts([
-            [labels.location, profile.location],
+            [labels.location, placeLabel(profile.location, language)],
             [
               labels.nationality,
               nationalityLabel(profile.nationality, language),

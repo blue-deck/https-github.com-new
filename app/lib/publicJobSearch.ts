@@ -10,6 +10,7 @@ import {
 } from "./jobPosts";
 import { translatePhrase } from "./i18n";
 import { maximumJobSalaryAmount } from "./jobSalaryAmount.js";
+import { placeWords } from "./places";
 import { hasWords, searchWords } from "./searchText";
 import { departmentLabel } from "./yachtLabels";
 import { canonicalPosition, getPosition } from "./yachtOperations";
@@ -423,7 +424,9 @@ export function matchesPublicJobSearch(
   }
   if (
     filters.location &&
-    !searchWords(job.location).includes(searchWords(filters.location))
+    !searchWords(placeWords(job.location)).includes(
+      searchWords(filters.location),
+    )
   ) {
     return false;
   }
@@ -754,6 +757,7 @@ function publicJobSearchDocument(job: PublicJobPost) {
     // What the pages call it, which is not always the kept word.
     departmentLabel(job.department, "en"),
     departmentLabel(job.department, "tr"),
+    placeWords(job.location),
     ...job.requiredVisas.flatMap((visa) => [
       formatJobVisa(visa, "en"),
       formatJobVisa(visa, "tr"),

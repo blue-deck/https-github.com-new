@@ -2,6 +2,7 @@ import { formatDay } from "./dates";
 import { translatePhrase } from "./i18n";
 import type { Language } from "./languages";
 import type { NotificationFacts, NotificationKind } from "./notifications";
+import { placeLabel } from "./places";
 import { positionLabel } from "./yachtLabels";
 
 /** The same words on the page, on the lock screen and in an email. */
@@ -240,7 +241,7 @@ export function notificationText(
       body: "",
     };
   }
-  const { title: jobTitle, position, day, document } = facts;
+  const { title: jobTitle, position, location, day, document } = facts;
   const [title, body] = known[language](
     {
       ...Object.fromEntries(
@@ -251,6 +252,7 @@ export function notificationText(
       name: String(facts.name || "") || unnamed[language],
       job: positionLabel(String(jobTitle || ""), language),
       position: positionLabel(String(position || ""), language),
+      location: placeLabel(String(location || ""), language),
       day: day ? formatDay(String(day), language) : "",
       // A certificate has one of the names BlueDeck offers; the captain writes
       // the name of a yacht document.

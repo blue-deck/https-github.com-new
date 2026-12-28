@@ -36,6 +36,7 @@ import {
   type EmployerJobPost,
 } from "../../lib/jobPosts";
 import { useMemberData } from "../../lib/memberApi";
+import { placeLabel } from "../../lib/places";
 import { positionLabel } from "../../lib/yachtLabels";
 import { HiringAccountNotice } from "./HiringAccountNotice";
 
@@ -225,7 +226,7 @@ function JobPostCard({
           const state = jobPostStateLabel(jobPostState(job), language);
           const facts = [
             formatJobListingNumber(job.listingNumber),
-            job.location,
+            placeLabel(job.location, language),
             group === "online"
               ? c.daysLeft(jobPostDaysLeft(job))
               : group === "drafts"

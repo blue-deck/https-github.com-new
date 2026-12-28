@@ -9,6 +9,7 @@ import { LinkHint } from "../../components/ui/LinkHint";
 import { deeper } from "../../components/ui/PageMotion";
 import type { PublicJobCard } from "../../lib/jobPosts";
 import { formatJobSalary } from "../../lib/jobSalary";
+import { placeLabel } from "../../lib/places";
 import { positionLabel } from "../../lib/yachtLabels";
 import { jobFacts } from "./jobFacts";
 import { PostedDay } from "./PostedDay";
@@ -28,7 +29,7 @@ export function JobCard({ job }: { job: PublicJobCard }) {
               <LinkHint />
             </Link>
           </h3>
-          <p className={styles.detail}>{job.location}</p>
+          <p className={styles.detail}>{placeLabel(job.location, language)}</p>
         </div>
         <div className={styles.action}>
           <SaveButton kind="jobs" id={job.id} page={page} look="icon" />

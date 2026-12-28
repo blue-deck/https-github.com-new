@@ -44,6 +44,7 @@ import {
   type MyJobApplication,
   type MyJobApplicationsResponse,
 } from "../../../lib/myJobApplications";
+import { placeLabel } from "../../../lib/places";
 import type { SavedJob, SavedJobList } from "../../../lib/savedLists";
 import { positionLabel } from "../../../lib/yachtLabels";
 import { useWithdrawApplication } from "../../jobs/useWithdrawApplication";
@@ -282,7 +283,7 @@ function ApplicationCard({
               onClick={() => onOpen(application.id)}
               title={positionLabel(application.job.position, language)}
               detail={[
-                application.job.location,
+                placeLabel(application.job.location, language),
                 formatMoment(application.submittedAt, language),
                 offline,
               ]
@@ -362,7 +363,7 @@ function ApplicationDialog({
               label: c.sent,
               value: formatMoment(application.submittedAt, language),
             },
-            { label: c.location, value: job.location },
+            { label: c.location, value: placeLabel(job.location, language) },
             {
               label: c.startDate,
               value: formatDay(job.startDate, language),
@@ -429,7 +430,7 @@ function SavedJobs({
               href={offline ? undefined : `/jobs/${job.id}`}
               title={positionLabel(job.position, language)}
               detail={[
-                job.location,
+                placeLabel(job.location, language),
                 formatJobSalary(job.salary, language),
                 offline,
               ]
