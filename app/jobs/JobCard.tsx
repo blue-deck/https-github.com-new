@@ -19,14 +19,19 @@ import {
 import { positionLabel } from "../lib/yachtLabels";
 import { formatJobSalary } from "./job-data";
 
+const isDate = (day: string) => /\d/.test(day);
 const copy = {
   en: {
     starts: (day: string) => `Starts ${day}`,
     team: "Couple or team",
+    posted: (day: string) =>
+      `Posted ${isDate(day) ? day : day.toLocaleLowerCase("en")}`,
   },
   tr: {
     starts: (day: string) => `Başlangıç ${day}`,
     team: "Çift veya ekip",
+    posted: (day: string) =>
+      isDate(day) ? `Yayın: ${day}` : `${day} yayınlandı`,
   },
 };
 
@@ -86,7 +91,7 @@ function PostedDay({ moment }: { moment: string }) {
     () => formatNearDay(moment, language),
     () => formatDay(moment.slice(0, 10), language),
   );
-  return <span>{day}</span>;
+  return <span>{copy[language].posted(day)}</span>;
 }
 
 const nothingToFollow = () => () => undefined;

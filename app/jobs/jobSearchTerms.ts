@@ -1,5 +1,5 @@
 import { formatCountryWithFlag } from "../lib/countries";
-import { translatePhrase, type Language } from "../lib/i18n";
+import type { Language } from "../lib/i18n";
 import {
   formatJobEmploymentType,
   formatJobSalaryPeriod,
@@ -68,10 +68,12 @@ type ListKey =
   | "yachtFlagCountryCodes";
 
 type Part = {
+  /** Two filters can have the same name, like the job and the department. */
+  id: string;
   /** The filter in words. */
   label: string;
-  /** What the filters have to say so that this one is gone. */
-  without: Partial<PublicJobSearchFilters>;
+  /** The same search without this one. */
+  without: (filters: PublicJobSearchFilters) => PublicJobSearchFilters;
 };
 
 /** What somebody looks for on the job page, one by one and in words. */
@@ -85,66 +87,71 @@ export function jobSearchParts(
     label: (value: PublicJobSearchFilters[Key][number]) => string,
   ): Part[] =>
     filters[key].map((value) => ({
+      id: `${key} ${value}`,
       label: label(value),
-      without: { [key]: filters[key].filter((other) => other !== value) },
+      without: (now) => ({
+        ...now,
+        [key]: now[key].filter((other) => other !== value),
+      }),
     }));
+  const one = (
+    id: string,
+    label: string | null,
+    empty: Partial<PublicJobSearchFilters>,
+  ): Part[] =>
+    label
+      ? [{ id, label, without: (now) => inOrder({ ...now, ...empty }) }]
+      : [];
   return [
     ...each("positions", (value) => positionLabel(value, language)),
     ...each("departments", (value) => departmentLabel(value, language)),
-    { label: filters.location, without: { location: "" } },
+    ...one("location", filters.location, { location: "" }),
     ...each("employmentTypes", (value) =>
       formatJobEmploymentType(value, language),
     ),
-    {
-      label: filters.candidateTypes.length
-        ? filters.candidateTypes.some(isJobTeamCouple)
-          ? c.team
-          : c.single
-        : "",
-      without: { candidateTypes: [] },
-    },
+    ...one("people", people(filters, c), { candidateTypes: [] }),
     ...each("yachtTypes", (value) => formatJobYachtType(value, language)),
-    {
-      label: filters.yachtProgram
-        ? formatJobYachtProgram(filters.yachtProgram, language)
-        : "",
-      without: { yachtProgram: null },
-    },
-    ...each("yachtFlagCountryCodes", (code) =>
-      translatePhrase(formatCountryWithFlag(code), language),
+    ...one(
+      "program",
+      filters.yachtProgram &&
+        formatJobYachtProgram(filters.yachtProgram, language),
+      { yachtProgram: null },
     ),
-    {
-      label: range(
-        filters.yachtLengthMinMetres,
-        filters.yachtLengthMaxMetres,
-        "m",
-        c,
-      ),
-      without: { yachtLengthMinMetres: null, yachtLengthMaxMetres: null },
-    },
-    {
-      label: range(
-        filters.crewMemberCountMin,
-        filters.crewMemberCountMax,
-        c.crew,
-        c,
-      ),
-      without: { crewMemberCountMin: null, crewMemberCountMax: null },
-    },
-    {
-      label: salary(filters, language),
-      without: {
-        salaryCurrency: null,
-        salaryPeriod: null,
-        salaryMin: null,
-        salaryMax: null,
-        // Salaries can only be put in order in one currency.
-        ...(filters.sort.startsWith("salary_")
-          ? { sort: "newest" as const }
-          : {}),
-      },
-    },
-  ].filter((part) => part.label);
+    ...each("yachtFlagCountryCodes", (code) =>
+      formatCountryWithFlag(code, language),
+    ),
+    ...one(
+      "length",
+      range(filters.yachtLengthMinMetres, filters.yachtLengthMaxMetres, "m", c),
+      { yachtLengthMinMetres: null, yachtLengthMaxMetres: null },
+    ),
+    ...one(
+      "crew",
+      range(filters.crewMemberCountMin, filters.crewMemberCountMax, c.crew, c),
+      { crewMemberCountMin: null, crewMemberCountMax: null },
+    ),
+    ...one("salary", salary(filters, language), {
+      salaryCurrency: null,
+      salaryPeriod: null,
+      salaryMin: null,
+      salaryMax: null,
+    }),
+  ];
+}
+
+/** Salaries can only be put in order in one currency. */
+function inOrder(filters: PublicJobSearchFilters): PublicJobSearchFilters {
+  return !filters.salaryCurrency && filters.sort.startsWith("salary_")
+    ? { ...filters, sort: "newest" }
+    : filters;
+}
+
+function people(
+  { candidateTypes }: PublicJobSearchFilters,
+  { team, single }: (typeof copy)[Language],
+) {
+  if (!candidateTypes.length) return "";
+  return candidateTypes.some(isJobTeamCouple) ? team : single;
 }
 
 /** A kept search in words. */

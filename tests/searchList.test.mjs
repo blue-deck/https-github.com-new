@@ -35,7 +35,7 @@ function browser(t, answer = () => part([])) {
   });
   const { react, show } = stage();
   let account = { status: "signed-out", userId: "" };
-  const { useSearchList } = loadModule("app/lib/searchList.ts", {
+  const { useSearchList, forgetLists } = loadModule("app/lib/searchList.ts", {
     react,
     "app/lib/accountAccess.ts": { useAccountAccess: () => account },
     "app/lib/supabase.ts": {
@@ -50,11 +50,18 @@ function browser(t, answer = () => part([])) {
   });
   return {
     asked,
+    forgetLists,
     signIn: (userId) => (account = { status: "ready", userId }),
     open(search, first = null) {
       let wanted = search;
+      let brought = first;
       const page = show(() =>
-        useSearchList({ address: "/api/jobs", search: wanted, first, read }),
+        useSearchList({
+          address: "/api/jobs",
+          search: wanted,
+          first: brought,
+          read,
+        }),
       );
       return {
         ...page,
@@ -63,6 +70,12 @@ function browser(t, answer = () => part([])) {
         },
         look(next) {
           wanted = next;
+          page.again();
+        },
+        /** The page is opened once more while it is there. */
+        reopen(next, first) {
+          wanted = next;
+          brought = first;
           page.again();
         },
       };
@@ -231,4 +244,138 @@ test("who comes back finds the list as they left it", async (t) => {
   await settle();
   assert.deepEqual(later.now.entries, ["Newest", "Chef"]);
   assert.equal(asked.length, 2);
+});
+
+test("a list gets old from the moment it is left, however long it was read", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  const { open, asked } = browser(t, () => part(["Bosun"], 2));
+  const first = withPage("", ["Chef"], 2, "next");
+  const before = open("", first);
+  before.now.showMore();
+  await settle();
+  t.mock.timers.tick(minutes(25));
+  before.leave();
+  t.mock.timers.tick(minutes(1));
+  assert.deepEqual(open("", first).now.entries, ["Chef", "Bosun"]);
+  await settle();
+  assert.equal(asked.length, 1);
+});
+
+test("a new visit shows what the server has just sent, not what was left", async (t) => {
+  const { open, asked } = browser(t);
+  open("", withPage("", ["Chef"])).leave();
+  const again = open("", withPage("", ["Newest", "Chef"]));
+  assert.deepEqual(again.now.entries, ["Newest", "Chef"]);
+  again.leave();
+  // For another search the page has brought nothing, so the left list counts.
+  open("q=deck", withPage("q=deck", ["Bosun"])).leave();
+  const back = open("q=deck", withPage("", ["Newest"]));
+  assert.deepEqual(back.now.entries, ["Bosun"]);
+  await settle();
+  assert.deepEqual(asked, []);
+});
+
+test("a page that is opened once more from the menu brings its own list", async (t) => {
+  let answer = 503;
+  const { open, asked } = browser(t, () => answer);
+  const page = open("q=deck", withPage("q=deck", ["Bosun"]));
+  page.reopen("", withPage("", ["Chef"]));
+  assert.equal(page.now.searching, false);
+  assert.deepEqual(page.now.entries, ["Chef"]);
+  await settle();
+  assert.deepEqual(asked, []);
+
+  // Also after a search that has failed.
+  const failed = open("q=cook");
+  await settle();
+  assert.equal(failed.now.state, "error");
+  failed.reopen("q=cook", withPage("q=cook", ["Cook"]));
+  assert.equal(failed.now.state, "ready");
+  assert.deepEqual(failed.now.entries, ["Cook"]);
+});
+
+test("nobody comes back to somebody they have blocked", async (t) => {
+  const { open, asked, signIn, forgetLists } = browser(t, () =>
+    asked.length > 1 ? part(["Chef"]) : part(["Chef", "Blocked"]),
+  );
+  signIn("elif");
+  const first = withPage("", ["Chef", "Blocked"]);
+  const before = open("", first);
+  await settle();
+  before.leave();
+  forgetLists();
+  const after = open("", first);
+  await settle();
+  assert.deepEqual(after.now.entries, ["Chef"]);
+  assert.equal(asked.length, 2);
+});
+
+test("the button for the rest always does something, or says what is wrong", async (t) => {
+  // The own look of a member has failed, and their list is another one than
+  // the public list on the page.
+  const answers = [503, 400, part(["Chef"], 1)];
+  const { open, asked, signIn } = browser(t, () => answers.shift());
+  signIn("elif");
+  const page = open("", withPage("", ["Chef", "Blocked"], 3, "next"));
+  await settle();
+  page.now.showMore();
+  await settle();
+  assert.deepEqual(page.now.entries, ["Chef"]);
+  assert.equal(page.now.hasMore, false);
+  assert.equal(asked.length, 3);
+
+  // The list has changed, and its new beginning does not come either.
+  answers.push(503, 400, 503, 400, part(["New", "Chef"]));
+  const other = open("q=deck", withPage("q=deck", ["Chef"], 30, "older"));
+  await settle();
+  other.now.showMore();
+  await settle();
+  assert.equal(other.now.more, "failed");
+  assert.deepEqual(other.now.entries, ["Chef"]);
+  other.now.showMore();
+  assert.equal(other.now.more, "loading");
+  await settle();
+  assert.equal(other.now.more, "");
+  assert.deepEqual(other.now.entries, ["New", "Chef"]);
+});
+
+test("a failed search is forgotten once something else is looked for", async (t) => {
+  let answer = 503;
+  const { open } = browser(t, () => answer);
+  const page = open("", withPage("", ["Chef"]));
+  page.look("q=bosun");
+  await settle();
+  assert.equal(page.now.state, "error");
+  page.look("");
+  assert.equal(page.now.state, "ready");
+  answer = part(["Bosun"]);
+  page.look("q=bosun");
+  // Not an error while the second try is on its way, nor after it.
+  assert.equal(page.now.state, "ready");
+  assert.equal(page.now.searching, true);
+  await settle();
+  assert.equal(page.now.state, "ready");
+  assert.deepEqual(page.now.entries, ["Bosun"]);
+});
+
+test("a late answer about the rest belongs to the list it was asked for", async (t) => {
+  const waiting = [];
+  const { open } = browser(t, (wanted) =>
+    wanted.has("cursor")
+      ? new Promise((answer) => waiting.push(answer))
+      : part(["Bosun"], 9, "b"),
+  );
+  const page = open("", withPage("", ["Chef"], 9, "a"));
+  page.now.showMore();
+  page.look("q=bosun");
+  await settle();
+  waiting.shift()(503);
+  await settle();
+  assert.equal(page.now.more, "");
+  assert.deepEqual(page.now.entries, ["Bosun"]);
+  page.now.showMore();
+  await settle();
+  waiting.shift()(part(["Deckhand"], 9));
+  await settle();
+  assert.deepEqual(page.now.entries, ["Bosun", "Deckhand"]);
 });

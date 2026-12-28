@@ -63,20 +63,47 @@ const copy = {
   },
 };
 
+const readFilters = (params: URLSearchParams) =>
+  readJobSearch(params) ?? createDefaultPublicJobSearchFilters();
+
+/**
+ * Looks for something else. The address is the only place that knows what is
+ * looked for, so that nothing is lost when somebody is faster than the page.
+ */
+function look(
+  change: (filters: PublicJobSearchFilters) => PublicJobSearchFilters,
+) {
+  const now = readFilters(new URLSearchParams(window.location.search));
+  window.history.replaceState(null, "", jobSearchPath(change(now)));
+  window.scrollTo({ top: 0 });
+}
+
+function useJobSearch() {
+  const { language } = useLanguage();
+  const c = copy[language];
+  const filters = readFilters(new URLSearchParams(useSearchParams()));
+  const head = {
+    title: c.title,
+    placeholder: c.placeholder,
+    query: filters.query,
+    chosen: jobSearchParts(filters, language).map((part) => ({
+      id: part.id,
+      label: part.label,
+      remove: () => look(part.without),
+    })),
+  };
+  return { c, filters, head };
+}
+
 /** The public list of job posts. What is looked for stands in the address. */
 export function JobSearch({
   first,
 }: {
   first: FirstSearchPage<PublicJobCard> | null;
 }) {
-  const { language } = useLanguage();
-  const c = copy[language];
+  const { c, filters, head } = useJobSearch();
   const account = useAccountAccess();
-  const params = useSearchParams();
   const [choosing, setChoosing] = useState(false);
-  const filters =
-    readJobSearch(new URLSearchParams(params)) ??
-    createDefaultPublicJobSearchFilters();
   const list = useSearchList({
     address: "/api/jobs",
     search: publicJobSearchParams(filters).toString(),
@@ -84,24 +111,14 @@ export function JobSearch({
     read: readJobPage,
   });
 
-  function look(update: Partial<PublicJobSearchFilters>) {
-    const page = jobSearchPath({ ...filters, ...update });
-    window.history.replaceState(null, "", page);
-    window.scrollTo({ top: 0 });
-  }
-
   return (
     <>
       <SearchPage
-        title={c.title}
-        placeholder={c.placeholder}
-        query={filters.query}
-        onSearch={(query) => look({ query: query.slice(0, 120) })}
-        chosen={jobSearchParts(filters, language).map((part) => ({
-          label: part.label,
-          remove: () => look(part.without),
-        }))}
-        onClear={() => look(createDefaultPublicJobSearchFilters())}
+        {...head}
+        onSearch={(query) =>
+          look((now) => ({ ...now, query: query.slice(0, 120) }))
+        }
+        onClear={() => look(createDefaultPublicJobSearchFilters)}
         onOpenFilters={() => setChoosing(true)}
         list={list}
         count={c.count}
@@ -113,16 +130,17 @@ export function JobSearch({
           })),
           onChange: (value) => {
             const sort = value as PublicJobSearchSort;
-            look({
+            look((now) => ({
+              ...now,
               sort,
               // Salaries can only be put in order in one currency.
               ...(sort.startsWith("salary_")
                 ? {
-                    salaryCurrency: filters.salaryCurrency ?? "EUR",
-                    salaryPeriod: filters.salaryPeriod ?? "month",
+                    salaryCurrency: now.salaryCurrency ?? "EUR",
+                    salaryPeriod: now.salaryPeriod ?? "month",
                   }
                 : {}),
-            });
+            }));
           },
         }}
         empty={
@@ -152,7 +170,8 @@ export function JobSearch({
           filters={filters}
           onApply={(chosen) => {
             setChoosing(false);
-            look(chosen);
+            // The word stands in the field of the page, not in this window.
+            look((now) => ({ ...chosen, query: now.query }));
           }}
           onClose={() => setChoosing(false)}
         />
@@ -163,6 +182,5 @@ export function JobSearch({
 
 /** The page while the server still looks for the first job posts. */
 export function WaitingJobSearch() {
-  const c = copy[useLanguage().language];
-  return <WaitingSearchPage title={c.title} placeholder={c.placeholder} />;
+  return <WaitingSearchPage {...useJobSearch().head} />;
 }

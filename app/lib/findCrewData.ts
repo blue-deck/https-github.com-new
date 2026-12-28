@@ -658,7 +658,10 @@ function toCrewSearchRecord(
     ...described,
     ...described.map((value) => translatePhrase(value, "tr")),
     ...departments,
-    ...departments.map((value) => departmentLabel(value, "tr")),
+    ...departments.flatMap((value) => [
+      departmentLabel(value, "en"),
+      departmentLabel(value, "tr"),
+    ]),
     country?.countryTr,
     country?.countryEn,
     country?.nationality,

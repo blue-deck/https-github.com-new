@@ -141,11 +141,11 @@ test("a job card shows what the employer has filled in and nothing else", () => 
     );
   assert.equal(
     card(),
-    "Hostes Göcek, Türkiye Sezonluk Motor yat · 45 m Charter Başlangıç 1 May 2027 Çift veya ekip €2.500 – €3.000 / ay 3 Nis 2026",
+    "Hostes Göcek, Türkiye Sezonluk Motor yat · 45 m Charter Başlangıç 1 May 2027 Çift veya ekip €2.500 – €3.000 / ay Yayın: 3 Nis 2026",
   );
   assert.equal(
     card({}, "en"),
-    "Stewardess Göcek, Türkiye Seasonal Motor yacht · 45 m Charter Starts 1 May 2027 Couple or team €2,500 – €3,000 / month 3 Apr 2026",
+    "Stewardess Göcek, Türkiye Seasonal Motor yacht · 45 m Charter Starts 1 May 2027 Couple or team €2,500 – €3,000 / month Posted 3 Apr 2026",
   );
   assert.equal(
     card({
@@ -157,7 +157,7 @@ test("a job card shows what the employer has filled in and nothing else", () => 
       startDate: null,
       salary: null,
     }),
-    "Hostes Göcek, Türkiye Sezonluk 3 Nis 2026",
+    "Hostes Göcek, Türkiye Sezonluk Yayın: 3 Nis 2026",
   );
 });
 
@@ -237,17 +237,32 @@ test("an empty list says why it is empty", () => {
 });
 
 test("the page looks the same while the results are still on their way", () => {
-  for (const [address, [path, , waiting]] of Object.entries(pages)) {
-    const without = open(address, null).html;
-    const html = drawing({ language: "tr" }).draw(path, waiting);
-    for (const page of [without, html]) {
+  for (const [address, account] of [
+    ["/jobs", null],
+    ["/jobs?q=refit&position=Chef&yachtFlag=FR", null],
+    ["/find-crew", signedIn("captain")],
+    ["/find-crew?q=refit&photo=1&gender=Female", null],
+    ["/find-crew?q=refit&photo=1&gender=Female", signedIn("captain")],
+  ]) {
+    const [file, , waiting] = pages[address.split("?")[0]];
+    const ready = open(address, null, { account }).html;
+    const html = drawing({ address, language: "tr", account }).draw(
+      file,
+      waiting,
+    );
+    for (const page of [ready, html]) {
       assert.match(readable(page), /Aranıyor…/);
       assert.equal(page.match(/class="card waiting"/g).length, 6);
     }
-    const title = /<h1>([^<]*)<\/h1>/;
-    assert.equal(html.match(title)[1], without.match(title)[1]);
-    const field = /placeholder="([^"]*)"/;
-    assert.equal(html.match(field)[1], without.match(field)[1]);
+    for (const part of [
+      /<h1>([^<]*)<\/h1>/,
+      /placeholder="([^"]*)"/,
+      /<input[^>]*value="([^"]*)"/,
+      /href="(\/find-crew\/saved)"/,
+    ]) {
+      assert.equal(html.match(part)?.[1], ready.match(part)?.[1], address);
+    }
+    assert.deepEqual(buttons(html), buttons(ready), address);
     // Nothing can be typed into it, because it would be lost in a moment.
     assert.match(html, /<div inert="">/);
   }
@@ -448,6 +463,20 @@ test("people are searched by what they tell in their profile", () => {
   );
   assert.deepEqual(others, []);
   assert.match(readable(draw(false)), /Kaptan ve yat hesapları cinsiyet/);
+  assert.deepEqual(links(draw(false)), []);
+  // After the login the search goes on where it was.
+  const visitor = drawing({ language: "tr" }).draw(
+    "app/find-crew/CrewFilters.tsx",
+    "CrewFilters",
+    {
+      filters: { ...anyCrew, query: "refit" },
+      personal: false,
+      signedOut: true,
+    },
+  );
+  assert.deepEqual(links(visitor), [
+    ["Giriş yap", "/login?next=%2Ffind-crew%3Fq%3Drefit"],
+  ]);
 
   const personal = optionsOf(draw(true), "select").slice(3);
   assert.deepEqual(

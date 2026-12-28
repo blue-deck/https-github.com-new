@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { CountryField } from "../components/CountryField";
 import { crewAvailabilityLabel } from "../components/crewProfileTexts";
@@ -30,6 +31,7 @@ import { positionLabel } from "../lib/yachtLabels";
 import {
   crewProfileMarkLabel,
   crewProfileMarks,
+  crewSearchPath,
   personalFilterLabel,
 } from "./crewSearchTerms";
 
@@ -53,6 +55,7 @@ const copy = {
       "Use personal filters only where the work really needs it and the law allows it.",
     forHiring:
       "Captain and yacht accounts can also filter by gender, marital status, smoking and tattoos.",
+    logIn: "Log in",
   },
   tr: {
     position: "Pozisyon",
@@ -73,6 +76,7 @@ const copy = {
       "Kişisel filtreleri yalnızca iş gerçekten gerektiriyorsa ve yasalar izin veriyorsa kullanın.",
     forHiring:
       "Kaptan ve yat hesapları cinsiyet, medeni durum, sigara ve dövmeye göre de filtreleyebilir.",
+    logIn: "Giriş yap",
   },
 };
 
@@ -101,12 +105,14 @@ const leastExperiences = [
 export function CrewFilters({
   filters,
   personal,
+  signedOut = false,
   onApply,
   onClose,
 }: {
   filters: CrewSearchFilters;
   /** Whether this account may filter by personal details. */
   personal: boolean;
+  signedOut?: boolean;
   onApply: (filters: CrewSearchFilters) => void;
   onClose: () => void;
 }) {
@@ -254,7 +260,16 @@ export function CrewFilters({
             ))}
           </FieldPair>
         ) : null}
-        <CardHint>{personal ? c.fairness : c.forHiring}</CardHint>
+        <CardHint>
+          {personal ? c.fairness : c.forHiring}{" "}
+          {signedOut ? (
+            <Link
+              href={`/login?next=${encodeURIComponent(crewSearchPath(filters))}`}
+            >
+              {c.logIn}
+            </Link>
+          ) : null}
+        </CardHint>
       </Fields>
     </FilterDialog>
   );

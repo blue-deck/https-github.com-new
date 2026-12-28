@@ -28,8 +28,15 @@ type Shown<Entry> = SearchPage<Entry> & {
 // everything that had been added below.
 const left = new Map<string, Shown<unknown> & { at: number }>();
 const mostLeft = 6;
-const seen = new WeakMap<object, number>();
+// When a page brought its first part. Going back brings the same one again.
+const brought = new WeakMap<object, number>();
 const freshFor = 10 * 60 * 1000;
+const isFresh = (since: number) => Date.now() - since < freshFor;
+
+/** After a block nobody comes back to a list that still shows the person. */
+export function forgetLists() {
+  left.clear();
+}
 
 class SearchRefused extends Error {
   constructor(readonly status: number) {
@@ -60,29 +67,54 @@ export function useSearchList<Entry>({
   const asMember = account.status === "ready";
   const wanted = mark(address, account.userId, search);
   const [shown, setShown] = useState<Shown<Entry> | null>(
-    () => leftList<Entry>(wanted) ?? firstList(address, search, first),
+    () =>
+      newlyBrought(address, search, first) ??
+      leftList<Entry>(wanted) ??
+      fromPage(address, search, first),
   );
   const [round, setRound] = useState(0);
-  const [failed, setFailed] = useState("");
-  const [more, setMore] = useState<"" | "loading" | "failed">("");
+  const [page, setPage] = useState(first);
+  if (page !== first) {
+    // The page itself was opened once more, for example from the menu.
+    setPage(first);
+    setRound(round + 1);
+    const newest = newlyBrought(address, search, first);
+    if (newest) setShown(newest);
+  }
 
   const attempt = `${round} ${wanted}`;
+  const [tried, setTried] = useState(attempt);
+  const [failed, setFailed] = useState(false);
+  if (tried !== attempt) {
+    setTried(attempt);
+    setFailed(false);
+  }
+  // What became of the wish to see more of a list, and only of that one.
+  const [rest, setRest] = useState<{
+    list: Shown<Entry>;
+    state: "loading" | "failed";
+  } | null>(null);
+  const more = rest && rest.list === shown ? rest.state : "";
+
   const fits = shown?.search === search;
   const upToDate = shown?.of === wanted;
+
+  useEffect(() => {
+    if (first && !brought.has(first)) brought.set(first, Date.now());
+  }, [first]);
 
   useEffect(() => {
     if (upToDate) return;
     const request = new AbortController();
     ask(address, search, "", asMember, read, request.signal).then(
-      (page) => {
+      (answer) => {
         if (!request.signal.aborted) {
-          setShown({ ...page, search, of: wanted });
-          setMore("");
+          setShown({ ...answer, search, of: wanted });
         }
       },
       () => {
         // The list that is there stays when only its second look fails.
-        if (!request.signal.aborted && !fits) setFailed(attempt);
+        if (!request.signal.aborted && !fits) setFailed(true);
       },
     );
     return () => request.abort();
@@ -90,43 +122,59 @@ export function useSearchList<Entry>({
 
   useEffect(() => {
     if (!shown?.of) return;
-    left.delete(shown.of);
-    left.set(shown.of, { ...shown, at: Date.now() });
-    if (left.size > mostLeft) left.delete(left.keys().next().value as string);
+    const keep = () => {
+      left.delete(shown.of);
+      left.set(shown.of, { ...shown, at: Date.now() });
+      if (left.size > mostLeft) left.delete(left.keys().next().value as string);
+    };
+    keep();
+    // It gets old from the moment somebody leaves it, however long they read.
+    return keep;
   }, [shown]);
 
   async function showMore() {
-    if (!shown?.cursor || !fits || more === "loading") return;
-    const { cursor, of } = shown;
-    setMore("loading");
+    const list = shown;
+    if (!list?.cursor || !fits || more === "loading") return;
+    setRest({ list, state: "loading" });
     try {
-      const page = await ask(address, search, cursor, asMember, read);
-      setShown((current) =>
-        current?.of === of && current.cursor === cursor
-          ? {
-              ...current,
-              entries: [...current.entries, ...page.entries],
-              total: page.total,
-              cursor: page.cursor,
-            }
-          : current,
-      );
-      setMore("");
+      const answer = await ask(address, search, list.cursor, asMember, read);
+      const longer = {
+        ...list,
+        ...answer,
+        entries: [...list.entries, ...answer.entries],
+      };
+      setShown((current) => (current === list ? longer : current));
     } catch (error) {
-      // The list has changed since its first part was sent: begin again.
-      const changed = error instanceof SearchRefused && error.status === 400;
-      if (changed) setShown((current) => current && { ...current, of: "" });
-      setMore(changed ? "" : "failed");
+      if (error instanceof SearchRefused && error.status === 400) {
+        await beginAgain(list);
+      } else restFailed(list);
     }
+  }
+
+  /** The list has changed since its first part was sent. */
+  async function beginAgain(list: Shown<Entry>) {
+    try {
+      const answer = await ask(address, search, "", asMember, read);
+      const newest = { ...answer, search, of: wanted };
+      setShown((current) => (current === list ? newest : current));
+    } catch {
+      restFailed(list);
+    }
+  }
+
+  function restFailed(list: Shown<Entry>) {
+    setRest((current) =>
+      current?.list === list ? { list, state: "failed" } : current,
+    );
   }
 
   return {
     entries: shown?.entries ?? [],
     total: shown?.total ?? 0,
-    state: (failed === attempt ? "error" : shown ? "ready" : "loading") as
+    state: (failed ? "error" : shown ? "ready" : "loading") as
       "error" | "loading" | "ready",
     /** The entries still belong to what was looked for before. */
-    searching: Boolean(shown) && !fits && failed !== attempt,
+    searching: Boolean(shown) && !fits && !failed,
     hasMore: Boolean(shown?.cursor) && fits,
     more,
     showMore: () => void showMore(),
@@ -140,23 +188,28 @@ function mark(address: string, userId: string, search: string) {
   return `${address} ${userId || "everyone"} ${search}`;
 }
 
-function leftList<Entry>(wanted: string) {
-  const list = left.get(wanted);
-  return list && Date.now() - list.at < freshFor
-    ? (list as Shown<Entry>)
-    : null;
+/** What the server has put into the page just now. */
+function newlyBrought<Entry>(
+  address: string,
+  search: string,
+  first: FirstSearchPage<Entry> | null,
+) {
+  return first && !brought.has(first) ? fromPage(address, search, first) : null;
 }
 
-function firstList<Entry>(
+function leftList<Entry>(wanted: string) {
+  const list = left.get(wanted);
+  return list && isFresh(list.at) ? (list as Shown<Entry>) : null;
+}
+
+/** The first part of the page, however long ago it was sent. */
+function fromPage<Entry>(
   address: string,
   search: string,
   first: FirstSearchPage<Entry> | null,
 ): Shown<Entry> | null {
   if (first?.search !== search) return null;
-  // Going back can bring a page as it was delivered long ago.
-  const since = seen.get(first) ?? Date.now();
-  seen.set(first, since);
-  const fresh = Date.now() - since < freshFor;
+  const fresh = isFresh(brought.get(first) ?? Date.now());
   return { ...first.page, search, of: fresh ? mark(address, "", search) : "" };
 }
 

@@ -1,11 +1,12 @@
-import type {
-  JobCandidateType,
-  JobEmploymentType,
-  JobSalaryCurrency,
-  JobSalaryPeriod,
-  JobYachtProgram,
-  JobYachtType,
-  PublicJobPost,
+import {
+  formatJobVisa,
+  type JobCandidateType,
+  type JobEmploymentType,
+  type JobSalaryCurrency,
+  type JobSalaryPeriod,
+  type JobYachtProgram,
+  type JobYachtType,
+  type PublicJobPost,
 } from "./jobPosts";
 import { translatePhrase } from "./i18n";
 import { maximumJobSalaryAmount } from "./jobSalaryAmount.js";
@@ -756,7 +757,13 @@ function publicJobSearchDocument(job: PublicJobPost) {
     smokerAliases[job.smokerPolicy],
     tattooAliases[job.visibleTattooPolicy],
     experienceAliases[job.minimumYachtExperience || ""],
+    // What the pages call it, which is not always the kept word.
+    departmentLabel(job.department, "en"),
     departmentLabel(job.department, "tr"),
+    ...job.requiredVisas.flatMap((visa) => [
+      formatJobVisa(visa, "en"),
+      formatJobVisa(visa, "tr"),
+    ]),
     // Kept in English, but looked for in the language of the member.
     ...[
       job.title,

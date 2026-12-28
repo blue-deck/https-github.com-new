@@ -1,10 +1,11 @@
 "use client";
 
 import { SearchX, SlidersHorizontal, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { SearchList } from "../../lib/searchList";
 import { useLanguage } from "../LanguageProvider";
 import { PublicFooter } from "../PublicSiteChrome";
+import { useEarlyForm } from "../signin/useEarlyForm";
 import { Button, TextButton } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { SearchInput } from "../ui/Form";
@@ -47,7 +48,16 @@ const copy = {
 };
 
 /** One thing somebody looks for, with a way to stop looking for it. */
-export type ChosenFilter = { label: string; remove: () => void };
+export type ChosenFilter = { id: string; label: string; remove: () => void };
+
+/** What stands above the results, also while they are still on their way. */
+export type SearchHead = {
+  title: string;
+  actions?: ReactNode;
+  placeholder: string;
+  query: string;
+  chosen: ChosenFilter[];
+};
 
 export type SortOrder = {
   value: string;
@@ -64,8 +74,8 @@ export function SearchPage<Entry>({
   actions,
   placeholder,
   query,
-  onSearch,
   chosen,
+  onSearch,
   onClear,
   onOpenFilters,
   list,
@@ -75,13 +85,8 @@ export function SearchPage<Entry>({
   below,
   keyOf,
   children,
-}: {
-  title: string;
-  actions?: ReactNode;
-  placeholder: string;
-  query: string;
+}: SearchHead & {
   onSearch: (query: string) => void;
-  chosen: ChosenFilter[];
   onClear: () => void;
   onOpenFilters: () => void;
   list: SearchList<Entry>;
@@ -96,7 +101,15 @@ export function SearchPage<Entry>({
   children: (entry: Entry) => ReactNode;
 }) {
   const c = copy[useLanguage().language];
+  const heading = useRef<HTMLHeadingElement>(null);
   const found = list.state === "ready" && list.entries.length > 0;
+
+  /** The button that was pressed goes away; the number of results stays. */
+  function without(change: () => void) {
+    change();
+    heading.current?.focus({ preventScroll: true });
+  }
+
   return (
     <>
       <Page step="ready">
@@ -108,27 +121,13 @@ export function SearchPage<Entry>({
           onSearch={onSearch}
           onOpenFilters={onOpenFilters}
         />
-        {chosen.length ? (
-          <ul className={styles.chosen} aria-label={c.chosen}>
-            {chosen.map((filter) => (
-              <li key={filter.label}>
-                <button
-                  type="button"
-                  aria-label={c.remove(filter.label)}
-                  onClick={filter.remove}
-                >
-                  {filter.label}
-                  <X aria-hidden />
-                </button>
-              </li>
-            ))}
-            <li>
-              <TextButton onClick={onClear}>{c.clear}</TextButton>
-            </li>
-          </ul>
-        ) : null}
+        <Chosen
+          filters={chosen}
+          onRemove={(filter) => without(filter.remove)}
+          onClear={() => without(onClear)}
+        />
         <div className={styles.head}>
-          <h2>
+          <h2 ref={heading} tabIndex={-1}>
             <span role="status">
               {list.state === "loading" || list.searching
                 ? c.searching
@@ -166,7 +165,7 @@ export function SearchPage<Entry>({
           <EmptyState
             icon={SearchX}
             title={c.nothing}
-            action={<Button onClick={onClear}>{c.clear}</Button>}
+            action={<Button onClick={() => without(onClear)}>{c.clear}</Button>}
           >
             {c.nothingText}
           </EmptyState>
@@ -191,18 +190,23 @@ export function SearchPage<Entry>({
 /** The same page while the server looks for the first results. */
 export function WaitingSearchPage({
   title,
+  actions,
   placeholder,
-}: {
-  title: string;
-  placeholder: string;
-}) {
+  query,
+  chosen,
+}: SearchHead) {
   const c = copy[useLanguage().language];
   return (
     <Page step="waiting" busy>
-      <PageHeader title={title} />
+      <PageHeader title={title} actions={actions} />
       {/* What is typed here would be lost in a moment. */}
       <div inert>
-        <SearchBar placeholder={placeholder} query="" number={0} />
+        <SearchBar
+          placeholder={placeholder}
+          query={query}
+          number={chosen.length}
+        />
+        <Chosen filters={chosen} />
       </div>
       <div className={styles.head}>
         <h2>
@@ -226,6 +230,8 @@ function WaitingResults() {
   );
 }
 
+const nothing = () => undefined;
+
 function SearchBar({
   placeholder,
   query,
@@ -241,14 +247,62 @@ function SearchBar({
   onOpenFilters?: () => void;
 }) {
   const c = copy[useLanguage().language];
+  const [text, setText] = useState(query);
+  const [sent, setSent] = useState(query);
+  const [known, setKnown] = useState(query);
+  if (query !== known) {
+    setKnown(query);
+    // What was typed gives way when the search changes elsewhere, and not
+    // when the own word comes back while somebody already types the next.
+    if (query !== sent) {
+      setSent(query);
+      setText(query);
+    }
+  }
+  const earlyForm = useEarlyForm((typed) => setText(`${typed.get("q") ?? ""}`));
+
+  function send(word: string) {
+    setSent(word);
+    onSearch(word);
+  }
+
   return (
     <div className={styles.bar}>
-      <SearchField label={placeholder} query={query} onSearch={onSearch} />
+      <form
+        {...earlyForm}
+        method="get"
+        role="search"
+        className={styles.field}
+        onSubmit={(event) => {
+          event.preventDefault();
+          send(text.trim());
+          // Puts the keyboard of a phone away, so that the results are seen.
+          event.currentTarget.querySelector("input")?.blur();
+        }}
+      >
+        <SearchInput
+          name="q"
+          label={placeholder}
+          value={text}
+          onChange={(next) => {
+            setText(next);
+            // The little cross in the field takes the word away at once.
+            if (!next && query) send("");
+          }}
+        />
+        <Button type="submit" tone="primary">
+          {c.search}
+        </Button>
+      </form>
       <button
         type="button"
         className={styles.filters}
         aria-haspopup="dialog"
-        onClick={onOpenFilters}
+        onClick={() => {
+          // A word that was typed belongs to the search like the filters.
+          if (text.trim() !== query) send(text.trim());
+          onOpenFilters();
+        }}
       >
         <SlidersHorizontal aria-hidden />
         <span className={styles.filtersText}>{c.filters}</span>
@@ -258,49 +312,35 @@ function SearchBar({
   );
 }
 
-const nothing = () => undefined;
-
-function SearchField({
-  label,
-  query,
-  onSearch,
+function Chosen({
+  filters,
+  onRemove = nothing,
+  onClear = nothing,
 }: {
-  label: string;
-  query: string;
-  onSearch: (query: string) => void;
+  filters: ChosenFilter[];
+  onRemove?: (filter: ChosenFilter) => void;
+  onClear?: () => void;
 }) {
   const c = copy[useLanguage().language];
-  const [text, setText] = useState(query);
-  const [sent, setSent] = useState(query);
-  if (query !== sent) {
-    // What was typed gives way when the search changes elsewhere.
-    setSent(query);
-    setText(query);
-  }
+  if (!filters.length) return null;
   return (
-    <form
-      role="search"
-      className={styles.field}
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSearch(text.trim());
-        // Puts the keyboard of a phone away, so that the results are seen.
-        event.currentTarget.querySelector("input")?.blur();
-      }}
-    >
-      <SearchInput
-        label={label}
-        value={text}
-        onChange={(next) => {
-          setText(next);
-          // The little cross in the field takes the word away at once.
-          if (!next && query) onSearch("");
-        }}
-      />
-      <Button type="submit" tone="primary">
-        {c.search}
-      </Button>
-    </form>
+    <ul className={styles.chosen} aria-label={c.chosen}>
+      {filters.map((filter) => (
+        <li key={filter.id}>
+          <button
+            type="button"
+            aria-label={c.remove(filter.label)}
+            onClick={() => onRemove(filter)}
+          >
+            {filter.label}
+            <X aria-hidden />
+          </button>
+        </li>
+      ))}
+      <li>
+        <TextButton onClick={onClear}>{c.clear}</TextButton>
+      </li>
+    </ul>
   );
 }
 

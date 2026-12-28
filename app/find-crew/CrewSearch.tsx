@@ -45,23 +45,55 @@ const copy = {
   },
 };
 
+const readFilters = (params: URLSearchParams) =>
+  readCrewSearch(params) ?? defaultCrewSearchFilters;
+
+/**
+ * Looks for somebody else. The address is the only place that knows what is
+ * looked for, so that nothing is lost when somebody is faster than the page.
+ */
+function look(change: (filters: CrewSearchFilters) => CrewSearchFilters) {
+  const now = readFilters(new URLSearchParams(window.location.search));
+  window.history.replaceState(null, "", crewSearchPath(change(now)));
+  window.scrollTo({ top: 0 });
+}
+
+function useCrewSearch() {
+  const { language } = useLanguage();
+  const c = copy[language];
+  const { status, capabilities } = useAccountAccess();
+  const asked = readFilters(new URLSearchParams(useSearchParams()));
+  // Personal details can only be searched by accounts that hire. The server
+  // refuses them for everybody else, so they are left out here as well.
+  const personal = capabilities?.canSeeCrewPersonalDetails === true;
+  const filters = personal ? asked : withoutPersonalCrewFilters(asked);
+  const head = {
+    title: c.title,
+    actions: capabilities?.canManageYachts ? (
+      <ButtonLink href="/find-crew/saved" icon={Bookmark}>
+        {c.saved}
+      </ButtonLink>
+    ) : null,
+    placeholder: c.placeholder,
+    query: filters.query,
+    chosen: crewSearchParts(filters, language).map((part) => ({
+      id: part.id,
+      label: part.label,
+      remove: () => look(part.without),
+    })),
+  };
+  const signedOut = status === "signed-out";
+  return { c, asked, filters, personal, signedOut, head };
+}
+
 /** The public list of crew. What is looked for stands in the address. */
 export function CrewSearch({
   first,
 }: {
   first: FirstSearchPage<DiscoverableCrewPreview> | null;
 }) {
-  const { language } = useLanguage();
-  const c = copy[language];
-  const { capabilities } = useAccountAccess();
-  const params = useSearchParams();
+  const { c, asked, filters, personal, signedOut, head } = useCrewSearch();
   const [choosing, setChoosing] = useState(false);
-  // Personal details can only be searched by accounts that hire. The server
-  // refuses them for everybody else, so they are left out here as well.
-  const personal = capabilities?.canSeeCrewPersonalDetails === true;
-  const asked =
-    readCrewSearch(new URLSearchParams(params)) ?? defaultCrewSearchFilters;
-  const filters = personal ? asked : withoutPersonalCrewFilters(asked);
   const list = useSearchList({
     address: "/api/find-crew",
     search: crewSearchParams(filters).toString(),
@@ -69,31 +101,14 @@ export function CrewSearch({
     read: readCrewPage,
   });
 
-  function look(update: Partial<CrewSearchFilters>) {
-    const page = crewSearchPath({ ...filters, ...update });
-    window.history.replaceState(null, "", page);
-    window.scrollTo({ top: 0 });
-  }
-
   return (
     <>
       <SearchPage
-        title={c.title}
-        actions={
-          capabilities?.canManageYachts ? (
-            <ButtonLink href="/find-crew/saved" icon={Bookmark}>
-              {c.saved}
-            </ButtonLink>
-          ) : null
+        {...head}
+        onSearch={(query) =>
+          look((now) => ({ ...now, query: query.slice(0, 120) }))
         }
-        placeholder={c.placeholder}
-        query={filters.query}
-        onSearch={(query) => look({ query: query.slice(0, 120) })}
-        chosen={crewSearchParts(filters, language).map((part) => ({
-          label: part.label,
-          remove: () => look(part.without),
-        }))}
-        onClear={() => look(defaultCrewSearchFilters)}
+        onClear={() => look(() => defaultCrewSearchFilters)}
         onOpenFilters={() => setChoosing(true)}
         list={list}
         count={c.count}
@@ -108,11 +123,14 @@ export function CrewSearch({
       </SearchPage>
       {choosing ? (
         <CrewFilters
-          filters={filters}
+          // Also what was asked for before the account was known.
+          filters={asked}
           personal={personal}
+          signedOut={signedOut}
           onApply={(chosen) => {
             setChoosing(false);
-            look(chosen);
+            // The word stands in the field of the page, not in this window.
+            look((now) => ({ ...chosen, query: now.query }));
           }}
           onClose={() => setChoosing(false)}
         />
@@ -123,6 +141,5 @@ export function CrewSearch({
 
 /** The page while the server still looks for the first profiles. */
 export function WaitingCrewSearch() {
-  const c = copy[useLanguage().language];
-  return <WaitingSearchPage title={c.title} placeholder={c.placeholder} />;
+  return <WaitingSearchPage {...useCrewSearch().head} />;
 }

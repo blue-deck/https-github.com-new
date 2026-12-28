@@ -54,8 +54,8 @@ export function stage() {
       const { after } = drawn;
       const running = place(() => ({ isEffect: true }));
       if (!differs(running.needs, needs)) return;
-      running.needs = needs;
       after.push(() => {
+        running.needs = needs;
         running.end?.();
         running.end = effect();
       });
@@ -85,7 +85,9 @@ export function stage() {
           drawn = part;
           shown = hook();
           drawn = null;
-          for (const run of part.after.splice(0)) run();
+          const effects = part.after.splice(0);
+          // What changes a state while it is drawn is drawn anew first.
+          if (!again) for (const run of effects) run();
         }
         busy = false;
       }

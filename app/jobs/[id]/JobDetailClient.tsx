@@ -176,7 +176,7 @@ function JobDetail({
     ? formatJobYachtType(job.yachtType, language)
     : "";
   const yachtFlag = job.yachtFlagCountryCode
-    ? formatCountryWithFlag(job.yachtFlagCountryCode)
+    ? formatCountryWithFlag(job.yachtFlagCountryCode, language)
     : "";
   const yachtLength =
     job.yachtLength !== null && job.yachtLengthUnit

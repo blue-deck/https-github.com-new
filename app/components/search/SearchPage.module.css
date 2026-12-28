@@ -105,6 +105,9 @@
   font-weight: 700;
   letter-spacing: -0.2px;
 }
+.head h2:focus {
+  outline: 0;
+}
 .head select {
   max-width: 60%;
   min-height: 44px;

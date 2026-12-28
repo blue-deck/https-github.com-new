@@ -1,7 +1,7 @@
 import { crewAvailabilityLabel } from "../components/crewProfileTexts";
 import {
-  countryNameForLanguage,
   countryOptionFromNationalityValue,
+  countryWithFlag,
 } from "../lib/countries";
 import {
   crewSearchParams,
@@ -108,15 +108,16 @@ export function personalFilterLabel(
 export function nationalityLabel(value: string, language: Language) {
   const country = countryOptionFromNationalityValue(value);
   return country
-    ? `${country.flag} ${countryNameForLanguage(country, language)}`
+    ? countryWithFlag(country, language)
     : translatePhrase(value, language);
 }
 
 type Part = {
+  id: string;
   /** The filter in words. */
   label: string;
-  /** What the filters have to say so that this one is gone. */
-  without: Partial<CrewSearchFilters>;
+  /** The same search without this one. */
+  without: (filters: CrewSearchFilters) => CrewSearchFilters;
 };
 
 /** What somebody looks for in Find Crew, one by one and in words. */
@@ -124,41 +125,56 @@ export function crewSearchParts(
   filters: CrewSearchFilters,
   language: Language,
 ): Part[] {
-  const c = copy[language];
-  const { experienceType: type, minimumExperience: least } = filters;
+  const one = (
+    id: string,
+    label: string,
+    empty: Partial<CrewSearchFilters>,
+  ): Part[] =>
+    label ? [{ id, label, without: (now) => ({ ...now, ...empty }) }] : [];
   return [
     ...filters.positions.map((value) => ({
+      id: `position ${value}`,
       label: positionLabel(value, language),
-      without: {
-        positions: filters.positions.filter((other) => other !== value),
-      },
+      without: (now: CrewSearchFilters) => ({
+        ...now,
+        positions: now.positions.filter((other) => other !== value),
+      }),
     })),
-    {
-      label:
-        filters.availability &&
+    ...one(
+      "availability",
+      filters.availability &&
         crewAvailabilityLabel(filters.availability, language),
-      without: { availability: "" },
-    },
-    {
-      label:
-        filters.nationality && nationalityLabel(filters.nationality, language),
-      without: { nationality: "" },
-    },
-    {
-      label: least
-        ? c.experience[type](formatJobMinimumYachtExperience(least, language))
-        : type === "any"
-          ? ""
-          : c.someExperience[type],
-      without: { experienceType: "any" as const, minimumExperience: null },
-    },
-    ...crewProfileMarks.map((mark) => ({
-      label: filters[mark] ? c[mark] : "",
-      without: { [mark]: false },
-    })),
-    ...personalCrewFilterKeys.map((key) => ({
-      label: filters[key] && personalFilterLabel(key, filters[key], language),
-      without: { [key]: "" },
-    })),
-  ].filter((part) => part.label);
+      { availability: "" },
+    ),
+    ...one(
+      "nationality",
+      filters.nationality && nationalityLabel(filters.nationality, language),
+      { nationality: "" },
+    ),
+    ...one("experience", experienceLabel(filters, language), {
+      experienceType: "any",
+      minimumExperience: null,
+    }),
+    ...crewProfileMarks.flatMap((mark) =>
+      one(mark, filters[mark] ? copy[language][mark] : "", { [mark]: false }),
+    ),
+    ...personalCrewFilterKeys.flatMap((key) =>
+      one(
+        key,
+        filters[key] && personalFilterLabel(key, filters[key], language),
+        { [key]: "" },
+      ),
+    ),
+  ];
+}
+
+function experienceLabel(
+  { experienceType: type, minimumExperience: least }: CrewSearchFilters,
+  language: Language,
+) {
+  const c = copy[language];
+  if (least) {
+    return c.experience[type](formatJobMinimumYachtExperience(least, language));
+  }
+  return type === "any" ? "" : c.someExperience[type];
 }

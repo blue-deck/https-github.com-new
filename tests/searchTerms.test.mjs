@@ -137,7 +137,7 @@ test("each part can be taken away on its own", () => {
     const parts = partsOf(filters, "en");
     const search = params(filters).toString();
     for (const part of parts) {
-      const rest = { ...filters, ...part.without };
+      const rest = part.without(filters);
       assert.deepEqual(
         labels(partsOf(rest, "en")),
         labels(parts).filter((label) => label !== part.label),
@@ -145,12 +145,41 @@ test("each part can be taken away on its own", () => {
       );
       assert.notEqual(params(rest).toString(), search, part.label);
     }
-    const nothing = parts.reduce(
-      (left) => ({ ...left, ...partsOf(left, "en")[0].without }),
-      filters,
-    );
+    // However fast one after the other: each takes away only its own.
+    const nothing = parts.reduce((left, part) => part.without(left), filters);
     assert.equal(params(nothing).toString(), "");
   }
+});
+
+test("two filters with the same name are still two filters", () => {
+  const parts = jobs.jobSearchParts(
+    jobSearch("position=Purser&department=Purser&position=Chef"),
+    "tr",
+  );
+  assert.deepEqual(labels(parts), ["Şef", "Purser", "Purser"]);
+  assert.equal(new Set(parts.map((part) => part.id)).size, 3);
+});
+
+test("a country has the name it has in the language of the page", () => {
+  const flags = (language) =>
+    labels(
+      jobs.jobSearchParts(
+        jobSearch("yachtFlag=FR&yachtFlag=GB&yachtFlag=CZ"),
+        language,
+      ),
+    );
+  assert.deepEqual(flags("tr"), [
+    "🇨🇿 Çekya",
+    "🇫🇷 Fransa",
+    "🇬🇧 Birleşik Krallık",
+  ]);
+  assert.deepEqual(flags("en"), [
+    "🇨🇿 Czechia",
+    "🇫🇷 France",
+    "🇬🇧 United Kingdom",
+  ]);
+  assert.equal(crew.nationalityLabel("China", "tr"), "🇨🇳 Çin");
+  assert.equal(crew.nationalityLabel("Indian", "tr"), "🇮🇳 Hindistan");
 });
 
 test("without a salary the list is not in the order of salaries any more", () => {
@@ -160,7 +189,7 @@ test("without a salary the list is not in the order of salaries any more", () =>
     );
     const [salary] = jobs.jobSearchParts(filters, "en");
     assert.equal(salary.label, "EUR / month");
-    return jobs.jobSearchPath({ ...filters, ...salary.without });
+    return jobs.jobSearchPath(salary.without(filters));
   };
   assert.equal(without("salary_highest"), "/jobs");
   assert.equal(without("start_soonest"), "/jobs?sort=start_soonest");
@@ -239,11 +268,11 @@ const post = {
   salary: null,
   smokerPolicy: "no_preference",
   visibleTattooPolicy: "no_preference",
-  requiredLanguages: ["French"],
+  requiredLanguages: ["French", "Italian"],
   requiredSkills: ["Tender driving"],
   requiredCharacteristics: [],
   requiredCertificates: [],
-  requiredVisas: [],
+  requiredVisas: ["Schengen Visa"],
   yachtType: "motor_yacht",
   yachtProgram: "charter",
 };
@@ -265,12 +294,24 @@ test("job posts are found by Turkish and by English words", () => {
     "seasonal motor yacht",
     "fransızca",
     "french",
+    "italyanca",
+    "schengen vizesi",
     "25084",
   ]) {
     assert.equal(found(words), true, words);
   }
   for (const words of ["kaptan", "ikinci kaptan", "interior", "antalya"]) {
     assert.equal(found(words), false, words);
+  }
+  const toys = { ...post, department: "Toys" };
+  for (const words of ["watersports", "su sporları", "toys"]) {
+    assert.ok(
+      matchesPublicJobSearch(
+        toys,
+        jobSearch(new URLSearchParams({ q: words })),
+      ),
+      words,
+    );
   }
   const near = (location) =>
     matchesPublicJobSearch(post, { ...jobSearch(""), location });
@@ -293,7 +334,10 @@ test("crew are found by Turkish and by English words", async () => {
     seeking_positions: ["Chief Stewardess"],
     location: "Göcek, Türkiye",
     nationality: "Germany",
-    languages: [{ name: "French", level: "Fluent" }],
+    languages: [
+      { name: "French", level: "Fluent" },
+      { name: "Croatian", level: "Basic" },
+    ],
     personal_skills: [],
     personal_characteristics: [],
     work_preferences: [],
@@ -337,6 +381,7 @@ test("crew are found by Turkish and by English words", async () => {
     "GOCEK",
     "fransızca",
     "french",
+    "hırvatça",
     "müsait",
   ]) {
     assert.equal(await found(words), true, words);

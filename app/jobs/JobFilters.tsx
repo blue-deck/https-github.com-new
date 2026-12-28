@@ -13,7 +13,10 @@ import {
   Segments,
 } from "../components/ui/Form";
 import { RangeField } from "../components/ui/RangeField";
-import { countryNameForLanguage, nationalityOptions } from "../lib/countries";
+import {
+  countryWithFlag,
+  nationalityOptionsForLanguage,
+} from "../lib/countries";
 import {
   formatJobEmploymentType,
   formatJobSalaryAmountInput,
@@ -293,9 +296,9 @@ export function JobFilters({
         />
         <Choices
           label={c.flag}
-          options={nationalityOptions.map((country) => ({
+          options={nationalityOptionsForLanguage(language).map((country) => ({
             value: country.code as string,
-            label: `${country.flag} ${countryNameForLanguage(country, language)}`,
+            label: countryWithFlag(country, language),
           }))}
           value={draft.yachtFlagCountryCodes}
           maximum={12}
