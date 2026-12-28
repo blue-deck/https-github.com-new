@@ -101,6 +101,25 @@ test("on a slow connection the last known state comes after five seconds", async
   assert.equal(page.now.old, false);
 });
 
+test("a form that sends everything back waits for the values of today", async (t) => {
+  const { device, visit } = opened(t);
+  await visit();
+  await settle();
+  device.offline = true;
+  const { page } = visit(address, { confirmed: true });
+  await settle();
+  assert.deepEqual(shown(page), {
+    yachts: null,
+    old: true,
+    loading: false,
+    error: "offline",
+  });
+  device.offline = false;
+  device.tell("online");
+  await settle();
+  assert.deepEqual(shown(page).yachts, ["Aurora"]);
+});
+
 test("without anything kept a page says that it could not be loaded", async (t) => {
   const { visit } = opened(t, { offline: true });
   const { page, age } = visit();

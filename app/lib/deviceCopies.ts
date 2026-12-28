@@ -2,7 +2,7 @@
 
 import { isMemberPage } from "./memberPages";
 import { isOwnDevice } from "./ownDevice";
-import { signedInUser } from "./signedInUser";
+import { readPersistedSupabaseBrowserSession } from "./supabase";
 
 /**
  * What stays on this device so that BlueDeck also opens without a connection:
@@ -24,11 +24,12 @@ const longestKept = 30 * 24 * 60 * 60 * 1_000;
 const keptAtHeader = "X-Kept-At";
 const buildHeader = "X-Build";
 
+/** The stored session itself is asked: it is gone the moment they sign out. */
 function keepsCopies(userId: string) {
   return (
     "caches" in window &&
     Boolean(userId) &&
-    userId === signedInUser() &&
+    userId === readPersistedSupabaseBrowserSession().userId &&
     isOwnDevice()
   );
 }
@@ -36,6 +37,13 @@ function keepsCopies(userId: string) {
 /** Every account has a store of its own, so nobody sees another one's. */
 function answersOf(userId: string) {
   return `${answersStore}-${userId}`;
+}
+
+/** Some questions name the day, and yesterday's answer is better than none. */
+function withoutDay(address: string) {
+  const { pathname, searchParams } = new URL(address, window.location.origin);
+  searchParams.delete("today");
+  return searchParams.size ? `${pathname}?${searchParams}` : pathname;
 }
 
 export async function keepAnswer(
@@ -50,7 +58,7 @@ export async function keepAnswer(
   await keep(
     userId,
     answersOf(userId),
-    address,
+    withoutDay(address),
     new Response(text, { headers: { [keptAtHeader]: String(Date.now()) } }),
     mostAnswers,
   );
@@ -59,7 +67,9 @@ export async function keepAnswer(
 /** What this address answered last, and when. */
 export async function keptAnswer(userId: string, address: string) {
   if (!keepsCopies(userId)) return null;
-  const kept = await caches.match(address, { cacheName: answersOf(userId) });
+  const kept = await caches.match(withoutDay(address), {
+    cacheName: answersOf(userId),
+  });
   const at = Number(kept?.headers.get(keptAtHeader));
   if (!kept || Date.now() - at > longestKept) return null;
   return { data: (await kept.json()) as unknown, at };
@@ -69,7 +79,7 @@ export async function keptAnswer(userId: string, address: string) {
 export async function forgetAnswer(userId: string, address: string) {
   if (!keepsCopies(userId)) return;
   const store = await caches.open(answersOf(userId));
-  await store.delete(address);
+  await store.delete(withoutDay(address));
 }
 
 /**
@@ -96,10 +106,8 @@ export async function keepPage(userId: string, pathname: string) {
   if (!answer.ok || answer.redirected || buildOf(html) !== build) return;
   const files = await caches.open(filesStore);
   await Promise.all(
-    [...new Set([...filesOf(html), ...filesOfThisWindow()])].map(
-      async (file) => {
-        if (!(await files.match(file))) await files.add(file);
-      },
+    [...new Set([...filesOf(html), ...filesOfThisWindow()])].map((file) =>
+      keepFile(files, file),
     ),
   );
   const headers = new Headers(answer.headers);
@@ -124,13 +132,29 @@ function filesOf(html: string) {
   return html.match(/\/_next\/static\/[^"'\\\s<>)]+/g) || [];
 }
 
-/** Also what was loaded after the page, such as the menu of the account. */
+/**
+ * Also what was loaded after the page, such as the menu of the account, and
+ * the pictures of BlueDeck in the size of this screen.
+ */
 function filesOfThisWindow() {
-  const start = `${window.location.origin}/_next/static/`;
   return performance
     .getEntriesByType("resource")
-    .filter(({ name }) => name.startsWith(start))
-    .map(({ name }) => name.slice(window.location.origin.length));
+    .map(({ name }) => new URL(name))
+    .filter(({ origin }) => origin === window.location.origin)
+    .map(({ pathname, search }) => pathname + search)
+    .filter((file) => file.startsWith("/_next/static/") || isPicture(file));
+}
+
+function isPicture(file: string) {
+  return file.startsWith("/_next/image?url=%2F");
+}
+
+async function keepFile(files: Cache, file: string) {
+  if (await files.match(file)) return;
+  const answer = await fetch(file, { headers: { Accept: "image/webp,*/*" } });
+  if (answer.ok) await files.put(file, answer);
+  // A page also opens without a picture, but not without the program.
+  else if (!isPicture(file)) throw new Error(`${file} could not be kept.`);
 }
 
 /** Once in a while, only what the kept pages need stays. */
@@ -175,7 +199,7 @@ async function keep(
  */
 export async function tidyCopies() {
   if (!("caches" in window)) return;
-  const userId = signedInUser();
+  const { userId } = readPersistedSupabaseBrowserSession();
   const kept = keepsCopies(userId) ? [pagesStore, answersOf(userId)] : [];
   const names = await caches.keys();
   await Promise.all(

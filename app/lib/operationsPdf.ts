@@ -1,5 +1,6 @@
 import type { Language } from "./i18n";
 import { createPdfDocument, pdfFontFamily } from "./pdfFonts";
+import { saveFile } from "./saveFile";
 
 const labels = {
   en: {
@@ -343,7 +344,7 @@ export async function downloadChecklistPdfDocument(
   }
 
   addFooters(doc, t.footer, t.page);
-  doc.save(options.fileName);
+  void saveFile(doc.output("blob"), options.fileName);
 }
 
 export async function downloadYachtLogPdfDocument(
@@ -430,7 +431,7 @@ export async function downloadYachtLogPdfDocument(
   });
 
   addFooters(doc, t.logFooter, t.page);
-  doc.save(options.fileName);
+  void saveFile(doc.output("blob"), options.fileName);
 }
 
 async function loadPdfImage(source: string, max = 960): Promise<PdfImage | null> {

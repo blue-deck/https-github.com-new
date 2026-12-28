@@ -1,5 +1,6 @@
 import { assertCvPdfActive, awaitCvPdf } from "./cvPdfAsync";
 import { cvPdfCoverRect } from "./cvPdfImageGeometry";
+import { saveFile } from "./saveFile";
 import type { jsPDF } from "jspdf";
 
 type CvPdfDownloadInput = {
@@ -116,15 +117,8 @@ export async function downloadCvPages({ pages, fileName, title, author, signal, 
   assertCvPdfActive(signal);
   const pdfBlob = pdf.output("blob");
   assertCvPdfActive(signal);
-  const downloadUrl = URL.createObjectURL(pdfBlob);
-  const link = document.createElement("a");
-  link.href = downloadUrl;
-  link.download = fileName;
-  link.rel = "noopener";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 45000);
+  // The CV is ready; how long the member looks at a sheet does not count.
+  void saveFile(pdfBlob, fileName);
 }
 
 type CvPdfPortrait = {

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  chooseOwnDevice,
-  forgetOwnDevice,
-  isOwnDevice,
-} from "../app/lib/ownDevice.ts";
+import { loadModule } from "./helpers/loadModule.mjs";
+
+const { chooseOwnDevice, forgetOwnDevice, isOwnDevice } = loadModule(
+  "app/lib/ownDevice.ts",
+);
 
 const phone = "(hover: none) and (pointer: coarse)";
 const installed = "(display-mode: standalone)";

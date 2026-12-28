@@ -17,11 +17,11 @@ import {
 } from "../../../../components/ui/Card";
 import {
   ActionRow,
-  Banner,
   Page,
   PageHeader,
   Stack,
 } from "../../../../components/ui/Page";
+import { Banner } from "../../../../components/ui/Photo";
 import {
   EmptyState,
   ErrorState,
@@ -154,7 +154,7 @@ export default function CrewYachtPage() {
       <PageHeader title={yacht.name} back={{ href: myDeck, label: c.back }} />
       <Stack>
         {yacht.photoUrl ? (
-          <Banner src={yacht.photoUrl} alt={yacht.name} />
+          <Banner link={yacht.photoUrl} alt={yacht.name} />
         ) : null}
         <Card>
           <CardBody>

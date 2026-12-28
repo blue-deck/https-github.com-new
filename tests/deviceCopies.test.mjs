@@ -117,6 +117,19 @@ test("only the newest hundred answers stay", async (t) => {
   assert.ok(!kept.includes("/api/yachts/6"));
 });
 
+test("what was asked yesterday answers today as well", async (t) => {
+  const { device, keepAnswer, keptAnswer, forgetAnswer } = opened(t);
+  await keepAnswer(mert, "/api/yachts/1?today=2027-01-04", { yacht: "Aurora" });
+  await keepAnswer(mert, "/api/yachts/1/log?month=2027-01", { month: 1 });
+  const today = "/api/yachts/1?today=2027-01-05";
+  assert.deepEqual((await keptAnswer(mert, today)).data, { yacht: "Aurora" });
+  assert.equal(await keptAnswer(mert, "/api/yachts/1/log?month=2027-02"), null);
+  await forgetAnswer(mert, today);
+  assert.deepEqual(inStore(device, answersOf(mert)), [
+    "/api/yachts/1/log?month=2027-01",
+  ]);
+});
+
 test("what does not exist any more is forgotten", async (t) => {
   const { keepAnswer, keptAnswer, forgetAnswer } = opened(t);
   await keepAnswer(mert, "/api/yachts/1", { yacht: {} });

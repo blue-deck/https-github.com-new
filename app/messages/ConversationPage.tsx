@@ -130,7 +130,7 @@ export function ConversationPage({ id }: { id: string }) {
             }}
           />
         ) : (
-          <div className={styles.closed}>
+          <div className={styles.closed} data-bottom-bar>
             {conversation.state === "blocked" && conversation.blockId ? (
               <BlockedNote blockId={conversation.blockId}>
                 {c.blocked}

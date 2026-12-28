@@ -24,19 +24,22 @@ async function pdfPage(context, create, path) {
   });
   let saved = null;
   let fileName = "";
-  function CapturedPdf(...options) {
-    const document = new jsPDF(...options);
-    document.save = (name) => {
-      fileName = name;
-      saved = document.output("arraybuffer");
-    };
-    return document;
-  }
-
-  await create(loadModule(path, { jspdf: { jsPDF: CapturedPdf } }));
-  assert.ok(saved, "the PDF must be saved");
-  const pdf = await getDocument({ data: new Uint8Array(saved), verbosity: 0 })
-    .promise;
+  await create(
+    loadModule(path, {
+      jspdf: { jsPDF },
+      "app/lib/saveFile.ts": {
+        saveFile: (file, name) => {
+          saved = file;
+          fileName = name;
+        },
+      },
+    }),
+  );
+  assert.equal(saved?.type, "application/pdf", "the PDF must be saved");
+  const pdf = await getDocument({
+    data: new Uint8Array(await saved.arrayBuffer()),
+    verbosity: 0,
+  }).promise;
   const page = await pdf.getPage(1);
   const { items } = await page.getTextContent();
   return {

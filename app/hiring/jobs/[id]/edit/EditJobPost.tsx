@@ -43,6 +43,7 @@ export function EditJobPost({ jobId }: { jobId: string }) {
   const c = copy[language];
   const { data, error, reload } = useMemberData<{ job: EmployerJobPost }>(
     `/api/employer/job-posts/${encodeURIComponent(jobId)}`,
+    { confirmed: true },
   );
   const job = data?.job;
   const state = job && jobPostState(job);

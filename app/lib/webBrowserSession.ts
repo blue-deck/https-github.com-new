@@ -1,4 +1,5 @@
 import { clearLegacySensitiveClientStorage } from "./clientStorageSecurity";
+import { tidyCopies } from "./deviceCopies";
 import { endDeviceNews } from "./deviceNews";
 import { forgetOwnDevice } from "./ownDevice";
 import {
@@ -101,6 +102,6 @@ export async function endWebBrowserSession(
     refreshToken,
     sessionId,
   );
-  await quiet;
+  await Promise.all([quiet, tidyCopies().catch(() => {})]);
   return ended;
 }

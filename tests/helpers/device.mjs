@@ -13,7 +13,7 @@ export async function settle() {
 }
 
 /** The stores a browser keeps for a site. */
-function deviceStores(fetchFile) {
+export function deviceStores(fetchFile) {
   const stores = new Map();
   const full = (request) =>
     new URL(typeof request === "string" ? request : request.url, site).href;
@@ -46,6 +46,7 @@ function deviceStores(fetchFile) {
     },
     match: async (request, { cacheName }) =>
       stores.get(cacheName)?.get(full(request))?.clone(),
+    has: async (name) => stores.has(name),
     keys: async () => [...stores.keys()],
     delete: async (name) => stores.delete(name),
   };

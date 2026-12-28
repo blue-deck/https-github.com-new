@@ -341,6 +341,8 @@ export const messageTurkishPhrases: Record<string, string> = {
   "Your saved list is full. Remove an entry first.": "Kaydedilenler listeniz dolu. Önce bir kaydı çıkarın.",
 
   // Settings and photos
+  "Choose a photo.": "Bir fotoğraf seçin.",
+  "Your photo could not be saved. Please try again.": "Fotoğrafınız kaydedilemedi. Yeniden deneyin.",
   "Your settings could not be loaded.": "Ayarlarınız yüklenemedi.",
   "Enter your name and surname.": "Adınızı ve soyadınızı girin.",
   "Your name could not be saved. Please try again.": "Adınız kaydedilemedi. Yeniden deneyin.",
@@ -362,6 +364,7 @@ export const messageTurkishPhrases: Record<string, string> = {
   "This photo no longer exists.": "Bu fotoğraf artık yok.",
 
   // The copy of the data, the end of an account and support
+  "Your file is ready": "Dosyanız hazır",
   "Your data could not be collected. Please try again.": "Verileriniz toplanamadı. Yeniden deneyin.",
   "Enter your password.": "Şifrenizi girin.",
   "This password is not right.": "Bu şifre doğru değil.",

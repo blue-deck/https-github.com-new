@@ -80,13 +80,33 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
+/**
+ * Runs before anything is painted. The pages are the same for everybody, and
+ * only this device knows whether somebody is signed in on it.
+ */
+const beforeFirstPaint = `try {
+  for (const name of Object.keys(localStorage)) {
+    if (/^sb-.+-auth-token$/.test(name)) {
+      document.documentElement.setAttribute("data-member", "");
+    }
+  }
+} catch {}`;
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={geistSans.variable}>
+    <html
+      lang="en"
+      className={geistSans.variable}
+      data-build={process.env.BLUEDECK_BUILD}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: beforeFirstPaint }} />
+      </head>
       <body>
         <script
           type="application/ld+json"

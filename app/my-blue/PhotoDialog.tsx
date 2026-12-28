@@ -7,6 +7,7 @@ import { Button } from "../components/ui/Button";
 import { Dialog } from "../components/ui/Dialog";
 import { Fields, FormError } from "../components/ui/Form";
 import { ActionRow } from "../components/ui/Page";
+import { Photo } from "../components/ui/Photo";
 import { Note } from "../components/ui/State";
 import type { CrewPhoto, CrewPhotoChange } from "../lib/crewPhotos";
 import { confirmAction, notify } from "../lib/feedback";
@@ -124,14 +125,11 @@ export function PhotoDialog({
       onClose={onClose}
     >
       <Fields>
-        {photo.url ? (
-          <img
-            className={styles.large}
-            src={steadyLink(photo.url)}
-            alt={label}
-            decoding="async"
-          />
-        ) : null}
+        <Photo
+          className={styles.large}
+          link={photo.url && steadyLink(photo.url)}
+          alt={label}
+        />
         {!photo.onProfile && full ? <Note tone="info">{c.full}</Note> : null}
         <ActionRow>
           {photo.onProfile ? (

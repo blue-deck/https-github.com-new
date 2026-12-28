@@ -41,8 +41,16 @@ function joinSources(...sources: string[]) {
   return sources.filter(Boolean).join(" ");
 }
 
+// The page a device keeps belongs to the build it came from. Next.js writes
+// this mark into the pages while it builds them.
+const build =
+  process.env.VERCEL_GIT_COMMIT_SHA ||
+  process.env.WORKERS_CI_COMMIT_SHA ||
+  Date.now().toString(36);
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { BLUEDECK_BUILD: build },
   // Sharp loads libvips dynamically; include its native libraries in the
   // serverless bundles for yacht photo reads and writes.
   outputFileTracingIncludes: {

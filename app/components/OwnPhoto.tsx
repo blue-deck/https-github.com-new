@@ -20,6 +20,7 @@ import styles from "./OwnPhoto.module.css";
 import { PersonPhoto } from "./PersonPhoto";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
+import { Photo } from "./ui/Photo";
 import { usePhotoPicker } from "./ui/usePhotoPicker";
 
 const copy = {
@@ -165,12 +166,10 @@ export function OwnPhoto({
             </>
           }
         >
-          <img
+          <Photo
             className={styles.large}
-            src={steadyLink(person.photo)}
+            link={steadyLink(person.photo)}
             alt={c.open}
-            decoding="async"
-            referrerPolicy="no-referrer"
           />
         </Dialog>
       ) : null}

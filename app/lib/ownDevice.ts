@@ -1,3 +1,5 @@
+import { isInstalledApp } from "./deviceKind";
+
 /**
  * Whether this phone or computer belongs to the member alone. BlueDeck stays
  * signed in there. On a shared computer it signs out after two hours without
@@ -38,7 +40,7 @@ function readChoice() {
 /** Nobody shares these with the rest of the crew. */
 function isPhoneOrApp() {
   return (
-    window.matchMedia("(display-mode: standalone)").matches ||
+    isInstalledApp() ||
     window.matchMedia("(hover: none) and (pointer: coarse)").matches
   );
 }

@@ -253,10 +253,7 @@ export default function ImoCrewListEditor({
       const pdf = await createImoCrewListPdf(draft);
       if (purpose === "preview") setPreview(pdf);
       else {
-        saveFile(
-          pdf,
-          getImoCrewListFilename(today.voyage.shipName),
-        );
+        void saveFile(pdf, getImoCrewListFilename(today.voyage.shipName));
       }
     } catch (problem) {
       const message = problem instanceof Error ? problem.message : "";

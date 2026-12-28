@@ -1,5 +1,6 @@
 "use client";
 
+import { ImageOff } from "lucide-react";
 import { useState } from "react";
 import {
   checklistDueState,
@@ -14,6 +15,7 @@ import { steadyLink } from "../../lib/steadyLinks";
 import { AccessibleImageLightbox } from "../AccessibleImageLightbox";
 import { useLanguage } from "../LanguageProvider";
 import { Pill, type Tone } from "../ui/Card";
+import { Photo } from "../ui/Photo";
 import styles from "./checklists.module.css";
 
 const repeats: Record<ChecklistFrequency, Record<Language, string>> = {
@@ -90,8 +92,9 @@ export function TaskPhotos({ task }: { task: ChecklistTaskRecord }) {
           onClick={() => setOpen(photo)}
           aria-label={`${photo.label}: ${task.text}`}
         >
-          {/* A temporary private link; the image service cannot read it. */}
-          <img src={photo.source} alt="" loading="lazy" />
+          <Photo link={photo.source} lazy>
+            <ImageOff aria-hidden />
+          </Photo>
           <span>{photo.label}</span>
         </button>
       ))}

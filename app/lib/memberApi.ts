@@ -301,11 +301,14 @@ export function useMemberData<T>(
   {
     refreshSeconds = 0,
     freshSeconds = 0,
+    confirmed = false,
   }: {
     /** Asks again as long as the page is open. */
     refreshSeconds?: number;
     /** For what hardly ever changes: does not ask again before this time. */
     freshSeconds?: number;
+    /** For a form that sends everything back: never begins with old values. */
+    confirmed?: boolean;
   } = {},
 ): MemberData<T> {
   const subscribe = useCallback(
@@ -366,10 +369,11 @@ export function useMemberData<T>(
     [path],
   );
 
+  const data = confirmed && entry.old ? undefined : entry.data;
   return {
-    data: entry.data as T | undefined,
+    data: data as T | undefined,
     error: entry.error,
-    loading: entry.data === undefined && !entry.error,
+    loading: data === undefined && !entry.error,
     old: entry.old,
     reload,
     change,

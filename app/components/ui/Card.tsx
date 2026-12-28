@@ -1,7 +1,7 @@
 import { ChevronRight, ExternalLink, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
-import { RowPhoto } from "./RowPhoto";
+import { Photo } from "./Photo";
 import styles from "./ui.module.css";
 
 export type Tone = "neutral" | "info" | "success" | "warning" | "danger";
@@ -112,7 +112,9 @@ export function Row({
           {Icon ? (
             <Icon size={20} strokeWidth={1.8} />
           ) : (
-            <RowPhoto key={photo} photo={photo} initials={initials} />
+            <Photo link={photo} lazy>
+              {initials}
+            </Photo>
           )}
         </span>
       ) : null}

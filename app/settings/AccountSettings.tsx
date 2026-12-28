@@ -21,7 +21,6 @@ import { Page, PageHeader, Stack } from "../components/ui/Page";
 import { ErrorState, Loading } from "../components/ui/State";
 import type { AccountSettings as Account } from "../lib/accountSettings";
 import { accountType } from "../lib/accountTypes";
-import { notify } from "../lib/feedback";
 import { languages, translatePhrase } from "../lib/i18n";
 import { canUseCrewWorkspace } from "../lib/marketplaceCapabilities";
 import { memberApiMessage, useMemberData } from "../lib/memberApi";
@@ -56,7 +55,6 @@ const copy = {
     data: "Your data",
     copy: "Download my data",
     copyText: "Everything BlueDeck holds about you, in one file",
-    copySaved: "Your file is being downloaded.",
     remove: "Delete my account",
     removeText: "Your account and your data are deleted for good",
     help: "Help",
@@ -83,7 +81,6 @@ const copy = {
     data: "Verileriniz",
     copy: "Verilerimi indir",
     copyText: "BlueDeck’in sizinle ilgili tuttuğu her şey tek dosyada",
-    copySaved: "Dosyanız indiriliyor.",
     remove: "Hesabımı sil",
     removeText: "Hesabınız ve verileriniz kalıcı olarak silinir",
     help: "Yardım",
@@ -264,10 +261,8 @@ export function AccountSettings() {
         <AccountCopyDialog
           state={accountCopy.state}
           onStart={() => void accountCopy.start()}
-          onSave={() => {
-            accountCopy.save();
-            notify.success(c.copySaved);
-            close();
+          onSave={async () => {
+            if (await accountCopy.save()) close();
           }}
           onClose={close}
         />

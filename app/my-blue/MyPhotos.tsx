@@ -6,6 +6,7 @@ import { useLanguage } from "../components/LanguageProvider";
 import { Button, ButtonLink } from "../components/ui/Button";
 import { Card, CardBody, CardHint } from "../components/ui/Card";
 import { Page, PageHeader, Stack } from "../components/ui/Page";
+import { Photo } from "../components/ui/Photo";
 import { EmptyState, ErrorState, Loading } from "../components/ui/State";
 import { usePhotoPicker } from "../components/ui/usePhotoPicker";
 import {
@@ -222,16 +223,9 @@ function PhotoGrid({
             aria-label={label(photo)}
             onClick={() => onOpen(photo.id)}
           >
-            {photo.url ? (
-              <img
-                src={steadyLink(photo.url)}
-                alt=""
-                loading="lazy"
-                decoding="async"
-              />
-            ) : (
+            <Photo link={photo.url && steadyLink(photo.url)} lazy>
               <span>{lost}</span>
-            )}
+            </Photo>
           </button>
         </li>
       ))}

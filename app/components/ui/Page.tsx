@@ -1,5 +1,4 @@
 import { ChevronLeft } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import styles from "./ui.module.css";
@@ -63,21 +62,6 @@ export function PageHeader({
 }
 
 /** A wide photo at the top of a page. The link to it is a private one. */
-export function Banner({ src, alt }: { src: string; alt: string }) {
-  return (
-    <div className={styles.banner}>
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        unoptimized
-        priority
-        sizes="(max-width: 1120px) 100vw, 1120px"
-      />
-    </div>
-  );
-}
-
 /** Blocks below each other with the usual distance. */
 export function Stack({ children }: { children: ReactNode }) {
   return <div className={styles.stack}>{children}</div>;

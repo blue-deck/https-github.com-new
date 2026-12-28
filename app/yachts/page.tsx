@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useLanguage } from "../components/LanguageProvider";
 import { Button, ButtonLink } from "../components/ui/Button";
 import { Page, PageHeader } from "../components/ui/Page";
+import { usePhoto } from "../components/ui/Photo";
 import { EmptyState, ErrorState, Loading } from "../components/ui/State";
 import {
   countryNameForLanguage,
@@ -75,7 +76,7 @@ type YachtList = { yachts: YachtWorkspaceCard[]; canAddYacht: boolean };
 export default function YachtsPage() {
   const { language } = useLanguage();
   const c = copy[language];
-  const { data, error, loading, reload, change } =
+  const { data, error, loading, old, reload, change } =
     useMemberData<YachtList>("/api/yachts");
   const [editor, setEditor] = useState<YachtWorkspaceCard | "new" | null>(null);
 
@@ -117,6 +118,8 @@ export default function YachtsPage() {
             <YachtCard
               key={yacht.id}
               yacht={yacht}
+              // The form begins with these values and sends all of them back.
+              locked={old}
               onEdit={() => setEditor(yacht)}
             />
           ))}
@@ -160,9 +163,11 @@ export default function YachtsPage() {
 
 function YachtCard({
   yacht,
+  locked,
   onEdit,
 }: {
   yacht: YachtWorkspaceCard;
+  locked: boolean;
   onEdit: () => void;
 }) {
   const { language } = useLanguage();
@@ -184,6 +189,7 @@ function YachtCard({
           <button
             type="button"
             className={styles.editButton}
+            disabled={locked}
             onClick={onEdit}
             aria-label={`${c.edit}: ${yacht.name}`}
           >
@@ -253,24 +259,23 @@ function YachtPhoto({
   alt: string;
   emptyLabel: string;
 }) {
-  const [failed, setFailed] = useState(false);
-  const shown = src && !failed;
+  const photo = usePhoto(src);
   return (
-    <div className={styles.photo} data-empty={shown ? undefined : true}>
-      {shown ? (
+    <div className={styles.photo} data-empty={photo.link ? undefined : true}>
+      {photo.link ? (
         <Image
-          src={src}
+          src={photo.link}
           alt={alt}
           fill
           unoptimized
           sizes="(max-width: 767px) 100vw, 520px"
           className={styles.photoImage}
-          onError={() => setFailed(true)}
+          onError={photo.onError}
         />
       ) : (
         <>
           <Ship size={60} strokeWidth={1.1} aria-hidden />
-          <span>{emptyLabel}</span>
+          {src ? null : <span>{emptyLabel}</span>}
         </>
       )}
     </div>

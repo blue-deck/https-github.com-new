@@ -39,10 +39,11 @@ export function useAccountCopy() {
   }
 
   /** Hands the file over. The next copy is collected afresh. */
-  function save() {
-    if (state.step !== "ready") return;
-    saveFile(state.archive, state.fileName);
-    setState({ step: "idle" });
+  async function save() {
+    if (state.step !== "ready") return false;
+    const taken = await saveFile(state.archive, state.fileName);
+    if (taken) setState({ step: "idle" });
+    return taken;
   }
 
   return { state, start, save };
