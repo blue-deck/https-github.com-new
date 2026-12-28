@@ -1,7 +1,7 @@
 // Both texts share one version. The database only accepts versions listed in
 // private.bluedeck_legal_versions: add the new row in a migration first.
-export const privacyPolicyVersion = "2027-01-03";
-export const termsOfUseVersion = "2027-01-03";
+export const privacyPolicyVersion = "2027-01-04";
+export const termsOfUseVersion = "2027-01-04";
 
 export type LegalAcceptance = {
   accepted: true;

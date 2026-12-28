@@ -19,8 +19,8 @@ begin
     raise exception 'Authenticated clients retained direct crew career mutation privileges.';
   end if;
 
-  if not has_table_privilege('authenticated', 'public.crew_documents', 'SELECT') then
-    raise exception 'Crew owners lost their bounded self-service read privilege.';
+  if has_table_privilege('authenticated', 'public.crew_documents', 'SELECT') then
+    raise exception 'Authenticated clients read crew career records directly.';
   end if;
 
   insert into auth.users (

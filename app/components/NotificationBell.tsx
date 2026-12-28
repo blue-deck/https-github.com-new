@@ -111,7 +111,7 @@ function markRead(link: string) {
     .catch(() => {});
 }
 
-/** E-mails are written in the language the member chose last, on any device. */
+/** Emails are written in the language the member chose last, on any device. */
 function useMemberLanguage(userId: string, known: Language | null | undefined) {
   useEffect(() => {
     if (known === undefined) return;

@@ -19,13 +19,13 @@ import { tooManyAttempts } from "../../lib/tooManyAttempts";
 const copy = {
   en: {
     title: "Forgot your password?",
-    text: "Enter your e-mail address. We will send you a link to set a new one.",
+    text: "Enter your email address. We will send you a link to set a new one.",
     login: "Log in",
     settings: "Settings",
-    email: "E-mail address",
-    emailMissing: "Enter a valid e-mail address.",
+    email: "Email address",
+    emailMissing: "Enter a valid email address.",
     send: "Send the link",
-    sentTitle: "Check your e-mail",
+    sentTitle: "Check your email",
     sentText: (email: string) =>
       `If there is an account for ${email}, we have sent a link to it. The link works for one hour.`,
     sentHint:

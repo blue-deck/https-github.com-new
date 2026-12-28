@@ -249,7 +249,9 @@ begin
   perform pg_temp.expect(
     pg_temp.refusal(format(
       'select public.bluedeck_save_crew_experience(%L, %L, %L, %L)',
-      elif, other_id, '{"yacht_name":"M/Y Half"}', '[{"name":"Orospu"}]'
+      elif, other_id,
+      '{"yacht_name":"M/Y Half","position":"Mate","start_date":"2024-04-01"}',
+      '[{"name":"Orospu"}]'
     )) = 'BD010'
       and not exists (
         select 1 from public.crew_experiences where id = other_id

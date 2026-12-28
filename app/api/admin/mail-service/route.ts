@@ -14,7 +14,7 @@ import { privateNextResponse } from "../../../lib/privateApiResponse";
 
 export const runtime = "nodejs";
 
-/** Whether BlueDeck can send notifications by e-mail. */
+/** Whether BlueDeck can send notifications by email. */
 export async function GET(request: Request) {
   const member = await openMailService(request);
   if ("response" in member) return member.response;
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     : privateNextResponse.json({ ok: true, active: Boolean(data?.mailKey) });
 }
 
-/** Keeps the key of the mail service once an e-mail has gone out with it. */
+/** Keeps the key of the mail service once an email has gone out with it. */
 export async function PUT(request: Request) {
   const member = await openMailService(request);
   if ("response" in member) return member.response;
@@ -52,7 +52,7 @@ export async function PUT(request: Request) {
   return save(member, mailKey);
 }
 
-/** From now on nothing goes out by e-mail. */
+/** From now on nothing goes out by email. */
 export async function DELETE(request: Request) {
   const member = await openMailService(request);
   return "response" in member ? member.response : save(member, null);
@@ -81,8 +81,8 @@ function trialMail(language: Language) {
             link: "/admin",
           }
         : {
-            title: "E-mail notifications work",
-            body: "BlueDeck can now also reach its members by e-mail.",
+            title: "Email notifications work",
+            body: "BlueDeck can now also reach its members by email.",
             link: "/admin",
           },
     ],

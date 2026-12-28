@@ -34,15 +34,15 @@ const problems: Record<string, Record<Language, string>> = {
     tr: "Bu yat, saklanabilecek 200 davete ulaştı. Lütfen BlueDeck ile iletişime geçin.",
   },
   not_eligible: {
-    en: "This person cannot be invited. Check the Crew ID or e-mail address.",
+    en: "This person cannot be invited. Check the Crew ID or email address.",
     tr: "Bu kişi davet edilemiyor. Crew ID’yi veya e-posta adresini kontrol edin.",
   },
   invalid_crew_id: {
-    en: "This is not a valid Crew ID or e-mail address.",
+    en: "This is not a valid Crew ID or email address.",
     tr: "Bu geçerli bir Crew ID veya e-posta adresi değil.",
   },
   invalid_email: {
-    en: "This is not a valid e-mail address.",
+    en: "This is not a valid email address.",
     tr: "Bu geçerli bir e-posta adresi değil.",
   },
   invitation_closed: {

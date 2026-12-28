@@ -24,7 +24,7 @@ const copy = {
     title: "Delete your account?",
     text: "This cannot be undone.",
     gone: "Deleted for good:",
-    account: "your name, e-mail address and login",
+    account: "your name, email address and login",
     profile: "your profile, CV, photos and documents",
     applications: "your applications, invitations and places on board",
     yachts: (count: number) =>

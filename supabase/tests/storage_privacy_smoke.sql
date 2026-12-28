@@ -1,5 +1,5 @@
--- Sensitive BlueDeck documents must remain private and storage access must be
--- path/ownership scoped.
+-- Sensitive BlueDeck documents must remain private and members reach only
+-- their own files.
 
 begin;
 
@@ -56,63 +56,24 @@ begin
     raise exception 'Task-photo upload constraints are unsafe or incomplete.';
   end if;
 
+  -- Signed-in members store files and take back their own ones that no record
+  -- shows; closed_tables_smoke.sql tries it. Nothing is overwritten in place.
   if exists (
     select 1
     from pg_catalog.pg_policies
     where schemaname = 'storage'
       and tablename = 'objects'
-      and cmd = 'SELECT'
-      and position('crew-portfolio' in coalesce(qual, '')) > 0
+      and permissive = 'PERMISSIVE'
       and (
-        'public' = any(roles)
-        or 'anon' = any(roles)
+        roles <> array['authenticated']::name[]
+        or cmd not in ('SELECT', 'INSERT', 'DELETE')
+        or position(
+          'owner_id = (( SELECT auth.uid()'
+          in coalesce(qual, '') || coalesce(with_check, '')
+        ) = 0
       )
   ) then
-    raise exception 'Anonymous crew portfolio storage read is enabled.';
-  end if;
-
-  if not exists (
-    select 1
-    from pg_catalog.pg_policies
-    where schemaname = 'storage'
-      and tablename = 'objects'
-      and policyname = 'Crew portfolio owner read'
-      and cmd = 'SELECT'
-      and 'authenticated' = any(roles)
-  ) then
-    raise exception 'Crew portfolio owner read policy is missing.';
-  end if;
-
-  if exists (
-    select 1
-    from pg_catalog.pg_policies
-    where schemaname = 'storage'
-      and tablename = 'objects'
-      and cmd = 'UPDATE'
-      and (
-        position('crew-portfolio' in coalesce(qual, '')) > 0
-        or position('crew-portfolio' in coalesce(with_check, '')) > 0
-      )
-  ) then
-    raise exception 'Crew portfolio objects can be overwritten in place.';
-  end if;
-
-  if not exists (
-    select 1
-    from pg_catalog.pg_policies
-    where schemaname = 'storage'
-      and tablename = 'objects'
-      and policyname in (
-        'Authenticated crew portfolio uploads',
-        'Authenticated crew portfolio deletes'
-      )
-      and position(
-        'bluedeck_job_application_media_path_locked'
-        in coalesce(qual, '') || ' ' || coalesce(with_check, '')
-      ) > 0
-    having count(*) = 2
-  ) then
-    raise exception 'Application media paths are not protected from delete/reinsert.';
+    raise exception 'A file rule reaches further than the own files of a member.';
   end if;
 
   if exists (

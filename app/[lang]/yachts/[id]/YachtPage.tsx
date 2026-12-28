@@ -60,7 +60,7 @@ const copy = {
     crew: "Crew",
     onBoard: (n: number) =>
       n === 0
-        ? "Invite your crew by Crew ID or e-mail"
+        ? "Invite your crew by Crew ID or email"
         : n === 1
           ? "1 person on board"
           : `${n} people on board`,

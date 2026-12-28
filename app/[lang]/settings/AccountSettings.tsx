@@ -42,7 +42,7 @@ const copy = {
     title: "Settings",
     account: "Account",
     name: "Name and surname",
-    email: "E-mail address",
+    email: "Email address",
     waiting: "Confirm the new address",
     type: "Account type",
     language: "Language",

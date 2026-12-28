@@ -25,7 +25,7 @@ export type CrewPaper = {
 export type YachtInvitation = {
   id: string;
   status: "pending" | "expired" | "declined";
-  /** The Crew ID or e-mail address the captain typed. */
+  /** The Crew ID or email address the captain typed. */
   recipient: string;
   position: string;
   department: string;

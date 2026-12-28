@@ -90,7 +90,6 @@ begin
 
   if has_table_privilege('service_role', 'private.bluedeck_legal_versions', 'INSERT')
     or has_table_privilege('authenticated', 'private.bluedeck_legal_versions', 'SELECT')
-    or has_function_privilege('anon', 'private.bluedeck_can_add_yacht()', 'EXECUTE')
     or has_function_privilege('authenticated', 'private.bluedeck_signup_legal_version(jsonb)', 'EXECUTE')
     or has_function_privilege('authenticated', 'public.bluedeck_team_couple_dashboard(uuid)', 'EXECUTE')
   then
@@ -99,7 +98,8 @@ begin
 end;
 $test$;
 
--- A crew account cannot add a yacht, not even past the website.
+-- Nobody adds a yacht past the website, where only captains, owners and
+-- management companies can.
 do $test$
 declare
   crew uuid := current_setting('bluedeck.test_crew')::uuid;
@@ -148,8 +148,8 @@ begin
     exception when insufficient_privilege then
       refused := true;
     end;
-    if refused is distinct from (account = 'crew') then
-      raise exception 'Adding a yacht as % ended the wrong way.', account;
+    if not refused then
+      raise exception 'A % account added a yacht past the website.', account;
     end if;
   end loop;
 end;

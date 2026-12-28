@@ -260,9 +260,13 @@ test("the job page offers to tell about new posts", () => {
       answers: answer ? { [settings]: answer } : {},
       mocks: device("on"),
     });
-    const html = page.draw("app/[lang]/jobs/JobAlertOffer.tsx", "JobAlertOffer", {
-      filters: search,
-    });
+    const html = page.draw(
+      "app/[lang]/jobs/JobAlertOffer.tsx",
+      "JobAlertOffer",
+      {
+        filters: search,
+      },
+    );
     return { html, texts: buttons(html), requested: page.requested };
   };
 
@@ -294,14 +298,17 @@ test("the job page offers to tell about new posts", () => {
   assert.equal(button({ status: "checking" }).html, "");
 });
 
-test("an administrator sees whether e-mails go out", () => {
+test("an administrator sees whether emails go out", () => {
   const address = "/api/admin/mail-service";
   const page = (answer) =>
     drawing({
       language: "tr",
       account: signedIn("owner"),
       answers: { [address]: answer },
-    }).draw("app/[lang]/admin/mail-service/MailServicePage.tsx", "MailServicePage");
+    }).draw(
+      "app/[lang]/admin/mail-service/MailServicePage.tsx",
+      "MailServicePage",
+    );
   const off = page({ active: false });
   assert.match(readable(off), /Şu anda e-posta gönderilmiyor/);
   assert.deepEqual(buttons(off), ["Dene ve aç"]);

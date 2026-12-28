@@ -184,7 +184,11 @@ function open(
 }
 
 const refused = (code, wait = 0) => ({ ok: false, code, wait });
-const login = ["app/[lang]/login/LoginForm.tsx", "LoginForm", { siteKey: "key" }];
+const login = [
+  "app/[lang]/login/LoginForm.tsx",
+  "LoginForm",
+  { siteKey: "key" },
+];
 const signup = (role) => [
   "app/[lang]/signup/[type]/SignupForm.tsx",
   "SignupForm",
@@ -316,7 +320,7 @@ test("a login says what is missing before it asks the service", async (t) => {
   const page = open(t, login);
   await page.send({ email: "mert@", password: "x" });
   assert.deepEqual(page.errors, [
-    ["E-mail address", "Enter your e-mail address."],
+    ["Email address", "Enter your email address."],
   ]);
   await page.send({ email: "mert@example.com", password: "" });
   assert.deepEqual(page.errors, [["Password", "Enter your password."]]);
@@ -595,7 +599,7 @@ test("a sign-up that is refused says why", async (t) => {
   const email = await after({ answer: refused("invalid_email") });
   assert.deepEqual(
     email.errors.map(([field]) => field),
-    ["E-mail address"],
+    ["Email address"],
   );
   const weak = await after({ answer: refused("weak_password") });
   assert.deepEqual(
@@ -635,7 +639,7 @@ test("a request for a new password can fail", async (t) => {
   };
   const wrong = await after({}, "mert");
   assert.deepEqual(wrong.errors, [
-    ["E-mail address", "Enter a valid e-mail address."],
+    ["Email address", "Enter a valid email address."],
   ]);
   assert.deepEqual(wrong.made.requests, []);
   const refusedAddress = await after({ answer: refused("invalid_email") });

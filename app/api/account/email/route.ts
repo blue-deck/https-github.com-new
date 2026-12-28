@@ -88,5 +88,5 @@ async function askForEmail(token: string, email: string) {
 }
 
 function invalidAddress() {
-  return apiFailure("Enter a valid e-mail address.", 400, "invalid_email");
+  return apiFailure("Enter a valid email address.", 400, "invalid_email");
 }

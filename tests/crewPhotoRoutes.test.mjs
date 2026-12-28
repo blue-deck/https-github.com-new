@@ -16,6 +16,7 @@ const foreignPhotoId = "90000000-0000-4000-8000-000000000009";
 const file = `${profileId}/deck.jpg`;
 
 const quiet = (t) => t.mock.method(console, "error", () => {});
+const used = (data) => ({ data, error: null });
 const refused = (code) => ({
   data: null,
   error: { code, message: "Private database details" },
@@ -26,10 +27,10 @@ function gallery({
   role = "crew",
   photo = {},
   profile = {},
-  experiences = [],
   answers = {},
   fail,
 } = {}) {
+  const say = { bluedeck_crew_photo_is_used: used(false), ...answers };
   return fakeDatabase(
     {
       crew_profiles: [
@@ -41,7 +42,6 @@ function gallery({
           ...profile,
         },
       ],
-      crew_experiences: experiences,
       marketplace_entitlements: [
         {
           user_id: crew,
@@ -67,7 +67,7 @@ function gallery({
         },
       ],
     },
-    { onRpc: (name) => answers[name] || { data: null, error: null }, fail },
+    { onRpc: (name) => say[name] || { data: null, error: null }, fail },
   );
 }
 
@@ -209,42 +209,29 @@ test("a deleted photo takes its file along", async () => {
   assert.deepEqual(database.removedFiles, [`crew-portfolio/${file}`]);
   assert.equal(database.writes.length, 1);
   assert.equal(database.writes[0].kind, "delete");
+  // Asked once the record is gone, so that it no longer counts itself.
+  assert.deepEqual(database.rpcs, [
+    { name: "bluedeck_crew_photo_is_used", args: { p_name: file } },
+  ]);
 });
 
-test("an application keeps the photo it was sent with", async (t) => {
-  const locked = gallery({
-    answers: {
-      bluedeck_job_application_media_path_locked: { data: true, error: null },
-    },
+test("a photo that something still shows keeps its file", async (t) => {
+  // An application it was sent with, the profile or an experience.
+  const shown = gallery({
+    answers: { bluedeck_crew_photo_is_used: used(true) },
   });
-  assert.equal((await remove(locked)).status, 200);
-  assert.deepEqual(locked.removedFiles, []);
+  assert.equal((await remove(shown)).status, 200);
+  assert.deepEqual(shown.removedFiles, []);
 
   // As long as nobody knows, the file stays as well.
   quiet(t);
-  const unknown = gallery({
-    answers: { bluedeck_job_application_media_path_locked: refused("57014") },
-  });
-  assert.equal((await remove(unknown)).status, 200);
-  assert.deepEqual(unknown.removedFiles, []);
-});
-
-test("a file that is shown elsewhere stays", async (t) => {
-  const onProfile = gallery({ profile: { profile_photo_url: file } });
-  assert.equal((await remove(onProfile)).status, 200);
-  assert.deepEqual(onProfile.removedFiles, []);
-
-  const onExperience = gallery({
-    experiences: [{ id: photoId, crew_profile_id: profileId, photo_url: file }],
-  });
-  assert.equal((await remove(onExperience)).status, 200);
-  assert.deepEqual(onExperience.removedFiles, []);
-
-  // The same when it cannot be found out.
-  quiet(t);
-  const unknown = gallery({ fail: { crew_experiences: "57014" } });
-  assert.equal((await remove(unknown)).status, 200);
-  assert.deepEqual(unknown.removedFiles, []);
+  for (const answer of [refused("57014"), used(null)]) {
+    const unknown = gallery({
+      answers: { bluedeck_crew_photo_is_used: answer },
+    });
+    assert.equal((await remove(unknown)).status, 200);
+    assert.deepEqual(unknown.removedFiles, []);
+  }
 });
 
 test("nobody deletes the photo of somebody else", async () => {

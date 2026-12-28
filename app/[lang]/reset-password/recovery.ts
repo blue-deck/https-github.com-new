@@ -1,7 +1,7 @@
 import { isMailedToken } from "../../lib/mailedToken";
 import { supabase } from "../../lib/supabase";
 
-/** What somebody can do after opening the link from the e-mail. */
+/** What somebody can do after opening the link from the email. */
 export type Recovery = "ready" | "ask" | "expired" | "unreachable";
 
 export type Saved = {
@@ -15,7 +15,7 @@ type Address = { search: string; hash: string };
 /**
  * Looks at the link this page was opened with. One that has proved itself on
  * the way here goes straight on. One that is still unused waits for a person:
- * programs that look through e-mails open links as well.
+ * programs that look through emails open links as well.
  */
 export async function openRecovery(address: Address): Promise<Recovery> {
   const { query, fragment } = partsOf(address);

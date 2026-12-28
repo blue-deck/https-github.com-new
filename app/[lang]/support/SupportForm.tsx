@@ -27,7 +27,7 @@ const copy = {
   en: {
     title: "Write to us",
     name: "Name and surname",
-    email: "E-mail address",
+    email: "Email address",
     topic: "Subject",
     choose: "Choose a subject",
     message: "Your message",
@@ -40,7 +40,7 @@ const copy = {
     privacy: "How we handle your message",
     fields: {
       name: "Enter your name.",
-      email: "Enter a valid e-mail address.",
+      email: "Enter a valid email address.",
       topic: "Choose a subject.",
       message: "Write your message.",
       language: "",

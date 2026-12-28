@@ -68,7 +68,7 @@ const problems: Record<string, Record<Language, string>> = {
     tr: "Bu davet zaten başka bir mürettebat profiline bağlı.",
   },
   email_not_verified: {
-    en: "Confirm your e-mail address first. The link is in the e-mail from BlueDeck.",
+    en: "Confirm your email address first. The link is in the email from BlueDeck.",
     tr: "Önce e-posta adresinizi doğrulayın. Bağlantı BlueDeck’in gönderdiği e-postada.",
   },
   offline: {

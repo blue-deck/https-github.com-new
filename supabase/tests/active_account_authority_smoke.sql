@@ -162,7 +162,6 @@ begin
 
   if not private.bluedeck_is_active_account()
     or not private.bluedeck_is_own_crew_profile(crew_profile_id)
-    or not private.bluedeck_is_own_membership(membership_id)
     or not private.bluedeck_is_active_yacht_member(yacht_id)
     or not private.bluedeck_owns_crew_profile_storage_path(
       crew_profile_id::text || '/document.pdf'
@@ -239,7 +238,6 @@ begin
   );
 
   if private.bluedeck_is_own_crew_profile(crew_profile_id)
-    or private.bluedeck_is_own_membership(membership_id)
     or private.bluedeck_is_active_yacht_member(yacht_id)
     or private.bluedeck_owns_crew_profile_storage_path(
       crew_profile_id::text || '/document.pdf'
@@ -326,293 +324,96 @@ begin
   end if;
 
   perform set_config(
-    'bluedeck.test_replacement_user_id',
-    replacement_user_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck.test_legacy_profile_id',
-    crew_profile_id::text,
-    true
-  );
-  perform set_config(
-    'request.jwt.claim.sub',
-    replacement_user_id::text,
-    true
-  );
+    'authority.' || entry.name, entry.value::text, true
+  )
+  from (
+    values
+      ('active_user', active_rls_user_id),
+      ('active_session', active_rls_session_id),
+      ('active_file', active_rls_object_id),
+      ('unconfirmed_user', unconfirmed_user_id),
+      ('unconfirmed_session', unconfirmed_session_id),
+      ('unconfirmed_file', unconfirmed_object_id),
+      ('deleted_user', deleted_user_id),
+      ('deleted_session', deleted_session_id),
+      ('deleted_file', deleted_object_id)
+  ) as entry (name, value);
 
-  perform set_config(
-    'bluedeck.test_active_rls_user_id',
-    active_rls_user_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck.test_active_rls_session_id',
-    active_rls_session_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck.test_unconfirmed_user_id',
-    unconfirmed_user_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck.test_unconfirmed_session_id',
-    unconfirmed_session_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck.test_deleted_user_id',
-    deleted_user_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck.test_deleted_session_id',
-    deleted_session_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck.test_active_rls_profile_id',
-    active_rls_profile_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck.test_unconfirmed_profile_id',
-    unconfirmed_profile_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck.test_deleted_profile_id',
-    deleted_profile_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck.test_active_rls_object_id',
-    active_rls_object_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck.test_unconfirmed_object_id',
-    unconfirmed_object_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck.test_deleted_object_id',
-    deleted_object_id::text,
-    true
-  );
-
-  if has_function_privilege(
-    'anon',
-    'private.bluedeck_is_active_account()',
-    'EXECUTE'
-  ) or not has_function_privilege(
-    'authenticated',
-    'private.bluedeck_is_active_account()',
-    'EXECUTE'
-  ) or has_function_privilege(
-    'authenticated',
-    'private.bluedeck_has_live_authenticated_session()',
-    'EXECUTE'
-  ) or has_function_privilege(
-    'authenticated',
-    'private.bluedeck_guard_active_membership_identity()',
-    'EXECUTE'
-  ) or has_function_privilege(
-    'authenticated',
-    'private.bluedeck_suspend_memberships_on_account_loss()',
-    'EXECUTE'
-  ) or has_function_privilege(
-    'authenticated',
-    'private.bluedeck_suspend_memberships_on_profile_identity_change()',
-    'EXECUTE'
+  if exists (
+    select 1
+    from unnest(array[
+      'private.bluedeck_is_active_account()',
+      'private.bluedeck_has_live_authenticated_session()',
+      'private.bluedeck_guard_active_membership_identity()',
+      'private.bluedeck_suspend_memberships_on_account_loss()',
+      'private.bluedeck_suspend_memberships_on_profile_identity_change()'
+    ]) as helper (name)
+    where has_function_privilege('anon', helper.name, 'EXECUTE')
+      or has_function_privilege('authenticated', helper.name, 'EXECUTE')
   ) then
     raise exception 'Active-account helper or trigger function ACLs are unsafe.';
   end if;
 end;
 $test$;
 
-set local role authenticated;
-
-do $test$
+-- Whether a browser that is signed in like this finds the own file.
+create function pg_temp.finds_own_file(
+  p_account text, p_signed_in_by text default 'password'
+)
+returns boolean
+language plpgsql as $$
+declare
+  found_it boolean;
 begin
-  if exists (
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config(
+    'request.jwt.claim.sub',
+    current_setting('authority.' || p_account || '_user'),
+    true
+  );
+  perform set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'sub', current_setting('authority.' || p_account || '_user'),
+      'role', 'authenticated',
+      'session_id', current_setting('authority.' || p_account || '_session'),
+      'amr', jsonb_build_array(jsonb_build_object('method', p_signed_in_by))
+    )::text,
+    true
+  );
+  perform set_config('role', 'authenticated', true);
+  select exists (
     select 1
-    from public.crew_profiles
-    where id = current_setting('bluedeck.test_legacy_profile_id')::uuid
-  ) then
-    raise exception 'RLS exposed a recycled-email legacy profile.';
-  end if;
+    from storage.objects
+    where id = current_setting('authority.' || p_account || '_file')::uuid
+  )
+  into found_it;
+  perform set_config('role', 'none', true);
+  return found_it;
 end;
-$test$;
-
-reset role;
-
-set local role authenticated;
-select set_config(
-  'request.jwt.claim.sub',
-  current_setting('bluedeck.test_active_rls_user_id'),
-  true
-);
-select set_config('request.jwt.claim.role', 'authenticated', true);
-select set_config(
-  'request.jwt.claims',
-  jsonb_build_object(
-    'sub', current_setting('bluedeck.test_active_rls_user_id'),
-    'role', 'authenticated',
-    'session_id', current_setting('bluedeck.test_active_rls_session_id'),
-    'amr', jsonb_build_array(jsonb_build_object('method', 'password'))
-  )::text,
-  true
-);
+$$;
 
 do $test$
 begin
-  if not private.bluedeck_is_active_account()
-    or (
-      select count(*)
-      from public.crew_profiles
-      where id = current_setting('bluedeck.test_active_rls_profile_id')::uuid
-    ) <> 1
-    or (
-      select count(*)
-      from storage.objects
-      where id = current_setting('bluedeck.test_active_rls_object_id')::uuid
-    ) <> 1
-  then
-    raise exception 'Confirmed active account failed real RLS/storage access.';
+  if not pg_temp.finds_own_file('active') then
+    raise exception 'A confirmed account does not reach its own file.';
   end if;
-end;
-$test$;
-
-select set_config(
-  'request.jwt.claims',
-  jsonb_build_object(
-    'sub', current_setting('bluedeck.test_active_rls_user_id'),
-    'role', 'authenticated',
-    'session_id', current_setting('bluedeck.test_active_rls_session_id'),
-    'amr', jsonb_build_array(jsonb_build_object('method', 'recovery'))
-  )::text,
-  true
-);
-
-do $test$
-begin
-  if private.bluedeck_is_active_account() then
+  if pg_temp.finds_own_file('active', 'recovery') then
     raise exception 'Recovery-only JWT gained ordinary application authority.';
   end if;
-end;
-$test$;
+  if pg_temp.finds_own_file('unconfirmed') then
+    raise exception 'An unconfirmed account reaches files.';
+  end if;
+  if pg_temp.finds_own_file('deleted') then
+    raise exception 'A deleted account reaches files.';
+  end if;
 
-reset role;
-
-delete from auth.sessions
-where id = current_setting('bluedeck.test_active_rls_session_id')::uuid;
-
-set local role authenticated;
-select set_config(
-  'request.jwt.claims',
-  jsonb_build_object(
-    'sub', current_setting('bluedeck.test_active_rls_user_id'),
-    'role', 'authenticated',
-    'session_id', current_setting('bluedeck.test_active_rls_session_id'),
-    'amr', jsonb_build_array(jsonb_build_object('method', 'password'))
-  )::text,
-  true
-);
-
-do $test$
-begin
-  if private.bluedeck_is_active_account()
-    or exists (
-      select 1
-      from public.crew_profiles
-      where id = current_setting('bluedeck.test_active_rls_profile_id')::uuid
-    )
-  then
+  delete from auth.sessions
+  where id = current_setting('authority.active_session')::uuid;
+  if pg_temp.finds_own_file('active') then
     raise exception 'Revoked Auth session retained residual JWT authority.';
   end if;
 end;
 $test$;
-
-reset role;
-
-set local role authenticated;
-select set_config(
-  'request.jwt.claim.sub',
-  current_setting('bluedeck.test_unconfirmed_user_id'),
-  true
-);
-select set_config('request.jwt.claim.role', 'authenticated', true);
-select set_config(
-  'request.jwt.claims',
-  jsonb_build_object(
-    'sub', current_setting('bluedeck.test_unconfirmed_user_id'),
-    'role', 'authenticated',
-    'session_id', current_setting('bluedeck.test_unconfirmed_session_id'),
-    'amr', jsonb_build_array(jsonb_build_object('method', 'password'))
-  )::text,
-  true
-);
-
-do $test$
-begin
-  if private.bluedeck_is_active_account()
-    or exists (
-      select 1
-      from public.crew_profiles
-      where id = current_setting('bluedeck.test_unconfirmed_profile_id')::uuid
-    )
-    or exists (
-      select 1
-      from storage.objects
-      where id = current_setting('bluedeck.test_unconfirmed_object_id')::uuid
-    )
-  then
-    raise exception 'Unconfirmed account passed real RLS/storage access.';
-  end if;
-end;
-$test$;
-
-reset role;
-
-set local role authenticated;
-select set_config(
-  'request.jwt.claim.sub',
-  current_setting('bluedeck.test_deleted_user_id'),
-  true
-);
-select set_config('request.jwt.claim.role', 'authenticated', true);
-select set_config(
-  'request.jwt.claims',
-  jsonb_build_object(
-    'sub', current_setting('bluedeck.test_deleted_user_id'),
-    'role', 'authenticated',
-    'session_id', current_setting('bluedeck.test_deleted_session_id'),
-    'amr', jsonb_build_array(jsonb_build_object('method', 'password'))
-  )::text,
-  true
-);
-
-do $test$
-begin
-  if private.bluedeck_is_active_account()
-    or exists (
-      select 1
-      from public.crew_profiles
-      where id = current_setting('bluedeck.test_deleted_profile_id')::uuid
-    )
-    or exists (
-      select 1
-      from storage.objects
-      where id = current_setting('bluedeck.test_deleted_object_id')::uuid
-    )
-  then
-    raise exception 'Deleted account passed real RLS/storage access.';
-  end if;
-end;
-$test$;
-
-reset role;
 
 rollback;

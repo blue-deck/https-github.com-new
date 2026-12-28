@@ -384,7 +384,7 @@ test("only a real type with a real position is accepted", async (t) => {
   }
 });
 
-/** The e-mail route together with what the sign-in service answers. */
+/** The email route together with what the sign-in service answers. */
 async function askForAddress(t, email, answer) {
   const asked = [];
   t.mock.method(globalThis, "fetch", async (address, request) => {

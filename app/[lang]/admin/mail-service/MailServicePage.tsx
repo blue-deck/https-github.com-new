@@ -25,33 +25,33 @@ import styles from "./mail-service.module.css";
 
 const copy = {
   en: {
-    title: "E-mail notifications",
-    text: "BlueDeck also tells its members by e-mail about what they have not seen yet.",
+    title: "Email notifications",
+    text: "BlueDeck also tells its members by email about what they have not seen yet.",
     back: "Administration",
-    active: "E-mails are being sent",
+    active: "Emails are being sent",
     activeText:
-      "Members who have not seen something after a while get an e-mail. Everybody can switch it off in the settings.",
-    inactive: "No e-mails are sent at the moment",
+      "Members who have not seen something after a while get an email. Everybody can switch it off in the settings.",
+    inactive: "No emails are sent at the moment",
     inactiveText:
-      "Notifications on phones and computers work without it. E-mails need a key of Brevo, the service that already sends your sign-up e-mails.",
+      "Notifications on phones and computers work without it. Emails need a key of Brevo, the service that already sends your sign-up emails.",
     stop: "Stop sending",
-    stopTitle: "Stop the e-mails?",
+    stopTitle: "Stop the emails?",
     stopMessage:
       "Members then only hear from BlueDeck on their phones and computers. The key is deleted.",
     cancel: "Cancel",
-    stopped: "No more e-mails are sent.",
+    stopped: "No more emails are sent.",
     how: "How to get the key",
     steps: [
       "Sign in to Brevo.",
       "Open the menu at the top right and choose “SMTP & API”, then “API Keys”.",
       "Create a new key with the name BlueDeck and copy it.",
-      "Paste it here. BlueDeck sends you an e-mail to try it out.",
+      "Paste it here. BlueDeck sends you an email to try it out.",
     ],
     open: "Open Brevo",
     key: "API key",
     keyHint: "It starts with “xkeysib-”. Nobody can see it here afterwards.",
     save: "Try it and switch on",
-    saved: "E-mails are switched on. You have just received the first one.",
+    saved: "Emails are switched on. You have just received the first one.",
     answer: "Brevo answered:",
     addresses:
       "If Brevo does not know the address BlueDeck writes from, switch off the blocking of unknown IP addresses under “Security” in Brevo.",

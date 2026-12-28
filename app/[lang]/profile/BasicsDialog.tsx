@@ -20,7 +20,7 @@ const copy = {
     nationality: "Nationality",
     phone: "Phone",
     phoneHint: "With the country code: +90\u00a0532\u00a0000\u00a000\u00a000",
-    email: "E-mail",
+    email: "Email",
     emailHint: "Shown on your CV. The one you log in with stays the same.",
     saved: "Your details were saved.",
     problems: {
@@ -29,7 +29,7 @@ const copy = {
       location: "Enter a place.",
       nationality: "Choose a country from the list.",
       phone: "Check the number and its country code.",
-      email: "Enter a valid e-mail address.",
+      email: "Enter a valid email address.",
     },
   },
   tr: {

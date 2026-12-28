@@ -269,16 +269,6 @@ begin
 
   delete from public.yachts where id = restricted_yacht_id;
   delete from auth.users where id = restricted_owner_id;
-
-  if exists (
-    select 1
-    from pg_catalog.pg_constraint as constraint_row
-    where constraint_row.conrelid = 'public.crew_members'::regclass
-      and constraint_row.confrelid = 'auth.users'::regclass
-      and constraint_row.contype = 'f'
-  ) then
-    raise exception 'A user lifecycle rule was invented for the unused crew_members prototype.';
-  end if;
 end;
 $test$;
 

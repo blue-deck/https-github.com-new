@@ -10,7 +10,7 @@ export function absoluteSiteUrl(path = "/") {
   return `${BLUEDECK_SITE_URL}${normalizedPath}`;
 }
 
-/** Where a link from an e-mail leads: a new account, or a new address. */
+/** Where a link from an email leads: a new account, or a new address. */
 export function authConfirmUrl(next = "/dashboard", purpose?: "email") {
   const params = new URLSearchParams({ next: safeInternalPath(next) });
   if (purpose) params.set("for", purpose);

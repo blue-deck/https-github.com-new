@@ -110,9 +110,7 @@ function answersOfTheServer() {
         file,
       ) &&
       // Asked by the clock of the database, never by a person.
-      !file.startsWith("app/api/maintenance/") &&
-      // Only pages opened before December 2026 still ask here.
-      !file.startsWith("app/api/crew-profile/"),
+      !file.startsWith("app/api/maintenance/"),
   );
   for (const file of files) {
     const source = ts.createSourceFile(

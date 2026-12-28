@@ -673,7 +673,7 @@ begin
   set status = 'revoked', revoked_by = captain
   where invited_email = pg_temp.address(person) and status = 'pending';
   perform public.bluedeck_take_deliveries(10);
-  update public.yachts set name = 'M/Y ' || repeat('Notes ', 100)
+  update public.yachts set name = 'M/Y ' || repeat('Notes ', 19)
   where id = yacht;
   code := pg_temp.invite(captain, yacht, '', upper(pg_temp.address(person)));
   -- Another yacht invites the same address on the same day.
@@ -819,7 +819,9 @@ begin
       and pg_temp.told(captain) = '{}',
     'The crew does not hear about a new checklist.'
   );
-  update public.yacht_checklists set status = 'completed' where id = list;
+  update public.yacht_checklists
+  set status = 'completed', completed_at = now()
+  where id = list;
   perform pg_temp.expect(
     pg_temp.told(crew) = '{}'
       and pg_temp.told(captain, 'name') = array['checklist_done:Cleo Crew']
@@ -827,7 +829,9 @@ begin
         format('/yachts/%s/checklists/%s', yacht, list),
     'The captain does not hear that a checklist is done.'
   );
-  update public.yacht_checklists set status = 'open' where id = list;
+  update public.yacht_checklists
+  set status = 'open', completed_at = null
+  where id = list;
   perform pg_temp.expect(
     pg_temp.told(captain) = '{}'
       and pg_temp.told(crew) = array['checklist_returned'],

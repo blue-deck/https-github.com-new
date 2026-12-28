@@ -32,7 +32,7 @@ const copy = {
     parts: [
       {
         title: "Your crew on one list",
-        text: "Invite people by Crew ID or e-mail. Once they accept, you see their position and contact details, and when their papers expire.",
+        text: "Invite people by Crew ID or email. Once they accept, you see their position and contact details, and when their papers expire.",
       },
       {
         title: "Checklists that come back by themselves",

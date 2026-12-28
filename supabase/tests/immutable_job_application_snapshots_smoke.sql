@@ -11,7 +11,6 @@ declare
   yacht_id uuid := gen_random_uuid();
   fixture_profile_id uuid := gen_random_uuid();
   gallery_id uuid := gen_random_uuid();
-  applicant_session_id uuid := gen_random_uuid();
   access_id uuid;
   job_id uuid;
   application public.job_applications%rowtype;
@@ -38,13 +37,13 @@ begin
       'select'
     )
     or has_function_privilege(
-      'anon',
-      'public.bluedeck_job_application_media_path_locked(text)',
+      'authenticated',
+      'public.bluedeck_crew_photo_is_used(text)',
       'execute'
     )
     or not has_function_privilege(
-      'authenticated',
-      'public.bluedeck_job_application_media_path_locked(text)',
+      'service_role',
+      'public.bluedeck_crew_photo_is_used(text)',
       'execute'
     )
   then
@@ -73,15 +72,6 @@ begin
       'snapshot-reviewer-' || reviewer_id || '@example.invalid', '', now(),
       '{}'::jsonb, '{}'::jsonb, now(), now()
     );
-
-  -- The applicant is signed in: storage rules only answer the file's owner.
-  insert into private.bluedeck_account_provisioning (
-    user_id, state, failure_code
-  )
-  values (applicant_id, 'ready', '')
-  on conflict (user_id) do update set state = 'ready', failure_code = '';
-  insert into auth.sessions (id, user_id, created_at, updated_at)
-  values (applicant_session_id, applicant_id, now(), now());
 
   insert into public.marketplace_entitlements (
     user_id, account_role, entitlement_source, posting_status
@@ -127,17 +117,11 @@ begin
 
   -- Only the photos the applicant chose for the profile go along.
   insert into public.crew_portfolio_photos (
-    id, crew_profile_id, title, image_url, show_on_profile
+    id, crew_profile_id, image_url, show_on_profile
   )
   values
-    (
-      gallery_id, fixture_profile_id, 'Original gallery photo',
-      old_gallery_path, true
-    ),
-    (
-      gen_random_uuid(), fixture_profile_id, 'Photo kept off the profile',
-      hidden_gallery_path, false
-    );
+    (gallery_id, fixture_profile_id, old_gallery_path, true),
+    (gen_random_uuid(), fixture_profile_id, hidden_gallery_path, false);
 
   -- Only files that exist in storage are captured with an application.
   insert into storage.objects (bucket_id, name, owner_id, metadata)
@@ -162,7 +146,7 @@ begin
 
   select *
   into application
-  from public.bluedeck_submit_job_application(
+  from public.bluedeck_submit_job_application_v2(
     job_id,
     applicant_id,
     'Snapshot the candidate at this exact submission revision.'
@@ -262,34 +246,15 @@ begin
     raise exception 'Oversized legacy profile data was not safely bounded.';
   end if;
 
-  perform set_config('request.jwt.claim.role', 'authenticated', true);
-  perform set_config('request.jwt.claim.sub', publisher_id::text, true);
-  if public.bluedeck_job_application_media_path_locked(old_avatar_path) then
-    raise exception 'Application media lock leaked across crew tenants.';
-  end if;
-  -- Only the owner of the file may ask whether it is locked.
-  perform set_config('request.jwt.claim.sub', applicant_id::text, true);
-  perform set_config(
-    'request.jwt.claims',
-    jsonb_build_object(
-      'sub', applicant_id,
-      'role', 'authenticated',
-      'session_id', applicant_session_id,
-      'amr', jsonb_build_array(jsonb_build_object('method', 'password'))
-    )::text,
-    true
-  );
-  if not public.bluedeck_job_application_media_path_locked(old_avatar_path)
-    or not public.bluedeck_job_application_media_path_locked(old_gallery_path)
-    or public.bluedeck_job_application_media_path_locked(
-      fixture_profile_id || '/later-avatar.jpg'
+  -- The profile has moved on; only the application still shows these photos.
+  if not public.bluedeck_crew_photo_is_used(old_avatar_path)
+    or not public.bluedeck_crew_photo_is_used(old_gallery_path)
+    or public.bluedeck_crew_photo_is_used(
+      fixture_profile_id || '/a-photo-nothing-shows.jpg'
     )
   then
-    raise exception 'Snapshot media path locking failed.';
+    raise exception 'The photos of a sent application are not kept.';
   end if;
-  perform set_config('request.jwt.claim.role', 'service_role', true);
-  perform set_config('request.jwt.claim.sub', '', true);
-  perform set_config('request.jwt.claims', '', true);
 
   select *
   into application
@@ -336,24 +301,9 @@ begin
     raise exception 'Expired application snapshot purge failed.';
   end if;
 
-  perform set_config('request.jwt.claim.role', 'authenticated', true);
-  perform set_config('request.jwt.claim.sub', applicant_id::text, true);
-  perform set_config(
-    'request.jwt.claims',
-    jsonb_build_object(
-      'sub', applicant_id,
-      'role', 'authenticated',
-      'session_id', applicant_session_id,
-      'amr', jsonb_build_array(jsonb_build_object('method', 'password'))
-    )::text,
-    true
-  );
-  if public.bluedeck_job_application_media_path_locked(old_avatar_path) then
-    raise exception 'A purged application snapshot still locks its media.';
+  if public.bluedeck_crew_photo_is_used(old_avatar_path) then
+    raise exception 'A purged application snapshot still keeps its photos.';
   end if;
-  perform set_config('request.jwt.claim.role', 'service_role', true);
-  perform set_config('request.jwt.claim.sub', '', true);
-  perform set_config('request.jwt.claims', '', true);
 
   update public.job_applications
   set status = 'rejected',

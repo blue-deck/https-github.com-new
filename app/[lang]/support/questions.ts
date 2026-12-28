@@ -18,19 +18,19 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
         {
           question: "I forgot my password",
           answer:
-            "Enter your e-mail address and we send you a link to set a new one. If nothing arrives within a few minutes, check your spam folder.",
+            "Enter your email address and we send you a link to set a new one. If nothing arrives within a few minutes, check your spam folder.",
           link: { href: "/forgot-password", label: "Set a new password" },
         },
         {
-          question: "The confirmation e-mail did not arrive",
+          question: "The confirmation email did not arrive",
           answer:
-            "Check your spam folder first. If it is not there either, log in with your e-mail address and password: we then offer to send you a new link.",
+            "Check your spam folder first. If it is not there either, log in with your email address and password: we then offer to send you a new link.",
           link: { href: "/login", label: "Log in" },
         },
         {
-          question: "How do I change my name, e-mail address or account type?",
+          question: "How do I change my name, email address or account type?",
           answer:
-            "Open Settings and tap the line you want to change. A new e-mail address is confirmed with the links we send to your old and your new address.",
+            "Open Settings and tap the line you want to change. A new email address is confirmed with the links we send to your old and your new address.",
           link: { href: "/settings", label: "Open settings" },
         },
         {
@@ -66,7 +66,7 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
         {
           question: "Why am I not shown in Find Crew?",
           answer:
-            "Your e-mail address must be confirmed and your availability must not be “Not available”. You change your availability in My Profile.",
+            "Your email address must be confirmed and your availability must not be “Not available”. You change your availability in My Profile.",
           link: { href: "/profile", label: "Open my profile" },
         },
       ],
@@ -84,7 +84,7 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
         {
           question: "How do I invite my crew?",
           answer:
-            "Open Crew on the page of your yacht and choose “Invite crew”. You need the Crew ID or the e-mail address of the person, who can accept for 14 days.",
+            "Open Crew on the page of your yacht and choose “Invite crew”. You need the Crew ID or the email address of the person, who can accept for 14 days.",
           link: { href: "/yachts", label: "My yachts" },
         },
         {
@@ -107,7 +107,7 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
         {
           question: "Who can see my CV?",
           answer:
-            "Only you, the employers you apply to and the BlueDeck administrators. Find Crew shows a shortened name and never your phone number or e-mail address.",
+            "Only you, the employers you apply to and the BlueDeck administrators. Find Crew shows a shortened name and never your phone number or email address.",
           link: { href: "/privacy#visibility", label: "Who sees what" },
         },
         {

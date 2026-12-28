@@ -20,7 +20,7 @@ import { noteFailure } from "./siteErrorsServer";
 import { mapWithConcurrency } from "./storageDeletionServer";
 import { sendWebPush, type WebPushKeys } from "./webPushServer";
 
-/** What the database hands over: once for every device and e-mail address. */
+/** What the database hands over: once for every device and email address. */
 export type Delivery = {
   id: number;
   userId: string | null;
@@ -121,7 +121,7 @@ async function loadKeys(service: SupabaseClient) {
   return (data as Keys | null) || null;
 }
 
-/** Whether BlueDeck can write e-mails at the moment. */
+/** Whether BlueDeck can write emails at the moment. */
 export async function sendsEmails(service: SupabaseClient) {
   return Boolean((await loadKeys(service))?.mailKey);
 }
@@ -145,7 +145,7 @@ async function sendOut(
     } else if (device) {
       pushes.push(delivery);
     } else if (email) {
-      // An invitation is an e-mail of its own.
+      // An invitation is an email of its own.
       const key = invitation ? String(id) : email;
       mails.set(key, [...(mails.get(key) || []), delivery]);
     }

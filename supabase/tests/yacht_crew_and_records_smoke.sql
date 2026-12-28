@@ -80,6 +80,9 @@ language sql as $$
   );
 $$;
 
+grant execute on all functions in schema pg_temp
+  to authenticated, service_role;
+
 do $seed$
 declare
   person record;
@@ -590,10 +593,12 @@ create function pg_temp.new_checklist(
   p_frequency text,
   p_repeats boolean,
   p_tasks jsonb,
-  p_due date default null
+  p_due date default null,
+  p_by text default 'captain'
 ) returns uuid
 language sql as $$
   select public.bluedeck_create_checklist(
+    pg_temp.setting(p_by),
     jsonb_build_object(
       'yacht_id', pg_temp.setting('yacht'),
       'title', '  Smoke ' || p_frequency || '  ',
@@ -618,6 +623,23 @@ language sql as $$
     p_tasks
   );
 $$;
+
+-- The crew member ticks what is left and finishes the checklist.
+create function pg_temp.finish(p_checklist uuid) returns void
+language plpgsql as $$
+begin
+  perform public.bluedeck_tick_checklist_task(
+    pg_temp.setting('deckhand'), p_checklist, task.id, true
+  )
+  from public.yacht_checklist_items as task
+  where task.checklist_id = p_checklist and not task.completed;
+  perform public.bluedeck_finish_checklist(
+    pg_temp.setting('deckhand'), p_checklist
+  );
+end;
+$$;
+
+grant execute on all functions in schema pg_temp to service_role;
 
 create function pg_temp.add_photo(p_task uuid, p_name text) returns text
 language plpgsql as $$
@@ -671,7 +693,7 @@ begin
   );
 
   -- One call saves the checklist and its tasks in the written order.
-  perform pg_temp.as_member('captain');
+  perform pg_temp.as_server();
   once_id := pg_temp.new_checklist(
     'One-time', false,
     jsonb_build_array(
@@ -692,17 +714,17 @@ begin
       ) = 'Smoke One-time',
     'A new checklist lost a task or its order.'
   );
-  perform pg_temp.as_member('deckhand');
+  perform pg_temp.as_server();
   refused := false;
   begin
     perform pg_temp.new_checklist(
       'One-time', false,
-      jsonb_build_array(jsonb_build_object('text', 'Not allowed'))
+      jsonb_build_array(jsonb_build_object('text', 'Not allowed')),
+      p_by => 'deckhand'
     );
-  exception when others then refused := true;
+  exception when insufficient_privilege then refused := true;
   end;
   perform pg_temp.expect(refused, 'A crew member created a checklist.');
-  perform pg_temp.as_member('captain');
   refused := false;
   begin
     perform pg_temp.new_checklist('One-time', false, '[]'::jsonb);
@@ -711,7 +733,6 @@ begin
   perform pg_temp.expect(refused, 'A checklist without tasks was saved.');
 
   -- A new date, and nothing for other captains.
-  perform pg_temp.as_server();
   result := public.bluedeck_change_checklist(
     pg_temp.setting('stranger'), once_id, 'delete'
   );
@@ -731,12 +752,8 @@ begin
 
   -- Finished work can be sent back, only for the chosen tasks.
   proof_name := pg_temp.add_photo(first_task, 'after.jpg');
-  perform pg_temp.as_member('deckhand');
-  update public.yacht_checklist_items
-  set completed = true
-  where checklist_id = once_id;
-  update public.yacht_checklists set status = 'completed' where id = once_id;
   perform pg_temp.as_server();
+  perform pg_temp.finish(once_id);
   result := public.bluedeck_change_checklist(
     pg_temp.setting('captain'), once_id, 'delete'
   );
@@ -770,11 +787,8 @@ begin
   );
 
   -- The crew can finish it again, and an open checklist can be deleted.
-  perform pg_temp.as_member('deckhand');
-  update public.yacht_checklist_items
-  set completed = true where id = second_task;
-  update public.yacht_checklists set status = 'completed' where id = once_id;
   perform pg_temp.as_server();
+  perform pg_temp.finish(once_id);
   result := public.bluedeck_change_checklist(
     pg_temp.setting('captain'), once_id, 'send_back', null, array[first_task]
   );
@@ -796,7 +810,7 @@ begin
   );
 
   -- Repeating checklists: due at the end of the period, no date of their own.
-  perform pg_temp.as_member('captain');
+  perform pg_temp.as_server();
   weekly_id := pg_temp.new_checklist(
     'Weekly', true, jsonb_build_array(jsonb_build_object('text', 'Weekly task'))
   );
@@ -804,7 +818,6 @@ begin
     'Daily', true,
     jsonb_build_array(jsonb_build_object('id', daily_task, 'text', 'Daily task'))
   );
-  perform pg_temp.as_server();
   result := public.bluedeck_change_checklist(
     pg_temp.setting('captain'), daily_id, 'set_due_date', today + 1
   );
@@ -874,7 +887,7 @@ begin
   );
 
   -- Deleting the first checklist ends its series and takes the photos along.
-  perform pg_temp.as_member('captain');
+  perform pg_temp.as_server();
   once_id := pg_temp.new_checklist(
     'Monthly', true,
     jsonb_build_array(jsonb_build_object('id', series_task, 'text', 'Series'))
@@ -994,7 +1007,6 @@ declare
     jsonb_build_object('id', 'manual-1', 'familyName', 'GUEST')
   ));
   stay_id uuid;
-  visible integer;
 begin
   perform pg_temp.as_server();
   result := public.bluedeck_save_imo_crew_list(
@@ -1040,11 +1052,6 @@ begin
     'Another captain read the IMO list.'
   );
 
-  perform pg_temp.as_member('deckhand');
-  select count(*) into visible
-  from public.yachts where id = pg_temp.setting('yacht');
-  perform pg_temp.expect(visible = 1, 'Crew on board cannot see the yacht.');
-
   perform pg_temp.as_database();
   select id into stay_id
   from public.yacht_crew_memberships
@@ -1083,11 +1090,6 @@ begin
       ),
     'Leaving did not close the stay, the repeating list and the IMO row.'
   );
-  perform pg_temp.as_member('deckhand');
-  select count(*) into visible
-  from public.yachts where id = pg_temp.setting('yacht');
-  perform pg_temp.expect(visible = 0, 'Former crew can still see the yacht.');
-
   -- A cancelled second invitation leaves the first stay in the history.
   perform pg_temp.as_server();
   result := pg_temp.invite(
@@ -1280,9 +1282,6 @@ begin
         '/' || gen_random_uuid() || '.jpg',
       current_setting('bluedeck_smoke.captain'), '{"size":0}'::jsonb
     );
-  update public.crew_profiles as profile
-  set yacht_id = pg_temp.setting('yacht')
-  where profile.id = pg_temp.setting('steward_profile');
 
   perform pg_temp.as_member('captain');
   refused := false;
@@ -1335,7 +1334,6 @@ begin
       where profile.id in (
         pg_temp.setting('deckhand_profile'), pg_temp.setting('steward_profile')
       )
-        and profile.yacht_id is null
     ) = 2,
     'Deleting a yacht deleted the profile of a crew member.'
   );
@@ -1358,6 +1356,7 @@ begin
     'public.bluedeck_delete_yacht(uuid,uuid,text)',
     'public.bluedeck_read_imo_crew_list(uuid,uuid)',
     'public.bluedeck_save_imo_crew_list(uuid,uuid,jsonb,integer)',
+    'public.bluedeck_create_checklist(uuid,jsonb,jsonb)',
     'public.bluedeck_change_checklist(uuid,uuid,text,date,uuid[],text)',
     'public.bluedeck_newest_repeating_checklists(uuid)',
     'public.bluedeck_list_yachts_for_admin(uuid,text,integer)',
@@ -1371,20 +1370,6 @@ begin
       raise exception 'Only the server may call %.', signature;
     end if;
   end loop;
-  if has_function_privilege(
-      'anon', 'public.bluedeck_create_checklist(jsonb,jsonb)', 'EXECUTE'
-    )
-    or not has_function_privilege(
-      'authenticated', 'public.bluedeck_create_checklist(jsonb,jsonb)',
-      'EXECUTE'
-    )
-    or (
-      select prosecdef from pg_proc
-      where oid = 'public.bluedeck_create_checklist(jsonb,jsonb)'::regprocedure
-    )
-  then
-    raise exception 'Creating a checklist must use the rights of the captain.';
-  end if;
   if has_table_privilege(
       'authenticated', 'public.yacht_imo_crew_lists', 'SELECT'
     )

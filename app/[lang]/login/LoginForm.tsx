@@ -32,8 +32,8 @@ import { startWebBrowserSession } from "../../lib/webBrowserSession";
 const copy = {
   en: {
     title: "Log in",
-    email: "E-mail address",
-    emailMissing: "Enter your e-mail address.",
+    email: "Email address",
+    emailMissing: "Enter your email address.",
     password: "Password",
     passwordMissing: "Enter your password.",
     forgot: "Forgot your password?",
@@ -43,7 +43,7 @@ const copy = {
     noAccount: "No account yet?",
     create: "Create one",
     problems: {
-      invalid_credentials: "The e-mail address or password is not correct.",
+      invalid_credentials: "The email address or password is not correct.",
       weak_password:
         "This password no longer meets our security rules. Please set a new one.",
       account_suspended:

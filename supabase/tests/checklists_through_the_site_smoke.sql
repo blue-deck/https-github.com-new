@@ -140,6 +140,8 @@ exception when others then
 end;
 $$;
 
+grant execute on all functions in schema pg_temp to service_role;
+
 do $$
 declare
   kaan uuid := pg_temp.account('Kaan Demir', 'captain');

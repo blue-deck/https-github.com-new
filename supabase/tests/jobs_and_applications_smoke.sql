@@ -180,7 +180,7 @@ begin
     'An edit changed the last day of the post.'
   );
 
-  perform public.bluedeck_submit_job_application(post_id, crew_id, 'Hello');
+  perform public.bluedeck_submit_job_application_v2(post_id, crew_id, 'Hello');
   perform pg_temp.expect(
     pg_temp.refused(format(
       'select public.bluedeck_delete_job_post(%L, %L, 3)', owner_id, post_id
@@ -265,8 +265,8 @@ declare
   new_status text;
 begin
   select * into application
-  from public.bluedeck_submit_job_application(post_id, crew_id, 'Hello');
-  perform public.bluedeck_submit_job_application(post_id, second_id, '');
+  from public.bluedeck_submit_job_application_v2(post_id, crew_id, 'Hello');
+  perform public.bluedeck_submit_job_application_v2(post_id, second_id, '');
 
   select * into counted
   from public.bluedeck_job_application_counts(owner_id)

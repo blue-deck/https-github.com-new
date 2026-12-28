@@ -114,7 +114,7 @@ begin
     inner join pg_namespace as namespace
       on namespace.oid = relation.relnamespace
     where relation.relkind in ('r', 'p')
-      and namespace.nspname in ('public', 'private', 'auth')
+      and namespace.nspname in ('public', 'private', 'auth', 'legacy')
       and relation.relname not in (
         'bluedeck_deleted_accounts', 'bluedeck_storage_deletion_queue'
       )
@@ -205,6 +205,7 @@ declare
   yacht_paper_path text := own_yacht || '/insurance.pdf';
   yacht_photo_path text := leaving || '/' || own_yacht || '/' || gen_random_uuid() || '.jpg';
   link_id uuid;
+  experience_id uuid;
   checklist_id uuid;
   placeholder_id uuid;
 begin
@@ -222,12 +223,17 @@ begin
       phone = '+90 555 000 00 01'
   where id = own_profile;
   update public.yachts set photo_path = yacht_photo_path where id = own_yacht;
-  insert into public.crew_portfolio_photos (crew_profile_id, title, image_url)
-  values (own_profile, 'On deck', gallery_path);
-  insert into public.crew_experiences (crew_profile_id, yacht_name, position)
-  values (own_profile, 'M/Y Before', 'Mate');
-  insert into public.crew_references (crew_profile_id, name, phone)
-  values (own_profile, 'A Referee', '+90 555 000 00 02');
+  insert into public.crew_portfolio_photos (crew_profile_id, image_url)
+  values (own_profile, gallery_path);
+  insert into public.crew_experiences (
+    crew_profile_id, yacht_name, position, start_date
+  )
+  values (own_profile, 'M/Y Before', 'Mate', '2024-04-01')
+  returning id into experience_id;
+  insert into public.crew_references (
+    crew_profile_id, crew_experience_id, name, phone
+  )
+  values (own_profile, experience_id, 'A Referee', '+90 555 000 00 02');
   insert into public.crew_documents (
     crew_profile_id, document_type, category, no_expiry, file_url
   )
@@ -247,10 +253,13 @@ begin
     gen_random_uuid(), pg_temp.address(leaving), 'Zoltan Weggang', 'captain',
     'Captain', now(), now() + interval '5 minutes'
   );
-  insert into public.crew_members (yacht_id, name, email, user_id)
-  values (other_yacht, 'Zoltan Weggang', pg_temp.address(leaving), leaving);
-  insert into public.checklists (yacht_id, title, assigned_to_email)
-  values (other_yacht, 'Old list', pg_temp.address(leaving));
+  -- What the first version of the site left behind.
+  if to_regclass('legacy.crew_members') is not null then
+    insert into legacy.crew_members (yacht_id, name, email, user_id)
+    values (other_yacht, 'Zoltan Weggang', pg_temp.address(leaving), leaving);
+    insert into legacy.checklists (yacht_id, title, assigned_to_email)
+    values (other_yacht, 'Old list', pg_temp.address(leaving));
+  end if;
 
   -- A place on somebody else's yacht, with tasks and a line in the crew list.
   insert into public.yacht_crew_memberships (
@@ -385,7 +394,6 @@ $password$;
 do $export$
 declare
   copy jsonb := public.bluedeck_export_account(pg_temp.kept('leaving'));
-  strangers_photo text := pg_temp.kept('captain') || '/dashboard.jpg';
   part text;
 begin
   perform pg_temp.expect(
@@ -395,6 +403,7 @@ begin
       and copy #>> '{profile,photo,path}' =
         pg_temp.kept('profile') || '/portrait.jpg'
       and copy #>> '{photos,0,file,bucket}' = 'crew-portfolio'
+      and copy #>> '{experiences,0,referencesOnRequest}' = 'false'
       and copy #>> '{documents,0,file,path}' =
         pg_temp.kept('profile') || '/certificate.pdf'
       and copy #>> '{documents,0,name}' = 'STCW Basic Safety Training'
@@ -419,34 +428,6 @@ begin
       'The copy of the own data lacks ' || part
     );
   end loop;
-  -- The picture on the dashboard counts, but only one of the own folder.
-  perform pg_temp.expect(
-    copy #> '{account,photo}' = 'null'::jsonb,
-    'A picture is reported that nobody chose.'
-  );
-  update auth.users
-  set raw_user_meta_data = raw_user_meta_data
-    || jsonb_build_object('avatar_path', id || '/dashboard-1.jpg')
-  where id = pg_temp.kept('leaving');
-  perform pg_temp.expect(
-    public.bluedeck_export_account(pg_temp.kept('leaving'))
-      #>> '{account,photo,path}'
-        = pg_temp.kept('leaving') || '/dashboard-1.jpg',
-    'The copy lacks the picture on the dashboard.'
-  );
-  perform pg_temp.file('crew-portfolio', strangers_photo, '1 day');
-  update auth.users
-  set raw_user_meta_data = raw_user_meta_data
-    || jsonb_build_object('avatar_path', strangers_photo)
-  where id = pg_temp.kept('leaving');
-  perform pg_temp.expect(
-    public.bluedeck_export_account(pg_temp.kept('leaving'))
-      #> '{account,photo}' = 'null'::jsonb,
-    'A copy holds a picture of somebody else.'
-  );
-  update auth.users
-  set raw_user_meta_data = raw_user_meta_data - 'avatar_path'
-  where id = pg_temp.kept('leaving');
   -- What a captain copied from the passports of the crew stays out.
   perform pg_temp.expect(
     public.bluedeck_export_account(pg_temp.kept('captain'))::text
@@ -593,7 +574,7 @@ begin
     pg_temp.file('crew-portfolio', profile || '/portrait.jpg', '90 days'),
     pg_temp.file('crew-portfolio', profile || '/gallery.jpg', '90 days'),
     pg_temp.file('crew-portfolio', profile || '/work.jpg', '90 days'),
-    pg_temp.file('crew-portfolio', person || '/dashboard-2.jpg', '90 days'),
+    pg_temp.file('crew-portfolio', person || '/early-days.jpg', '90 days'),
     pg_temp.file('crew-documents', profile || '/stcw.pdf', '5 days'),
     pg_temp.file('documents', yacht || '/register.pdf', '5 days'),
     pg_temp.file('yacht-photos', yacht_photo_path, '90 days'),
@@ -617,23 +598,21 @@ begin
   update public.crew_profiles
   set profile_photo_url = profile || '/portrait.jpg'
   where id = profile;
-  insert into public.crew_portfolio_photos (crew_profile_id, title, image_url)
-  values (profile, 'Gallery', profile || '/gallery.jpg');
-  insert into public.crew_experiences (crew_profile_id, yacht_name, photo_url)
-  values (profile, 'M/Y Work', profile || '/work.jpg');
-  insert into public.crew_documents (crew_profile_id, document_name, file_url)
+  insert into public.crew_portfolio_photos (crew_profile_id, image_url)
+  values
+    (profile, profile || '/gallery.jpg'),
+    (profile, person || '/early-days.jpg');
+  insert into public.crew_experiences (
+    crew_profile_id, yacht_name, position, start_date, photo_url
+  )
+  values (profile, 'M/Y Work', 'Mate', '2024-04-01', profile || '/work.jpg');
+  insert into public.crew_documents (crew_profile_id, document_type, file_url)
   values (profile, 'STCW', profile || '/stcw.pdf');
   insert into public.yacht_documents (yacht_id, title, category, file_url)
   values (yacht, 'Register', 'Registration', yacht || '/register.pdf');
   update public.yachts
   set photo_path = yacht_photo_path
   where id = yacht;
-  update auth.users
-  set raw_user_meta_data = raw_user_meta_data || jsonb_build_object(
-    'avatar_path', person || '/dashboard-2.jpg',
-    'avatar_cleanup_paths', person || '/dashboard-1.jpg'
-  )
-  where id = person;
 
   perform private.bluedeck_queue_unused_files(1000);
   select array_agg(storage_object_id)

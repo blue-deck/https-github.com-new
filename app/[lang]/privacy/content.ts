@@ -52,9 +52,9 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         bullets: [
           "Everyone, including visitors without an account: a shortened name, Crew ID, position, location, nationality, availability, languages, skills, preferences, years of experience, professional summary, profile photo, the gallery photos you choose (up to four), and the number of documents and references.",
           "Signed-in captain, owner and management accounts: all of the above, plus gender, marital status, height, weight, smoking and visible tattoos when you have added them.",
-          "An employer you apply to: your full CV, with your full name, phone, email, personal details without your date of birth, work experience, the certificates you selected for the CV and the references marked Show on CV. This ends when you withdraw the application.",
+          "An employer you apply to: your full CV, with your full name, phone, email, personal details without your date of birth, work experience, the certificates marked Show on my CV and your references, unless your CV says “References on request”. This ends when you withdraw the application.",
           "The captain or owner of a yacht you join: your name, contact details, position and nationality, the names and expiry dates of the documents marked Show on my CV, and the date of birth and gender needed for the official crew list.",
-          "People you invite or accept in Team/Couple: your name, Crew ID and position.",
+          "People you invite or accept in Couple or team: your name, Crew ID and position.",
         ],
         closing:
           "Only you can open the files of your documents. Your passport details and the contact details of your references are never shown in Find Crew.",
@@ -195,7 +195,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         ],
         bullets: [
           "Hesap: ad, e-posta, telefon numarası, hesap türü ve yattaki görev.",
-          "Mürettebat profili: deneyim, uygunluk, diller, beceriler, referanslar, sertifikalar ve bunlara eklediğiniz dosyalar, profil fotoğrafı ve galeri. İsterseniz doğum tarihi, cinsiyet, medeni durum, boy, kilo, sigara ve görünür dövme gibi kişisel bilgileri ve pasaport ya da vize gibi seyahat belgelerini de ekleyebilirsiniz.",
+          "Mürettebat profili: deneyim, müsaitlik, diller, beceriler, referanslar, sertifikalar ve bunlara eklediğiniz dosyalar, profil fotoğrafı ve galeri. İsterseniz doğum tarihi, cinsiyet, medeni durum, boy, kilo, sigara ve görünür dövme gibi kişisel bilgileri ve pasaport ya da vize gibi seyahat belgelerini de ekleyebilirsiniz.",
           "Yat çalışma alanı: yat bilgileri, mürettebat, davetler, kontrol listeleri, görev fotoğrafları, belgeler ve geçerlilik tarihleri ile kaptanın girdiği seyahat belgesi bilgilerini içeren resmi mürettebat listesi.",
           "İş ilanları: ilanlar, başvurular, ön yazılar, başvuruyla birlikte gönderilen profil kopyanız ile kaydettiğiniz ilanlar ve mürettebat.",
           "Mesajlar: diğer üyelerle ne zaman ne yazıştığınız, kimi engellediğiniz ve neyi şikâyet ettiğiniz.",
@@ -217,14 +217,14 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "visibility",
         title: "Mürettebat profilini kim görebilir",
         paragraphs: [
-          "E-postası onaylı Crew ve Captain hesapları Mürettebat Bul listesinde kendiliğinden yer alır. Uygunluk durumunuzu “Müsait değil” yaparak listeden istediğiniz an çıkabilirsiniz. İlanlara yine başvurabilirsiniz.",
+          "E-postası onaylı mürettebat ve kaptan hesapları Mürettebat Bul listesinde kendiliğinden yer alır. Müsaitlik durumunuzu “Müsait değil” yaparak listeden istediğiniz an çıkabilirsiniz. İlanlara yine başvurabilirsiniz.",
         ],
         bullets: [
-          "Hesabı olmayan ziyaretçiler dahil herkes: kısaltılmış ad, Crew ID, pozisyon, konum, uyruk, uygunluk, diller, beceriler, tercihler, deneyim yılı, profesyonel özet, profil fotoğrafı, seçtiğiniz galeri fotoğrafları (en fazla dört) ile belge ve referans sayısı.",
+          "Hesabı olmayan ziyaretçiler dahil herkes: kısaltılmış ad, Crew ID, pozisyon, konum, uyruk, müsaitlik, diller, beceriler, tercihler, deneyim yılı, profesyonel özet, profil fotoğrafı, seçtiğiniz galeri fotoğrafları (en fazla dört) ile belge ve referans sayısı.",
           "Giriş yapmış kaptan, yat sahibi ve yönetim hesapları: yukarıdakilere ek olarak, eklediyseniz cinsiyet, medeni durum, boy, kilo, sigara ve görünür dövme bilgileri.",
-          "Başvurduğunuz işveren: tam adınız, telefonunuz, e-postanız, doğum tarihiniz dışındaki kişisel bilgileriniz, iş deneyiminiz, CV için seçtiğiniz sertifikalar ve “CV’de göster” olarak işaretlenen referanslarla birlikte CV’nizin tamamı. Başvurunuzu geri çektiğinizde bu erişim sona erer.",
+          "Başvurduğunuz işveren: tam adınız, telefonunuz, e-postanız, doğum tarihiniz dışındaki kişisel bilgileriniz, iş deneyiminiz, “CV’mde göster” olarak işaretlediğiniz sertifikalar ve CV’nizde “Referans istendiğinde verilir” yazmıyorsa referanslarınızla birlikte CV’nizin tamamı. Başvurunuzu geri çektiğinizde bu erişim sona erer.",
           "Katıldığınız yatın kaptanı veya sahibi: adınız, iletişim bilgileriniz, pozisyonunuz ve uyruğunuz, “CV’mde göster” olarak işaretlediğiniz belgelerin adı ve geçerlilik tarihi ile resmi mürettebat listesi için gereken doğum tarihi ve cinsiyet.",
-          "Team/Couple’da davet ettiğiniz veya kabul ettiğiniz kişiler: adınız, Crew ID’niz ve pozisyonunuz.",
+          "“Çift veya ekip” sayfasında davet ettiğiniz veya kabul ettiğiniz kişiler: adınız, Crew ID’niz ve pozisyonunuz.",
         ],
         closing:
           "Belgelerinizin dosyalarını yalnızca siz açabilirsiniz. Pasaport bilgileriniz ve referanslarınızın iletişim bilgileri Mürettebat Bul sayfasında hiçbir zaman gösterilmez.",

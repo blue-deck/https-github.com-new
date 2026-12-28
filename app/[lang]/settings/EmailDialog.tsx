@@ -13,11 +13,11 @@ import { memberApi } from "../../lib/memberApi";
 
 const copy = {
   en: {
-    title: "E-mail address",
+    title: "Email address",
     text: "You log in with this address and receive messages there.",
     present: (email: string) => `Now: ${email}`,
-    next: "New e-mail address",
-    invalid: "Enter a valid e-mail address.",
+    next: "New email address",
+    invalid: "Enter a valid email address.",
     send: "Send links",
     cancel: "Cancel",
     sentTitle: "Open the links in both mailboxes",

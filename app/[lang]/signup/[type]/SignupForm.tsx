@@ -9,7 +9,12 @@ import { RobotTrap, SignInPage } from "../../../components/signin/SignInPage";
 import { useEarlyForm } from "../../../components/signin/useEarlyForm";
 import { Button } from "../../../components/ui/Button";
 import { Card, CardBody } from "../../../components/ui/Card";
-import { Checkbox, Field, Fields, FormError } from "../../../components/ui/Form";
+import {
+  Checkbox,
+  Field,
+  Fields,
+  FormError,
+} from "../../../components/ui/Form";
 import {
   PasswordInput,
   PasswordRules,
@@ -38,7 +43,7 @@ const copy = {
     name: "Name and surname",
     position: "Position",
     choosePosition: "Choose your position",
-    email: "E-mail address",
+    email: "Email address",
     emailHint: "We send a link to this address to confirm it.",
     password: "Password",
     accept: (privacy: ReactNode, terms: ReactNode) => (
@@ -54,7 +59,7 @@ const copy = {
     missing: {
       fullName: "Enter your name and surname.",
       position: "Choose your position.",
-      email: "Enter a valid e-mail address.",
+      email: "Enter a valid email address.",
       password: "The password does not meet every point yet.",
       accept: "Please accept both to create your account.",
     },

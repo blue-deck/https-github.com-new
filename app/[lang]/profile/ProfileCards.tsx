@@ -56,9 +56,9 @@ const copy = {
     missing: "Not added",
     basics: "Basics",
     phone: "Phone",
-    email: "E-mail",
+    email: "Email",
     basicsHint:
-      "Only employers you apply to and the captain of your yacht see your phone number and e-mail.",
+      "Only employers you apply to and the captain of your yacht see your phone number and email.",
     dateOfBirth: "Date of birth",
     personalHint:
       "Only the captain of your yacht sees your date of birth. Captains and yacht accounts see the rest in Find Crew.",

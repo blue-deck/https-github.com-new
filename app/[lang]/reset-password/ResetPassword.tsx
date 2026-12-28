@@ -22,7 +22,10 @@ import { Button, ButtonLink } from "../../components/ui/Button";
 import { Card, CardBody } from "../../components/ui/Card";
 import { Field, Fields, FormError } from "../../components/ui/Form";
 import { Page } from "../../components/ui/Page";
-import { PasswordInput, PasswordRules } from "../../components/ui/PasswordInput";
+import {
+  PasswordInput,
+  PasswordRules,
+} from "../../components/ui/PasswordInput";
 import { EmptyState } from "../../components/ui/State";
 import { isStrongPassword } from "../../lib/passwordRules";
 import { tooManyAttempts } from "../../lib/tooManyAttempts";
@@ -43,7 +46,7 @@ const copy = {
     checking: "One moment…",
     ask: {
       title: "Set a new password",
-      text: "Press “Continue” to use the link from the e-mail. It works once.",
+      text: "Press “Continue” to use the link from the email. It works once.",
     },
     proceed: "Continue",
     unreachable: {
@@ -111,7 +114,7 @@ const icons: Record<Notice, LucideIcon> = {
   saved: CircleCheck,
 };
 
-/** Opened from the e-mail about a forgotten password. */
+/** Opened from the email about a forgotten password. */
 export function ResetPassword() {
   const { language } = useLanguage();
   const c = copy[language];

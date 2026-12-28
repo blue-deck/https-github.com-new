@@ -18,12 +18,12 @@ const copy = {
     name: "Name",
     role: "Position",
     phone: "Phone",
-    email: "E-mail",
+    email: "Email",
     problems: {
       name: "Enter the name.",
       role: "Check the position.",
       phone: "Check the phone number.",
-      email: "Check the e-mail address.",
+      email: "Check the email address.",
     },
   },
   tr: {

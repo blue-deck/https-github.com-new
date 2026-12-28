@@ -15,7 +15,7 @@ export const runtime = "nodejs";
 
 type YachtRow = {
   id: string;
-  name: string | null;
+  name: string;
   model: string | null;
   captain_name: string | null;
   captain_email: string | null;
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
     more: rows.length > adminYachtListSize,
     yachts: rows.slice(0, adminYachtListSize).map((row): AdminYacht => ({
       id: row.id,
-      name: row.name || "BlueDeck yacht",
+      name: row.name,
       model: row.model || "",
       captainName: row.captain_name || "",
       captainEmail: row.captain_email || "",

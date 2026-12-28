@@ -2,10 +2,6 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  crewPortfolioBucket,
-  normalizeCrewPortfolioStoragePath,
-} from "./crewPortfolioStorage";
-import {
   parsePrivateStorageReference,
   type PrivateStorageReference,
   type StoredFile,
@@ -92,43 +88,4 @@ export function resolvePrivateStorageUrls(
       parsePrivateStorageReference(reference, supabaseUrl),
     ),
   );
-}
-
-/** Links to photos of these people. */
-export function signCrewPortfolioReferences(
-  client: SupabaseClient,
-  values: readonly unknown[],
-  ownerIds: readonly unknown[],
-  supabaseUrl: string,
-  seconds?: number,
-) {
-  return signFiles(
-    client,
-    values.map((value) => {
-      const path = normalizeCrewPortfolioStoragePath(
-        value,
-        ownerIds,
-        supabaseUrl,
-      );
-      return path ? { bucket: crewPortfolioBucket, path } : null;
-    }),
-    seconds,
-  );
-}
-
-export async function signCrewPortfolioReference(
-  client: SupabaseClient,
-  value: unknown,
-  ownerIds: readonly unknown[],
-  supabaseUrl: string,
-  seconds?: number,
-) {
-  const [link] = await signCrewPortfolioReferences(
-    client,
-    [value],
-    ownerIds,
-    supabaseUrl,
-    seconds,
-  );
-  return link;
 }

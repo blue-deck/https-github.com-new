@@ -31,7 +31,7 @@ const copy = {
     },
     removeTitle: "Delete this photo?",
     removeText:
-      "It disappears from your profile and your CV. This cannot be undone.",
+      "It disappears from your profile and your CV. Applications you have already sent keep it. This cannot be undone.",
     keep: "Keep",
     removed: "The photo was deleted.",
   },
@@ -49,7 +49,8 @@ const copy = {
       first: "Bu fotoğraf artık ilk sırada.",
     },
     removeTitle: "Bu fotoğraf silinsin mi?",
-    removeText: "Profilinizden ve CV’nizden kalkar. Geri alınamaz.",
+    removeText:
+      "Profilinizden ve CV’nizden kalkar, gönderdiğiniz başvurularda kalır. Geri alınamaz.",
     keep: "Kalsın",
     removed: "Fotoğraf silindi.",
   },
