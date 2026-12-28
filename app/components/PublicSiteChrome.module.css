@@ -52,6 +52,11 @@
   user-select: none;
 }
 
+/* Set before the page is drawn, see app/layout.tsx. */
+:global(html[data-member]) .authControls[data-asking] > a {
+  visibility: hidden;
+}
+
 .languageSizer {
   flex: 0 0 2.75rem;
   height: 2.75rem;

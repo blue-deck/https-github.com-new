@@ -34,7 +34,8 @@ import { useLanguage } from "../components/LanguageProvider";
 import { CertificatesPanel } from "./CertificatesPanel";
 import { NationalitySearchField } from "../components/NationalitySearchField";
 import { PhoneInput } from "../components/PhoneInput";
-import { loadAccountCapabilities } from "../lib/accountCapabilities";
+import { accountAddress, refreshAccountAccess } from "../lib/accountAccess";
+import type { AccountCapabilities } from "../lib/accountCapabilities";
 import { isExpiredAuthSession } from "../lib/authSessionErrors";
 import {
   blueDeckCountries,
@@ -64,6 +65,7 @@ import { formatCrewExperienceDuration } from "../lib/crewExperience";
 import { formatDay } from "../lib/dates";
 import { expiryState } from "../lib/expiryAlerts";
 import { translatePhrase } from "../lib/i18n";
+import { memberApi } from "../lib/memberApi";
 import {
   referencesForExperience,
   unlinkedExperienceReferences,
@@ -527,8 +529,7 @@ export default function ProfilePage() {
       if (userError) throw userError;
       if (!user?.email) throw new Error("Account session could not be loaded.");
 
-      const capabilities = await loadAccountCapabilities();
-      if (!capabilities) throw new Error("Account access could not be loaded.");
+      const capabilities = await memberApi<AccountCapabilities>(accountAddress);
       if (!capabilities.canUseCrewWorkspace) {
         redirecting = true;
         window.location.replace("/dashboard");
@@ -738,6 +739,8 @@ export default function ProfilePage() {
       setProfile(normalizedProfile);
       setSavedProfile(normalizedProfile);
     }
+    // The menu shows the name and the photo.
+    refreshAccountAccess();
     return true;
   }
 

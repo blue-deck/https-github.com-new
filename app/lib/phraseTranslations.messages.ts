@@ -61,7 +61,6 @@ export const messageTurkishPhrases: Record<string, string> = {
   // Crew profile and CV
   "Crew profile could not be created.": "Crew profili oluşturulamadı.",
   "Crew profile could not be loaded.": "Crew profili yüklenemedi.",
-  "Crew profile could not be reconciled.": "Crew profili hesabınızla eşleştirilemedi.",
   "Crew profile is not loaded.": "Crew profili henüz yüklenmedi.",
   "Crew profile is still loading. Please try again in a moment.": "Crew profili yükleniyor. Biraz sonra yeniden deneyin.",
   "Crew profile records could not be loaded.": "Crew profili kayıtları yüklenemedi.",
@@ -208,7 +207,6 @@ export const messageTurkishPhrases: Record<string, string> = {
   "This invitation changed while it was being accepted.": "Davet, siz kabul ederken değişti. Sayfayı yenileyip yeniden deneyin.",
   "This invitation belongs to another account.": "Bu davet başka bir hesaba ait.",
   "This invitation is already connected to another crew record.": "Bu davet zaten başka bir ekip kaydına bağlı.",
-  "Multiple legacy crew profiles require platform review.": "Hesabınızda birden fazla eski profil var. Lütfen BlueDeck desteğine yazın.",
   "Crew profile identity must be reconciled before editing.": "Profiliniz hesabınıza bağlanamadı. Sayfayı yenileyip yeniden deneyin.",
   "The crew profile request is too large.": "Göndermeye çalıştığınız profil bilgisi çok büyük.",
   "This crew profile section has reached its safe record or field limit.": "Bu bölüme ekleyebileceğiniz kayıt sınırına ulaştınız.",

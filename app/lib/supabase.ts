@@ -91,36 +91,47 @@ export async function clearPersistedSupabaseBrowserSession(
 
 export type PersistedSupabaseBrowserSession = {
   accessToken: string;
+  /** When the access token runs out, in milliseconds. */
+  expiresAt: number;
   hasStoredSession: boolean;
   refreshToken: string;
+  userId: string;
+};
+
+const noStoredSession: PersistedSupabaseBrowserSession = {
+  accessToken: "",
+  expiresAt: 0,
+  hasStoredSession: false,
+  refreshToken: "",
+  userId: "",
 };
 
 export function readPersistedSupabaseBrowserSession(): PersistedSupabaseBrowserSession {
-  if (typeof window === "undefined") {
-    return { accessToken: "", hasStoredSession: false, refreshToken: "" };
-  }
+  if (typeof window === "undefined") return noStoredSession;
 
   try {
     const value = window.localStorage.getItem(supabaseAuthStorageKey);
-    if (!value || value.length > 1_000_000) {
-      return { accessToken: "", hasStoredSession: false, refreshToken: "" };
-    }
+    if (!value || value.length > 1_000_000) return noStoredSession;
 
     const parsed = JSON.parse(value) as {
       access_token?: unknown;
+      expires_at?: unknown;
       refresh_token?: unknown;
+      user?: { id?: unknown };
     };
     return {
       accessToken: isPlausibleAccessToken(parsed?.access_token)
         ? parsed.access_token
         : "",
+      expiresAt: (Number(parsed?.expires_at) || 0) * 1_000,
       hasStoredSession: true,
       refreshToken: isPlausibleRefreshToken(parsed?.refresh_token)
         ? parsed.refresh_token
         : "",
+      userId: typeof parsed?.user?.id === "string" ? parsed.user.id : "",
     };
   } catch {
-    return { accessToken: "", hasStoredSession: true, refreshToken: "" };
+    return { ...noStoredSession, hasStoredSession: true };
   }
 }
 

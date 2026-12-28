@@ -1,0 +1,93 @@
+import React from "react";
+
+const differs = (before, after) =>
+  !before || !after || after.some((value, i) => !Object.is(value, before[i]));
+
+/**
+ * Runs hooks the way a page on the screen does, without a browser around it.
+ * Give `react` to the loaded module in place of React; `show(hook)` is a
+ * component that uses this hook until it `leave()`s.
+ */
+export function stage() {
+  let drawn = null;
+  const place = (make) => {
+    const index = drawn.next++;
+    return (drawn.places[index] ??= make());
+  };
+
+  const hooks = {
+    useState(initial) {
+      const { draw } = drawn;
+      const state = place(() => ({
+        value: typeof initial === "function" ? initial() : initial,
+      }));
+      return [
+        state.value,
+        (next) => {
+          state.value = typeof next === "function" ? next(state.value) : next;
+          draw();
+        },
+      ];
+    },
+    useRef: (initial) => place(() => ({ current: initial })),
+    useMemo(make, needs) {
+      const memo = place(() => ({}));
+      if (differs(memo.needs, needs)) {
+        Object.assign(memo, { value: make(), needs });
+      }
+      return memo.value;
+    },
+    useCallback: (callback, needs) => hooks.useMemo(() => callback, needs),
+    useEffect(effect, needs) {
+      const { after } = drawn;
+      const running = place(() => ({ isEffect: true }));
+      if (!differs(running.needs, needs)) return;
+      running.needs = needs;
+      after.push(() => {
+        running.end?.();
+        running.end = effect();
+      });
+    },
+    useSyncExternalStore(subscribe, read) {
+      const { draw } = drawn;
+      hooks.useEffect(() => subscribe(draw), [subscribe]);
+      return read();
+    },
+  };
+
+  return {
+    react: { ...React, ...hooks },
+    show(hook) {
+      const part = { places: [], after: [], next: 0, draw };
+      let shown;
+      let busy = false;
+      let again = false;
+      let left = false;
+      function draw() {
+        again = true;
+        if (busy || left) return;
+        busy = true;
+        while (again) {
+          again = false;
+          part.next = 0;
+          drawn = part;
+          shown = hook();
+          drawn = null;
+          for (const run of part.after.splice(0)) run();
+        }
+        busy = false;
+      }
+      draw();
+      return {
+        /** What the hook has returned last. */
+        get now() {
+          return shown;
+        },
+        leave() {
+          left = true;
+          for (const { end } of part.places) end?.();
+        },
+      };
+    },
+  };
+}

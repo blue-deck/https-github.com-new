@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -21,108 +20,37 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import {
-  loadAccountIdentity,
-  subscribeDashboardPhotoUpdates,
-  type AccountIdentity,
-} from "../lib/accountIdentity";
-import { languages } from "../lib/i18n";
+import { useAccountAccess } from "../lib/accountAccess";
 import { accountType } from "../lib/accountTypes";
-import {
-  canManageYachts,
-  isMarketplaceAccountRole,
-  marketplaceCapabilitiesForRole,
-} from "../lib/marketplaceCapabilities";
+import { languages } from "../lib/i18n";
 import { useMemberData } from "../lib/memberApi";
 import { unreadAddress, type UnreadOverview } from "../lib/notifications";
 import { holdPageScroll } from "../lib/pageScroll";
-import { supabase } from "../lib/supabase";
 import { endWebBrowserSession } from "../lib/webBrowserSession";
 import { useLanguage } from "./LanguageProvider";
 import { NotificationBell } from "./NotificationBell";
-
-function getInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
-
-  return (
-    parts.map((part) => part.charAt(0).toLocaleUpperCase()).join("") || "BD"
-  );
-}
+import { PersonPhoto } from "./PersonPhoto";
 
 function isRouteActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AccountMenu({ onOpen }: { onOpen: () => void }) {
+export function AccountMenu({
+  userId,
+  onOpen,
+}: {
+  userId: string;
+  onOpen: () => void;
+}) {
   const pathname = usePathname() || "/dashboard";
   const { language, setLanguage, t } = useLanguage();
-  const [identity, setIdentity] = useState<AccountIdentity | null>(null);
-  const [identityLoading, setIdentityLoading] = useState(true);
+  const { person, capabilities } = useAccountAccess();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [failedPhotoUrl, setFailedPhotoUrl] = useState("");
   const menuId = useId();
   const menuHeadingId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuPanelRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    async function refreshIdentity() {
-      try {
-        const nextIdentity = await loadAccountIdentity();
-        if (active) setIdentity(nextIdentity);
-      } catch {
-        if (active) setIdentity(null);
-      } finally {
-        if (active) setIdentityLoading(false);
-      }
-    }
-
-    void refreshIdentity();
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT") {
-        if (active) setIdentity(null);
-        return;
-      }
-
-      // A new token follows a change of the name, the address or the type.
-      if (
-        event === "SIGNED_IN" ||
-        event === "TOKEN_REFRESHED" ||
-        (event === "USER_UPDATED" && session?.user)
-      ) {
-        window.setTimeout(() => void refreshIdentity(), 0);
-      }
-    });
-
-    const unsubscribePhotoUpdates = subscribeDashboardPhotoUpdates((update) => {
-      if (!active) return;
-
-      setIdentity((current) => {
-        if (!current || current.userId !== update.userId) return current;
-
-        return {
-          ...current,
-          crewProfileId: update.crewProfileId || current.crewProfileId,
-          dashboardPhotoUrl: update.photoUrl,
-          email: update.email || current.email,
-          fullName: update.fullName || current.fullName,
-          role: update.role || current.role,
-        };
-      });
-    });
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-      unsubscribePhotoUpdates();
-    };
-  }, []);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -187,22 +115,12 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
   }, [menuOpen]);
 
   const unread =
-    useMemberData<UnreadOverview>(identity ? unreadAddress : null).data
-      ?.conversations || 0;
+    useMemberData<UnreadOverview>(unreadAddress).data?.conversations || 0;
   const unreadLabel =
     language === "tr" ? `${unread} yeni mesaj` : `${unread} new`;
 
   const displayName =
-    identity?.fullName || identity?.email || t("topbar.accountFallback");
-  const photoUrl = identity?.dashboardPhotoUrl || "";
-  const showPhoto = Boolean(photoUrl && failedPhotoUrl !== photoUrl);
-  const role = isMarketplaceAccountRole(identity?.role)
-    ? identity.role
-    : "crew";
-  const capabilities = marketplaceCapabilitiesForRole(role);
-  const runsYachts = canManageYachts(role);
-  const hasCrewWorkspace =
-    Boolean(identity) && capabilities.canUseCrewWorkspace;
+    person?.name || person?.email || t("topbar.accountFallback");
   const navigationItems = [
     { href: "/dashboard", label: t("topbar.dashboard"), icon: LayoutDashboard },
     {
@@ -211,14 +129,14 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
       icon: MessageCircle,
       badge: unread,
     },
-    ...(hasCrewWorkspace
+    ...(capabilities?.canUseCrewWorkspace
       ? [
           { href: "/profile", label: t("topbar.myProfile"), icon: UserRound },
           { href: "/my-blue", label: t("topbar.myPhotos"), icon: Camera },
           { href: "/crew/tasks", label: t("topbar.myDeck"), icon: Ship },
         ]
       : []),
-    ...(capabilities.canApplyJobs
+    ...(capabilities?.canApplyToJobs
       ? [
           {
             href: "/portal/applications",
@@ -227,19 +145,18 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
           },
         ]
       : []),
-    ...(capabilities.canPostJobs
+    // Also while posting is paused: the posts and applications are there.
+    ...(capabilities?.canManageYachts
       ? [
           {
             href: "/hiring",
             label: t("topbar.hiring"),
             icon: BriefcaseBusiness,
           },
+          { href: "/yachts", label: t("topbar.captainWorkspace"), icon: Ship },
         ]
       : []),
-    ...(runsYachts
-      ? [{ href: "/yachts", label: t("topbar.captainWorkspace"), icon: Ship }]
-      : []),
-    ...(identity?.isAdmin
+    ...(person?.isAdmin
       ? [
           {
             href: "/admin",
@@ -260,7 +177,7 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
 
   return (
     <>
-      <NotificationBell userId={identity?.userId || ""} />
+      <NotificationBell userId={userId} />
       <button
         ref={menuButtonRef}
         type="button"
@@ -276,19 +193,7 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
       >
         <Menu className="bd-site-account-menu-icon" aria-hidden />
         <span className="bd-site-account-avatar" aria-hidden>
-          {showPhoto ? (
-            <Image
-              src={photoUrl}
-              alt=""
-              width={44}
-              height={44}
-              unoptimized
-              onError={() => setFailedPhotoUrl(photoUrl)}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <span data-i18n-ignore>{getInitials(displayName)}</span>
-          )}
+          <PersonPhoto person={person} />
         </span>
       </button>
       {menuOpen
@@ -340,24 +245,7 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
                       aria-hidden="true"
                       className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-[#eef5f9] text-[#0a5465]"
                     >
-                      {showPhoto ? (
-                        <Image
-                          src={photoUrl}
-                          alt=""
-                          width={56}
-                          height={56}
-                          unoptimized
-                          onError={() => setFailedPhotoUrl(photoUrl)}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <span
-                          data-i18n-ignore
-                          className="text-sm font-black tracking-[0.08em]"
-                        >
-                          {getInitials(displayName)}
-                        </span>
-                      )}
+                      <PersonPhoto person={person} />
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -368,16 +256,16 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
                       >
                         {displayName}
                       </h2>
-                      <p className="mt-1 truncate text-[10px] font-black uppercase tracking-[0.14em] text-cyan-700">
-                        {identityLoading || !identity
-                          ? t("topbar.account")
-                          : accountType(role, language).name}
+                      <p className="mt-1 truncate text-xs font-bold text-cyan-800">
+                        {capabilities
+                          ? accountType(capabilities.role, language).name
+                          : t("topbar.account")}
                       </p>
                       <p
                         data-i18n-ignore
                         className="mt-1 truncate text-xs font-medium text-slate-500"
                       >
-                        {identity?.email || ""}
+                        {person?.email}
                       </p>
                     </div>
                   </div>

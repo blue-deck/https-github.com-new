@@ -4,9 +4,9 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import type { User } from "@supabase/supabase-js";
 import { Mail, MapPin, Menu, ShieldCheck, X } from "lucide-react";
 import { languages, type TranslationKey } from "../lib/i18n";
+import { useSignedInUser } from "../lib/signedInUser";
 import { BlueDeckLogoLink } from "./BlueDeckLogo";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useLanguage } from "./LanguageProvider";
@@ -52,41 +52,15 @@ function mainContentTarget() {
 export function PublicHeader() {
   const pathname = usePathname() || "/";
   const { language, setLanguage, t } = useLanguage();
-  const [sessionUser, setSessionUser] = useState<User | null>(null);
+  const userId = useSignedInUser();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const menuPanelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let active = true;
-    let unsubscribe: (() => void) | undefined;
-    async function watchSession() {
-      const { supabase } = await import("../lib/supabase");
-      if (!active) return;
-      const {
-        data: { subscription },
-      } = supabase.auth.onAuthStateChange((_event, session) => {
-        if (active) setSessionUser(session?.user || null);
-      });
-      unsubscribe = () => subscription.unsubscribe();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (active) setSessionUser(session?.user || null);
-    }
-    void watchSession().catch(() => {
-      if (active) setSessionUser(null);
-    });
-    return () => {
-      active = false;
-      unsubscribe?.();
-    };
-  }, []);
-
-  useEffect(() => {
     setMenuOpen(false);
-  }, [pathname, sessionUser?.id]);
+  }, [pathname, userId]);
 
   useEffect(() => {
     const breakpoint = window.matchMedia("(max-width: 959px)");
@@ -200,11 +174,16 @@ export function PublicHeader() {
               <span className="bd-public-action">{t("auth.login")}</span>
               <span className="bd-public-action">{t("auth.signUp")}</span>
             </div>
-            <div className={styles.authControls}>
+            {/* A member's device does not show the login while it is asked. */}
+            <div
+              className={styles.authControls}
+              data-asking={userId === null || undefined}
+            >
               <LanguageSwitcher size="compact" className="bd-public-language" />
-              {sessionUser ? (
+              {userId ? (
                 <AccountMenu
-                  key={sessionUser.id}
+                  key={userId}
+                  userId={userId}
                   onOpen={() => setMenuOpen(false)}
                 />
               ) : (
@@ -279,7 +258,7 @@ export function PublicHeader() {
                   ))}
                 </div>
               </div>
-              {!sessionUser && (
+              {!userId && (
                 <Link
                   href="/login?mode=signup"
                   onClick={() => setMenuOpen(false)}

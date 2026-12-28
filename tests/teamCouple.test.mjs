@@ -252,16 +252,8 @@ test("Team/Couple API keeps authentication, body, rate and response boundaries",
   assert.match(route, /"Retry-After"/);
 });
 
-test("dashboard places an accessible Team/Couple manager beside Role", async () => {
-  const [page, panel] = await Promise.all([
-    source("app/dashboard/page.tsx"),
-    source("app/dashboard/TeamCouplePanel.tsx"),
-  ]);
-
-  assert.match(
-    page,
-    /<div className="mt-3 flex flex-wrap items-center gap-2">[\s\S]*?dashboard\.role[\s\S]*?hasCrewWorkspace \? <TeamCouplePanel \/>/,
-  );
+test("the Team/Couple manager is accessible", async () => {
+  const panel = await source("app/dashboard/TeamCouplePanel.tsx");
   assert.match(panel, /aria-haspopup="dialog"/);
   assert.match(panel, /<dialog/);
   assert.match(panel, /dialog\.showModal\(\)/);

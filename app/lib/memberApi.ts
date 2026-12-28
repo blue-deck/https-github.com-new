@@ -5,8 +5,10 @@ import {
   isAuthServiceFailure,
   isExpiredAuthSession,
 } from "./authSessionErrors";
+import { forgetAnswer, keepAnswer, keptAnswer } from "./deviceCopies";
 import { isMemberPage } from "./memberPages";
-import { supabase } from "./supabase";
+import { signedInUser, watchSignedInUser } from "./signedInUser";
+import { readPersistedSupabaseBrowserSession, supabase } from "./supabase";
 
 /** A refused request, with a text the member can read. */
 export class MemberApiError extends Error {
@@ -46,11 +48,11 @@ export async function memberApi<T>(
   path: string,
   request: MemberRequest = {},
 ): Promise<T> {
+  const reads = !request.method || request.method === "GET";
   const {
     data: { session },
     error: sessionProblem,
-  } = await supabase.auth.getSession();
-  const reads = !request.method || request.method === "GET";
+  } = await openSession();
   if (!session && !(reads && answersEveryone(path))) {
     // Without a connection a session cannot be renewed, but it has not ended.
     if (sessionProblem && !isExpiredAuthSession(sessionProblem)) {
@@ -79,6 +81,31 @@ export async function memberApi<T>(
   // Every answer is an object; anything else was cut off on its way.
   if (!isRecord(payload)) throw connectionLost();
   return payload as T;
+}
+
+/**
+ * The session, renewed if its pass has run out. That takes a connection:
+ * without one nobody waits for it.
+ */
+async function openSession() {
+  const { expiresAt } = readPersistedSupabaseBrowserSession();
+  if (isOffline() && expiresAt && expiresAt < Date.now() + 90_000) {
+    throw connectionLost();
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(connectionLost()), usualSeconds * 1_000);
+  });
+  try {
+    return await Promise.race([supabase.auth.getSession(), tooLong]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** What the device knows for sure; a bad connection still counts as one. */
+function isOffline() {
+  return navigator.onLine === false;
 }
 
 let renewing: ReturnType<typeof supabase.auth.refreshSession> | null = null;
@@ -160,13 +187,17 @@ function sessionEnded(reads: boolean): never {
 }
 
 // What was loaded stays in memory: a page that is opened again shows the last
-// known state at once and brings it up to date behind the scenes.
+// known state at once and brings it up to date behind the scenes. On the
+// member's own device it also outlasts the visit (see deviceCopies.ts).
 
 type Entry = {
   data: unknown;
   error: MemberApiError | null;
   loading: boolean;
+  /** When the server gave this answer. */
   loadedAt: number;
+  /** From an earlier visit, and the server has not confirmed it yet. */
+  old: boolean;
 };
 
 const nothing: Entry = {
@@ -174,55 +205,80 @@ const nothing: Entry = {
   error: null,
   loading: true,
   loadedAt: 0,
+  old: false,
 };
 const freshMilliseconds = 3_000;
+/** On a slow connection nobody looks at an empty page longer than this. */
+const patience = 5_000;
 const entries = new Map<string, Entry>();
 const requests = new Map<string, number>();
 const listeners = new Map<string, Set<() => void>>();
 let nextRequest = 1;
-let watching = false;
-let watchedAccount: string | null | undefined;
 
 function write(path: string, change: Partial<Entry>) {
   entries.set(path, { ...(entries.get(path) || nothing), ...change });
   for (const listener of listeners.get(path) || []) listener();
+  for (const listener of screenListeners) listener();
 }
 
 async function load(path: string) {
   watchAccount();
+  const account = signedInUser();
   const request = nextRequest++;
   requests.set(path, request);
   write(path, { loading: true });
+
+  // An older answer never replaces a newer one.
+  const isLatest = () => requests.get(path) === request;
+  const recall = async () => {
+    const kept = await keptAnswer(account, path).catch(() => null);
+    if (!kept || !isLatest() || entries.get(path)?.data !== undefined) return;
+    write(path, { data: kept.data, loadedAt: kept.at, old: true });
+  };
+  const waiting = setTimeout(() => void recall(), isOffline() ? 0 : patience);
+
   let change: Partial<Entry>;
   try {
-    change = { data: await memberApi(path), error: null, loadedAt: Date.now() };
-  } catch (error) {
-    change = {
-      error: error instanceof MemberApiError ? error : connectionLost(),
-    };
+    const data = await memberApi(path);
+    change = { data, error: null, loadedAt: Date.now(), old: false };
+    if (!answersEveryone(path)) {
+      void keepAnswer(account, path, data).catch(() => {});
+    }
+  } catch (problem) {
+    const error =
+      problem instanceof MemberApiError ? problem : connectionLost();
+    change = { error };
+    if ([403, 404, 410].includes(error.status)) {
+      // It is gone, or not for this member any more.
+      void forgetAnswer(account, path).catch(() => {});
+      if (entries.get(path)?.old) change.data = undefined;
+    } else {
+      await recall();
+    }
+  } finally {
+    clearTimeout(waiting);
   }
-  // An older answer never replaces a newer one.
-  if (requests.get(path) !== request) return;
+  if (!isLatest()) return;
   requests.delete(path);
   write(path, { ...change, loading: false });
 }
+
+let watching = false;
 
 /** Another account must never see what the previous one had open. */
 function watchAccount() {
   if (watching) return;
   watching = true;
-  supabase.auth.onAuthStateChange((_event, session) => {
-    const account = session?.user.id || null;
-    if (watchedAccount !== undefined && account !== watchedAccount) {
-      requests.clear();
-      for (const path of [...entries.keys()]) {
-        entries.delete(path);
-        const open = listeners.get(path);
-        for (const listener of open || []) listener();
-        if (open?.size && (account || answersEveryone(path))) void load(path);
+  watchSignedInUser(() => {
+    requests.clear();
+    for (const path of [...entries.keys()]) {
+      entries.delete(path);
+      const open = listeners.get(path);
+      for (const listener of open || []) listener();
+      if (open?.size && (signedInUser() || answersEveryone(path))) {
+        void load(path);
       }
     }
-    watchedAccount = account;
   });
 }
 
@@ -232,6 +288,8 @@ export type MemberData<T> = {
   error: MemberApiError | null;
   /** True until there is something to show. */
   loading: boolean;
+  /** From an earlier visit, while the server has not confirmed it. */
+  old: boolean;
   reload: () => Promise<void>;
   /** Shows a change at once; the next load confirms it. */
   change: (update: (current: T) => T) => void;
@@ -240,7 +298,15 @@ export type MemberData<T> = {
 /** Loads an address, shares it between components and keeps it up to date. */
 export function useMemberData<T>(
   path: string | null,
-  { refreshSeconds = 0 }: { refreshSeconds?: number } = {},
+  {
+    refreshSeconds = 0,
+    freshSeconds = 0,
+  }: {
+    /** Asks again as long as the page is open. */
+    refreshSeconds?: number;
+    /** For what hardly ever changes: does not ask again before this time. */
+    freshSeconds?: number;
+  } = {},
 ): MemberData<T> {
   const subscribe = useCallback(
     (listener: () => void) => {
@@ -263,19 +329,18 @@ export function useMemberData<T>(
   useEffect(() => {
     if (!path) return;
     const loadIfOlderThan = (milliseconds: number) => {
-      const current = entries.get(path);
-      if (
-        !requests.has(path) &&
-        Date.now() - (current?.loadedAt || 0) >= milliseconds
-      ) {
-        void load(path);
-      }
+      const { loadedAt, old, error } = entries.get(path) || nothing;
+      // What the server has not confirmed is never new enough.
+      const age = old || error ? Infinity : Date.now() - loadedAt;
+      if (!requests.has(path) && age >= milliseconds) void load(path);
     };
+    const fresh = freshSeconds * 1_000;
     const onReturn = () => {
-      if (document.visibilityState === "visible") loadIfOlderThan(20_000);
+      if (document.visibilityState !== "visible") return;
+      loadIfOlderThan(Math.max(20_000, fresh));
     };
 
-    loadIfOlderThan(freshMilliseconds);
+    loadIfOlderThan(Math.max(freshMilliseconds, fresh));
     document.addEventListener("visibilitychange", onReturn);
     window.addEventListener("online", onReturn);
     const timer = refreshSeconds
@@ -288,7 +353,7 @@ export function useMemberData<T>(
       window.removeEventListener("online", onReturn);
       window.clearInterval(timer);
     };
-  }, [path, refreshSeconds]);
+  }, [path, refreshSeconds, freshSeconds]);
 
   const reload = useCallback(
     () => (path ? load(path) : Promise.resolve()),
@@ -305,6 +370,7 @@ export function useMemberData<T>(
     data: entry.data as T | undefined,
     error: entry.error,
     loading: entry.data === undefined && !entry.error,
+    old: entry.old,
     reload,
     change,
   };
@@ -317,6 +383,40 @@ export function changeMemberData<T>(path: string, update: (current: T) => T) {
   // An answer that is already on its way does not know this change yet.
   requests.delete(path);
   write(path, { data: update(current as T), loading: false });
+}
+
+const screenListeners = new Set<() => void>();
+
+function watchScreen(listener: () => void) {
+  screenListeners.add(listener);
+  return () => {
+    screenListeners.delete(listener);
+  };
+}
+
+function oldestOnScreen(which: (entry: Entry) => boolean) {
+  let oldest = 0;
+  for (const [path, open] of listeners) {
+    const entry = entries.get(path);
+    if (!open.size || !entry?.loadedAt || !which(entry)) continue;
+    if (!oldest || entry.loadedAt < oldest) oldest = entry.loadedAt;
+  }
+  return oldest;
+}
+
+/** How old the screen is; 0 when nothing was loaded for it. */
+export function useAgeOfScreen() {
+  const all = useSyncExternalStore(
+    watchScreen,
+    () => oldestOnScreen(() => true),
+    () => 0,
+  );
+  const unconfirmed = useSyncExternalStore(
+    watchScreen,
+    () => oldestOnScreen(({ old }) => old),
+    () => 0,
+  );
+  return { loadedAt: all, unconfirmedSince: unconfirmed };
 }
 
 /** Something has happened elsewhere: loads again what is on the screen. */

@@ -43,6 +43,7 @@ function browser(
   t.after(() => Object.assign(globalThis, previous));
   const api = loadModule("app/lib/memberApi.ts", {
     "app/lib/supabase.ts": {
+      readPersistedSupabaseBrowserSession: () => ({ expiresAt: 0, userId: "" }),
       supabase: {
         auth: {
           getSession: async () => ({

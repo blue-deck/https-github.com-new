@@ -27,11 +27,12 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 1rem;
+  gap: 1.4rem;
   min-width: 0;
 }
 
 .identityDetails { min-width: 0; }
+.identityMore { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem; }
 .name {
   overflow-wrap: anywhere;
   font-size: 1.25rem;
@@ -212,7 +213,7 @@
   .page { padding: 1rem 0.75rem 2rem; }
   .shell { border-radius: 16px; }
   .header { padding: 1.25rem; }
-  .identity { gap: 0.75rem; }
+  .identity { gap: 1.1rem; }
   .name { font-size: 1.05rem; }
   .personalLinks { padding: 0.75rem 0; }
   .personalLinks > .entry:not(:first-child) {

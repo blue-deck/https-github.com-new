@@ -6,14 +6,20 @@ import {
   type AccountSettings,
   type AccountTies,
 } from "./accountSettings";
+import { signCrewPortfolioReference } from "./crewPortfolioStorage";
 import {
   isMarketplaceAccountRole,
   type MarketplaceAccountRole,
 } from "./marketplaceCapabilities";
+import { resolveSupabaseUrl } from "./supabaseConfig";
 
 export type OpenedAccount = {
   role: MarketplaceAccountRole;
   position: string;
+  name: string;
+  /** Where the photo is stored; empty without one. */
+  photo: string;
+  profileId: string;
   crewId: string;
   /** False while the administrator has paused publishing for this account. */
   canPublishJobs: boolean;
@@ -41,11 +47,28 @@ export async function openAccount(
   return {
     role: data.role,
     position: text(data.position),
+    name: text(data.name),
+    photo: text(data.photo),
+    profileId: text(data.profileId),
     crewId: text(data.crewId),
     canPublishJobs: data.canPublishJobs === true,
     profileHidden: data.profileHidden === true,
     blocksPeople: data.blocksPeople === true,
   };
+}
+
+/** A private address of the own photo that works for an hour. */
+export function signOwnPhoto(
+  service: SupabaseClient,
+  photo: string,
+  ownerIds: readonly string[],
+) {
+  return signCrewPortfolioReference(
+    service,
+    photo,
+    ownerIds,
+    resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL),
+  );
 }
 
 export async function loadAccountSettings(

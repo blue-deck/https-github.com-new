@@ -41,7 +41,9 @@ export function drawing({
       }),
     },
     "app/lib/accountAccess.ts": {
+      accountAddress: "/api/account/capabilities",
       useAccountAccess: () => account || { status: "signed-out" },
+      refreshAccountAccess: nothing,
     },
     "app/lib/memberApi.ts": {
       ...memberApi,
@@ -53,6 +55,7 @@ export function drawing({
           data: failed || answer === undefined ? null : answer,
           error: failed ? answer : null,
           loading: address !== null && answer === undefined,
+          old: false,
           reload: nothing,
           change: nothing,
         };
@@ -74,12 +77,19 @@ export function drawing({
 }
 
 /** An account the way `useAccountAccess` reports it. */
-export function signedIn(role, more = {}) {
+export function signedIn(role, more = {}, person = {}) {
   const hires = ["captain", "owner", "management"].includes(role);
   const works = ["crew", "captain"].includes(role);
   return {
     status: "ready",
     userId: "90000000-0000-4000-8000-000000000001",
+    person: {
+      name: "Elif Kaya",
+      email: "member@example.invalid",
+      photo: "",
+      isAdmin: false,
+      ...person,
+    },
     capabilities: {
       role,
       position: "",
@@ -118,10 +128,10 @@ export function links(html) {
   ]);
 }
 
-/** The texts of the buttons on the page. */
+/** What the buttons on the page are called. */
 export function buttons(html) {
   return [...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].map(
     ([, attributes, content]) =>
-      readable(content) || attributes.match(/aria-label="([^"]*)"/)?.[1] || "",
+      attributes.match(/aria-label="([^"]*)"/)?.[1] || readable(content),
   );
 }
