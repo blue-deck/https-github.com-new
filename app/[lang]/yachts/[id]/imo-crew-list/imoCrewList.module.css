@@ -57,9 +57,10 @@
 /* These are document cells; the separate, unscaled cell editor stays at 16px. */
 .paper .crewTable :is(.dateInput, .selectInput) { font-size: 12px !important; }
 @media (max-width: 1100px) {
-  .documentViewport { overflow: hidden; padding: 0; }
-  /* Keep every column and vessel band intact; scale the whole portrait sheet. */
-  .paper { display: flex; flex-direction: column; width: 1120px; min-width: 1120px; min-height: 1584px; padding: 36px 40px 42px; zoom: var(--document-scale); }
+  .documentViewport { overflow: hidden; height: calc(var(--document-height) * var(--document-scale)); padding: 0; }
+  /* Keep every column and vessel band intact; scale the whole portrait sheet.
+     With "zoom" Safari would not let the letters get as small as the sheet. */
+  .paper { display: flex; flex-direction: column; width: 1120px; min-width: 1120px; min-height: 1584px; padding: 36px 40px 42px; transform: scale(var(--document-scale)); transform-origin: 0 0; }
   .paperHeading, .movement, .voyageGrid, .crewTable, .declaration { flex-shrink: 0; }
   /* Keep the two radio labels at real 44px touch height inside the scaled sheet. */
   .movement { align-self: flex-start; width: max-content; max-width: 100%; gap: 16px; margin-bottom: 10px; zoom: var(--document-control-scale); }

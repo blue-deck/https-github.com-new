@@ -196,6 +196,7 @@ export function ImoCrewSheet({
   draft,
   language,
   scale,
+  height,
   compact,
   openRow,
   hasNewerDetails,
@@ -208,6 +209,8 @@ export function ImoCrewSheet({
   draft: ImoCrewListDraft;
   language: Language;
   scale: number;
+  /** Of the whole sheet before it is made smaller. */
+  height: number;
   /** On small screens a tapped cell opens in a window of its own. */
   compact: boolean;
   openRow: string | null;
@@ -266,6 +269,7 @@ export function ImoCrewSheet({
       style={
         {
           "--document-scale": scale,
+          "--document-height": `${height}px`,
           "--document-control-scale": 1 / scale,
         } as CSSProperties
       }

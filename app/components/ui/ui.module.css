@@ -1029,13 +1029,28 @@ button.row:hover {
 .groupBody {
   margin-top: 7px;
 }
+/* A field grows with its text. It begins as tall as its rows, which the
+   browser no longer looks at then. */
 .field textarea {
-  min-height: 96px;
-  /* Where the browser knows how, a field grows with its text. It begins as
-     tall as its rows. */
-  min-height: calc(attr(rows type(<number>), 3) * 1lh + 24px);
+  --rows: 3;
+  min-height: calc(var(--rows) * 1lh + 24px);
   field-sizing: content;
   resize: vertical;
+}
+.field textarea[rows="2"] {
+  --rows: 2;
+}
+.field textarea[rows="4"] {
+  --rows: 4;
+}
+.field textarea[rows="6"] {
+  --rows: 6;
+}
+.field textarea[rows="7"] {
+  --rows: 7;
+}
+.field textarea[rows="8"] {
+  --rows: 8;
 }
 .hint {
   margin-top: 7px;
