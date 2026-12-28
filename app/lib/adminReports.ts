@@ -54,6 +54,9 @@ export type AdminReport = {
 
 export type AdminReportList = { reports: AdminReport[]; more: boolean };
 
+/** How much waits for the administrators (/api/admin/overview). */
+export type AdminOverview = { reports: number; siteErrors: number };
+
 export const adminReportListSize = 100;
 export const decisionNoteLimit = 500;
 

@@ -108,6 +108,7 @@ function harness(options = {}) {
     }).outputText);
     const require = (specifier) => {
       if (specifier === "server-only") return {};
+      if (specifier.endsWith("/siteErrorStore")) return { saveSiteError: async () => {} };
       if (specifier === "next/server") return { NextResponse: { json: Response.json } };
       if (specifier === "@supabase/supabase-js") return {
         createClient(_url, key) { return key === "test-service-role" ? serviceClient : authClient; },

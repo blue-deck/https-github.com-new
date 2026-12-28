@@ -169,10 +169,16 @@ begin
     return;
   end if;
 
-  -- Somebody could make up new ones without end.
-  if (select count(*) from private.bluedeck_site_errors) >= 500 then
-    return;
-  end if;
+  -- Somebody could make up new ones without end. The oldest make room, but
+  -- what a browser tells never takes the place of what the server knows.
+  delete from private.bluedeck_site_errors as known
+  where known.id in (
+    select older.id
+    from private.bluedeck_site_errors as older
+    where older.side = p_side
+    order by older.last_at desc, older.id
+    offset 249
+  );
   insert into private.bluedeck_site_errors (
     fingerprint, side, place, message, detail, build
   )
@@ -214,15 +220,28 @@ begin
         order by listed.last_at desc, listed.id
       )
       from (
-        select *
+        select
+          known.*,
+          row_number() over (
+            partition by known.side order by known.last_at desc, known.id
+          ) as place_in_line
         from private.bluedeck_site_errors as known
-        order by known.last_at desc, known.id
-        limit 100
       ) as listed
+      where listed.place_in_line <= 100
     ),
     '[]'::jsonb
   );
 end;
+$function$;
+
+create function public.bluedeck_count_site_errors()
+returns integer
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select count(*)::integer from private.bluedeck_site_errors;
 $function$;
 
 -- Somebody has looked after it. If it happens again it comes back.
@@ -286,12 +305,14 @@ revoke all on function
   public.bluedeck_change_own_photo(uuid, text),
   public.bluedeck_note_site_error(text, text, text, text, text),
   public.bluedeck_list_site_errors(uuid),
+  public.bluedeck_count_site_errors(),
   public.bluedeck_forget_site_error(uuid, uuid)
   from public, anon, authenticated;
 grant execute on function
   public.bluedeck_change_own_photo(uuid, text),
   public.bluedeck_note_site_error(text, text, text, text, text),
   public.bluedeck_list_site_errors(uuid),
+  public.bluedeck_count_site_errors(),
   public.bluedeck_forget_site_error(uuid, uuid)
   to service_role;
 

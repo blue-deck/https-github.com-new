@@ -1,6 +1,7 @@
 import "server-only";
 
 import { BLUEDECK_SITE_URL } from "./site";
+import { noteFailure } from "./siteErrorsServer";
 import { isTurnstileConfigured } from "./turnstileServer";
 
 export async function verifyContactCaptcha(
@@ -27,9 +28,9 @@ export async function verifyContactCaptcha(
       redirect: "error",
       signal: AbortSignal.timeout(6_000),
     });
-    if (!response.ok) return "unavailable";
-    const result: unknown = await response.json();
+    const result: unknown = response.ok ? await response.json() : null;
     if (!result || typeof result !== "object" || Array.isArray(result)) {
+      noteFailure("support", "security_check_failed", response);
       return "unavailable";
     }
     const verification = result as Record<string, unknown>;
@@ -38,7 +39,8 @@ export async function verifyContactCaptcha(
       verification.hostname === new URL(BLUEDECK_SITE_URL).hostname
       ? "verified"
       : "rejected";
-  } catch {
+  } catch (error) {
+    noteFailure("support", "security_check_failed", error);
     return "unavailable";
   }
 }

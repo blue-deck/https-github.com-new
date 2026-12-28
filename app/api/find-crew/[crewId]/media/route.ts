@@ -2,10 +2,7 @@ import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
-import {
-  crewPortfolioProxySignedUrlLifetimeSeconds,
-  signCrewPortfolioReference,
-} from "../../../../lib/crewPortfolioStorage";
+import { signCrewPortfolioReference } from "../../../../lib/signedLinksServer";
 import {
   loadCrewCardMediaSource,
   loadCrewCvContext,
@@ -18,6 +15,7 @@ import {
   safeRasterImageContentTypes,
 } from "../../../../lib/imageSafetyServer";
 import { consumeRequestRateLimit } from "../../../../lib/requestRateLimitServer";
+import { noteFailure } from "../../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../../lib/supabaseConfig";
 import { getClientIp } from "../../../../lib/turnstileServer";
 import { canViewCrewCv } from "../../../../lib/crewCvAccessServer";
@@ -28,6 +26,7 @@ export const runtime = "nodejs";
 
 const maximumSourceBytes = 10 * 1024 * 1024;
 const sourceTimeoutMilliseconds = 15_000;
+const sourceLinkSeconds = 5 * 60;
 const safeResponseHeaders = {
   "Cross-Origin-Resource-Policy": "same-origin",
   "Referrer-Policy": "no-referrer",
@@ -81,10 +80,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
             mediaRequest.id,
           );
   } catch (error) {
-    console.error(
-      "Find Crew media request failed",
-      error instanceof Error ? error.message.slice(0, 240) : "Unknown error",
-    );
+    noteFailure("find-crew", "photo_not_loaded", error);
     return mediaError(503);
   }
 
@@ -103,7 +99,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     safeSource,
     [],
     resolveSupabaseUrl(supabaseUrl),
-    crewPortfolioProxySignedUrlLifetimeSeconds,
+    sourceLinkSeconds,
   );
   if (!signedSource) return mediaError(404);
 
@@ -204,6 +200,7 @@ async function proxyMedia(
       accept,
     );
     if (!upstream.ok || (upstream.status >= 300 && upstream.status < 400)) {
+      noteFailure("find-crew", "photo_not_delivered", upstream);
       return mediaError(502);
     }
 
@@ -242,6 +239,11 @@ async function proxyMedia(
   } catch (error) {
     if (error instanceof MediaSizeError) return mediaError(413);
     if (error instanceof MediaFormatError) return mediaError(415);
+    noteFailure(
+      "find-crew",
+      "photo_not_delivered",
+      controller.signal.aborted ? "It took too long." : error,
+    );
     return mediaError(502);
   } finally {
     clearTimeout(timeout);

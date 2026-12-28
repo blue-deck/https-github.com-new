@@ -70,22 +70,6 @@ test("retained profile snapshots survive crew-profile deletion without exposing 
   );
 });
 
-test("primary media falls back to its child snapshot only after a clean legacy miss", async () => {
-  const route = await source(
-    "app/api/employer/job-posts/[id]/applications/[applicationId]/media/route.ts",
-  );
-
-  assert.match(route, /let snapshot: ApplicationMediaRow \| null = member/);
-  assert.match(
-    route,
-    /if \(result\.error\) return mediaError\("Media not found\.", 404\)/,
-  );
-  assert.match(route, /if \(result\.data\) snapshot = result\.data/);
-  assert.match(route, /\.eq\("id", capability\.memberId\)/);
-  assert.match(route, /\.eq\("application_id", capability\.applicationId\)/);
-  assert.match(route, /\.eq\("job_post_id", capability\.jobPostId\)/);
-});
-
 test("member identity is signed into every employer media capability", async () => {
   const [server, primitives] = await Promise.all([
     source("app/lib/jobApplicationMediaServer.ts"),

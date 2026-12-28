@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { isPlatformAdmin } from "./employerAccess";
 import { loadOrEnsureMarketplaceEntitlement } from "./marketplaceEntitlementsServer";
+import { noteFailure } from "./siteErrorsServer";
 
 export type CrewPersonalDetailsAccess = "allowed" | "denied" | "unavailable";
 
@@ -25,7 +26,7 @@ export async function crewPersonalDetailsAccess(
 
   const result = await loadOrEnsureMarketplaceEntitlement(service, user.id);
   if (!result.ok) {
-    console.error("[crew-personal-details]", { event: "role_lookup_failed" });
+    noteFailure("crew-personal-details", "role_lookup_failed", result.error);
     return "unavailable";
   }
   return result.entitlement?.canPostJobs ? "allowed" : "denied";

@@ -8,17 +8,18 @@ import {
   crewDocumentPath,
   signCrewDocuments,
 } from "../../../lib/crewDocumentStorage";
-import {
-  normalizeCrewPortfolioStoragePath,
-  signCrewPortfolioReference,
-  signCrewPortfolioReferences,
-} from "../../../lib/crewPortfolioStorage";
+import { normalizeCrewPortfolioStoragePath } from "../../../lib/crewPortfolioStorage";
 import { removeCrewPhotoFile } from "../../../lib/crewPhotosServer";
 import { authenticateActiveBearer } from "../../../lib/activeBearerServer";
 import { loadMarketplaceEntitlement } from "../../../lib/marketplaceEntitlementsServer";
 import { hasRefusedWords, refusedWordsMessage } from "../../../lib/refusedWords";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
 import { readLimitedJsonObjectDetailed } from "../../../lib/requestBodyServer";
+import {
+  signCrewPortfolioReference,
+  signCrewPortfolioReferences,
+} from "../../../lib/signedLinksServer";
+import { noteFailure } from "../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 import { getClientIp } from "../../../lib/turnstileServer";
 
@@ -121,6 +122,7 @@ export async function GET(request: NextRequest) {
 
   const error = documentRes.error || experienceRes.error || referenceRes.error;
   if (error) {
+    noteFailure("crew-profile", "records_not_loaded", error);
     return jsonError("Crew profile records could not be loaded.", 500);
   }
 
@@ -251,7 +253,7 @@ export async function POST(request: NextRequest) {
       : null;
 
     if (mediaRecord?.error) {
-      console.error("Crew media cleanup lookup failed", mediaRecord.error.message);
+      noteFailure("crew-profile", "file_not_found_out", mediaRecord.error);
       return jsonError("Crew profile record could not be deleted.", 500);
     }
     if (mediaColumn && !mediaRecord?.data) {
@@ -264,7 +266,10 @@ export async function POST(request: NextRequest) {
       .eq("id", id)
       .eq("crew_profile_id", profileId);
 
-    if (error) return jsonError("Crew profile record could not be deleted.", 500);
+    if (error) {
+      noteFailure("crew-profile", "record_not_deleted", error);
+      return jsonError("Crew profile record could not be deleted.", 500);
+    }
     if (count !== 1) return jsonError("Crew profile record not found.", 404);
 
     if (mediaColumn && mediaRecord?.data) {
@@ -306,6 +311,7 @@ export async function POST(request: NextRequest) {
         .maybeSingle();
 
     if (crewExperienceError) {
+      noteFailure("crew-profile", "experience_not_checked", crewExperienceError);
       return jsonError("Crew experience access could not be verified.", 500);
     }
     if (!crewExperience) {
@@ -358,7 +364,7 @@ export async function POST(request: NextRequest) {
       .eq("crew_profile_id", profileId)
       .maybeSingle();
     if (previousMedia.error) {
-      console.error("Crew media replacement lookup failed", previousMedia.error.message);
+      noteFailure("crew-profile", "file_not_found_out", previousMedia.error);
       return jsonError("Crew profile record could not be saved.", 500);
     }
     if (!previousMedia.data) {
@@ -385,6 +391,7 @@ export async function POST(request: NextRequest) {
       .eq("file_url", payload.file_url)
       .limit(1);
     if (earlier.error) {
+      noteFailure("crew-profile", "file_not_found_out", earlier.error);
       return jsonError("Crew profile record could not be saved.", 500);
     }
     recordId = earlier.data?.[0]?.id || "";
@@ -420,6 +427,9 @@ export async function POST(request: NextRequest) {
     const quotaOrValidationFailure =
       response.error.code === "23514" ||
       /row limit reached|bounded_payload_check/i.test(response.error.message);
+    if (!quotaOrValidationFailure) {
+      noteFailure("crew-profile", "record_not_saved", response.error, { kind });
+    }
     return jsonError(
       quotaOrValidationFailure
         ? "This crew profile section has reached its safe record or field limit."
@@ -491,7 +501,7 @@ async function removeRelatedMedia(
     .from("crew-documents")
     .remove([storagePath]);
   if (error) {
-    console.error("Crew media cleanup failed", error.message);
+    noteFailure("crew-profile", "file_not_removed", error);
   }
 }
 
@@ -608,6 +618,7 @@ async function authorizeProfileAccess(
     user.id,
   );
   if (!entitlementResult.ok) {
+    noteFailure("crew-profile", "role_not_checked", entitlementResult.error);
     return {
       ok: false as const,
       error: "Crew workspace access could not be verified.",
@@ -629,6 +640,7 @@ async function authorizeProfileAccess(
     .maybeSingle();
 
   if (profileError) {
+    noteFailure("crew-profile", "profile_not_checked", profileError);
     return {
       ok: false as const,
       error: "Crew profile access could not be verified.",

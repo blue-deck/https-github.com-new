@@ -19,7 +19,7 @@ type RouteContext = {
 export async function POST(request: Request, context: RouteContext) {
   const target = await openInvitation(request, context);
   if ("response" in target) return target.response;
-  const { service, user, yacht, invitationId } = target;
+  const { service, user, invitationId } = target;
 
   const token = crypto.randomUUID();
   const link = absoluteSiteUrl(`/invitations/${token}`);
@@ -29,10 +29,7 @@ export async function POST(request: Request, context: RouteContext) {
     p_token: token,
     p_invite_link: link,
   });
-  if (error) {
-    logYachtFailure("invitation_renew_failed", error, yacht.id);
-    return invitationFailure(error);
-  }
+  if (error) return invitationFailure(error);
   return data?.ok === true
     ? privateNextResponse.json({
         ok: true,

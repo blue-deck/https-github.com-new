@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { isEmailAddress } from "../../../lib/emailAddress";
 import { authConfirmUrl, safeInternalPath } from "../../../lib/site";
+import { noteFailure } from "../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 import { isMarketplaceAccountRole } from "../../../lib/marketplaceCapabilities";
 import { isStrongPassword } from "../../../lib/passwordRules";
@@ -123,6 +124,7 @@ export async function POST(request: NextRequest) {
   if (!emailLimit.allowed) return signupRateLimitResponse(emailLimit.retryAfterSeconds);
 
   if (!turnstileConfigured && process.env.NODE_ENV === "production") {
+    noteFailure("signup", "security_check_not_set_up");
     return signupError("service_unavailable", 503);
   }
   if (turnstileConfigured && !captchaToken) {
@@ -141,7 +143,7 @@ export async function POST(request: NextRequest) {
     p_name: fullName,
   });
   if (nameCheck.error) {
-    console.error("BlueDeck signup name check failed", { code: nameCheck.error.code });
+    noteFailure("signup", "name_not_checked", nameCheck.error);
     return signupError("service_unavailable", 503);
   }
   if (nameCheck.data === true) return signupError("name_refused", 400);
@@ -156,7 +158,7 @@ export async function POST(request: NextRequest) {
     position,
   });
   if (!prepared.nonce) {
-    console.error("BlueDeck signup preparation failed", { code: prepared.failureCode });
+    noteFailure("signup", "not_prepared", { code: prepared.failureCode });
     return signupError("service_unavailable", 503);
   }
 
@@ -185,15 +187,12 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) {
-    console.error("BlueDeck account signup failed", {
-      code: error.code || "signup_failed",
-      status: error.status,
-    });
     if (isDuplicateSignupError(error.code)) {
       await waitForMinimumSignupDuration(authRequestStartedAt);
       return genericSignupResponse();
     }
     const code = publicSignupErrorCode(error.code);
+    if (code === "signup_failed") noteFailure("signup", "refused", error);
     return signupError(
       code,
       code === "rate_limited" ? 429 : 400,
@@ -217,10 +216,12 @@ export async function POST(request: NextRequest) {
 
     if (!provisioned.ready) {
       provisioningFailed = true;
-      console.error("BlueDeck atomic signup provisioning failed", {
-        userId: data.user.id,
-        code: provisioned.failureCode,
-      });
+      noteFailure(
+        "signup",
+        "not_completed",
+        { code: provisioned.failureCode },
+        { userId: data.user.id },
+      );
     }
   }
 

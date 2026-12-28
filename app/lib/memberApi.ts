@@ -5,9 +5,11 @@ import {
   isAuthServiceFailure,
   isExpiredAuthSession,
 } from "./authSessionErrors";
+import { noteBrowserProblem } from "./browserErrors";
 import { forgetAnswer, keepAnswer, keptAnswer } from "./deviceCopies";
 import { isMemberPage } from "./memberPages";
 import { signedInUser, watchSignedInUser } from "./signedInUser";
+import { errorPlace } from "./siteErrors";
 import { readPersistedSupabaseBrowserSession, supabase } from "./supabase";
 
 /** A refused request, with a text the member can read. */
@@ -70,6 +72,13 @@ export async function memberApi<T>(
   }
   if (status === 401) return sessionEnded(reads);
 
+  // BlueDeck writes down its own failures. This one comes from the hosting: the
+  // program took too long, or could not even begin.
+  if (status >= 500 && !isRecord(payload)) {
+    noteBrowserProblem(
+      `${request.method || "GET"} ${errorPlace(path)} answered ${status}`,
+    );
+  }
   const result = isRecord(payload) ? payload : {};
   if (status >= 400 || result.ok === false) {
     throw new MemberApiError(

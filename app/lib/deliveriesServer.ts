@@ -16,6 +16,7 @@ import {
   parsePublicJobSearchParams,
 } from "./publicJobSearch";
 import { publicJobSearchTaxonomy } from "./publicJobSearchConfig";
+import { noteFailure } from "./siteErrorsServer";
 import { mapWithConcurrency } from "./storageDeletionServer";
 import { sendWebPush, type WebPushKeys } from "./webPushServer";
 
@@ -83,7 +84,7 @@ export async function deliverWaiting(
       p_limit: roundSize,
     });
     if (error) {
-      deliveryFailed("deliveries_not_taken", error);
+      noteFailure("deliveries", "deliveries_not_taken", error);
       break;
     }
     const taken = data as Delivery[];
@@ -100,7 +101,7 @@ export async function deliverWaiting(
         p_lost_devices: lostDevices,
       });
       if (finished.error) {
-        deliveryFailed("deliveries_not_finished", finished.error);
+        noteFailure("deliveries", "deliveries_not_finished", finished.error);
         break;
       }
     }
@@ -116,7 +117,7 @@ type Keys = {
 
 async function loadKeys(service: SupabaseClient) {
   const { data, error } = await service.rpc("bluedeck_read_delivery_keys");
-  if (error) deliveryFailed("keys_not_read", error);
+  if (error) noteFailure("deliveries", "keys_not_read", error);
   return (data as Keys | null) || null;
 }
 
@@ -167,10 +168,11 @@ async function sendOut(
     mapWithConcurrency([...mails.values()], 3, async (together) => {
       const [{ email }] = together;
       if (!email || !mailKey || Date.now() > deadline) return;
-      const { result } = await sendMail(
+      const { result, problem } = await sendMail(
         { to: email, ...mailFor(together) },
         mailKey,
       );
+      if (problem) noteFailure("deliveries", `mail_${result}`, problem);
       if (result !== "later") delivered.push(...together.map(({ id }) => id));
     }),
   ]);
@@ -218,7 +220,7 @@ export function mailFor(together: Delivery[]) {
 export async function announceNewJobPosts(service: SupabaseClient) {
   const { data, error } = await service.rpc("bluedeck_unmatched_job_posts");
   if (error) {
-    deliveryFailed("new_job_posts_not_read", error);
+    noteFailure("deliveries", "new_job_posts_not_read", error);
     return;
   }
   const { jobPostIds, searches } = data as {
@@ -245,10 +247,7 @@ export async function announceNewJobPosts(service: SupabaseClient) {
       p_job_post_id: jobPostId,
       p_user_ids: [...new Set(people)],
     });
-    if (noted.error) deliveryFailed("job_match_not_noted", noted.error);
+    if (noted.error)
+      noteFailure("deliveries", "job_match_not_noted", noted.error);
   }
-}
-
-function deliveryFailed(event: string, error: { code?: string } | null) {
-  console.error("[deliveries]", { event, code: error?.code });
 }

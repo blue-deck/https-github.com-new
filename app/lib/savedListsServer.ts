@@ -14,6 +14,7 @@ import {
 } from "./jobPostsServer";
 import { apiFailure } from "./memberRequestServer";
 import type { SavedCrewList, SavedJob } from "./savedLists";
+import { noteFailure } from "./siteErrorsServer";
 
 const lists = {
   jobs: { table: "saved_job_posts", item: "job_post_id" },
@@ -129,11 +130,7 @@ export function savedListFailure(
   event: "load_failed" | "save_failed" | "remove_failed",
   error: unknown,
 ) {
-  const code = (error as { code?: unknown } | null)?.code;
-  console.error("[saved-lists]", {
-    event,
-    code: typeof code === "string" ? code : "unknown",
-  });
+  noteFailure("saved-lists", event, error);
   return apiFailure(
     event === "load_failed"
       ? "Your saved list could not be loaded. Please try again."

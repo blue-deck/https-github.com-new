@@ -11,6 +11,7 @@ import { authenticatedEmployerClients } from "../../../../lib/employerAccessServ
 import { loadCrewCvContext } from "../../../../lib/findCrewData";
 import { privateNextResponse } from "../../../../lib/privateApiResponse";
 import { consumeRequestRateLimit } from "../../../../lib/requestRateLimitServer";
+import { noteFailure } from "../../../../lib/siteErrorsServer";
 import { getClientIp } from "../../../../lib/turnstileServer";
 
 export const dynamic = "force-dynamic";
@@ -70,10 +71,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   try {
     crew = await loadCrewCvContext(crewId);
   } catch (error) {
-    console.error(
-      "Crew CV profile could not be loaded",
-      error instanceof Error ? error.message.slice(0, 240) : "Unknown error",
-    );
+    noteFailure("crew-cv", "profile_not_loaded", error);
     return unavailable();
   }
   if (!crew) return notFound();
@@ -114,10 +112,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     if (!data) return unavailable();
     return privateNextResponse.json({ ok: true, access: "allowed", data });
   } catch (error) {
-    console.error(
-      "Crew CV could not be loaded",
-      error instanceof Error ? error.message.slice(0, 240) : "Unknown error",
-    );
+    noteFailure("crew-cv", "cv_not_loaded", error);
     return unavailable();
   }
 }

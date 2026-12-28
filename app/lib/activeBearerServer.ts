@@ -10,6 +10,7 @@ import {
   recoverSignupAccount,
 } from "./accountProvisioningServer";
 import { isAuthServiceFailure } from "./authSessionErrors";
+import { noteFailure } from "./siteErrorsServer";
 
 export type ActiveBearerFailureReason =
   "invalid_session" | "account_not_ready" | "session_check_unavailable";
@@ -90,6 +91,7 @@ export async function authenticateActiveBearer({
         );
       }
       if (provisioning.error) {
+        noteFailure("sign-in", "account_not_checked", provisioning.error);
         return {
           ok: false,
           reason: "session_check_unavailable",
@@ -99,6 +101,7 @@ export async function authenticateActiveBearer({
         };
       }
       if (!provisioning.ready) {
+        noteFailure("sign-in", "account_not_ready");
         return {
           ok: false,
           reason: "account_not_ready",
@@ -118,6 +121,7 @@ export async function authenticateActiveBearer({
 }
 
 function sessionUnknown(cause: unknown): ActiveBearerFailure {
+  noteFailure("sign-in", "session_not_checked", cause);
   return {
     ok: false,
     reason: "session_check_unavailable",

@@ -6,6 +6,7 @@ import {
 } from "../../lib/employerAccessServer";
 import { consumeRequestRateLimit } from "../../lib/requestRateLimitServer";
 import { readLimitedJsonObjectDetailed } from "../../lib/requestBodyServer";
+import { noteFailure } from "../../lib/siteErrorsServer";
 import {
   isTeamCoupleRelationshipId,
   isTeamCoupleVersion,
@@ -138,7 +139,9 @@ export async function POST(request: NextRequest) {
     },
   );
   if (error) {
-    logTeamCoupleError("invitation_create_failed", error, authorized.userId);
+    if (rpcErrorStatus(error) === 500) {
+      logTeamCoupleError("invitation_create_failed", error, authorized.userId);
+    }
     return mutationErrorResponse(
       error,
       "INVITE_UNAVAILABLE",
@@ -185,7 +188,13 @@ export async function PATCH(request: NextRequest) {
     },
   );
   if (error) {
-    logTeamCoupleError("invitation_response_failed", error, authorized.userId);
+    if (rpcErrorStatus(error) === 500) {
+      logTeamCoupleError(
+        "invitation_response_failed",
+        error,
+        authorized.userId,
+      );
+    }
     return mutationErrorResponse(
       error,
       "RELATIONSHIP_STALE",
@@ -234,7 +243,9 @@ export async function DELETE(request: NextRequest) {
     },
   );
   if (error) {
-    logTeamCoupleError("connection_remove_failed", error, authorized.userId);
+    if (rpcErrorStatus(error) === 500) {
+      logTeamCoupleError("connection_remove_failed", error, authorized.userId);
+    }
     return mutationErrorResponse(
       error,
       "RELATIONSHIP_STALE",
@@ -431,14 +442,5 @@ function logTeamCoupleError(
   error: unknown,
   actorUserId: string,
 ) {
-  const errorRecord =
-    error && typeof error === "object" && !Array.isArray(error)
-      ? (error as Record<string, unknown>)
-      : {};
-  console.error("[team-couple]", {
-    event,
-    actorUserId,
-    code: cleanText(errorRecord.code) || undefined,
-    message: cleanText(errorRecord.message) || undefined,
-  });
+  noteFailure("team-couple", event, error, { actorUserId });
 }

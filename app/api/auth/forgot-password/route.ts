@@ -5,6 +5,7 @@ import { absoluteSiteUrl } from "../../../lib/site";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
 import { readLimitedJsonObject } from "../../../lib/requestBodyServer";
 import { isTrustedSameOriginMutation } from "../../../lib/requestOriginServer";
+import { noteFailure } from "../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 import { createPasswordRecoveryState } from "../../../lib/passwordRecoveryStateServer";
 import {
@@ -74,6 +75,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!turnstileConfigured && process.env.NODE_ENV === "production") {
+    noteFailure("password-recovery", "security_check_not_set_up");
     return forgotPasswordError("service_unavailable", 503);
   }
   if (turnstileConfigured && !captchaToken) {
@@ -89,6 +91,7 @@ export async function POST(request: NextRequest) {
 
   const recovery = createPasswordRecoveryState(email);
   if (!recovery) {
+    noteFailure("password-recovery", "secret_not_set_up");
     return forgotPasswordError("service_unavailable", 503);
   }
 
@@ -106,9 +109,7 @@ export async function POST(request: NextRequest) {
     },
   );
   if (issueError || issued !== true) {
-    console.error("BlueDeck password recovery transaction issue failed", {
-      code: issueError?.code || "transaction_not_issued",
-    });
+    noteFailure("password-recovery", "not_begun", issueError);
     return forgotPasswordError("service_unavailable", 503);
   }
 
@@ -120,7 +121,9 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) {
-    console.error("BlueDeck password reset request failed", error.message);
+    if (!expectedRefusals.has(error.code)) {
+      noteFailure("password-recovery", "mail_not_requested", error);
+    }
     // A 4xx response definitively rejects the request. Network and 5xx
     // responses are ambiguous: the provider may already have sent the email,
     // so keep the issuing transaction for link-possession activation.
@@ -173,9 +176,7 @@ export async function POST(request: NextRequest) {
     }
   }
   if (!activationSucceeded) {
-    console.error("BlueDeck password recovery activation failed", {
-      code: activation.error?.code || "transaction_not_activated",
-    });
+    noteFailure("password-recovery", "not_activated", activation.error);
     // Do not invalidate a possibly delivered email after an ambiguous database
     // response. The callback can idempotently activate this exact state.
     return NextResponse.json({ ok: true });
@@ -183,6 +184,13 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ ok: true });
 }
+
+// Somebody asked too often, or the security check had run out.
+const expectedRefusals = new Set<string | undefined>([
+  "captcha_failed",
+  "over_email_send_rate_limit",
+  "over_request_rate_limit",
+]);
 
 type ForgotPasswordRequestBody = {
   email?: string;

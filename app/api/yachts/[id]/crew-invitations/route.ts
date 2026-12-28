@@ -8,10 +8,7 @@ import {
 import { privateNextResponse } from "../../../../lib/privateApiResponse";
 import { absoluteSiteUrl } from "../../../../lib/site";
 import { getPosition } from "../../../../lib/yachtOperations";
-import {
-  authenticateYachtOwner,
-  logYachtFailure,
-} from "../../../../lib/yachtOwnerServer";
+import { authenticateYachtOwner } from "../../../../lib/yachtOwnerServer";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -81,10 +78,7 @@ export async function POST(request: Request, context: RouteContext) {
     p_token: token,
     p_invite_link: link,
   });
-  if (error) {
-    logYachtFailure("invitation_failed", error, yacht.id);
-    return invitationFailure(error);
-  }
+  if (error) return invitationFailure(error);
   deliverSoon(service);
   return privateNextResponse.json(
     {

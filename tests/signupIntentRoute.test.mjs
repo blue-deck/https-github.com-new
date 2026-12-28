@@ -61,6 +61,7 @@ function harness(options = {}) {
     }).outputText);
     const requireLocal = (specifier) => {
       if (specifier === "server-only") return {};
+      if (specifier.endsWith("/siteErrorStore")) return { saveSiteError: async () => {} };
       if (specifier === "next/server") return { NextResponse: { json: Response.json } };
       if (specifier === "@supabase/supabase-js") return { createClient(_url, key) {
         return key === "service" ? serviceClient : authClient;

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { apiFailure } from "./memberRequestServer";
+import { noteFailure } from "./siteErrorsServer";
 
 /**
  * Administrator functions check the account themselves, so no route can forget
@@ -17,7 +18,7 @@ export function administratorFailure(
       "administrator_only",
     );
   }
-  console.error("[administration]", { event, code: error?.code });
+  noteFailure("administration", event, error);
   return apiFailure(
     "This could not be completed. Please try again.",
     500,

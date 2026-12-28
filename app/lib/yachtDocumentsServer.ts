@@ -3,9 +3,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   parsePrivateStorageReference,
-  resolvePrivateStorageUrls,
   type PrivateStorageReference,
 } from "./privateStorageUrls";
+import { resolvePrivateStorageUrls } from "./signedLinksServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 import type { YachtDocumentInput } from "./yachtDocumentRequest";
 import type { YachtDocument } from "./yachtDocuments";

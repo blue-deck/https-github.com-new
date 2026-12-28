@@ -10,6 +10,7 @@ import {
   type MemberRequest,
 } from "../../lib/memberRequestServer";
 import { consumeRequestRateLimit } from "../../lib/requestRateLimitServer";
+import { noteFailure } from "../../lib/siteErrorsServer";
 import { getClientIp } from "../../lib/turnstileServer";
 
 export const dynamic = "force-dynamic";
@@ -65,9 +66,7 @@ export async function GET(request: NextRequest) {
         400,
       );
     }
-    console.error("Find Crew page request failed", {
-      code: code.startsWith("find_crew_") ? code : "find_crew_unknown",
-    });
+    noteFailure("find-crew", "page_not_loaded", error);
     return directoryResponse(
       { ok: false, error: "Crew profiles could not be loaded." },
       503,

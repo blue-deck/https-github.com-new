@@ -1,15 +1,11 @@
 import "server-only";
 
 import { apiFailure } from "./memberRequestServer";
+import { noteFailure } from "./siteErrorsServer";
 
 /** What the captain reads when the database does not send an invitation. */
-export function invitationFailure({
-  code = "",
-  message,
-}: {
-  code?: string;
-  message: string;
-}) {
+export function invitationFailure(error: { code?: string; message: string }) {
+  const { code = "", message } = error;
   if (code === "42501") {
     return apiFailure(
       "Inviting crew is paused. Please contact BlueDeck.",
@@ -73,5 +69,6 @@ export function invitationFailure({
       "not_eligible",
     );
   }
+  noteFailure("yacht", "invitation_not_sent", error);
   return apiFailure("The invitation could not be sent. Please try again.", 500);
 }

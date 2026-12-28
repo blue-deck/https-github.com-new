@@ -15,7 +15,7 @@ function form(
   { siteKey = "0x-site", atOnce = false, blocked = false, page = {} } = {},
 ) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
-  const seen = { runs: [], removed: [], reset: [], loads: 0 };
+  const seen = { runs: [], removed: [], reset: [], noted: [], loads: 0 };
   const document = Object.assign(new EventTarget(), {
     visibilityState: "visible",
   });
@@ -53,6 +53,9 @@ function form(
       react,
       "app/components/LanguageProvider.tsx": {
         useLanguage: () => ({ language: "en" }),
+      },
+      "app/lib/browserErrors.ts": {
+        noteBrowserProblem: (message) => seen.noted.push(message),
       },
       "app/lib/turnstileClient.ts": {
         async loadTurnstile() {
@@ -206,6 +209,8 @@ test("a check that does not work ends with one message, and pressing again tries
   page.run.callback("pass");
   assert.equal(await again, "pass");
   assert.deepEqual(page.removed, ["1"], "nothing is removed twice");
+  // The administrators hear why, once for every time it did not work.
+  assert.deepEqual(page.seen.noted, ["Security check failed (600010)"]);
 });
 
 test("nobody waits for ever", async (t) => {

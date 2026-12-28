@@ -6,6 +6,7 @@ import { readLimitedJsonObjectDetailed } from "../../../lib/requestBodyServer";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
 import { isTrustedSameOriginMutation } from "../../../lib/requestOriginServer";
 import { authConfirmUrl, safeInternalPath } from "../../../lib/site";
+import { noteFailure } from "../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 import {
   getClientIp,
@@ -60,6 +61,7 @@ export async function POST(request: NextRequest) {
 
   const turnstileConfigured = isTurnstileConfigured();
   if (!turnstileConfigured && process.env.NODE_ENV === "production") {
+    noteFailure("signup", "security_check_not_set_up");
     return resendError("service_unavailable", 503);
   }
   if (turnstileConfigured && !captchaToken) {
@@ -90,6 +92,7 @@ export async function POST(request: NextRequest) {
     if (error.code === "captcha_failed") {
       return resendError("captcha_failed", 400);
     }
+    noteFailure("signup", "link_not_sent_again", error);
     if (typeof error.status === "number" && error.status >= 500) {
       return resendError("service_unavailable", 503);
     }

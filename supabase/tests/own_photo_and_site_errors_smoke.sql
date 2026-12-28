@@ -206,6 +206,7 @@ begin
   listed := public.bluedeck_list_site_errors(admin_account);
   perform pg_temp.expect(
     jsonb_array_length(listed) = 2
+      and public.bluedeck_count_site_errors() = 2
       and (
         select fault ->> 'times' = '2'
           and fault ->> 'detail' = 'at Page (2)'
@@ -261,21 +262,33 @@ begin
     'Old faults stay, or fresh ones go'
   );
 
-  insert into private.bluedeck_site_errors (fingerprint, side, place, message)
-  select 'made-up-' || number, 'browser', '/', 'made up ' || number
+  -- Somebody makes up faults without end.
+  update private.bluedeck_site_errors
+  set last_at = now() - interval '2 days'
+  where message = 'fresh';
+  insert into private.bluedeck_site_errors (
+    fingerprint, side, place, message, last_at
+  )
+  select 'made-up-' || number, 'browser', '/', 'made up ' || number,
+    now() - number * interval '1 minute'
   from generate_series(1, 600) as number;
   perform public.bluedeck_note_site_error('browser', '/', 'one more', '', '');
-  perform public.bluedeck_note_site_error('server', '/api/jobs', 'fresh', '', '');
+  listed := public.bluedeck_list_site_errors(admin_account);
   perform pg_temp.expect(
-    not exists (
-      select 1 from private.bluedeck_site_errors where message = 'one more'
-    )
-      and exists (
-        select 1
-        from private.bluedeck_site_errors
-        where message = 'fresh' and times = 2
-      ),
-    'Made-up faults fill the table, or known ones are not counted any more'
+    (
+      select count(*) = 250
+        and bool_or(message = 'one more')
+        and bool_or(message = 'made up 249')
+      from private.bluedeck_site_errors
+      where side = 'browser'
+    ),
+    'Made-up faults fill the table, or the newest ones are missing'
+  );
+  perform pg_temp.expect(
+    jsonb_array_length(listed) = 101
+      and listed -> 0 ->> 'message' = 'one more'
+      and listed -> 100 ->> 'message' = 'fresh',
+    'Made-up faults of browsers hide a fault of the server'
   );
 end;
 $check$;
@@ -302,6 +315,7 @@ begin
         'public.bluedeck_change_own_photo(uuid,text)',
         'public.bluedeck_note_site_error(text,text,text,text,text)',
         'public.bluedeck_list_site_errors(uuid)',
+        'public.bluedeck_count_site_errors()',
         'public.bluedeck_forget_site_error(uuid,uuid)'
       ]) as function_name
       where has_function_privilege('anon', function_name, 'execute')

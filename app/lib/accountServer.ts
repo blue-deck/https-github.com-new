@@ -6,11 +6,12 @@ import {
   type AccountSettings,
   type AccountTies,
 } from "./accountSettings";
-import { signCrewPortfolioReference } from "./crewPortfolioStorage";
 import {
   isMarketplaceAccountRole,
   type MarketplaceAccountRole,
 } from "./marketplaceCapabilities";
+import { signCrewPortfolioReference } from "./signedLinksServer";
+import { noteFailure } from "./siteErrorsServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 
 export type OpenedAccount = {
@@ -112,11 +113,7 @@ function waitingEmail(user: User) {
 }
 
 export function logAccountFailure(event: string, error: unknown) {
-  const code = (error as { code?: unknown } | null)?.code;
-  console.error("[account]", {
-    event,
-    code: typeof code === "string" ? code : undefined,
-  });
+  noteFailure("account", event, error);
 }
 
 function text(value: unknown) {

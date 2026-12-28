@@ -10,7 +10,7 @@ import {
 
 const workspace = "/api/crew/workspace";
 const unread = "/api/notifications/unread";
-const reports = "/api/admin/reports/count";
+const overview = "/api/admin/overview";
 
 /** The dashboard of this account, with what has been loaded for it. */
 function dashboard(account, { answers = {}, language = "en" } = {}) {
@@ -93,7 +93,7 @@ test("the dashboard says where something waits", () => {
         },
       },
       [unread]: { conversations: 3, notifications: 0 },
-      [reports]: { count: 1 },
+      [overview]: { reports: 1, siteErrors: 0 },
     },
   });
   assert.match(text, /2 yapılacak M\/Y Aurora · Kaptan/);

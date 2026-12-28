@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { noteFailure } from "./siteErrorsServer";
 
 const allowedBuckets = new Set([
   "crew-documents",
@@ -39,7 +40,7 @@ export async function drainStorageDeletions(
     });
     if (claim.error) {
       infrastructureFailures += 1;
-      logMaintenanceFailure("storage_claim", claim.error.code);
+      logMaintenanceFailure("storage_claim", claim.error);
       break;
     }
     const leases = Array.isArray(claim.data)
@@ -67,12 +68,12 @@ async function removeLeasedObject(
 ) {
   try {
     return await removeLeasedObjectUnchecked(serviceClient, lease);
-  } catch {
-    logMaintenanceFailure("storage_delete", "network_error");
+  } catch (error) {
+    logMaintenanceFailure("storage_delete", error);
     try {
       await finishDeletion(serviceClient, lease, false, "network_error");
-    } catch {
-      logMaintenanceFailure("storage_finish", "network_error");
+    } catch (problem) {
+      logMaintenanceFailure("storage_finish", problem);
     }
     return false;
   }
@@ -149,7 +150,7 @@ async function finishDeletion(
     p_error_code: errorCode,
   });
   if (result.error) {
-    logMaintenanceFailure("storage_finish", result.error.code);
+    logMaintenanceFailure("storage_finish", result.error);
     return false;
   }
   return result.data === true;
@@ -195,11 +196,8 @@ export async function mapWithConcurrency<T, R>(
   return results;
 }
 
-export function logMaintenanceFailure(stage: string, code: string | undefined) {
-  console.error("BlueDeck maintenance step failed", {
-    stage,
-    code: code || "unknown",
-  });
+export function logMaintenanceFailure(stage: string, error: unknown) {
+  noteFailure("maintenance", stage, error);
 }
 
 export function isUuid(value: string) {

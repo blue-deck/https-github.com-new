@@ -12,6 +12,7 @@ import {
   subjectFailure,
 } from "../../lib/memberSubjectsServer";
 import { privateNextResponse } from "../../lib/privateApiResponse";
+import { noteFailure } from "../../lib/siteErrorsServer";
 
 export const runtime = "nodejs";
 
@@ -58,10 +59,11 @@ export async function POST(request: Request) {
     ...subject,
   });
   if (blocked.error || blocked.data?.ok !== true) {
-    console.error("[members]", {
-      event: "reported_but_not_blocked",
-      code: blocked.error?.code || blocked.data?.reason,
-    });
+    noteFailure(
+      "members",
+      "reported_but_not_blocked",
+      blocked.error || { code: blocked.data?.reason },
+    );
     return apiFailure(
       "Your report has arrived, but this person could not be blocked. Please try to block them again.",
       500,

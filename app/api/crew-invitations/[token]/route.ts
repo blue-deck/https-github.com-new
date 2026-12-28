@@ -10,6 +10,7 @@ import {
   type MemberRequest,
 } from "../../../lib/memberRequestServer";
 import { privateNextResponse } from "../../../lib/privateApiResponse";
+import { noteFailure } from "../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 
 type RouteContext = { params: Promise<{ token: string }> };
@@ -126,15 +127,16 @@ async function accept({ service, user }: MemberRequest, token: string) {
       text(user.email).split("@")[0] ||
       "BlueDeck crew",
   });
+  if (error?.code === "40001") {
+    return apiFailure(
+      "This invitation changed while it was being accepted.",
+      409,
+      "changed",
+    );
+  }
   if (error) {
     logFailure("accept_failed", error);
-    return error.code === "40001"
-      ? apiFailure(
-          "This invitation changed while it was being accepted.",
-          409,
-          "changed",
-        )
-      : apiFailure("Invitation could not be accepted.", 500);
+    return apiFailure("Invitation could not be accepted.", 500);
   }
   if (data?.ok !== true) return refusal(text(data?.reason));
   deliverSoon(service);
@@ -228,9 +230,5 @@ function text(value: unknown) {
 }
 
 function logFailure(event: string, error: unknown) {
-  const code =
-    error && typeof error === "object" && "code" in error
-      ? String(error.code).slice(0, 40)
-      : undefined;
-  console.error("[crew-invitation]", { event, code });
+  noteFailure("crew-invitation", event, error);
 }

@@ -3,6 +3,7 @@ import {
   NextRequest,
   type NextResponse as NextServerResponse,
 } from "next/server";
+import { isAuthServiceFailure } from "../../../../lib/authSessionErrors";
 import { readVerifiedRecoveryClaims } from "../../../../lib/passwordRecoveryAuthServer";
 import {
   createPasswordRecoveryTicket,
@@ -22,6 +23,7 @@ import { privateNextResponse as NextResponse } from "../../../../lib/privateApiR
 import { readLimitedJsonObjectDetailed } from "../../../../lib/requestBodyServer";
 import { consumeRequestRateLimit } from "../../../../lib/requestRateLimitServer";
 import { isTrustedSameOriginMutation } from "../../../../lib/requestOriginServer";
+import { noteFailure } from "../../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../../lib/supabaseConfig";
 import { getClientIp } from "../../../../lib/turnstileServer";
 
@@ -73,6 +75,10 @@ export async function POST(request: NextRequest) {
       });
     accessToken = data.session?.access_token || "";
     verifiedUserId = data.user?.id || "";
+    if (isAuthServiceFailure(verificationError)) {
+      noteFailure("password-recovery", "link_not_checked", verificationError);
+      return recoveryResponse(false, 503);
+    }
     if (verificationError || !accessToken || !verifiedUserId) return response;
   }
 
@@ -95,6 +101,7 @@ export async function POST(request: NextRequest) {
     claims.sessionId,
   );
   if (!emailDigest || !recoveryTicket) {
+    noteFailure("password-recovery", "not_sealed");
     await adminSupabase.auth.admin.signOut(accessToken, "local");
     return recoveryResponse(false, 503);
   }
@@ -139,7 +146,9 @@ export async function POST(request: NextRequest) {
     }
     alreadyBound = !boundStatus.error && boundStatus.data === true;
     if (!alreadyBound) {
-      if (activation.error || boundStatus.error) {
+      const problem = activation.error || boundStatus.error;
+      if (problem) {
+        noteFailure("password-recovery", "link_not_checked", problem);
         return recoveryResponse(false, 503);
       }
       await adminSupabase.auth.admin.signOut(accessToken, "local");
@@ -160,6 +169,7 @@ export async function POST(request: NextRequest) {
       sealedRecoveryToken.length < 100 ||
       sealedRecoveryToken.length > passwordRecoverySealedTokenMaxLength
     ) {
+      noteFailure("password-recovery", "not_sealed");
       await adminSupabase.auth.admin.signOut(accessToken, "local");
       return recoveryResponse(false, 503);
     }
@@ -206,7 +216,10 @@ export async function POST(request: NextRequest) {
       statusError = status.error || bindError;
     }
     if (!bindSucceeded) {
-      if (statusError) return recoveryResponse(false, 503);
+      if (statusError) {
+        noteFailure("password-recovery", "link_not_bound", statusError);
+        return recoveryResponse(false, 503);
+      }
       await adminSupabase.auth.admin.signOut(accessToken, "local");
       return response;
     }
@@ -220,6 +233,7 @@ export async function POST(request: NextRequest) {
     issuedAt,
   });
   if (!sealedSession || sealedSession.length > 3_500) {
+    noteFailure("password-recovery", "not_sealed");
     await adminSupabase.auth.admin.signOut(accessToken, "local");
     return recoveryResponse(false, 503);
   }

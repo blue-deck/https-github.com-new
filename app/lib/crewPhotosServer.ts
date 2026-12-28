@@ -4,7 +4,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   crewPortfolioBucket,
   normalizeCrewPortfolioStoragePath,
-  signCrewPortfolioReferences,
 } from "./crewPortfolioStorage";
 import type { CrewPhotos } from "./crewPhotos";
 import { loadOwnCrewProfile, type OwnCrewProfile } from "./crewWorkspaceServer";
@@ -15,6 +14,8 @@ import {
   memberRateLimit,
   type MemberRequest,
 } from "./memberRequestServer";
+import { signCrewPortfolioReferences } from "./signedLinksServer";
+import { noteFailure } from "./siteErrorsServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 
 type PhotoOwner = MemberRequest & { profile: OwnCrewProfile };
@@ -126,9 +127,5 @@ export async function removeCrewPhotoFile(
 }
 
 export function logPhotoFailure(event: string, error: unknown) {
-  const code = (error as { code?: unknown } | null)?.code;
-  console.error("[crew-photos]", {
-    event,
-    code: typeof code === "string" ? code : undefined,
-  });
+  noteFailure("crew-photos", event, error);
 }

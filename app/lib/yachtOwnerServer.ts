@@ -6,6 +6,7 @@ import {
   authenticateMember,
   type MemberRequest,
 } from "./memberRequestServer";
+import { noteFailure } from "./siteErrorsServer";
 import type { YachtWorkspaceCard } from "./yachtWorkspace";
 
 export type OwnedYacht = {
@@ -70,9 +71,5 @@ export function logYachtFailure(
   error: unknown,
   yachtId?: string,
 ) {
-  const code =
-    error && typeof error === "object" && "code" in error
-      ? String(error.code).slice(0, 40)
-      : undefined;
-  console.error("[yacht]", { event, yachtId, code });
+  noteFailure("yacht", event, error, { yachtId });
 }

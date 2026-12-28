@@ -10,7 +10,7 @@ import {
   type ChecklistTaskRecord,
   type FinishedChecklist,
 } from "./checklists";
-import { signChecklistTaskPhotoUrls } from "./privateStorageUrls";
+import { resolvePrivateStorageUrls } from "./signedLinksServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 
 type Row = Record<string, unknown>;
@@ -25,6 +25,7 @@ export type ChecklistScope = {
 };
 
 const pageSize = 1000;
+const taskPhotoBucket = "task-photos";
 const finishedColumns = "id,yacht_id,title,assigned_to,created_at,completed_at";
 const checklistColumns =
   "id,yacht_id,title,department,checklist_type,assigned_to,status,created_at,completed_at,due_date,items,recurrence_enabled,recurring_from,recurrence_period";
@@ -167,14 +168,35 @@ export async function loadCompleteChecklists(
       !text(row.completed_at) ||
       Date.parse(text(row.completed_at)) >= oldest,
   );
-  return toChecklistRecords(
-    service,
-    await signChecklistTaskPhotoUrls(
-      service,
-      rows,
-      resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL),
-    ),
+  const checklists = await toChecklistRecords(service, rows);
+  await addPhotoLinks(service, checklists);
+  return checklists;
+}
+
+/** The photos of a task are in the folder of its yacht and nowhere else. */
+async function addPhotoLinks(
+  service: SupabaseClient,
+  checklists: readonly ChecklistRecord[],
+) {
+  const tasks = checklists.flatMap((checklist) =>
+    checklist.tasks.map((task) => ({ task, yachtId: checklist.yachtId })),
   );
+  const links = await resolvePrivateStorageUrls(
+    service,
+    tasks.flatMap(({ task, yachtId }) =>
+      [task.beforePhotoPath, task.afterPhotoPath].map((value) => ({
+        value,
+        defaultBucket: taskPhotoBucket,
+        allowedBuckets: [taskPhotoBucket],
+        expectedPathOwner: yachtId,
+      })),
+    ),
+    resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL),
+  );
+  tasks.forEach(({ task }, index) => {
+    task.beforePhoto = links[index * 2];
+    task.afterPhoto = links[index * 2 + 1];
+  });
 }
 
 /** Reads ?ids= of an address: a few checklists, or null when it is wrong. */
@@ -315,9 +337,6 @@ function toChecklistRecord(row: Row, names: Names): ChecklistRecord {
 function toTaskRecord(task: Row, names: Names): ChecklistTaskRecord {
   const note = parseNote(task.note);
   const nested = isRecord(note.photos) ? note.photos : {};
-  const signed = isRecord(task.__bluedeck_signed_photos)
-    ? task.__bluedeck_signed_photos
-    : {};
   const completedBy = text(task.completed_by);
   return {
     id: text(task.id),
@@ -329,8 +348,8 @@ function toTaskRecord(task: Row, names: Names): ChecklistTaskRecord {
         ? names.accounts.get(completedBy) || null
         : completedBy
       : null,
-    beforePhoto: text(signed.before),
-    afterPhoto: text(signed.after),
+    beforePhoto: "",
+    afterPhoto: "",
     beforePhotoPath: text(note.before_photo_url) || text(nested.before),
     afterPhotoPath: text(note.after_photo_url) || text(nested.after),
   };

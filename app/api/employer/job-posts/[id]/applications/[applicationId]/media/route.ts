@@ -8,10 +8,7 @@ import {
   type EmployerApplicationMediaKind,
 } from "../../../../../../../lib/jobApplicationMediaServer";
 import { isUuid } from "../../../../../../../lib/employerAccessServer";
-import {
-  crewPortfolioProxySignedUrlLifetimeSeconds,
-  signCrewPortfolioReference,
-} from "../../../../../../../lib/crewPortfolioStorage";
+import { signCrewPortfolioReference } from "../../../../../../../lib/signedLinksServer";
 import {
   safeOwnedPublicMediaUrl,
   selectOwnedPublicCrewGallerySources,
@@ -22,6 +19,7 @@ import {
   safeRasterImageContentTypes,
 } from "../../../../../../../lib/imageSafetyServer";
 import { consumeRequestRateLimit } from "../../../../../../../lib/requestRateLimitServer";
+import { noteFailure } from "../../../../../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../../../../../lib/supabaseConfig";
 import { getClientIp } from "../../../../../../../lib/turnstileServer";
 
@@ -30,6 +28,7 @@ export const runtime = "nodejs";
 
 const maximumSourceBytes = 10 * 1024 * 1024;
 const sourceTimeoutMilliseconds = 8_000;
+const sourceLinkSeconds = 5 * 60;
 const privateHeaders = {
   "Cache-Control": "private, no-store, max-age=0",
   "Cross-Origin-Resource-Policy": "same-origin",
@@ -118,6 +117,10 @@ export async function GET(request: Request, context: RouteContext) {
       .maybeSingle<ApplicationMediaRow>(),
   ]);
   const member = memberResult.data;
+  const lookupError = applicationResult.error || memberResult.error;
+  if (lookupError) {
+    noteFailure("applications", "photo_not_found_out", lookupError);
+  }
 
   const applicantUserId = text(member?.member_user_id).toLowerCase();
   const crewProfileId = text(member?.crew_profile_id).toLowerCase();
@@ -142,7 +145,10 @@ export async function GET(request: Request, context: RouteContext) {
       .is("purged_at", null)
       .gt("expires_at", new Date().toISOString())
       .maybeSingle<ApplicationMediaRow>();
-    if (result.error) return mediaError("Media not found.", 404);
+    if (result.error) {
+      noteFailure("applications", "photo_not_found_out", result.error);
+      return mediaError("Media not found.", 404);
+    }
     if (result.data) snapshot = result.data;
   }
   if (
@@ -190,7 +196,7 @@ export async function GET(request: Request, context: RouteContext) {
     safeSource,
     [crewProfileId, applicantUserId],
     resolveSupabaseUrl(supabaseUrl),
-    crewPortfolioProxySignedUrlLifetimeSeconds,
+    sourceLinkSeconds,
   );
   if (!signedSource) return mediaError("Media not found.", 404);
 
@@ -279,7 +285,10 @@ async function proxyMedia(
     if (upstream.status >= 300 && upstream.status < 400) {
       return mediaError("Media redirect rejected.", 502);
     }
-    if (!upstream.ok) return mediaError("Media could not be loaded.", 502);
+    if (!upstream.ok) {
+      noteFailure("applications", "photo_not_delivered", upstream);
+      return mediaError("Media could not be loaded.", 502);
+    }
 
     const contentType = (upstream.headers.get("content-type") || "")
       .split(";", 1)[0]
@@ -320,6 +329,11 @@ async function proxyMedia(
     if (error instanceof MediaFormatError) {
       return mediaError("Invalid media data.", 415);
     }
+    noteFailure(
+      "applications",
+      "photo_not_delivered",
+      controller.signal.aborted ? "It took too long." : error,
+    );
     return mediaError("Media request failed.", 502);
   } finally {
     clearTimeout(timeout);

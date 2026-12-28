@@ -6,6 +6,7 @@ import {
   memberRateLimit,
 } from "../../../../lib/memberRequestServer";
 import { privateNextResponse } from "../../../../lib/privateApiResponse";
+import { noteFailure } from "../../../../lib/siteErrorsServer";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -42,8 +43,8 @@ export async function GET(request: Request, context: RouteContext) {
     return details
       ? privateNextResponse.json({ ok: true, details })
       : apiFailure("Crew profile not found.", 404);
-  } catch {
-    console.error("[crew-personal-details]", { event: "load_failed" });
+  } catch (error) {
+    noteFailure("crew-personal-details", "details_not_loaded", error);
     return apiFailure("Crew details could not be loaded.", 503);
   }
 }

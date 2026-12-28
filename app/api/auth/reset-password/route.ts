@@ -17,6 +17,7 @@ import { privateNextResponse as NextResponse } from "../../../lib/privateApiResp
 import { readLimitedJsonObjectDetailed } from "../../../lib/requestBodyServer";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
 import { isTrustedSameOriginMutation } from "../../../lib/requestOriginServer";
+import { noteFailure } from "../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 import { getClientIp } from "../../../lib/turnstileServer";
 
@@ -42,6 +43,7 @@ export async function GET(request: NextRequest) {
       p_session_id: recovery.sessionId,
     },
   );
+  if (error) noteFailure("password-recovery", "link_not_checked", error);
   const ready = isBound === true && !error;
   return resetResponse(ready, ready ? 200 : 403, !ready);
 }
@@ -92,6 +94,7 @@ export async function POST(request: NextRequest) {
       p_processing_nonce: processingNonce,
     },
   );
+  if (claimError) noteFailure("password-recovery", "not_claimed", claimError);
   if (
     claimError ||
     !isRecord(claimed) ||
@@ -155,15 +158,10 @@ export async function POST(request: NextRequest) {
       signOutError.status !== 401 &&
       signOutError.status !== 403
     ) {
-      console.error("BlueDeck password recovery session revocation failed", {
-        status: signOutError.status,
-        code: signOutError.code || "signout_failed",
-      });
+      noteFailure("password-recovery", "sessions_not_ended", signOutError);
     }
   } catch (error) {
-    console.error("BlueDeck password recovery update failed after claim", {
-      message: error instanceof Error ? error.message : "unknown_error",
-    });
+    noteFailure("password-recovery", "password_not_saved", error);
   }
 
   const { data: finished, error: finishError } = await adminSupabase.rpc(
@@ -171,10 +169,7 @@ export async function POST(request: NextRequest) {
     { p_processing_nonce: processingNonce, p_outcome: outcome },
   );
   if (finishError || finished !== true) {
-    console.error("BlueDeck password recovery finalization failed", {
-      outcome,
-      code: finishError?.code || "transaction_not_finalized",
-    });
+    noteFailure("password-recovery", "not_finished", finishError, { outcome });
   }
 
   return resetResponse(

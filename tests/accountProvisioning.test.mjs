@@ -5,6 +5,8 @@ import ts from "typescript";
 
 // Exercise the real authentication boundary; only Next's build marker is omitted.
 const modules = new Map();
+// What BlueDeck wrote down about its own failures.
+const failures = [];
 function loadModule(file) {
   if (modules.has(file.href)) return modules.get(file.href).exports;
   const compiled = ts.transpileModule(readFileSync(file, "utf8"), {
@@ -17,6 +19,9 @@ function loadModule(file) {
   modules.set(file.href, loaded);
   const requireLocal = (specifier) => {
     if (specifier === "server-only") return {};
+    if (specifier === "./siteErrorsServer") return {
+      noteFailure: (place, event) => failures.push(`${place}: ${event}`),
+    };
     assert.ok(specifier.startsWith("."));
     return loadModule(new URL(`${specifier}.ts`, file));
   };
@@ -102,6 +107,8 @@ test("a database outage is retryable rather than blaming account setup", async (
   assert.equal(result.reason, "session_check_unavailable");
   assert.equal(result.cause, cause);
   assert.equal(calls.length, 1);
+  // Every request of a member passes here: the outage is on record.
+  assert.equal(failures.at(-1), "sign-in: session_not_checked");
 });
 
 test("only a real answer of the sign-in service ends a session", async () => {
@@ -127,10 +134,12 @@ test("only a real answer of the sign-in service ends a session", async () => {
     // The library throws this one instead of returning it.
     { claimsProblem: new Error("JWT has expired") },
   ]) {
+    const before = failures.length;
     const { input, calls } = clients(ended);
     const result = await authenticateActiveBearer(input);
     assert.deepEqual([result.status, result.reason], [401, "invalid_session"]);
     assert.equal(calls.length, 0);
+    assert.equal(failures.length, before, "a session ends every day");
   }
 });
 
@@ -141,6 +150,7 @@ test("an incomplete account remains blocked when safe recovery is not possible",
   assert.equal(result.status, 403);
   assert.equal(result.reason, "account_not_ready");
   assert.equal(calls.length, 3);
+  assert.equal(failures.at(-1), "sign-in: account_not_ready");
 });
 
 test("a pending signup is recovered for the verified user and session before access", async () => {

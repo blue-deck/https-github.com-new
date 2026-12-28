@@ -156,7 +156,6 @@ export async function POST(request: Request, context: RouteContext) {
       const sent = await sentEarlier(service, yacht.id, checklist);
       if (sent) return sent;
     }
-    logYachtFailure("checklist_create_failed", error, yacht.id);
     if (error.code === "54000") {
       return error.message.includes("at most 5000")
         ? apiFailure(
@@ -177,6 +176,7 @@ export async function POST(request: Request, context: RouteContext) {
         "already_repeating",
       );
     }
+    logYachtFailure("checklist_create_failed", error, yacht.id);
     return error.code === "42501" || error.code?.startsWith("22")
       ? apiFailure(
           "The checklist could not be saved. Reload the page and try again.",

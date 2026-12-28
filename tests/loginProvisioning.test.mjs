@@ -18,8 +18,8 @@ function harness(options = {}) {
     async signInWithPassword(credentials) {
       events.push("password");
       assert.equal(credentials.options.captchaToken, "test-captcha");
-      return { data: { user, session: options.invalid ? null : { access_token: "access", refresh_token: "refresh" } },
-        error: options.invalid ? { code: options.invalid } : null };
+      const error = options.outage ?? (options.invalid ? { code: options.invalid } : null);
+      return { data: { user, session: error ? null : { access_token: "access", refresh_token: "refresh" } }, error };
     },
     async getUser() { events.push("user"); return { data: { user }, error: null }; },
     async getClaims() { events.push("claims"); return { data: { claims: {
@@ -55,6 +55,7 @@ function harness(options = {}) {
     }).outputText);
     const requireLocal = (specifier) => {
       if (specifier === "server-only") return {};
+      if (specifier.endsWith("/siteErrorStore")) return { saveSiteError: async () => {} };
       if (specifier === "next/server") return { NextResponse: { json: Response.json } };
       if (specifier === "@supabase/supabase-js") return { createClient(_url, key) {
         return key === "service" ? serviceClient : authClient;
@@ -109,6 +110,21 @@ test("invalid credentials never reach privileged account provisioning", async ()
   assert.equal(response.status, 400);
   assert.equal((await response.json()).code, "invalid_credentials");
   assert.deepEqual(api.events, ["password"]);
+});
+
+test("nobody looks for a mistake in a password that was not read", async () => {
+  for (const outage of [
+    { name: "AuthRetryableFetchError", status: 0 },
+    { name: "AuthApiError", status: 500, code: "unexpected_failure" },
+  ]) {
+    const response = await harness({ outage }).POST(loginRequest());
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "service_unavailable");
+  }
+  const busy = { name: "AuthApiError", status: 429, code: "over_request_rate_limit" };
+  const response = await harness({ outage: busy }).POST(loginRequest());
+  assert.equal(response.status, 429);
+  assert.equal((await response.json()).code, "rate_limited");
 });
 
 test("only whoever knows the password learns of a suspension", async () => {

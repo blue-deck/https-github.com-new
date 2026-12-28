@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { isOutOfReach } from "./blockedPeopleServer";
 import { isPlatformAdmin } from "./employerAccess";
+import { noteFailure } from "./siteErrorsServer";
 
 export type CrewCvSubject = {
   profileId: string;
@@ -226,11 +227,5 @@ function uuid(value: unknown) {
 }
 
 function logCrewCvAccessError(event: string, error: unknown) {
-  const message =
-    error instanceof Error
-      ? error.message
-      : error && typeof error === "object" && "message" in error
-        ? String((error as { message?: unknown }).message)
-        : "Unknown error";
-  console.error("[crew-cv-access]", { event, message: message.slice(0, 240) });
+  noteFailure("crew-cv-access", event, error);
 }

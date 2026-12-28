@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { noteBrowserProblem } from "../lib/browserErrors";
 import { useLanguage } from "./LanguageProvider";
 import { TurnstileWidget } from "./TurnstileWidget";
 
@@ -82,7 +83,8 @@ export function useSecurityCheck(
           onExpire={() => {
             token.current = "";
           }}
-          onError={() => {
+          onError={(code) => {
+            noteBrowserProblem(`Security check failed (${code})`);
             token.current = "";
             failed.current = true;
             settle(null);

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import HomePageClient from "./HomePageClient";
 import { getPublishedPosts, publishedSummaries } from "./blog/_components/published-guides";
+import { noteFailure } from "./lib/siteErrorsServer";
 
 export const dynamic = "force-dynamic";
 
@@ -22,9 +23,9 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const posts = await getPublishedPosts().catch(() => {
+  const posts = await getPublishedPosts().catch((error: unknown) => {
     // Keep the rest of the homepage available during a temporary blog outage.
-    console.error("[blog] homepage publications unavailable");
+    noteFailure("blog", "posts_for_home_not_loaded", error);
     return [];
   });
   const blogTranslations = publishedSummaries(posts);
