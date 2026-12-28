@@ -1,0 +1,187 @@
+/* A result of a search. The whole card leads to its page. */
+
+.card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid #e0e8ef;
+  border-radius: 16px;
+  background: #fff;
+  transition:
+    border-color 160ms,
+    box-shadow 160ms;
+}
+.card:hover {
+  border-color: #b9d3de;
+  box-shadow: 0 8px 26px rgb(7 31 60 / 7%);
+}
+.card:has(.title a:focus-visible) {
+  outline: 3px solid var(--bluedeck-focus);
+  outline-offset: 2px;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.name {
+  min-width: 0;
+  flex: 1;
+}
+.title {
+  overflow-wrap: anywhere;
+  color: var(--bluedeck-ink);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  line-height: 1.35;
+}
+.title a {
+  color: inherit;
+  text-decoration: none;
+  outline: none !important;
+}
+.title a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  content: "";
+}
+.detail {
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+  color: #40566f;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.detail svg {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-left: 6px;
+  color: var(--bluedeck-muted);
+  vertical-align: -1px;
+}
+
+/* The line of a link on its way stays clear of the round corners. */
+.title a > span {
+  inset-inline: 16px;
+}
+
+/* What can be pressed on its own stands above the link. */
+.action {
+  position: relative;
+  z-index: 1;
+  margin: -6px -8px 0 0;
+}
+
+.photo {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--bluedeck-tint-strong);
+  color: var(--bluedeck-accent-on-light);
+  font-size: 18px;
+  font-weight: 700;
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.facts li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #33495f;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.facts li[data-tone="success"] {
+  background: var(--bluedeck-success-bg);
+  color: var(--bluedeck-success-ink);
+}
+.facts li[data-tone="warning"] {
+  background: var(--bluedeck-pending-bg);
+  color: var(--bluedeck-pending-ink);
+}
+
+.foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  color: var(--bluedeck-muted);
+  font-size: 13px;
+}
+.foot strong {
+  color: var(--bluedeck-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.foot span:last-child {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* The same shape while the first results are on their way. */
+.waiting {
+  pointer-events: none;
+}
+.waiting span {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #edf2f6 25%, #f7fafc 50%, #edf2f6 75%) 0
+    0 / 300% 100%;
+  animation: waiting 1.4s ease-in-out infinite;
+}
+.waiting span:nth-child(1) {
+  width: 46%;
+  height: 20px;
+}
+.waiting span:nth-child(2) {
+  width: 62%;
+}
+.waiting span:nth-child(3) {
+  width: 80%;
+  height: 26px;
+}
+.waiting span:nth-child(4) {
+  width: 34%;
+}
+@keyframes waiting {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .card {
+    padding: 16px 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waiting span {
+    animation: none;
+  }
+}

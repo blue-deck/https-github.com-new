@@ -14,6 +14,7 @@ import {
   useMemberData,
 } from "../../lib/memberApi";
 import type { MemberSubject } from "../../lib/memberSubjects";
+import { forgetLists } from "../../lib/searchList";
 import { useLanguage } from "../LanguageProvider";
 
 const copy = {
@@ -55,6 +56,7 @@ const copy = {
 
 /** A block can change every list, invitation, application and conversation. */
 export function refreshAfterBlocking() {
+  forgetLists();
   refreshMemberData("/api/");
   void refreshAccountAccess();
 }

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   buttons,
@@ -14,16 +14,10 @@ import {
   memberRequest,
   signedInMocks,
 } from "./helpers/loadModule.mjs";
+import { pageExists } from "./helpers/pages.mjs";
 
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const pageExists = (address) =>
-  existsSync(
-    new URL(
-      `../app${address === "/" ? "" : address.split(/[?#]/)[0]}/page.tsx`,
-      import.meta.url,
-    ),
-  );
 
 const { supportTopics } = loadModule("app/support/questions.ts");
 

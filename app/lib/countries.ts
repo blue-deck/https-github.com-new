@@ -19,6 +19,7 @@ export type BlueDeckNationalityOption = {
   countryEn: string;
   countryTr: string;
   nationality: string;
+  independent: boolean;
   region: string;
   subregion?: string;
 };
@@ -45,6 +46,12 @@ function englishCountryName(country: (typeof countries)[number]) {
   return asciiCountryName(country.name.common);
 }
 
+/** Some of the names begin with a small letter in the list of all countries. */
+function turkishCountryName(country: (typeof countries)[number]) {
+  const name = country.translations.tur.common;
+  return name.charAt(0).toLocaleUpperCase("tr") + name.slice(1);
+}
+
 export const blueDeckCountries: BlueDeckCountry[] = countries
   .map((country) => ({
     flag: country.flag,
@@ -64,8 +71,9 @@ export const nationalityOptions: BlueDeckNationalityOption[] = countries
     code: country.cca2,
     country: country.name.common,
     countryEn: englishCountryName(country),
-    countryTr: country.translations.tur.common,
+    countryTr: turkishCountryName(country),
     nationality: country.demonyms?.eng?.m || englishCountryName(country),
+    independent: country.independent === true,
     region: country.region,
     subregion: country.subregion,
   }))
@@ -98,7 +106,7 @@ export function countryOptionFromNationalityValue(value: unknown) {
   const normalized = normalizeCountrySearchText(value);
   if (!normalized) return undefined;
 
-  return nationalityOptions.find((country) =>
+  const matches = nationalityOptions.filter((country) =>
     [
       country.code,
       country.country,
@@ -107,6 +115,8 @@ export function countryOptionFromNationalityValue(value: unknown) {
       country.nationality,
     ].some((candidate) => normalizeCountrySearchText(candidate) === normalized),
   );
+  // "Indian" is said of India and of a few islands without a state.
+  return matches.find((country) => country.independent) ?? matches[0];
 }
 
 export function nationalityStorageValue(country: BlueDeckNationalityOption) {
@@ -171,9 +181,16 @@ export function isBlueDeckCountryCode(value: unknown): value is string {
   return Boolean(countryOptionFromCode(value));
 }
 
-export function formatCountryWithFlag(value: string) {
-  const country = countryOptionFromCode(value);
-  return country ? `${country.flag} ${country.country}` : "";
+export function countryWithFlag(
+  country: BlueDeckNationalityOption,
+  language: CountryLanguage,
+) {
+  return `${country.flag} ${countryNameForLanguage(country, language)}`;
+}
+
+export function formatCountryWithFlag(code: string, language: CountryLanguage) {
+  const country = countryOptionFromCode(code);
+  return country ? countryWithFlag(country, language) : "";
 }
 
 function normalizeCountrySearchText(value: string) {

@@ -8,11 +8,13 @@ const { translations } = loadModule("app/lib/i18n.ts");
 /**
  * Draws parts of the app as plain HTML, the way the server would.
  *
- * `account` is the signed-in account. `answers` are what BlueDeck's own
- * addresses have answered: data, or an error to show. An address without an
- * answer is still loading. `old`: they are from an earlier visit.
+ * `address` is the page that is open and `account` the signed-in account.
+ * `answers` are what BlueDeck's own addresses have answered: data, or an
+ * error to show. An address without an answer is still loading. `old`: they
+ * are from an earlier visit.
  */
 export function drawing({
+  address = "/",
   language = "en",
   account = null,
   answers = {},
@@ -20,19 +22,24 @@ export function drawing({
   mocks = {},
 } = {}) {
   const requested = [];
+  const { pathname, searchParams } = new URL(address, "https://bluedeck.local");
   const database = { "app/lib/supabase.ts": { supabase: {} } };
   const memberApi = loadModule("app/lib/memberApi.ts", database);
   const shared = {
     ...database,
     "next/link": {
       __esModule: true,
-      default: ({ children, href, ...rest }) =>
-        React.createElement("a", { ...rest, href }, children),
+      default: ({ children, href, ...rest }) => {
+        // How the page changes is not part of what is drawn.
+        delete rest.transitionTypes;
+        return React.createElement("a", { ...rest, href }, children);
+      },
+      useLinkStatus: () => ({ pending: false }),
     },
     "next/navigation": {
       useRouter: () => ({ push: nothing, replace: nothing }),
-      usePathname: () => "/",
-      useSearchParams: () => new URLSearchParams(),
+      usePathname: () => pathname,
+      useSearchParams: () => searchParams,
     },
     "app/components/LanguageProvider.tsx": {
       useLanguage: () => ({

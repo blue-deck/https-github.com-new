@@ -96,6 +96,15 @@ export function Dialog({
         if (busy) dialog.showModal();
         else onClose();
       }}
+      onKeyDown={(event) => {
+        // This window can stand inside the form of another one. The Enter key
+        // in one of its fields must not send that form.
+        const { currentTarget: dialog, target } = event;
+        const form = target instanceof HTMLInputElement && target.form;
+        if (event.key === "Enter" && form && !dialog.contains(form)) {
+          event.preventDefault();
+        }
+      }}
       onMouseDown={(event) => {
         if (busy || event.target !== event.currentTarget) return;
         const area = event.currentTarget.getBoundingClientRect();

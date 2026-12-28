@@ -7,6 +7,7 @@ import { PlatformBridge } from "./components/PlatformBridge";
 import { WebSessionInactivityGuard } from "./components/WebSessionInactivityGuard";
 import { BLUEDECK_SITE_URL } from "./lib/site";
 import "./globals.css";
+import "./pageMotion.css";
 
 const geistSans = Geist({
   subsets: ["latin", "latin-ext"],

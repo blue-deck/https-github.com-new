@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import {
   getPosition,
@@ -16,21 +15,8 @@ import {
   jobSalaryPeriods,
   jobYachtPrograms,
 } from "../app/lib/jobPosts.ts";
+import { loadModule } from "./helpers/loadModule.mjs";
 
-// Match Next's resolution of extensionless local TypeScript imports in Node.
-const libraryRoot = new URL("../app/lib/", import.meta.url);
-const loader = registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (
-      specifier.startsWith(".") &&
-      context.parentURL?.startsWith(libraryRoot.href) &&
-      !/\.[a-z]+$/i.test(specifier)
-    ) {
-      return nextResolve(`${specifier}.ts`, context);
-    }
-    return nextResolve(specifier, context);
-  },
-});
 const {
   comparePublicJobs,
   createDefaultPublicJobSearchFilters,
@@ -44,8 +30,7 @@ const {
   publicJobSearchParams,
   publicJobSearchResultFingerprint,
   publicJobYachtLengthMetres,
-} = await import("../app/lib/publicJobSearch.ts");
-loader.deregister();
+} = loadModule("app/lib/publicJobSearch.ts");
 
 const taxonomy = {
   positions: ["Captain", "Chief Steward/ess"],

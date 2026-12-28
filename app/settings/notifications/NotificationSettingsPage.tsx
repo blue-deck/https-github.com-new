@@ -8,7 +8,7 @@ import { Card, CardBody, CardHint, Row, Rows } from "../../components/ui/Card";
 import { Fields, Switch } from "../../components/ui/Form";
 import { Page, PageHeader, Stack } from "../../components/ui/Page";
 import { ErrorState, Loading } from "../../components/ui/State";
-import { jobSearchLabel } from "../../jobs/jobSearchLabel";
+import { jobSearchLabel } from "../../jobs/jobSearchTerms";
 import { useAccountAccess } from "../../lib/accountAccess";
 import type { DevicePushState } from "../../lib/devicePush";
 import { notify } from "../../lib/feedback";

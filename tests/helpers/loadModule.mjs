@@ -6,6 +6,12 @@ import ts from "typescript";
 const requireDependency = createRequire(import.meta.url);
 const root = new URL("../../", import.meta.url);
 
+/** Next.js brings a newer React, which can also show how a page changes. */
+export const React = {
+  ...requireDependency("react"),
+  ViewTransition: ({ children }) => children,
+};
+
 /** A stylesheet: every class is called what it is called in the source. */
 const classNames = {
   __esModule: true,
@@ -44,6 +50,7 @@ export function loadModule(path, given = {}) {
     const requireLocal = (specifier) => {
       if (specifier === "server-only") return {};
       if (Object.hasOwn(mocks, specifier)) return mocks[specifier];
+      if (specifier === "react") return React;
       if (!specifier.startsWith(".")) return requireDependency(specifier);
       const resolved = [
         new URL(`${specifier}.ts`, file),

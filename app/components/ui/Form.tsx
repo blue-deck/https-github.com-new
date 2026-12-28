@@ -276,10 +276,12 @@ export function OptionList<T extends string>({
 
 /** Narrows the list below while somebody types. */
 export function SearchInput({
+  name,
   label,
   value,
   onChange,
 }: {
+  name?: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -289,10 +291,12 @@ export function SearchInput({
       <Search size={18} aria-hidden />
       <input
         type="search"
+        name={name}
         value={value}
         placeholder={label}
         aria-label={label}
         autoComplete="off"
+        enterKeyHint="search"
         onChange={(event) => onChange(event.target.value)}
       />
     </div>

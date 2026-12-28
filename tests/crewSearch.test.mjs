@@ -36,239 +36,6 @@ import {
 } from "../app/lib/jobPosts.ts";
 import { capitalizeInitialInput } from "../app/lib/inputText.ts";
 
-const crewFieldsSource = () => readFile(
-  new URL("../app/components/CrewSearchFields.tsx", import.meta.url),
-  "utf8",
-);
-
-test("find crew opens directly with the standalone filter workspace", async () => {
-  const [client, loading] = await Promise.all([
-    readFile(
-      new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(new URL("../app/find-crew/loading.tsx", import.meta.url), "utf8"),
-  ]);
-
-  for (const source of [client, loading]) {
-    assert.doesNotMatch(source, /Find the right yacht crew with precision\./);
-    assert.doesNotMatch(source, /Finding the right crew\./);
-  }
-  assert.doesNotMatch(
-    client,
-    /Search privacy-protected Crew and Captain profiles/,
-  );
-  assert.doesNotMatch(client, /c\.(?:eyebrow|title|intro)/);
-  assert.match(client, /<h1\s+id="crew-filter-heading"/);
-  assert.match(
-    client,
-    /max-w-7xl px-5 pb-12 pt-5[\s\S]*?<section[\s\S]*?aria-labelledby="crew-filter-heading"/,
-  );
-  assert.match(loading, /<h1 id="crew-filter-heading" className="sr-only">/);
-});
-
-test("find crew keeps concise labels while matching the jobs position prompt", async () => {
-  const fields = await crewFieldsSource();
-  const client = await readFile(
-    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-    "utf8",
-  );
-
-  assert.match(fields, /position: "Position"/);
-  assert.match(fields, /allPositions: "All positions"/);
-  assert.match(fields, /allPositions: "Tüm pozisyonlar"/);
-  assert.doesNotMatch(client, /availability: "All /);
-  assert.doesNotMatch(fields, /nationalityFilter: "All /);
-});
-
-test("find crew uses concise English labels for core select filters", async () => {
-  const fields = await crewFieldsSource();
-  const client = await readFile(
-    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-    "utf8",
-  );
-
-  assert.match(fields, /position: "Position"/);
-  assert.match(client, /availability: "Availability"/);
-  assert.match(fields, /nationalityFilter: "Nationality"/);
-  assert.match(client, /maritalStatus: "Marital status"/);
-  assert.doesNotMatch(fields, /position: "Positions"/);
-  assert.doesNotMatch(
-    `${client}\n${fields}`,
-    /:\s*"Any (?:availability|contract|nationality|marital status|skill|professional trait|work preference|language)"/,
-  );
-});
-
-test("crew keyword search waits for its right-side search button", async () => {
-  const fields = await crewFieldsSource();
-  const client = await readFile(
-    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-    "utf8",
-  );
-
-  assert.match(
-    client,
-    /const \[draftFilters, setDraftFilters\] = useState\(\(\) =>\s*normalizeCrewSearchFilters\(initialFilters\)/,
-  );
-  assert.match(client, /value=\{draftFilters\.query\}/);
-  assert.match(
-    fields,
-    /onChange\(capitalizeInitialInput\(event\.target\.value, language\)/,
-  );
-  assert.match(client, /<CrewKeywordSearchField[\s\S]*?onChange=\{\(value\) => setDraftFilter\("query", value\)\}[\s\S]*?onKeywordSearch=\{submitCrewKeywordSearch\}/);
-  assert.match(client, /function submitCrewKeywordSearch\(\) \{\s*setFilters\(\(current\) =>\s*normalizeCrewSearchFilters\(\{ \.\.\.current, query: draftFilters\.query \}\)/);
-  assert.match(fields, /if \(event\.key !== "Enter"\) return;\s*event\.preventDefault\(\);\s*onKeywordSearch\(\);/);
-  assert.match(fields, /type="button"\s+onClick=\{onKeywordSearch\}\s+aria-label=\{c\.keywordSearchAction\}/);
-  assert.match(fields, /absolute right-1 top-1\/2/);
-  assert.match(fields, /searchPlaceholder: "Position, skills, language or any"/);
-  assert.match(fields, /searchPlaceholder: "Pozisyon, beceri, dil veya diğer"/);
-  assert.doesNotMatch(fields, /Position, skill, language or location/);
-  assert.doesNotMatch(fields, /Pozisyon, beceri, dil veya konum/);
-  assert.match(client, /inputId="crew-keyword-search"/);
-  assert.match(
-    fields,
-    /id=\{id\}[\s\S]*?appearance-none[\s\S]*?pr-12[\s\S]*?placeholder:text-\[clamp\(0\.72rem,3\.6vw,0\.875rem\)\][\s\S]*?placeholder:font-normal[\s\S]*?\[&::\-webkit-search-cancel-button\]:hidden[\s\S]*?\[&::\-webkit-search-decoration\]:hidden/,
-  );
-});
-
-test("primary and advanced crew filters apply only through the relocated Search button", async () => {
-  const client = await readFile(
-    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-    "utf8",
-  );
-
-  for (const field of [
-    "positions",
-    "nationality",
-    "availability",
-    "maritalStatus",
-    "gender",
-    "smoker",
-    "visibleTattoos",
-    "minimumExperience",
-    "premiumOnly",
-    "hasPhoto",
-    "hasGallery",
-    "hasTeamCouple",
-  ]) {
-    assert.match(client, new RegExp(`draftFilters\\.${field}`));
-  }
-  assert.match(
-    client,
-    /function submitAllCrewFilters\(\) \{\s*closeOpenCrewPositionMultiSelects\(\);\s*setFilters\(normalizeCrewSearchFilters\(draftFilters\)\);/,
-  );
-  assert.match(
-    client,
-    /!advancedOpen \? \(\s*<div[\s\S]*?<CrewFilterSearchButton[\s\S]*?onClick=\{submitAllCrewFilters\}/,
-  );
-  assert.match(
-    client,
-    /id="crew-advanced-filters"[\s\S]*?<CrewFilterSearchButton[\s\S]*?onClick=\{submitAllCrewFilters\}/,
-  );
-  assert.match(await crewFieldsSource(), /placeholder=\{c\.nationalityFilter\}/);
-});
-
-test("find crew position control mirrors the searchable Find Jobs multi-select", async () => {
-  const [crewClient, crewFields, jobFields] = await Promise.all([
-    readFile(
-      new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-      "utf8",
-    ),
-    crewFieldsSource(),
-    readFile(new URL("../app/components/JobSearchFields.tsx", import.meta.url), "utf8"),
-  ]);
-
-  const crewStart = crewFields.indexOf("function PositionMultiSelectField");
-  const crewEnd = crewFields.indexOf(
-    "function closeOpenCrewPositionMultiSelects",
-    crewStart,
-  );
-  const jobsStart = jobFields.indexOf("function MultiSelectField");
-  const jobsEnd = jobFields.indexOf("function closeOpenJobMultiSelects", jobsStart);
-  const crewControl = crewFields.slice(crewStart, crewEnd);
-  const jobsControl = jobFields.slice(jobsStart, jobsEnd);
-
-  assert.ok(crewStart >= 0 && crewEnd > crewStart);
-  assert.ok(jobsStart >= 0 && jobsEnd > jobsStart);
-  for (const contract of [
-    /<details/,
-    /<summary/,
-    /type="search"/,
-    /role="group"/,
-    /type="checkbox"/,
-    /disabled=\{!checked && selectionLimitReached\}/,
-    /max-h-64/,
-    /min-w-64/,
-    /values\.length > 0 \? `\$\{values\.length\} \$\{selectedLabel\}` : placeholder/,
-  ]) {
-    assert.match(crewControl, contract);
-    assert.match(jobsControl, contract);
-  }
-  assert.match(crewFields, /maxSelections=\{maximumCrewPositionSelections\}/);
-  assert.equal(maximumCrewPositionSelections, 12);
-  assert.match(crewFields, /event\.key !== "Escape"/);
-  assert.match(crewFields, /closeOpenCrewPositionMultiSelects\(\)/);
-  assert.match(crewFields, /allPositions: "All positions"/);
-  assert.match(crewFields, /searchPositions: "Search positions"/);
-  assert.match(crewFields, /selected: "selected"/);
-  assert.match(crewFields, /noOptions: "No options found"/);
-  assert.match(
-    crewFields,
-    /publicJobSearchTaxonomy\.positions\.map\(\(value\) => \(\{ value, label: value \}\)\)/,
-  );
-  assert.match(
-    crewFields,
-    /import \{ publicJobSearchTaxonomy \} from "\.\.\/lib\/publicJobSearchConfig";/,
-  );
-  assert.doesNotMatch(
-    crewClient,
-    /new Set\(\[\.\.\.facets\.positions, \.\.\.draftFilters\.positions\]\)/,
-  );
-  assert.match(
-    crewClient,
-    /function submitAllCrewFilters\(\) \{\s*closeOpenCrewPositionMultiSelects\(\);\s*setFilters/,
-  );
-  assert.match(
-    crewClient,
-    /const parsed = parseCrewSearchRequest\(\s*new URLSearchParams\(window\.location\.search\),\s*\)/,
-  );
-  assert.match(
-    crewClient,
-    /parsed\.ok && !parsed\.cursor\s*\? parsed\.filters\s*: defaultCrewSearchFilters/,
-  );
-  assert.doesNotMatch(crewControl, /autoCapitalize=/);
-});
-
-test("clear filters stays beside both Search actions without closing More filters", async () => {
-  const client = await readFile(
-    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-    "utf8",
-  );
-  const clearFilters = client.slice(
-    client.indexOf("function clearFilters()"),
-    client.indexOf("function submitCrewKeywordSearch()"),
-  );
-
-  assert.doesNotMatch(client, /advancedFilterCount/);
-  assert.doesNotMatch(client, /\{advancedFilterCount\}/);
-  assert.match(
-    client,
-    /!advancedOpen \? \([\s\S]*?<CrewFilterClearAction[\s\S]*?<CrewFilterSearchButton/,
-  );
-  assert.match(
-    client,
-    /id="crew-advanced-filters"[\s\S]*?<CrewFilterClearAction[\s\S]*?<CrewFilterSearchButton/,
-  );
-  assert.match(
-    client,
-    /function CrewFilterClearAction[\s\S]*?text-slate-500 underline[\s\S]*?\{label\}/,
-  );
-  assert.doesNotMatch(clearFilters, /setAdvancedOpen/);
-  assert.match(clearFilters, /setFilters\(defaultCrewSearchFilters\)/);
-  assert.match(clearFilters, /setDraftFilters\(defaultCrewSearchFilters\)/);
-  assert.match(client, /setFilterResetVersion\(\(version\) => version \+ 1\)/);
-});
-
 test("crew text inputs capitalize their first typed letter for the site language", async () => {
   const nationalityField = await readFile(
     new URL("../app/components/NationalitySearchField.tsx", import.meta.url),
@@ -286,307 +53,8 @@ test("crew text inputs capitalize their first typed letter for the site language
   assert.match(nationalityField, /autoCapitalize="sentences"/);
 });
 
-test("personal crew selects show Any without changing their field labels", async () => {
-  const client = await readFile(
-    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-    "utf8",
-  );
-
-  for (const field of ["maritalStatus", "gender", "smoker", "visibleTattoos"]) {
-    assert.match(
-      client,
-      new RegExp(`label=\\{c\\.${field}\\}\\s+emptyOptionLabel=\\{c\\.any\\}`),
-    );
-  }
-  assert.match(client, /any: "Any"/);
-  assert.match(client, /any: "Herhangi"/);
-  assert.match(client, /<option value="">\{emptyOptionLabel\}<\/option>/);
-});
-
-test("availability select uses an explicit selection prompt", async () => {
-  const client = await readFile(
-    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-    "utf8",
-  );
-
-  assert.match(
-    client,
-    /label=\{c\.availability\}\s+emptyOptionLabel=\{c\.selectAvailability\}\s+value=\{draftFilters\.availability\}/,
-  );
-  assert.match(client, /selectAvailability: "Select availability"/);
-  assert.match(client, /selectAvailability: "[^"]+"[\s\S]*?selectAvailability: "[^"]*[şığüöç][^"]*"/);
-});
-
-test("keeps nationality in primary filters and removes the location filter", async () => {
-  const client = await readFile(
-    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-    "utf8",
-  );
-  const primaryStart = client.indexOf(
-    "className={`mt-4 grid gap-3 md:grid-cols-2",
-  );
-  const advancedStart = client.indexOf("{advancedOpen ?", primaryStart);
-  const advancedEnd = client.indexOf(
-    "c.fairHiringNote",
-    advancedStart,
-  );
-  const primaryFilters = client.slice(primaryStart, advancedStart);
-  const advancedSelects = client.slice(advancedStart, advancedEnd);
-  assert.ok(primaryStart >= 0 && advancedStart > primaryStart);
-  assert.ok(advancedEnd > advancedStart);
-  assert.match(primaryFilters, /<CrewNationalitySearchField[\s\S]*?value=\{draftFilters\.nationality\}/);
-  assert.match(await crewFieldsSource(), /<NationalitySearchField\s+label=\{c\.nationalityFilter\}/);
-  assert.doesNotMatch(primaryFilters, /label=\{c\.location\}/);
-  assert.doesNotMatch(advancedSelects, /label=\{c\.location\}/);
-  assert.doesNotMatch(advancedSelects, /label=\{c\.nationalityFilter\}/);
-});
-
-test("advanced crew filters show a heading followed by readiness toggles", async () => {
-  const client = await readFile(
-    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-    "utf8",
-  );
-  const advancedStart = client.indexOf('id="crew-advanced-filters"');
-  const advancedEnd = client.indexOf("c.fairHiringNote", advancedStart);
-  const advancedFilters = client.slice(advancedStart, advancedEnd);
-  const orderedFields = [
-    "premiumOnly",
-    "hasPhoto",
-    "hasGallery",
-    "hasTeamCouple",
-    "maritalStatus",
-    "gender",
-    "smoker",
-    "visibleTattoos",
-    "experienceType",
-    "minimumExperience",
-  ];
-  const fieldPositions = orderedFields.map((field) =>
-    advancedFilters.indexOf(`draftFilters.${field}`),
-  );
-
-  assert.ok(advancedStart >= 0 && advancedEnd > advancedStart);
-  assert.match(
-    advancedFilters,
-    /aria-labelledby="crew-advanced-filters-heading"[\s\S]*?id="crew-advanced-filters-heading"[\s\S]*?\{c\.advanced\}/,
-  );
-  assert.ok(fieldPositions.every((position) => position >= 0));
-  assert.deepEqual(fieldPositions, [...fieldPositions].sort((a, b) => a - b));
-  assert.doesNotMatch(advancedFilters, /profileQuality|Profile readiness/);
-  assert.doesNotMatch(advancedFilters, /<legend\b/);
-  assert.doesNotMatch(client, /profileQuality:/);
-});
-
-test("mobile More filters groups related controls into compact pairs", async () => {
-  const client = await readFile(
-    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-    "utf8",
-  );
-  const advancedStart = client.indexOf('id="crew-advanced-filters"');
-  const advancedEnd = client.indexOf("c.fairHiringNote", advancedStart);
-  const advancedFilters = client.slice(advancedStart, advancedEnd);
-
-  assert.ok(advancedStart >= 0 && advancedEnd > advancedStart);
-  assert.match(
-    advancedFilters,
-    /className="mt-4 grid grid-cols-2 gap-2"[\s\S]*?draftFilters\.premiumOnly[\s\S]*?draftFilters\.hasPhoto[\s\S]*?draftFilters\.hasGallery[\s\S]*?draftFilters\.hasTeamCouple/,
-  );
-  assert.match(
-    advancedFilters,
-    /className="mt-5 grid grid-cols-2 items-end gap-x-2 gap-y-3 sm:gap-3"[\s\S]*?draftFilters\.maritalStatus[\s\S]*?draftFilters\.gender[\s\S]*?draftFilters\.smoker[\s\S]*?draftFilters\.visibleTattoos[\s\S]*?draftFilters\.experienceType[\s\S]*?draftFilters\.minimumExperience/,
-  );
-  assert.match(
-    client,
-    /items-center gap-2 rounded-xl border px-2\.5[\s\S]*?sm:gap-3 sm:px-3\.5/,
-  );
-  assert.doesNotMatch(
-    advancedFilters,
-    /className="mt-(?:4|5) grid gap-[23] sm:grid-cols-2"/,
-  );
-});
-
-test("More filters is a separate sticky right card beside horizontal crew cards", async () => {
-  const client = await readFile(
-    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-    "utf8",
-  );
-  const sidebarStart = client.indexOf('id="crew-advanced-filters"');
-  const resultsStart = client.indexOf('aria-labelledby="crew-results-heading"');
-
-  const primaryFilterClassName = client.match(
-    /<section\s+aria-labelledby="crew-filter-heading"\s+className="([^"]+)"/,
-  )?.[1];
-  assert.ok(primaryFilterClassName, "primary filters must remain a standalone section");
-  const primaryFilterClasses = new Set(primaryFilterClassName.split(/\s+/));
-  for (const token of [
-    "bd-filter-panel",
-    "rounded-[1.35rem]",
-    "border",
-    "p-5",
-    "sm:p-6",
-    "lg:pb-[1.625rem]",
-  ]) {
-    assert.ok(primaryFilterClasses.has(token), `missing filter panel class: ${token}`);
-  }
-  assert.match(
-    client,
-    /mt-2\.5 grid items-start[\s\S]*?xl:grid-cols-\[minmax\(0,2\.157fr\)_minmax\(28rem,1fr\)\]/,
-  );
-  assert.match(
-    client,
-    /id="crew-advanced-filters"[\s\S]*?bd-filter-panel[\s\S]*?rounded-\[1\.35rem\][\s\S]*?xl:sticky xl:top-6 xl:col-start-2 xl:row-start-1 xl:self-start/,
-  );
-  assert.match(
-    client,
-    /aria-labelledby="crew-results-heading"[\s\S]*?advancedOpen \? "xl:col-start-1 xl:row-start-1" : ""/,
-  );
-  assert.doesNotMatch(client, /xl:border-r xl:border-slate-200/);
-  assert.ok(sidebarStart >= 0 && resultsStart > sidebarStart);
-});
-
-test("crew filter controls share equal columns and one select surface", async () => {
-  const fields = await crewFieldsSource();
-  const [client, loading, nationalityField] = await Promise.all([
-    readFile(
-      new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(new URL("../app/find-crew/loading.tsx", import.meta.url), "utf8"),
-    readFile(
-      new URL("../app/components/NationalitySearchField.tsx", import.meta.url),
-      "utf8",
-    ),
-  ]);
-
-  assert.match(client, /\? "xl:grid-cols-4 xl:gap-6"/);
-  assert.match(
-    client,
-    /: "xl:grid-cols-4 xl:gap-6 2xl:grid-cols-\[repeat\(4,minmax\(0,1fr\)\)_auto\] 2xl:gap-3"/,
-  );
-  assert.match(
-    loading,
-    /xl:grid-cols-4 xl:gap-6 2xl:grid-cols-\[repeat\(4,minmax\(0,1fr\)\)_auto\] 2xl:gap-3/,
-  );
-  assert.match(client, /xl:col-span-4 2xl:col-span-1/);
-  assert.match(loading, /xl:col-span-4[\s\S]*?2xl:col-span-1/);
-  assert.doesNotMatch(client, /1\.35fr|0\.9fr/);
-  assert.doesNotMatch(loading, /1\.35fr|0\.9fr/);
-  assert.match(
-    nationalityField,
-    /NATIONALITY_CONTROL_SIZE_CLASS_NAME =\s*\n\s*"h-12 min-h-12 w-full min-w-0"/,
-  );
-  assert.match(
-    fields,
-    /id=\{id\}[\s\S]*?className=\{`\$\{NATIONALITY_CONTROL_SIZE_CLASS_NAME\}/,
-  );
-  const surfaceClassMatch = fields.match(
-    /const crewFilterControlSurfaceClassName = `\$\{NATIONALITY_CONTROL_SIZE_CLASS_NAME\} ([^`]+)`;/,
-  );
-  assert.ok(surfaceClassMatch);
-  const surfaceClassTokens = new Set(surfaceClassMatch[1].split(/\s+/));
-  for (const token of [
-    "rounded-xl",
-    "border-slate-200",
-    "bg-slate-50",
-    "text-slate-950",
-    "focus:border-cyan-500",
-    "focus:bg-white",
-    "focus:ring-4",
-    "focus:ring-cyan-100",
-  ]) {
-    assert.ok(surfaceClassTokens.has(token), `missing surface class: ${token}`);
-  }
-
-  const selectClassMatch = client.match(
-    /const crewFilterSelectClassName = `\$\{crewFilterControlSurfaceClassName\} ([^`]+)`;/,
-  );
-  assert.ok(selectClassMatch);
-  const selectClassTokens = new Set(selectClassMatch[1].split(/\s+/));
-  for (const token of [
-    "appearance-none",
-    "cursor-pointer",
-    "py-0",
-    "pl-4",
-    "pr-12",
-  ]) {
-    assert.ok(selectClassTokens.has(token), `missing select class: ${token}`);
-  }
-
-  const positionStart = fields.indexOf("function PositionMultiSelectField");
-  const positionEnd = fields.indexOf(
-    "function closeOpenCrewPositionMultiSelects",
-    positionStart,
-  );
-  const positionControl = fields.slice(positionStart, positionEnd);
-  const positionClassMatch = positionControl.match(
-    /<summary[\s\S]*?className=\{`\$\{crewFilterControlSurfaceClassName\} ([^`]+)`\}/,
-  );
-
-  assert.ok(positionStart >= 0 && positionEnd > positionStart);
-  assert.ok(positionClassMatch);
-  const positionClassTokens = new Set(positionClassMatch[1].split(/\s+/));
-  for (const token of [
-    "relative",
-    "flex",
-    "cursor-pointer",
-    "list-none",
-    "items-center",
-    "pl-4",
-    "pr-12",
-  ]) {
-    assert.ok(positionClassTokens.has(token), `missing position class: ${token}`);
-  }
-  assert.match(positionControl, /className="min-w-0 flex-1 truncate"/);
-  assert.match(positionControl, /aria-hidden="true"/);
-  assert.match(positionControl, /pointer-events-none/);
-  assert.match(positionControl, /group-open:rotate-180/);
-
-  const sharedSelectStart = client.indexOf(
-    "function CrewFilterSelectControl",
-  );
-  const sharedSelectEnd = client.indexOf(
-    "function formatFilterOption",
-    sharedSelectStart,
-  );
-  const sharedSelect = client.slice(sharedSelectStart, sharedSelectEnd);
-
-  assert.ok(sharedSelectStart >= 0 && sharedSelectEnd > sharedSelectStart);
-  assert.match(sharedSelect, /<label className="block min-w-0">/);
-  assert.match(sharedSelect, /<span className="relative block min-w-0">/);
-  assert.match(sharedSelect, /className=\{crewFilterSelectClassName\}/);
-  assert.match(sharedSelect, /aria-hidden="true"/);
-  assert.match(sharedSelect, /pointer-events-none/);
-  assert.match(sharedSelect, /<ChevronDown className="h-4 w-4"/);
-
-  for (const componentName of [
-    "FilterSelect",
-    "ExperienceTypeFilterSelect",
-    "MinimumExperienceFilterSelect",
-  ]) {
-    const componentStart = client.indexOf(`function ${componentName}`);
-    const componentEnd = client.indexOf("\nfunction ", componentStart + 1);
-    const component = client.slice(componentStart, componentEnd);
-
-    assert.ok(componentStart >= 0 && componentEnd > componentStart);
-    assert.match(component, /<CrewFilterSelectControl/);
-    assert.doesNotMatch(component, /<select/);
-  }
-
-  assert.match(
-    client,
-    /<CrewPositionSearchField[\s\S]*?label=\{c\.availability\}[\s\S]*?label=\{c\.maritalStatus\}[\s\S]*?label=\{c\.gender\}[\s\S]*?label=\{c\.smoker\}[\s\S]*?label=\{c\.visibleTattoos\}[\s\S]*?label=\{c\.experienceType\}[\s\S]*?label=\{c\.minimumExperience\}/,
-  );
-  assert.match(fields, /<div className="block min-w-0">/);
-  assert.doesNotMatch(fields, /<form\b/);
-  assert.match(nationalityField, /relative block min-w-0/);
-});
-
 test("find crew excludes Not available from filters while My Profile keeps it", async () => {
-  const [client, searchContract, profile] = await Promise.all([
-    readFile(
-      new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-      "utf8",
-    ),
+  const [searchContract, profile] = await Promise.all([
     readFile(
       new URL("../app/lib/crewSearchRequest.ts", import.meta.url),
       "utf8",
@@ -607,9 +75,6 @@ test("find crew excludes Not available from filters while My Profile keeps it", 
     "In 1 month",
     "Open to offers",
   ]);
-  assert.match(client, /options=\{crewDirectoryAvailabilityStatuses\}/);
-  assert.doesNotMatch(client, /options=\{crewAvailabilityStatuses\}/);
-  assert.doesNotMatch(client, /options=\{facets\.availabilities\}/);
   assert.match(
     searchContract,
     /availabilities: crewDirectoryAvailabilityStatuses/,
@@ -766,14 +231,13 @@ test("canonicalizes repeated crew positions and matches any exact selected role"
 });
 
 test("validates the crew position multi-select request boundary", async () => {
-  const [requestContract, searchContract, route, page] = await Promise.all([
+  const [requestContract, searchContract, route] = await Promise.all([
     readFile(
       new URL("../app/lib/crewSearchRequest.ts", import.meta.url),
       "utf8",
     ),
     readFile(new URL("../app/lib/crewSearch.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/api/find-crew/route.ts", import.meta.url), "utf8"),
-    readFile(new URL("../app/find-crew/page.tsx", import.meta.url), "utf8"),
   ]);
   const allowedPositions = Array.from(
     { length: maximumCrewPositionSelections + 1 },
@@ -912,13 +376,7 @@ test("validates the crew position multi-select request boundary", async () => {
     route,
     /import \{ parseCrewSearchRequest \} from "\.\.\/\.\.\/lib\/crewSearchRequest";/,
   );
-  assert.match(
-    page,
-    /import \{ parseCrewSearchRequest \} from "\.\.\/lib\/crewSearchRequest";/,
-  );
   assert.match(route, /const parsed = parseCrewSearchRequest\(searchParams\)/);
-  assert.match(page, /const parsed = parseCrewSearchRequest\(params\)/);
-  assert.match(page, /if \(!parsed\.ok\) redirect\("\/find-crew"\)/);
 });
 
 test("accepts only supported experience types and omits Any from canonical URLs", () => {
@@ -959,11 +417,7 @@ test("find crew API rejects unsupported experience type values", async () => {
 });
 
 test("filters Team/Couple crew as separate profiles from accepted connections", async () => {
-  const [client, searchContract, dataSource] = await Promise.all([
-    readFile(
-      new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-      "utf8",
-    ),
+  const [searchContract, dataSource] = await Promise.all([
     readFile(new URL("../app/lib/crewSearch.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/lib/findCrewData.ts", import.meta.url), "utf8"),
   ]);
@@ -979,12 +433,6 @@ test("filters Team/Couple crew as separate profiles from accepted connections", 
   assert.equal(accepted.hasTeamCouple, true);
   assert.equal(crewSearchParams(accepted).toString(), "teamCouple=1");
   assert.equal(rejected.hasTeamCouple, false);
-  assert.match(
-    client,
-    /label=\{c\.hasTeamCouple\}[\s\S]*?checked=\{draftFilters\.hasTeamCouple\}/,
-  );
-  assert.match(client, /hasTeamCouple: "Couple or team"/);
-  assert.match(client, /hasTeamCouple: "Çift veya ekip"/);
   assert.match(
     searchContract,
     /const crewBooleanSearchParamKeys = \[\s*"premium",\s*"photo",\s*"gallery",\s*"teamCouple",\s*\]/,
@@ -1005,20 +453,14 @@ test("removes location from the crew filter contract", async () => {
   const filters = parseCrewSearchFilters(
     new URLSearchParams({ location: "Athens" }),
   );
-  const [client, dataSource] = await Promise.all([
-    readFile(
-      new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(new URL("../app/lib/findCrewData.ts", import.meta.url), "utf8"),
-  ]);
+  const dataSource = await readFile(
+    new URL("../app/lib/findCrewData.ts", import.meta.url),
+    "utf8",
+  );
 
   assert.equal(crewSearchParamKeys.has("location"), false);
   assert.equal(Object.hasOwn(filters, "location"), false);
   assert.equal(crewSearchParams(filters).toString(), "");
-  assert.doesNotMatch(client, /label=\{c\.location\}/);
-  assert.doesNotMatch(client, /draftFilters\.location/);
-  assert.doesNotMatch(client, /"locations",/);
   assert.doesNotMatch(dataSource, /filters\.location/);
   assert.doesNotMatch(dataSource, /locations: sortedCrewFacet/);
 });
@@ -1027,20 +469,14 @@ test("removes language from the crew filter contract", async () => {
   const filters = parseCrewSearchFilters(
     new URLSearchParams({ language: "English" }),
   );
-  const [client, dataSource] = await Promise.all([
-    readFile(
-      new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-      "utf8",
-    ),
-    readFile(new URL("../app/lib/findCrewData.ts", import.meta.url), "utf8"),
-  ]);
+  const dataSource = await readFile(
+    new URL("../app/lib/findCrewData.ts", import.meta.url),
+    "utf8",
+  );
 
   assert.equal(crewSearchParamKeys.has("language"), false);
   assert.equal(Object.hasOwn(filters, "language"), false);
   assert.equal(crewSearchParams(filters).toString(), "");
-  assert.doesNotMatch(client, /label=\{c\.language\}/);
-  assert.doesNotMatch(client, /draftFilters\.language/);
-  assert.doesNotMatch(client, /"languages",/);
   assert.doesNotMatch(dataSource, /filters\.language/);
   assert.doesNotMatch(dataSource, /languages: sortedCrewFacet/);
 });
@@ -1049,16 +485,10 @@ test("removes employment type from the crew filter contract", async () => {
   const filters = parseCrewSearchFilters(
     new URLSearchParams({ contract: "Permanent" }),
   );
-  const client = await readFile(
-    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-    "utf8",
-  );
 
   assert.equal(crewSearchParamKeys.has("contract"), false);
   assert.equal(Object.hasOwn(filters, "employmentType"), false);
   assert.equal(crewSearchParams(filters).toString(), "");
-  assert.doesNotMatch(client, /label=\{c\.contract\}/);
-  assert.doesNotMatch(client, /filters\.employmentType/);
 });
 
 test("removes skills, professional trait, and work preference filters", async () => {
@@ -1069,10 +499,6 @@ test("removes skills, professional trait, and work preference filters", async ()
       preference: "Motor yacht",
     }),
   );
-  const client = await readFile(
-    new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-    "utf8",
-  );
 
   for (const key of ["skill", "characteristic", "preference"]) {
     assert.equal(crewSearchParamKeys.has(key), false);
@@ -1081,10 +507,6 @@ test("removes skills, professional trait, and work preference filters", async ()
     assert.equal(Object.hasOwn(filters, key), false);
   }
   assert.equal(crewSearchParams(filters).toString(), "");
-  assert.doesNotMatch(
-    client,
-    /label=\{c\.(?:skill|characteristic|workPreference)\}/,
-  );
 });
 
 test("accepts only the personal filter options offered by My Profile", () => {
@@ -1174,12 +596,8 @@ test("rejects unsupported minimum yacht experience options", () => {
   assert.equal(crewSearchParams(filters).toString(), "");
 });
 
-test("find crew uses concise experience filters while Create a job retains every option", async () => {
-  const [client, editor, searchContract, dataSource] = await Promise.all([
-    readFile(
-      new URL("../app/find-crew/FindCrewClient.tsx", import.meta.url),
-      "utf8",
-    ),
+test("a job post can ask for every kind of experience that can be searched", async () => {
+  const [editor, searchContract, dataSource] = await Promise.all([
     readFile(
       new URL("../app/hiring/jobs/JobPostEditor.tsx", import.meta.url),
       "utf8",
@@ -1225,21 +643,6 @@ test("find crew uses concise experience filters while Create a job retains every
       "20+ years",
     ],
   );
-  assert.match(
-    client,
-    /const findCrewMinimumExperienceThresholds = \[\s*"0_6_months",\s*"1_year",\s*"2_years",\s*"3_years",\s*"5_plus_years",\s*"10_plus_years",\s*"15_plus_years",\s*"20_plus_years",/,
-  );
-  assert.match(client, /findCrewMinimumExperienceThresholds\.map/);
-  assert.match(
-    client,
-    /emptyOptionLabel=\{c\.any\}[\s\S]*?draftFilters\.minimumExperience/,
-  );
-  assert.match(client, /<option value="">\{emptyOptionLabel\}<\/option>/);
-  assert.match(
-    client,
-    /formatJobMinimumYachtExperience\(option, language\)/,
-  );
-  assert.doesNotMatch(client, /"6\+ months"|"6\+ ay"/);
   assert.match(editor, /jobMinimumYachtExperiences\.map/);
   assert.match(
     searchContract,

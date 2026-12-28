@@ -127,12 +127,56 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
+        source: "/language-trial/:language(en|tr)/:path*",
+        destination: "/language-trial/:path*",
+        permanent: false,
+      },
+      {
         source: "/:path*",
         has: [{ type: "host", value: "bluedeck.app" }],
         destination: "https://www.bluedeck.app/:path*",
         permanent: true,
       },
     ];
+  },
+  // One address, answered in the language somebody has chosen, otherwise in
+  // the one of their browser. For now only for the trial.
+  async rewrites() {
+    const source = "/language-trial/:path*";
+    const chosen = (value: string) =>
+      ({ type: "cookie", key: "language", value }) as const;
+    const turkishBrowser = {
+      type: "header",
+      key: "accept-language",
+      value: "[Tt][Rr](?:[-,;].*)?",
+    } as const;
+    return {
+      beforeFiles: [
+        {
+          source,
+          has: [chosen("tr")],
+          destination: "/language-trial/tr/:path*",
+        },
+        {
+          source,
+          has: [chosen("en")],
+          destination: "/language-trial/en/:path*",
+        },
+        {
+          source,
+          has: [turkishBrowser],
+          missing: [chosen("en|tr")],
+          destination: "/language-trial/tr/:path*",
+        },
+        {
+          source,
+          missing: [chosen("en|tr"), turkishBrowser],
+          destination: "/language-trial/en/:path*",
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
   },
   async headers() {
     return [

@@ -1,4 +1,15 @@
-import React from "react";
+import { React } from "./loadModule.mjs";
+
+/** Every element a component has returned, also those inside a field. */
+export function partsOf(node) {
+  if (Array.isArray(node)) return node.flatMap(partsOf);
+  if (!node?.props) return [];
+  const { children } = node.props;
+  return [
+    node,
+    ...partsOf(typeof children === "function" ? children({}) : children),
+  ];
+}
 
 const differs = (before, after) =>
   !before || !after || after.some((value, i) => !Object.is(value, before[i]));
@@ -30,6 +41,7 @@ export function stage() {
       ];
     },
     useRef: (initial) => place(() => ({ current: initial })),
+    useId: () => `id-${drawn.places.indexOf(place(() => ({})))}`,
     useMemo(make, needs) {
       const memo = place(() => ({}));
       if (differs(memo.needs, needs)) {
@@ -42,8 +54,8 @@ export function stage() {
       const { after } = drawn;
       const running = place(() => ({ isEffect: true }));
       if (!differs(running.needs, needs)) return;
-      running.needs = needs;
       after.push(() => {
+        running.needs = needs;
         running.end?.();
         running.end = effect();
       });
@@ -73,7 +85,9 @@ export function stage() {
           drawn = part;
           shown = hook();
           drawn = null;
-          for (const run of part.after.splice(0)) run();
+          const effects = part.after.splice(0);
+          // What changes a state while it is drawn is drawn anew first.
+          if (!again) for (const run of effects) run();
         }
         busy = false;
       }

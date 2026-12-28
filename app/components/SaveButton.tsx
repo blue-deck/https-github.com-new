@@ -106,7 +106,6 @@ export function SaveButton({
         {...props}
         icon={Bookmark}
         label={saved ? c.remove : c.save}
-        outlined
         aria-pressed={pressed}
       />
     );

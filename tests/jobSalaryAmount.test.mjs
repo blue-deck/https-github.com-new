@@ -20,6 +20,14 @@ test("salary input groups whole-number amounts with dots", () => {
   );
 });
 
+test("an English page shows the amount with commas", () => {
+  assert.equal(formatJobSalaryAmountInput("1.000.000", "en"), "1,000,000");
+  assert.equal(formatJobSalaryAmountInput(3_500, "en"), "3,500");
+  assert.equal(formatJobSalaryAmountInput(3_500, "tr"), "3.500");
+  assert.equal(formatJobSalaryAmountInput("", "en"), "");
+  assert.equal(normalizeJobSalaryAmountInput("3,500"), "3.500");
+});
+
 test("salary input normalizes typing and caps the visible amount", () => {
   assert.equal(normalizeJobSalaryAmountInput(""), "");
   assert.equal(normalizeJobSalaryAmountInput("00010"), "10");

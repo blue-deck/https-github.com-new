@@ -663,4 +663,10 @@ export const reviewedTurkishPhrases: Record<string, string> = {
   "Native": "Ana dil",
   "Advanced": "İleri",
   "Intermediate": "Orta",
+  "Italian": "İtalyanca",
+  "Croatian": "Hırvatça",
+  "Montenegrin": "Karadağca",
+  "Albanian": "Arnavutça",
+  "Romanian": "Rumence",
+  "Danish": "Danca",
 };

@@ -1,6 +1,8 @@
 import { ChevronRight, ExternalLink, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
+import { LinkHint } from "./LinkHint";
+import { deeper } from "./PageMotion";
 import { Photo } from "./Photo";
 import styles from "./ui.module.css";
 
@@ -133,8 +135,13 @@ export function Row({
   if ("href" in target && target.href) {
     return (
       <li>
-        <Link href={target.href} className={styles.row}>
+        <Link
+          href={target.href}
+          className={styles.row}
+          transitionTypes={deeper}
+        >
           {content}
+          <LinkHint />
           <ChevronRight size={19} aria-hidden />
         </Link>
       </li>
