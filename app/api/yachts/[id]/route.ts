@@ -47,9 +47,8 @@ export async function GET(request: Request, context: RouteContext) {
       .eq("yacht_id", yacht.id);
 
   try {
-    const [cards, crew, waiting, open, late, finished, documents] =
+    const [crew, waiting, open, late, finished, documents] =
       await Promise.all([
-        yachtCards(service, [yacht]),
         loadYachtCrew(service, yacht.id),
         service
           .from("crew_invitations")
@@ -77,7 +76,7 @@ export async function GET(request: Request, context: RouteContext) {
     );
     return privateNextResponse.json({
       ok: true,
-      yacht: cards[0],
+      yacht: yachtCards([yacht])[0],
       summary: {
         crew: crew.length,
         crewWithExpiredPapers: crewPapers.filter((state) => state === "expired")

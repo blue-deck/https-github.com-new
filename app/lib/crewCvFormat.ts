@@ -41,12 +41,6 @@ export function primaryPosition(profile: CrewCvRow) {
   return stringArray(profile.current_positions)[0] || text(profile, "current_position") || "Yacht Crew";
 }
 
-export function isUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value,
-  );
-}
-
 export function splitExperienceDescription(value: string): { description: string; meta: Record<string, string> } {
   if (!value.startsWith(experienceMetadataPrefix)) return { description: value, meta: {} };
   const lineBreak = value.indexOf("\n");
@@ -78,14 +72,4 @@ export function cvContactHref(kind: "phone" | "email", value: string) {
   return /^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(value)
     ? `mailto:${encodeURIComponent(value).replace(/%40/g, "@")}`
     : undefined;
-}
-
-export function crewCvMediaUrl(
-  crewId: string,
-  kind: "avatar" | "experience" | "portfolio",
-  id?: string,
-) {
-  const search = new URLSearchParams({ kind });
-  if (id) search.set("id", id);
-  return `/api/find-crew/${encodeURIComponent(crewId)}/media?${search.toString()}`;
 }

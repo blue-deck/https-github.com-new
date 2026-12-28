@@ -15,13 +15,6 @@ const allowedImageFits = new Set(["contain", "cover", "inside"]);
 const allowedSameOriginStaticPaths = new Set([
   "/bluedeck-logo-wide-premium-transparent.png",
 ]);
-const uuidPathSegment =
-  "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
-const employerMediaPathPattern = new RegExp(
-  `^/api/employer/job-posts/${uuidPathSegment}/applications/${uuidPathSegment}/media$`,
-  "i",
-);
-const findCrewMediaPathPattern = /^\/api\/find-crew\/[A-Z0-9_-]{1,64}\/media$/i;
 const privateResponseHeaders = {
   "Cache-Control": "private, no-store, max-age=0",
   "Cross-Origin-Resource-Policy": "same-origin",
@@ -200,15 +193,9 @@ function isAllowedCvImageSource(imageUrl: URL, requestUrl: URL) {
 }
 
 function isAllowedSameOriginMediaPath(imageUrl: URL) {
-  if (/^\/api\/cv-image\/?$/.test(imageUrl.pathname)) return false;
-
-  if (allowedSameOriginStaticPaths.has(imageUrl.pathname)) {
-    return imageUrl.search === "";
-  }
-
   return (
-    findCrewMediaPathPattern.test(imageUrl.pathname) ||
-    employerMediaPathPattern.test(imageUrl.pathname)
+    allowedSameOriginStaticPaths.has(imageUrl.pathname) &&
+    imageUrl.search === ""
   );
 }
 

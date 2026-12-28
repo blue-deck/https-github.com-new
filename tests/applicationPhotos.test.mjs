@@ -1,182 +1,116 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import sharp from "sharp";
+import { applicationRow, crew, memberRow } from "./helpers/jobs.mjs";
 import { fakeDatabase, loadModule } from "./helpers/loadModule.mjs";
+import { fileBehind, hoursOf, meaningOf } from "./helpers/photos.mjs";
 
-const jobId = "20000000-0000-4000-8000-000000000002";
-const applicationId = "30000000-0000-4000-8000-000000000003";
-const memberId = "40000000-0000-4000-8000-000000000004";
-const applicant = "50000000-0000-4000-8000-000000000005";
-const profileId = "60000000-0000-4000-8000-000000000006";
+process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "service";
 
-const { buildEmployerApplicationMediaUrlWithSecret, ...media } = loadModule(
-  "app/lib/jobApplicationMediaPrimitives.ts",
-);
-const settings = {
-  NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
-  SUPABASE_SERVICE_ROLE_KEY: "service",
-  JOB_APPLICATION_MEDIA_SIGNING_SECRET: "a secret of the site, long enough",
-};
-const photo = await sharp({
-  create: { width: 40, height: 40, channels: 3, background: "navy" },
-})
-  .jpeg()
-  .toBuffer();
+const profileId = "40000000-0000-4000-8000-000000000001";
+const somebodyElse = "40000000-0000-4000-8000-000000000009";
+const { loadApplicationCandidateDetails, loadApplicationTeamMembers } =
+  loadModule("app/lib/jobApplicationsServer.ts");
 
 /** What was kept of the applicant when they applied. */
 const kept = (name, more = {}) => ({
-  media_snapshot: { avatar_source: `${profileId}/${name}.jpg`, gallery: [] },
+  candidate_snapshot: { profile: { bio: "" }, experience_years: 2 },
+  media_snapshot: {
+    avatar_source: `${profileId}/${name}.jpg`,
+    gallery: [{ image_url: `${crew}/${name}-deck.jpg` }],
+  },
   captured_at: "2026-12-01T10:00:00+00:00",
   expires_at: "2099-01-01T00:00:00Z",
   purged_at: null,
   ...more,
 });
 
-/** The address of a photo, as a captain finds it in an application. */
-async function show(
-  t,
-  {
-    name = "avatar",
-    status = "submitted",
-    member = kept("avatar"),
-    snapshot,
-    fail,
-    storage = async () =>
-      new Response(photo, { headers: { "content-type": "image/jpeg" } }),
-    change = (address) => address,
-  } = {},
-) {
-  const before = Object.keys(settings).map((key) => [key, process.env[key]]);
-  Object.assign(process.env, settings);
-  t.after(() => {
-    for (const [key, value] of before) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
-  });
-  t.mock.method(console, "error", () => {});
-  const asked = [];
-  t.mock.method(globalThis, "fetch", async (address) => {
-    asked.push(new URL(address));
-    return storage();
-  });
+/** The photos a captain is given, in the list and on the application. */
+async function photosOf({ member = kept("then"), snapshot, listed, fail }) {
+  const row = applicationRow();
   const database = fakeDatabase(
     {
-      job_applications: [{ id: applicationId, job_post_id: jobId, status }],
-      job_application_team_members: [
-        {
-          id: memberId,
-          application_id: applicationId,
-          job_post_id: jobId,
-          member_user_id: applicant,
-          crew_profile_id: profileId,
-          is_primary: true,
-          ...member,
-        },
-      ],
+      job_application_team_members: [memberRow(member)],
       job_application_snapshots: snapshot
-        ? [{ application_id: applicationId, ...snapshot }]
+        ? [{ application_id: row.id, ...snapshot }]
         : [],
+      crew_profiles: [],
     },
-    { fail },
-  );
-  database.storage.from = (bucket) => ({
-    createSignedUrls: async (paths) => ({
-      data: paths.map((path) => ({
-        path,
-        signedUrl: `https://example.supabase.co/storage/v1/object/sign/${bucket}/${path}?token=x`,
-      })),
-      error: null,
-    }),
-  });
-  const noted = [];
-  const { GET } = loadModule(
-    "app/api/employer/job-posts/[id]/applications/[applicationId]/media/route.ts",
     {
-      "@supabase/supabase-js": { createClient: () => database },
-      "app/lib/siteErrorStore.ts": {
-        saveSiteError: async (side, { place, message }) =>
-          noted.push(`${place}: ${message}`),
-      },
+      fail,
+      onRpc: () => ({
+        data: listed
+          ? [
+              {
+                profile_id: profileId,
+                user_id: crew,
+                public_crew_id: "3A77719F",
+                avatar_source: `${profileId}/today.jpg`,
+                gallery: [{ image_url: `${profileId}/today-deck.jpg` }],
+              },
+            ]
+          : [],
+        error: null,
+      }),
     },
   );
-  const address = buildEmployerApplicationMediaUrlWithSecret(
-    {
-      jobPostId: jobId,
-      applicationId,
-      memberId,
-      kind: "avatar",
-      revision: media.employerApplicationMediaRevision(
-        member.captured_at,
-        `${profileId}/${name}.jpg`,
-      ),
-    },
-    settings.JOB_APPLICATION_MEDIA_SIGNING_SECRET,
-  );
-  const response = await GET(
-    new Request(change(`https://www.bluedeck.app${address}`)),
-    { params: Promise.resolve({ id: jobId, applicationId }) },
-  );
+  const list = await loadApplicationTeamMembers(database, [row]);
+  const details = await loadApplicationCandidateDetails(database, row);
+  assert.deepEqual([list.ok, details.ok], [true, true]);
   return {
-    status: response.status,
-    type: response.headers.get("content-type"),
-    cache: response.headers.get("cache-control"),
-    asked: asked.map(({ pathname }) => pathname.split("/").pop()),
-    path: asked[0]?.pathname,
-    noted,
+    small: list.members.get(row.id)[0].candidate.profilePhotoUrl,
+    large: details.details.candidate.profilePhotoUrl,
+    gallery: details.details.candidate.galleryPhotos,
   };
 }
+const files = ({ small, large, gallery }) =>
+  [small, large, ...gallery].map((link) => link && fileBehind(link));
 
-test("a captain sees the photo that came with the application", async (t) => {
-  const shown = await show(t);
-  assert.deepEqual([shown.status, shown.type], [200, "image/jpeg"]);
-  assert.match(shown.cache, /private, no-store/);
-  // A small version is enough for a list.
-  assert.match(shown.path, /\/storage\/v1\/render\/image\/sign\//);
-  assert.deepEqual(shown.noted, []);
-});
-
-test("an older copy is shown only where there is no newer one", async (t) => {
-  const newer = await show(t, { name: "newer", snapshot: kept("newer") });
-  assert.deepEqual([newer.status, newer.asked], [200, ["newer.jpg"]]);
-  const outdated = await show(t, { snapshot: kept("newer") });
-  assert.deepEqual([outdated.status, outdated.asked], [404, []]);
-
-  // Without an answer nobody knows, so the older one stays hidden.
-  const unknown = await show(t, { fail: { job_application_snapshots: "XX" } });
-  assert.deepEqual([unknown.status, unknown.asked], [404, []]);
-  assert.deepEqual(unknown.noted, ["applications: photo_not_found_out (XX)"]);
-});
-
-test("nobody else sees it, and nobody sees it for good", async (t) => {
-  for (const options of [
-    { status: "withdrawn" },
-    { member: kept("avatar", { expires_at: "2026-01-01T00:00:00Z" }) },
-    { member: kept("avatar", { purged_at: "2026-12-02T00:00:00Z" }) },
-    // A photo of somebody else in the copy.
-    { name: "x", member: kept(`../${jobId}/x`) },
-    { change: (address) => address.replace(memberId, jobId) },
-    { change: (address) => address.replace(/token=[^&]+/, "token=x") },
-  ]) {
-    const hidden = await show(t, options);
-    assert.deepEqual([hidden.status, hidden.asked], [404, []]);
-    assert.deepEqual(hidden.noted, []);
+test("a captain sees the photos that came with the application", async () => {
+  const photos = await photosOf({});
+  const face = `crew-portfolio/${profileId}/then.jpg`;
+  assert.deepEqual(files(photos), [
+    face,
+    face,
+    `crew-portfolio/${crew}/then-deck.jpg`,
+  ]);
+  for (const link of [photos.small, photos.large, ...photos.gallery]) {
+    // The applicant can take the application back.
+    assert.ok(hoursOf(link) <= 2, link);
+    assert.equal(meaningOf(link).open, false);
   }
 });
 
-test("a storage that does not answer is written down", async (t) => {
-  const refused = await show(t, {
-    storage: async () => new Response("", { status: 503 }),
-  });
-  assert.equal(refused.status, 502);
-  assert.deepEqual(refused.noted, ["applications: photo_not_delivered (503)"]);
-  const silent = await show(t, {
-    storage: async () => {
-      throw new TypeError("fetch failed", { cause: { code: "ECONNRESET" } });
-    },
-  });
-  assert.equal(silent.status, 502);
-  assert.deepEqual(silent.noted, [
-    "applications: photo_not_delivered (ECONNRESET)",
+test("whoever is in Find Crew is shown the way everybody sees them", async () => {
+  const photos = await photosOf({ listed: true });
+  const face = `crew-portfolio/${profileId}/today.jpg`;
+  assert.deepEqual(files(photos), [
+    face,
+    face,
+    `crew-portfolio/${profileId}/today-deck.jpg`,
   ]);
+  assert.equal(meaningOf(photos.small).open, true);
+});
+
+test("a newer copy takes the place of an older one", async () => {
+  const photos = await photosOf({ snapshot: kept("newer") });
+  assert.equal(files(photos)[0], `crew-portfolio/${profileId}/newer.jpg`);
+});
+
+test("photos that are no longer kept, or somebody else's, are not shown", async () => {
+  for (const member of [
+    kept("then", { expires_at: "2026-01-01T00:00:00Z" }),
+    kept("then", { purged_at: "2026-12-02T00:00:00Z" }),
+    kept("then", {
+      media_snapshot: {
+        avatar_source: `${somebodyElse}/then.jpg`,
+        gallery: [{ image_url: `${profileId}/../${somebodyElse}/deck.jpg` }],
+      },
+    }),
+    // Someone who has deleted the account.
+    kept("then", { member_user_id: crew, crew_profile_id: null }),
+  ]) {
+    const { small, large, gallery } = await photosOf({ member });
+    assert.deepEqual([small, large, gallery], ["", "", []]);
+  }
 });

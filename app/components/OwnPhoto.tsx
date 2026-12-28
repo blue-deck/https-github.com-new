@@ -12,7 +12,6 @@ import {
   memberApi,
   memberApiMessage,
 } from "../lib/memberApi";
-import { steadyLink } from "../lib/steadyLinks";
 import { createSafeStoragePath } from "../lib/storage";
 import { FileUploadError, useStoredFiles } from "../lib/storedFiles";
 import { useLanguage } from "./LanguageProvider";
@@ -168,7 +167,8 @@ export function OwnPhoto({
         >
           <Photo
             className={styles.large}
-            link={steadyLink(person.photo)}
+            link={person.photo}
+            size="medium"
             alt={c.open}
           />
         </Dialog>

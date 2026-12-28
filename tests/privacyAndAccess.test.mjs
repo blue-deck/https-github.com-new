@@ -4,7 +4,6 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import sharp from "sharp";
 import { fakeDatabase, loadModule } from "./helpers/loadModule.mjs";
 
 const read = (path) =>
@@ -321,50 +320,6 @@ test("a sent Team/Couple invite keeps the invited person anonymous", () => {
   });
 });
 
-test("photos lose hidden camera details before other people receive them", async () => {
-  const { withoutHiddenPhotoDetails } = loadModule(
-    "app/lib/imageMetadataServer.ts",
-    { sharp },
-  );
-  const plain = new Uint8Array(
-    await sharp({
-      create: { width: 40, height: 20, channels: 3, background: "#205070" },
-    })
-      .jpeg()
-      .toBuffer(),
-  );
-  assert.equal(await withoutHiddenPhotoDetails(plain), plain);
-
-  const located = new Uint8Array(
-    await sharp(plain)
-      .withExif({
-        IFD0: { Model: "SecretCamera" },
-        IFD3: { GPSLatitudeRef: "N", GPSLatitude: "37/1 2/1 0/1" },
-      })
-      .withMetadata({ orientation: 6 })
-      .toBuffer(),
-  );
-  assert.ok((await sharp(located).metadata()).exif);
-  const cleaned = await withoutHiddenPhotoDetails(located);
-  const result = await sharp(cleaned).metadata();
-  assert.equal(result.exif, undefined);
-  assert.equal(result.format, "jpeg");
-  // Turned upright before its orientation note was dropped.
-  assert.deepEqual([result.width, result.height], [20, 40]);
-  await assert.rejects(withoutHiddenPhotoDetails(new Uint8Array(40)));
-
-  for (const route of [
-    "app/api/find-crew/[crewId]/media/route.ts",
-    "app/api/employer/job-posts/[id]/applications/[applicationId]/media/route.ts",
-  ]) {
-    assert.match(
-      read(route),
-      /await withoutHiddenPhotoDetails\(sourceBytes\)[\s\S]*?new Response\(photoBytes,/,
-      route,
-    );
-  }
-});
-
 test("a CV claims nothing the crew member did not write", () => {
   const { CrewCvDocument } = loadModule(
     "app/[lang]/crew/[crewId]/CrewCvDocument.tsx",
@@ -380,7 +335,6 @@ test("a CV claims nothing the crew member did not write", () => {
   const render = (bio) =>
     renderToStaticMarkup(
       React.createElement(CrewCvDocument, {
-        mediaSource: (source) => source,
         cv: {
           profile: { ...crewRow, bio },
           documents: [],

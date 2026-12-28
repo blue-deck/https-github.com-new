@@ -8,7 +8,6 @@ import {
   crewCvApiPath,
   crewCvRedirectPath,
   interpretCrewCvResponse,
-  isPrivateCrewCvMediaUrl,
   type CrewCvResult,
   type CrewCvView,
 } from "../../lib/crewCvClient";
@@ -48,7 +47,7 @@ export type CrewCvState<T> =
   | { kind: "redirecting" }
   | { kind: "not_found" }
   | { kind: "error" }
-  | { kind: "ready"; data: T; authorization: string };
+  | { kind: "ready"; data: T };
 
 // The page shell holds no personal data. It asks the API with the visitor's
 // session and either renders what the server released or leaves the page.
@@ -68,7 +67,7 @@ export function useCrewCv<T>(crewId: string, view: "cv" | "gallery") {
         return;
       }
       if (result.kind === "ready") {
-        setState({ kind: "ready", data: result.data, authorization });
+        setState({ kind: "ready", data: result.data });
       } else {
         setState({ kind: result.kind === "not_found" ? "not_found" : "error" });
       }
@@ -79,62 +78,6 @@ export function useCrewCv<T>(crewId: string, view: "cv" | "gallery") {
   }, [crewId, view]);
 
   return state;
-}
-
-// <img> cannot send a Bearer token, so CV-only photos are fetched with the
-// session and shown from a short-lived in-memory object URL.
-export function usePrivateCrewMedia(sources: string[], authorization: string) {
-  const sourceKey = Array.from(new Set(sources.filter(isPrivateCrewCvMediaUrl))).join("\n");
-  const [resolved, setResolved] = useState<{ key: string; urls: Record<string, string> }>({
-    key: "",
-    urls: {},
-  });
-
-  useEffect(() => {
-    const queue = sourceKey ? sourceKey.split("\n") : [];
-    if (!authorization || queue.length === 0) return;
-    const controller = new AbortController();
-    const created: string[] = [];
-    let active = true;
-
-    async function worker() {
-      while (active && queue.length > 0) {
-        const source = queue.shift() as string;
-        try {
-          const response = await fetch(source, {
-            headers: { Authorization: authorization },
-            cache: "no-store",
-            signal: controller.signal,
-          });
-          if (!response.ok) continue;
-          const blob = await response.blob();
-          if (!active) return;
-          const url = URL.createObjectURL(blob);
-          created.push(url);
-          setResolved((current) => ({
-            key: sourceKey,
-            urls: { ...(current.key === sourceKey ? current.urls : {}), [source]: url },
-          }));
-        } catch {
-          // A missing photo falls back to the placeholder.
-        }
-      }
-    }
-
-    void Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker));
-    return () => {
-      active = false;
-      controller.abort();
-      for (const url of created) URL.revokeObjectURL(url);
-    };
-  }, [sourceKey, authorization]);
-
-  return (source: string) =>
-    isPrivateCrewCvMediaUrl(source)
-      ? resolved.key === sourceKey
-        ? resolved.urls[source] || ""
-        : ""
-      : source;
 }
 
 const statusCopy = {

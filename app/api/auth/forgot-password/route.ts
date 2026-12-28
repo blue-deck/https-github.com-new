@@ -91,10 +91,7 @@ export async function POST(request: NextRequest) {
   });
 
   const recovery = createPasswordRecoveryState(email);
-  if (!recovery) {
-    noteFailure("password-recovery", "secret_not_set_up");
-    return forgotPasswordError("service_unavailable", 503);
-  }
+  if (!recovery) return forgotPasswordError("service_unavailable", 503);
 
   const adminSupabase = createClient(
     resolvedSupabaseUrl,

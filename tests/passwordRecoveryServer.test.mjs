@@ -334,7 +334,25 @@ test("a database that does not answer is written down", async (t) => {
   ]);
 });
 
-test("a site without its secret says that it cannot help", async (t) => {
+test("the way works without a secret of its own", async (t) => {
+  for (const [secret, databaseSecret, saved] of [
+    ["", "service", 200],
+    ["too short", "service", 200],
+    // What was sealed with one key stays closed for another.
+    ["", "another", 403],
+  ]) {
+    const { account, request, confirm, save, noted } = world(t);
+    process.env.AUTH_RECOVERY_STATE_SECRET = secret;
+    const { state } = await request();
+    assert.equal(await confirm(state), 200);
+    process.env.SUPABASE_SERVICE_ROLE_KEY = databaseSecret;
+    assert.equal(await save(fresh), saved, databaseSecret);
+    assert.equal(account.password, saved === 200 ? fresh : "before");
+    assert.deepEqual(noted, []);
+  }
+});
+
+test("a site without any key says that it cannot help", async (t) => {
   const { request, mails, noted } = world(t);
   delete process.env.AUTH_RECOVERY_STATE_SECRET;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;

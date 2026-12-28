@@ -10,7 +10,8 @@ import {
   type ChecklistTaskRecord,
   type FinishedChecklist,
 } from "./checklists";
-import { resolvePrivateStorageUrls } from "./signedLinksServer";
+import { photoLink } from "./photoLinksServer";
+import { parsePrivateStorageReference } from "./privateStorageUrls";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 
 type Row = Record<string, unknown>;
@@ -169,34 +170,27 @@ export async function loadCompleteChecklists(
       Date.parse(text(row.completed_at)) >= oldest,
   );
   const checklists = await toChecklistRecords(service, rows);
-  await addPhotoLinks(service, checklists);
+  for (const { tasks, yachtId } of checklists) {
+    for (const task of tasks) {
+      task.beforePhoto = taskPhotoLink(task.beforePhotoPath, yachtId);
+      task.afterPhoto = taskPhotoLink(task.afterPhotoPath, yachtId);
+    }
+  }
   return checklists;
 }
 
 /** The photos of a task are in the folder of its yacht and nowhere else. */
-async function addPhotoLinks(
-  service: SupabaseClient,
-  checklists: readonly ChecklistRecord[],
-) {
-  const tasks = checklists.flatMap((checklist) =>
-    checklist.tasks.map((task) => ({ task, yachtId: checklist.yachtId })),
-  );
-  const links = await resolvePrivateStorageUrls(
-    service,
-    tasks.flatMap(({ task, yachtId }) =>
-      [task.beforePhotoPath, task.afterPhotoPath].map((value) => ({
-        value,
-        defaultBucket: taskPhotoBucket,
-        allowedBuckets: [taskPhotoBucket],
-        expectedPathOwner: yachtId,
-      })),
-    ),
+function taskPhotoLink(value: unknown, yachtId: string) {
+  const photo = parsePrivateStorageReference(
+    {
+      value,
+      defaultBucket: taskPhotoBucket,
+      allowedBuckets: [taskPhotoBucket],
+      expectedPathOwner: yachtId,
+    },
     resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL),
   );
-  tasks.forEach(({ task }, index) => {
-    task.beforePhoto = links[index * 2];
-    task.afterPhoto = links[index * 2 + 1];
-  });
+  return photoLink(taskPhotoBucket, photo?.path);
 }
 
 /** Reads ?ids= of an address: a few checklists, or null when it is wrong. */

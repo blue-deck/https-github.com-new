@@ -13,7 +13,6 @@ import type { CrewPhoto, CrewPhotoChange } from "../../lib/crewPhotos";
 import { confirmAction, notify } from "../../lib/feedback";
 import { translatePhrase } from "../../lib/i18n";
 import { memberApi, memberApiMessage } from "../../lib/memberApi";
-import { steadyLink } from "../../lib/steadyLinks";
 import styles from "./photos.module.css";
 
 const copy = {
@@ -127,7 +126,8 @@ export function PhotoDialog({
       <Fields>
         <Photo
           className={styles.large}
-          link={photo.url && steadyLink(photo.url)}
+          link={photo.url}
+          size="large"
           alt={label}
         />
         {!photo.onProfile && full ? <Note tone="info">{c.full}</Note> : null}

@@ -27,7 +27,6 @@ import {
 import { notify } from "../../../lib/feedback";
 import { formatJobYachtType } from "../../../lib/jobPosts";
 import { refreshMemberData, useMemberData } from "../../../lib/memberApi";
-import { steadyLink } from "../../../lib/steadyLinks";
 import type { YachtOverview } from "../../../lib/yachtOverview";
 import { YachtForm } from "../YachtForm";
 import { DeleteYachtDialog } from "./DeleteYachtDialog";
@@ -231,7 +230,7 @@ export function YachtPage() {
       />
       <Stack>
         {yacht.photoUrl ? (
-          <Banner link={steadyLink(yacht.photoUrl)} alt={yacht.name} />
+          <Banner link={yacht.photoUrl} alt={yacht.name} />
         ) : null}
 
         {attention.length ? (

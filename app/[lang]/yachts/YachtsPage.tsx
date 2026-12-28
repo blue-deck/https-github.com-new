@@ -15,7 +15,6 @@ import {
 import { notify } from "../../lib/feedback";
 import { formatJobYachtType } from "../../lib/jobPosts";
 import { useMemberData } from "../../lib/memberApi";
-import { steadyLink } from "../../lib/steadyLinks";
 import type { YachtWorkspaceCard } from "../../lib/yachtWorkspace";
 import { YachtForm } from "./YachtForm";
 import styles from "./yachts.module.css";
@@ -174,12 +173,10 @@ function YachtCard({
   const c = copy[language];
   const country = countryOptionFromCode(yacht.flag);
   const missing = <span className={styles.missing}>{c.missing}</span>;
-  const photo = yacht.photoUrl ? steadyLink(yacht.photoUrl) : null;
   return (
     <article className={styles.card} aria-labelledby={`yacht-${yacht.id}`}>
       <YachtPhoto
-        key={photo}
-        src={photo}
+        link={yacht.photoUrl}
         alt={yacht.name}
         emptyLabel={c.noPhoto}
       />
@@ -251,15 +248,15 @@ function YachtCard({
 }
 
 function YachtPhoto({
-  src,
+  link,
   alt,
   emptyLabel,
 }: {
-  src: string | null;
+  link: string | null;
   alt: string;
   emptyLabel: string;
 }) {
-  const photo = usePhoto(src);
+  const photo = usePhoto(link, "medium");
   return (
     <div className={styles.photo} data-empty={photo.link ? undefined : true}>
       {photo.link ? (
@@ -275,7 +272,7 @@ function YachtPhoto({
       ) : (
         <>
           <Ship size={60} strokeWidth={1.1} aria-hidden />
-          {src ? null : <span>{emptyLabel}</span>}
+          {link ? null : <span>{emptyLabel}</span>}
         </>
       )}
     </div>

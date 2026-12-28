@@ -2,11 +2,7 @@ import type {
   AccountCapabilities,
   AccountPerson,
 } from "../../../lib/accountCapabilities";
-import {
-  logAccountFailure,
-  openAccount,
-  signOwnPhoto,
-} from "../../../lib/accountServer";
+import { logAccountFailure, openAccount } from "../../../lib/accountServer";
 import { isPlatformAdmin } from "../../../lib/employerAccess";
 import {
   canManageYachts,
@@ -16,6 +12,7 @@ import {
   apiFailure,
   authenticateMember,
 } from "../../../lib/memberRequestServer";
+import { crewPhotoLink } from "../../../lib/photoLinksServer";
 import { privateNextResponse } from "../../../lib/privateApiResponse";
 
 export const dynamic = "force-dynamic";
@@ -34,10 +31,7 @@ export async function GET(request: Request) {
       ok: true,
       name: account.name,
       email: user.email || "",
-      photo: await signOwnPhoto(service, account.photo, [
-        account.profileId,
-        user.id,
-      ]),
+      photo: crewPhotoLink(account.photo, [account.profileId, user.id]),
       isAdmin,
       role: account.role,
       position: account.position,

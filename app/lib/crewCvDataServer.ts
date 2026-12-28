@@ -2,8 +2,6 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
-  crewCvMediaUrl,
-  isUuid,
   otherWorkExperienceMarker,
   splitExperienceDescription,
   text,
@@ -13,11 +11,11 @@ import {
 } from "./crewCvFormat";
 import { cvCertificates } from "./crewCertificates";
 import type { EligiblePublicCrewContext } from "./findCrewData";
+import { crewPhotoLink } from "./photoLinksServer";
 import { cleanCvContactText, projectPublicCrewCvProfile } from "./publicCrewCv";
 import {
   publicStringArray,
   redactPublicContactDetails,
-  safeOwnedPublicMediaUrl,
 } from "./publicCrewSafety";
 
 export type { CrewCvDocumentData, CrewPortalGalleryData };
@@ -71,12 +69,11 @@ export async function loadCrewCvDocument(
         ? { date_of_birth: dateOfBirth }
         : {}),
       public_crew_id: cleanCrewId,
-      profile_photo_url: safeOwnedPublicMediaUrl(profile.profile_photo_url, [
-        profileId,
-        profile.user_id,
-      ])
-        ? crewCvMediaUrl(cleanCrewId, "avatar")
-        : "",
+      profile_photo_url: crewPhotoLink(
+        profile.profile_photo_url,
+        [profileId, profile.user_id],
+        { brief: true },
+      ),
     },
     documents: cvCertificates(documentRes.data || []).map((document) => ({
       id: text(document as Row, "id"),
@@ -87,11 +84,7 @@ export async function loadCrewCvDocument(
       no_expiry: document.no_expiry === true,
     })),
     experiences: experienceResult.rows.map((experience) =>
-      publicExperienceRow(
-        experience as Row,
-        cleanCrewId,
-        [profileId, profile.user_id],
-      ),
+      publicExperienceRow(experience as Row, [profileId, profile.user_id]),
     ),
     references: (referenceRes.data || []).map((reference) => ({
       id: text(reference as Row, "id"),
@@ -166,24 +159,16 @@ function isLegacyPublicExperienceSchemaError(error: { message?: string }) {
   );
 }
 
-function publicExperienceRow(
-  row: Row,
-  crewId: string,
-  ownerIds: unknown[],
-): Row {
+function publicExperienceRow(row: Row, ownerIds: unknown[]): Row {
   const parsedDescription = splitExperienceDescription(text(row, "description"));
-  const experienceId = text(row, "id");
   const rawYachtType = text(row, "yacht_type") || parsedDescription.meta.yacht_type;
   const rawYachtProgram = text(row, "yacht_program") || parsedDescription.meta.yacht_program;
   const isOtherWork =
     rawYachtType === otherWorkExperienceMarker ||
     rawYachtProgram.toLowerCase() === "other work";
-  const hasPhoto = Boolean(
-    safeOwnedPublicMediaUrl(text(row, "photo_url"), ownerIds),
-  );
 
   return {
-    id: experienceId,
+    id: text(row, "id"),
     experience_kind: isOtherWork ? "other" : "yacht",
     yacht_name: redactPublicContactDetails(text(row, "yacht_name"), 160),
     yacht_type: isOtherWork
@@ -209,10 +194,7 @@ function publicExperienceRow(
       parsedDescription.description,
       4_000,
     ),
-    photo_url:
-      hasPhoto && isUuid(experienceId)
-        ? crewCvMediaUrl(crewId, "experience", experienceId)
-        : "",
+    photo_url: crewPhotoLink(row.photo_url, ownerIds, { brief: true }),
   };
 }
 
@@ -238,12 +220,11 @@ export async function loadCrewPortalGallery(
     profile: {
       public_crew_id: cleanCrewId,
       full_name: redactPublicContactDetails(profile.full_name, 120) || "Crew Member",
-      profile_photo_url: safeOwnedPublicMediaUrl(profile.profile_photo_url, [
-        profile.id,
-        profile.user_id,
-      ])
-        ? crewCvMediaUrl(cleanCrewId, "avatar")
-        : "",
+      profile_photo_url: crewPhotoLink(
+        profile.profile_photo_url,
+        [profile.id, profile.user_id],
+        { brief: true },
+      ),
       current_position: redactPublicContactDetails(
         profile.current_position,
         120,
@@ -255,15 +236,14 @@ export async function loadCrewPortalGallery(
       ),
     },
     photos: (photos || [])
-      .map((photo) => {
-        const photoId = text(photo as Row, "id");
-        const imageUrl =
-          isUuid(photoId) &&
-          safeOwnedPublicMediaUrl(photo.image_url, [profile.id, profile.user_id])
-            ? crewCvMediaUrl(cleanCrewId, "portfolio", photoId)
-            : "";
-        return { id: photoId, imageUrl };
-      })
+      .map((photo) => ({
+        id: text(photo as Row, "id"),
+        imageUrl: crewPhotoLink(
+          photo.image_url,
+          [profile.id, profile.user_id],
+          { brief: true },
+        ),
+      }))
       .filter((photo) => photo.imageUrl),
   };
 }

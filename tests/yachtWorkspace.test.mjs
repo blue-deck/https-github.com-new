@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
 import sharp from "sharp";
+import { fileBehind } from "./helpers/photos.mjs";
 
 const root = new URL("../", import.meta.url);
 const moduleCache = new Map();
@@ -119,7 +120,6 @@ function mockClients({ existing = null, writeError = null, authFailure = false, 
   const storage = {
     async upload(path) { calls.push(["upload",path]); return {error:null}; },
     async remove(paths) { calls.push(["remove",...paths]);return {error:null}; },
-    async createSignedUrls(paths) { calls.push(["sign",...paths]);return {data:paths.map(path=>({path,signedUrl:"https://signed.example/photo"}))}; },
   };
   const client = {
     storage:{from:()=>storage},
@@ -154,7 +154,7 @@ function mockClients({ existing = null, writeError = null, authFailure = false, 
   return calls;
 }
 
-test("GET requires bearer, filters by owner and emits private cache headers without signing unbound photos", async () => {
+test("GET requires bearer, filters by owner and emits private cache headers without a link to unbound photos", async () => {
   let calls=mockClients();
   const noBearer=await server.getYachtWorkspace(new Request("https://example.test/api/yachts"));
   assert.equal(noBearer.status,401);
@@ -168,9 +168,8 @@ test("GET requires bearer, filters by owner and emits private cache headers with
   assert.match(response.headers.get("vary"),/Authorization/);
   assert.equal(response.headers.get("x-content-type-options"),"nosniff");
   assert.ok(calls.some(call=>call[0]==="filter"&&call[1]==="owner_id"&&call[2]===userId));
-  assert.deepEqual(calls.find(call=>call[0]==="sign"),["sign",ownPath]);
   const result=await response.json();
-  assert.equal(result.yachts[0].photoUrl,"https://signed.example/photo");
+  assert.equal(fileBehind(result.yachts[0].photoUrl),`yacht-photos/${ownPath}`);
   assert.equal(result.yachts[1].photoUrl,null);
 });
 
@@ -195,7 +194,7 @@ test("create saves the yacht without INSERT RETURNING and keeps its uploaded pho
   assert.equal(yacht.id,inserted.id);
   assert.equal(yacht.name,inserted.name);
   assert.equal(yacht.crewSize,8);
-  assert.equal(yacht.photoUrl,"https://signed.example/photo");
+  assert.equal(fileBehind(yacht.photoUrl),`yacht-photos/${inserted.photo_path}`);
   assert.equal(calls.some(call=>call[0]==="remove"),false);
 });
 

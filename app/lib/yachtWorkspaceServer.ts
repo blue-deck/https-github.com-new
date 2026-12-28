@@ -7,6 +7,7 @@ import { isCanonicalUuid } from "./activeBearerClaims";
 import { hasExpectedRasterSignature } from "./imageSafetyServer";
 import { canManageYachts } from "./marketplaceCapabilities";
 import { loadOrEnsureMarketplaceEntitlement } from "./marketplaceEntitlementsServer";
+import { photoLink } from "./photoLinksServer";
 import { privateNextResponse } from "./privateApiResponse";
 import { hasRefusedWords, refusedWordsMessage } from "./refusedWords";
 import { consumeRequestRateLimit } from "./requestRateLimitServer";
@@ -39,7 +40,7 @@ export async function getYachtWorkspace(request: Request) {
     isYachtAccount(auth.service, auth.userId),
   ]);
   if (error) return databaseFailure(error);
-  const yachts = await yachtCards(auth.service, (data || []) as YachtRow[]);
+  const yachts = yachtCards((data || []) as YachtRow[]);
   // An unanswered role check never hides the button: saving asks again.
   return privateNextResponse.json({ yachts, canAddYacht: yachtAccount !== false });
 }
@@ -119,7 +120,7 @@ export async function saveYachtWorkspace(request: Request, yachtId?: string) {
     if (existing?.photo_path && existing.photo_path !== fields.photo_path && isYachtPhotoPath(existing.photo_path, auth.userId, id)) {
       await removeYachtPhoto(auth.service, existing.photo_path);
     }
-    const [yacht] = await yachtCards(auth.service, [result.data as YachtRow]);
+    const [yacht] = yachtCards([result.data as YachtRow]);
     return privateNextResponse.json({ yacht }, { status: existing ? 200 : 201 });
   } catch (error) {
     if (error instanceof YachtWorkspaceRequestError) return failure(error.message, error.status, error.code);
@@ -162,15 +163,11 @@ async function yachtClients(request: Request) {
   return { client, service, userId: result.user.id };
 }
 
-export async function yachtCards(service: SupabaseClient, rows: YachtRow[]): Promise<YachtWorkspaceCard[]> {
-  const paths = rows.filter((row) => isYachtPhotoPath(row.photo_path, row.owner_id, row.id)).map((row) => row.photo_path!);
-  const signed = paths.length ? await service.storage.from(yachtPhotoBucket).createSignedUrls(paths, 3600) : null;
-  if (signed?.error) logFailure("photo_sign_failed", signed.error);
-  const photoUrls = new Map((signed?.data || []).map((value) => [value.path, value.signedUrl]));
+export function yachtCards(rows: YachtRow[]): YachtWorkspaceCard[] {
   return rows.map((row) => ({
     id: row.id, name: row.name || "", yachtType: row.yacht_type || null,
     model: row.model || null, crewSize: row.crew_size ?? null, flag: row.flag || null,
-    photoUrl: isYachtPhotoPath(row.photo_path, row.owner_id, row.id) ? photoUrls.get(row.photo_path) || null : null,
+    photoUrl: isYachtPhotoPath(row.photo_path, row.owner_id, row.id) ? photoLink(yachtPhotoBucket, row.photo_path) || null : null,
   }));
 }
 

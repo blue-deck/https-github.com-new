@@ -26,7 +26,6 @@ SUPABASE_SERVICE_ROLE_KEY=...
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=...
 TURNSTILE_SECRET_KEY=...
 AUTH_RECOVERY_STATE_SECRET=...
-JOB_APPLICATION_MEDIA_SIGNING_SECRET=...
 CRON_SECRET=...
 ```
 
@@ -34,20 +33,21 @@ Use `NEXT_PUBLIC_SITE_URL=https://www.bluedeck.app` in production. The configure
 hostname is also the exact hostname accepted from Cloudflare Turnstile, so local,
 preview and production environments must use intentional, matching widget keys.
 
-`SUPABASE_SERVICE_ROLE_KEY` is server-only. Never expose it in browser code.
+`SUPABASE_SERVICE_ROLE_KEY` is server-only. Never expose it in browser code. The
+keys that seal the links to photos are derived from it (`app/lib/serverKeys.ts`);
+a new value only means that links handed out before it stop working.
 `TURNSTILE_SECRET_KEY` is also server-only. BlueDeck forwards login, signup,
 confirmation-resend and password-reset challenge tokens to Supabase Auth, which
 is the sole verifier and consumes each token at the public authentication
 boundary. This keeps direct Auth API calls protected as well as the BlueDeck
 server routes.
-`AUTH_RECOVERY_STATE_SECRET` is a dedicated server-only random secret of at
-least 43 characters. It seals the one-time recovery transaction and must not be
-reused for any other purpose. `CRON_SECRET` is a dedicated random secret of at
-least 32 characters; Vercel sends it as the retention worker's bearer token.
-`JOB_APPLICATION_MEDIA_SIGNING_SECRET` is a dedicated random secret (at least
-32 characters) used for short-lived employer media capabilities. Recurring
-checklist renewal has no public HTTP endpoint or application secret; its single
-hourly production schedule runs entirely inside Postgres through `pg_cron`.
+`AUTH_RECOVERY_STATE_SECRET` seals the one-time recovery transaction. It is
+optional: without a random value of at least 43 characters a key for this
+purpose is derived from `SUPABASE_SERVICE_ROLE_KEY`. `CRON_SECRET` is a dedicated
+random secret of at least 32 characters; Vercel sends it as the retention
+worker's bearer token. Recurring checklist renewal has no public HTTP endpoint or
+application secret; its single hourly production schedule runs entirely inside
+Postgres through `pg_cron`.
 
 Production authentication also requires coordinated provider configuration:
 

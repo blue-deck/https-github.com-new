@@ -9,33 +9,22 @@ import {
   text,
   type CrewPortalGalleryData,
 } from "../../../../lib/crewCvFormat";
-import { CrewCvStatus, useCrewCv, usePrivateCrewMedia } from "../../useCrewCvAccess";
+import { photoInSize } from "../../../../lib/photoSizes";
+import { CrewCvStatus, useCrewCv } from "../../useCrewCvAccess";
 import { PublicCrewGallery } from "./GalleryClient";
 
 export function CrewPortalClient({ crewId }: { crewId: string }) {
   const state = useCrewCv<CrewPortalGalleryData>(crewId, "gallery");
-  const ready = state.kind === "ready" ? state : null;
-  const mediaSource = usePrivateCrewMedia(
-    ready
-      ? [
-          text(ready.data.profile, "profile_photo_url"),
-          ...ready.data.photos.map((photo) => photo.imageUrl),
-        ]
-      : [],
-    ready ? ready.authorization : "",
-  );
+  if (state.kind !== "ready") return <CrewCvStatus state={state} />;
 
-  if (!ready) return <CrewCvStatus state={state} />;
-
-  const gallery = ready.data;
+  const gallery = state.data;
   const name = text(gallery.profile, "full_name") || "Crew Member";
   const position = primaryPosition(gallery.profile);
-  const profilePhoto = mediaSource(text(gallery.profile, "profile_photo_url"));
+  const profilePhoto = photoInSize(
+    text(gallery.profile, "profile_photo_url"),
+    "medium",
+  );
   const publicCrewId = text(gallery.profile, "public_crew_id") || crewId;
-  const photos = gallery.photos.map((photo) => ({
-    id: photo.id,
-    imageUrl: mediaSource(photo.imageUrl),
-  }));
 
   return (
     <main className="bd-page-gutter min-h-screen min-w-0 bg-[#eef5f6] px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] text-[#06111f] sm:px-6 sm:pb-6 lg:px-8">
@@ -90,7 +79,7 @@ export function CrewPortalClient({ crewId }: { crewId: string }) {
               <p className="text-sm font-semibold text-[#64727a]">Tap a photo to view it larger.</p>
             </div>
           </div>
-          <PublicCrewGallery photos={photos} crewName={name} />
+          <PublicCrewGallery photos={gallery.photos} crewName={name} />
         </section>
       </section>
     </main>
