@@ -11,6 +11,7 @@ export function steadyLink(link: string) {
   const [file, key] = link.split("?");
   if (!key) return link;
   const known = links.get(file);
+  if (known?.link === link) return link;
   if (known && Date.now() < known.until) return known.link;
   links.set(file, {
     link,
@@ -18,6 +19,12 @@ export function steadyLink(link: string) {
     until: Math.min(Date.now() + longestUse, endOf(key) - margin),
   });
   return link;
+}
+
+/** The photo did not come under this link. The next one takes its place. */
+export function giveUpLink(link: string) {
+  const known = links.get(link.split("?")[0]);
+  if (known?.link === link) known.until = 0;
 }
 
 /** When a signed link ends stands in its token. */

@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { giveUpLink } from "../../lib/steadyLinks";
 import styles from "./ui.module.css";
 
 /**
  * The link of a private photo, or nothing while it cannot be loaded: the link
- * has ended, or there is no connection.
+ * has ended, or there is no connection. It is tried again when the connection
+ * is back, and when the page is brought up to date.
  */
 export function usePhoto(link: string | null | undefined) {
   const [lost, setLost] = useState("");
@@ -20,7 +22,10 @@ export function usePhoto(link: string | null | undefined) {
 
   return {
     link: missing ? "" : link || "",
-    onError: () => setLost(link || ""),
+    onError: () => {
+      setLost(link || "");
+      giveUpLink(link || "");
+    },
   };
 }
 
