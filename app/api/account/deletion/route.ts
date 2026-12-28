@@ -7,6 +7,7 @@ import {
   memberRateLimit,
   readMemberJson,
 } from "../../../lib/memberRequestServer";
+import { renewHomePage } from "../../../lib/pageRenewal";
 import { privateNextResponse } from "../../../lib/privateApiResponse";
 import { drainStorageDeletions } from "../../../lib/storageDeletionServer";
 
@@ -69,6 +70,7 @@ export async function POST(request: Request) {
   }
   // "not_found" means that another tab was faster: the account is gone.
 
+  renewHomePage();
   // The records are gone already; the files follow right after the answer.
   // Whatever fails here is tried again by the nightly job.
   after(async () => {

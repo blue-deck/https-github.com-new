@@ -1,17 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import {
-  Anchor,
-  ArrowRight,
-  BadgeCheck,
-  CalendarDays,
-  Camera,
-  Eye,
-  Globe2,
-  LockKeyhole,
-} from "lucide-react";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { BadgeCheck, Camera, LockKeyhole } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { formatCrewExperienceDuration } from "../lib/crewExperience";
 import type { CrewPersonalDetails } from "../lib/crewPersonalDetails";
 import { translatePhrase, type Language } from "../lib/i18n";
@@ -19,7 +9,6 @@ import type { EmployerJobApplicationDetails } from "../lib/jobApplications";
 import { photoInSize, type PhotoSize } from "../lib/photoSizes";
 import { positionLabel } from "../lib/yachtLabels";
 import { AccessibleImageLightbox } from "./AccessibleImageLightbox";
-import cardStyles from "./CrewCandidateCard.module.css";
 import { crewProfileTexts } from "./crewProfileTexts";
 import { useLanguage } from "./LanguageProvider";
 import { Card, CardBody, Facts, Tags } from "./ui/Card";
@@ -29,34 +18,6 @@ const crewExperienceLabels = {
   en: { yacht: "Yacht", other: "Other" },
   tr: { yacht: "Yat", other: "Diğer" },
 } as const;
-
-export type CrewCandidateCardProfile = {
-  displayName: string;
-  initials: string;
-  profilePhotoUrl: string;
-  currentPosition: string;
-  nationality: string;
-  experienceYears: number;
-  yachtExperienceYears?: number;
-  otherExperienceYears?: number;
-  premiumProfile: boolean;
-  availabilityStatus?: string;
-};
-
-export type CrewCandidateCardCopy = {
-  /** Set while the name is masked; adds the lock next to it. */
-  nameLocked?: string;
-  crewMember: string;
-  premium: string;
-  nationality: string;
-  notProvided: string;
-  availableToStart: string;
-  experience: string;
-  lessThanOneYear: string;
-  years: string;
-  noExperience: string;
-  viewProfile: string;
-};
 
 type CrewProfile = Pick<
   EmployerJobApplicationDetails["candidate"],
@@ -83,159 +44,6 @@ type CrewProfile = Pick<
   yachtExperienceYears?: number;
   otherExperienceYears?: number;
 };
-
-/** One person in the list of Find Crew. */
-export function CrewCandidateCard({
-  candidate,
-  availabilityValue,
-  copy,
-  profileHref,
-  language,
-}: {
-  candidate: CrewCandidateCardProfile;
-  availabilityValue: string;
-  copy: CrewCandidateCardCopy;
-  profileHref: string;
-  language: Language;
-}) {
-  const titleId = useId();
-  return (
-    <article
-      aria-labelledby={titleId}
-      className={`bd-listing-card ${cardStyles.card}`}
-    >
-      <div className={cardStyles.content}>
-        <div className={cardStyles.header}>
-          <CandidateAvatar
-            profilePhotoUrl={candidate.profilePhotoUrl}
-            displayName={candidate.displayName}
-            initials={candidate.initials}
-            className={cardStyles.avatar}
-            textClassName={cardStyles.initials}
-            decorative
-          />
-          <div className={cardStyles.identity}>
-            <div className={cardStyles.nameAndRole}>
-              <div className={cardStyles.nameRow}>
-                <h3 id={titleId} data-i18n-ignore className={cardStyles.name}>
-                  {candidate.displayName}
-                  {copy.nameLocked ? (
-                    <span className="sr-only"> — {copy.nameLocked}</span>
-                  ) : null}
-                </h3>
-                {copy.nameLocked ? (
-                  <LockKeyhole className={cardStyles.lock} aria-hidden />
-                ) : null}
-                {candidate.premiumProfile ? (
-                  <span className={cardStyles.premium} title={copy.premium}>
-                    <BadgeCheck aria-hidden />
-                    <span className="sr-only">{copy.premium}</span>
-                  </span>
-                ) : null}
-              </div>
-              <p data-i18n-ignore className={cardStyles.position}>
-                {positionLabel(candidate.currentPosition, language) ||
-                  copy.crewMember}
-              </p>
-            </div>
-          </div>
-        </div>
-        <dl className={cardStyles.facts}>
-          <NavyTicketFact
-            icon={<Globe2 />}
-            label={copy.nationality}
-            value={candidate.nationality || copy.notProvided}
-          />
-          <NavyTicketFact
-            icon={<CalendarDays />}
-            label={copy.availableToStart}
-            value={
-              <CrewAvailabilityBadge
-                status={candidate.availabilityStatus}
-                label={availabilityValue || copy.notProvided}
-              />
-            }
-          />
-          <NavyTicketFact
-            icon={<Anchor />}
-            label={copy.experience}
-            value={candidateExperienceValue(
-              candidate,
-              language,
-              profileExperienceLabel(
-                candidate.experienceYears,
-                copy.years,
-                copy.lessThanOneYear,
-                copy.noExperience,
-              ),
-            )}
-          />
-        </dl>
-        <div className={cardStyles.actions}>
-          <Link
-            href={profileHref}
-            aria-label={`${copy.viewProfile}: ${candidate.displayName}`}
-            className={`bd-focus bd-primary-action ${cardStyles.action}`}
-          >
-            <span className="inline-flex items-center gap-2">
-              <Eye className="h-5 w-5" aria-hidden />
-              {copy.viewProfile}
-            </span>
-            <ArrowRight
-              className="h-5 w-5 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none"
-              aria-hidden
-            />
-          </Link>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-export function CrewAvailabilityBadge({
-  status,
-  label,
-}: {
-  status?: string;
-  label: string;
-}) {
-  const statusClass =
-    status === "Available"
-      ? "bd-status-available"
-      : status === "In 1 week" || status === "In 1 month"
-        ? "bd-status-pending"
-        : "bd-status-neutral";
-
-  return (
-    <span
-      className={`${statusClass} inline-flex max-w-full items-center rounded-full border px-2.5 py-1 text-xs font-semibold leading-4`}
-    >
-      {label}
-    </span>
-  );
-}
-
-function NavyTicketFact({
-  icon,
-  label,
-  value,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: ReactNode;
-}) {
-  return (
-    <div className={cardStyles.fact}>
-      <dt>
-        <span className={cardStyles.factIcon} aria-hidden>
-          {icon}
-        </span>
-        {label}
-      </dt>
-      <dd data-i18n-ignore>{value}</dd>
-    </div>
-  );
-}
 
 /**
  * The profile of one person, in Find Crew and in an application. What the

@@ -29,12 +29,14 @@ function open(path, answers = {}, account) {
     {},
     { onRpc: (name) => answers[name] || found(null) },
   );
-  const route = loadModule(
-    `app/api/${path}/route.ts`,
-    signedInMocks(database, account),
-  );
+  const renewed = [];
+  const route = loadModule(`app/api/${path}/route.ts`, {
+    ...signedInMocks(database, account),
+    "next/cache": { revalidatePath: (page) => renewed.push(page) },
+  });
   return async (method, { userId = member, query, body } = {}, params = {}) => {
     database.rpcs.length = 0;
+    renewed.length = 0;
     const response = await route[method](
       memberRequest(method, { userId, query, body }),
       { params: Promise.resolve(params) },
@@ -45,6 +47,7 @@ function open(path, answers = {}, account) {
     return {
       status: response.status,
       calls: [...database.rpcs],
+      renewed: [...renewed],
       ...JSON.parse(text),
     };
   };
@@ -488,6 +491,8 @@ test("a decision about a report is one of four", async (t) => {
   ]) {
     const answer = await decide({ decision, note: `  ${"n".repeat(600)}` });
     assert.equal(answer.status, 200);
+    // A job post may be gone from the home page, or be back on it.
+    assert.deepEqual(answer.renewed, ["/[lang]"]);
     assert.deepEqual(answer.calls[0].args, {
       p_admin_user_id: member,
       p_report_id: reportId,
@@ -514,6 +519,7 @@ test("a decision about a report is one of four", async (t) => {
       found({ ok: false, reason }),
     );
     assert.deepEqual([answer.status, answer.code], [status, code]);
+    assert.deepEqual(answer.renewed, []);
   }
   const strange = await decide({ decision: "lift" }, undefined, "first");
   assert.deepEqual([strange.status, strange.calls], [404, []]);

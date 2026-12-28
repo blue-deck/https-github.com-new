@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { BLOG_DOCUMENT_MAX_BYTES, validateBlogDocument } from "../../../../lib/blog";
-import { blogAdminClients, blogFailure, blogPostFromRow, blogRateLimit, blogSelect, refreshBlogPages } from "../../../../lib/blogServer";
+import { blogAdminClients, blogFailure, blogPostFromRow, blogRateLimit, blogSelect } from "../../../../lib/blogServer";
+import { renewBlog } from "../../../../lib/pageRenewal";
 import { isUuid } from "../../../../lib/employerAccessServer";
 import { privateNextResponse as NextResponse } from "../../../../lib/privateApiResponse";
 import { readLimitedJsonObjectDetailed } from "../../../../lib/requestBodyServer";
@@ -53,7 +54,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     if (!saved.data) return blogFailure("This article changed in another session. Reload before saving.", 409);
     const post = blogPostFromRow(saved.data);
     if (!post) return blogFailure("The saved article could not be loaded.", 503, "The stored article is not valid.");
-    if (action !== "save") refreshBlogPages(post.draft.slug);
+    if (action !== "save") renewBlog();
     return NextResponse.json({ ok: true, post });
   } catch (error) { return blogFailure("Blog management is temporarily unavailable.", 503, error); }
 }
@@ -74,7 +75,7 @@ export async function DELETE(request: NextRequest, context: Context) {
       .neq("status", "published").select("id,slug").abortSignal(AbortSignal.timeout(8_000)).retry(false).maybeSingle();
     if (result.error) return blogFailure("The article could not be deleted.", 503, result.error);
     if (!result.data) return blogFailure("Unpublish this article first, or reload if it changed in another session.", 409);
-    refreshBlogPages(result.data.slug);
+    renewBlog();
     return NextResponse.json({ ok: true });
   } catch (error) { return blogFailure("Blog management is temporarily unavailable.", 503, error); }
 }

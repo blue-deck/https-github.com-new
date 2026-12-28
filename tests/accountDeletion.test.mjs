@@ -30,6 +30,8 @@ function deletion(answers) {
   const route = loadModule("app/api/account/deletion/route.ts", {
     ...signedInMocks(database),
     "next/server": { NextResponse: Response, after: (job) => later.push(job) },
+    // The job posts of the account are gone too.
+    "next/cache": { revalidatePath: () => order.push("home page") },
     "app/lib/storageDeletionServer.ts": {
       drainStorageDeletions: async () => order.push("files"),
     },
@@ -62,9 +64,9 @@ test("an account is deleted after the right password, its files right after", as
   ]);
 
   // The member does not wait for the files.
-  assert.deepEqual(api.order, [check, remove]);
+  assert.deepEqual(api.order, [check, remove, "home page"]);
   await api.finish();
-  assert.deepEqual(api.order, [check, remove, "files"]);
+  assert.deepEqual(api.order, [check, remove, "home page", "files"]);
 });
 
 test("without the right password nothing is deleted", async (t) => {
@@ -133,7 +135,11 @@ test("a deletion that collides with somebody else's work starts over", async (t)
         left-- > 0 ? { data: null, error: { code } } : { ok: true },
     });
     assert.equal((await api.remove()).status, status, code);
-    assert.deepEqual(api.order, [check, ...Array(attempts).fill(remove)], code);
+    assert.deepEqual(
+      api.order.filter((step) => step !== "home page"),
+      [check, ...Array(attempts).fill(remove)],
+      code,
+    );
   }
 });
 

@@ -8,8 +8,6 @@ import {
   isJobCharacteristic,
   isJobMinimumYachtExperience,
   isJobRequiredLanguage,
-  isJobSalaryCurrency,
-  isJobSalaryPeriod,
   isJobSkill,
   isJobSmokerPolicy,
   isJobVisa,
@@ -77,26 +75,7 @@ export type PublicJob = {
   publishedAt: string;
 };
 
-export type PublicJobCard = Pick<
-  PublicJob,
-  | "id"
-  | "position"
-  | "employmentType"
-  | "candidateType"
-  | "location"
-  | "startDate"
-  | "yachtType"
-  | "yachtProgram"
-  | "yachtLength"
-  | "yachtLengthUnit"
-  | "salary"
-  | "publishedAt"
->;
-
 type UnknownRecord = Record<string, unknown>;
-
-const canonicalUuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function parsePublicJob(value: unknown): PublicJob | null {
   if (!isRecord(value)) return null;
@@ -236,99 +215,6 @@ export function parsePublicJob(value: unknown): PublicJob | null {
   };
 }
 
-export function parsePublicJobCard(value: unknown): PublicJobCard | null {
-  if (!isRecord(value)) return null;
-  const id = readString(value, "id");
-  const position = readString(value, "position");
-  const employmentTypeValue = readValue(
-    value,
-    "employmentType",
-    "employment_type",
-  );
-  const candidateTypeValue = readValue(
-    value,
-    "candidateType",
-    "candidate_type",
-  );
-  const yachtTypeValue = readValue(value, "yachtType", "yacht_type");
-  const yachtProgramValue = readValue(
-    value,
-    "yachtProgram",
-    "yacht_program",
-  );
-  const yachtProgram =
-    yachtProgramValue === null || yachtProgramValue === undefined
-      ? null
-      : isJobYachtProgram(yachtProgramValue)
-        ? yachtProgramValue
-        : undefined;
-  const yachtLengthRaw = readValue(value, "yachtLength", "yacht_length");
-  const yachtLengthValue = readPositiveNullableNumber(
-    yachtLengthRaw,
-  );
-  const yachtLengthUnitValue = readValue(
-    value,
-    "yachtLengthUnit",
-    "yacht_length_unit",
-  );
-  const yachtLengthUnit = isJobYachtLengthUnit(yachtLengthUnitValue)
-    ? yachtLengthUnitValue
-    : null;
-  const publishedAt = readString(value, "publishedAt", "published_at");
-  const location = readString(value, "location");
-  const startDateRaw = readValue(value, "startDate", "start_date");
-  const startDate = startDateRaw === null ? "" : startDateRaw;
-  const salary = parseStrictCardSalary(value.salary);
-
-  if (
-    !canonicalUuidPattern.test(id) ||
-    !position ||
-    !location ||
-    !validTimestamp(publishedAt) ||
-    !isJobEmploymentType(employmentTypeValue) ||
-    !isJobCandidateType(candidateTypeValue) ||
-    (yachtTypeValue !== null && !isJobYachtType(yachtTypeValue)) ||
-    yachtProgram === undefined ||
-    (yachtLengthRaw !== null && yachtLengthValue === null) ||
-    (yachtLengthUnitValue !== null &&
-      !isJobYachtLengthUnit(yachtLengthUnitValue)) ||
-    (yachtLengthValue === null) !== (yachtLengthUnit === null) ||
-    (startDate !== "" &&
-      (typeof startDate !== "string" || !validDate(startDate))) ||
-    salary === undefined
-  ) {
-    return null;
-  }
-
-  return {
-    id,
-    position,
-    employmentType: employmentTypeValue,
-    candidateType: candidateTypeValue,
-    location,
-    startDate,
-    publishedAt,
-    yachtType: isJobYachtType(yachtTypeValue) ? yachtTypeValue : null,
-    yachtProgram,
-    yachtLength:
-      yachtLengthValue !== null && yachtLengthUnit !== null
-        ? yachtLengthValue
-        : null,
-    yachtLengthUnit:
-      yachtLengthValue !== null && yachtLengthUnit !== null
-        ? yachtLengthUnit
-        : null,
-    salary,
-  };
-}
-
-export function parsePublicJobCards(value: unknown) {
-  if (!Array.isArray(value)) return null;
-  return value
-    .map(parsePublicJobCard)
-    .filter((job): job is PublicJobCard => Boolean(job));
-}
-
 export function formatJobDate(
   value: string,
   language: "en" | "tr",
@@ -406,33 +292,6 @@ function parseSalary(value: unknown): PublicJobSalary | null {
     max,
     currency: readString(value, "currency"),
     period: readString(value, "period"),
-  };
-}
-
-function parseStrictCardSalary(
-  value: unknown,
-): PublicJobSalary | null | undefined {
-  if (value === null) return null;
-  if (!isRecord(value)) return undefined;
-
-  const min = strictNullableMoney(value.min);
-  const max = strictNullableMoney(value.max);
-  if (
-    min === undefined ||
-    max === undefined ||
-    (min === null && max === null) ||
-    (min !== null && max !== null && min > max) ||
-    !isJobSalaryCurrency(value.currency) ||
-    !isJobSalaryPeriod(value.period)
-  ) {
-    return undefined;
-  }
-
-  return {
-    min,
-    max,
-    currency: value.currency,
-    period: value.period,
   };
 }
 
@@ -515,27 +374,6 @@ function readJobOptions<Option extends string>(
 
 function readNullableNumber(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
-function strictNullableMoney(value: unknown) {
-  if (value === null) return null;
-  return typeof value === "number" &&
-    Number.isFinite(value) &&
-    value >= 0 &&
-    value <= 99_999_999.99
-    ? value
-    : undefined;
-}
-
-function validDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(parsed.getTime()) &&
-    parsed.toISOString().slice(0, 10) === value;
-}
-
-function validTimestamp(value: string) {
-  return value.length <= 64 && Number.isFinite(Date.parse(value));
 }
 
 function readPositiveNullableNumber(value: unknown) {

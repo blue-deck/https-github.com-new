@@ -3,7 +3,6 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import { cache } from "react";
-import { revalidatePath } from "next/cache";
 import { contactInboxClients } from "./contactInboxServer";
 import { isRecord } from "./employerAccessServer";
 import { noteFailure } from "./siteErrorsServer";
@@ -70,15 +69,4 @@ export function blogRateLimit(action: string, userId: string, maximum = 120) {
   const result = consumeRequestRateLimit(`blog:${action}:${userId}`, maximum, 10 * 60 * 1000);
   return result.allowed ? null : privateNextResponse.json({ ok: false, error: "Too many blog requests. Please try again shortly." },
     { status: 429, headers: { "Retry-After": String(result.retryAfterSeconds) } });
-}
-export function refreshBlogPages(slug: string) {
-  try {
-    revalidatePath("/");
-    revalidatePath("/blog");
-    revalidatePath(`/blog/${slug}`);
-    revalidatePath("/sitemap.xml");
-  } catch (error) {
-    // Publications are already committed. Dynamic readers still fetch fresh rows.
-    noteFailure("blog", "pages_not_refreshed", error);
-  }
 }

@@ -25,6 +25,7 @@ import {
   memberRateLimit,
   readMemberJson,
 } from "../../../../lib/memberRequestServer";
+import { renewHomePage } from "../../../../lib/pageRenewal";
 import { privateNextResponse } from "../../../../lib/privateApiResponse";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -83,7 +84,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       jobPostId: job.id,
     });
   }
-  return data ? savedJobPost(data) : staleJobPost();
+  if (!data) return staleJobPost();
+  renewHomePage();
+  return savedJobPost(data);
 }
 
 /** Another month online, the end of a post, or a new draft made from it. */
@@ -197,6 +200,7 @@ async function changeJobPost(
       jobPostId: String(values.p_job_post_id),
     });
   }
+  renewHomePage();
   return savedJobPost(Array.isArray(data) ? data[0] : data);
 }
 

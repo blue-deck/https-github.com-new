@@ -295,6 +295,7 @@ export function SearchInput({
         value={value}
         placeholder={label}
         aria-label={label}
+        maxLength={120}
         autoComplete="off"
         enterKeyHint="search"
         onChange={(event) => onChange(event.target.value)}

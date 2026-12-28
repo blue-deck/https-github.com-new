@@ -1,12 +1,14 @@
 import localFont from "next/font/local";
+import { HomePage } from "../components/home/HomePage";
+import { homePageContent } from "../lib/homePageServer";
 import { publicPage, siteWords } from "../lib/pageMetadata";
-import HomePageClient from "./HomePageClient";
-import { getPublishedPosts, publishedSummaries } from "./blog/_components/published-guides";
-import { noteFailure } from "../lib/siteErrorsServer";
 
-export const dynamic = "force-dynamic";
+// Prepared ahead, so that it opens at once. What changes on it renews it, see
+// pageRenewal; job posts that run out are gone a few minutes later.
+export const dynamic = "force-static";
+export const revalidate = 300;
 
-const heroFont = localFont({
+const displayFont = localFont({
   src: "../fonts/michroma/Michroma-Regular.ttf",
   weight: "400",
   display: "swap",
@@ -15,12 +17,7 @@ const heroFont = localFont({
 
 export const generateMetadata = publicPage("/", siteWords);
 
-export default async function HomePage() {
-  const posts = await getPublishedPosts().catch((error: unknown) => {
-    // Keep the rest of the homepage available during a temporary blog outage.
-    noteFailure("blog", "posts_for_home_not_loaded", error);
-    return [];
-  });
-  const blogTranslations = publishedSummaries(posts);
-  return <HomePageClient heroFontClassName={heroFont.variable} blogTranslations={blogTranslations} />;
+export default async function Home() {
+  const content = await homePageContent();
+  return <HomePage {...content} displayFont={displayFont.variable} />;
 }
