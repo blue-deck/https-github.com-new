@@ -1,6 +1,7 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { back as backwards, PageMotion } from "./PageMotion";
 import styles from "./ui.module.css";
 
 /** The frame of a page. Its texts bring their own translation. */
@@ -16,21 +17,23 @@ export function Page({
   busy?: boolean;
 }) {
   return (
-    <main
-      className={`bd-app-page ${styles.page}`}
-      aria-busy={busy}
-      data-i18n-ignore
-    >
-      <div className={styles.content} data-width={width}>
-        {children}
-      </div>
-    </main>
+    <PageMotion>
+      <main
+        className={`bd-app-page ${styles.page}`}
+        aria-busy={busy}
+        data-i18n-ignore
+      >
+        <div className={styles.content} data-width={width}>
+          {children}
+        </div>
+      </main>
+    </PageMotion>
   );
 }
 
 export function BackLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className={styles.back}>
+    <Link href={href} className={styles.back} transitionTypes={backwards}>
       <ChevronLeft size={18} aria-hidden />
       {label}
     </Link>

@@ -1,4 +1,4 @@
-import React from "react";
+import { React } from "./loadModule.mjs";
 
 const differs = (before, after) =>
   !before || !after || after.some((value, i) => !Object.is(value, before[i]));
