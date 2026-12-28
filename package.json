@@ -13,7 +13,8 @@
     "lint": "eslint",
     "typecheck": "node scripts/clean-next-dev-types.mjs && next typegen && tsc --noEmit",
     "check": "npm run lint && npm run typecheck && npm test && npm run build:cloudflare",
-    "icons": "node scripts/generate-app-icons.mjs"
+    "icons": "node scripts/generate-app-icons.mjs",
+    "safari": "node scripts/safari/look.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.106.0",

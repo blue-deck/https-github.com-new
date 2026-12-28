@@ -271,6 +271,8 @@ test("chains a newer applicable logout marker instead of swallowing it", () => {
 });
 
 test("gives a slow refresh and its follow-up revoke independent deadlines", async () => {
+  // Together they take longer than one deadline, each alone far less, also on
+  // a computer that is busy.
   const refreshedToken = "new-header.new-payload.new-signature";
   const signals = [];
   const requests = [];
@@ -280,12 +282,12 @@ test("gives a slow refresh and its follow-up revoke independent deadlines", asyn
     signals.push(init.signal);
 
     if (url.includes("grant_type=refresh_token")) {
-      await new Promise((resolve) => setTimeout(resolve, 70));
+      await new Promise((resolve) => setTimeout(resolve, 260));
       assert.equal(init.signal?.aborted, false);
       return Response.json({ access_token: refreshedToken });
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 70));
+    await new Promise((resolve) => setTimeout(resolve, 260));
     assert.equal(init.signal?.aborted, false);
     return new Response(null, { status: 204 });
   };
@@ -295,7 +297,7 @@ test("gives a slow refresh and its follow-up revoke independent deadlines", asyn
     anonKey: "public-anon-key",
     fetcher,
     refreshToken: "refresh-token",
-    stepDeadlineMs: 100,
+    stepDeadlineMs: 500,
     supabaseUrl: "https://example.supabase.co",
   });
 

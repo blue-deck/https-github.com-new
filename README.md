@@ -13,6 +13,15 @@ npm run dev
 
 Open `http://localhost:3000`.
 
+Every iPhone draws pages with Safari's engine, which now and then differs from
+Chrome. On a Mac this looks at public pages and their windows with it, on the
+live site or on a local one:
+
+```bash
+npm run safari
+npm run safari -- http://localhost:3000 /jobs /support
+```
+
 ## Required Environment
 
 The app expects these values in `.env.local` locally and in the production
