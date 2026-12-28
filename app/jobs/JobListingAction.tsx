@@ -34,9 +34,12 @@ export function getJobListingAction(
   if (viewer.kind === "signed-out") {
     return {
       detailHref,
-      href: `/login?mode=signup&role=crew&next=${encodeURIComponent(applyHref)}`,
+      href: `/signup/crew?next=${encodeURIComponent(applyHref)}`,
       intent: "signup",
-      label: language === "tr" ? "Başvurmak için kaydol" : "Sign up to apply",
+      label:
+        language === "tr"
+          ? "Başvurmak için hesap aç"
+          : "Create account to apply",
     };
   }
 

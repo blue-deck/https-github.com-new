@@ -367,7 +367,7 @@ export const messageTurkishPhrases: Record<string, string> = {
   "Your file is ready": "Dosyanız hazır",
   "Your data could not be collected. Please try again.": "Verileriniz toplanamadı. Yeniden deneyin.",
   "Enter your password.": "Şifrenizi girin.",
-  "This password is not right.": "Bu şifre doğru değil.",
+  "This password is not correct.": "Bu şifre doğru değil.",
   "Too many wrong passwords. Please try again in 15 minutes.": "Şifre çok kez yanlış girildi. 15 dakika sonra yeniden deneyin.",
   "This account has no password yet. Set one with “Forgot your password?”.": "Bu hesabın henüz şifresi yok. “Şifrenizi unuttunuz mu?” bağlantısıyla bir şifre belirleyin.",
   "The account of an administrator cannot be deleted here.": "Yönetici hesabı buradan silinemez.",

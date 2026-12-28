@@ -65,6 +65,8 @@ export async function GET(request: NextRequest) {
   const sealed = sealPasswordRecoveryPayload({ state, tokenHash, issuedAt });
   if (!sealed) return response;
 
+  // Tells the page that there is something to continue with.
+  response.headers.set("Location", absoluteSiteUrl("/reset-password?confirm=1"));
   response.cookies.set(passwordRecoveryStartCookie, sealed, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

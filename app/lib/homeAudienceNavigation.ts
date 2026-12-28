@@ -20,6 +20,6 @@ export function getHomeAudienceNavigation(viewer: JobListingViewer) {
   // for an existing session and immediately continues to the requested path.
   return {
     crewProfileHref: `/login?next=${encodeURIComponent(crewProfileDestination)}`,
-    hiringHref: `/login?mode=signup&next=${encodeURIComponent(hiringDestination)}`,
+    hiringHref: `/signup?next=${encodeURIComponent(hiringDestination)}`,
   };
 }

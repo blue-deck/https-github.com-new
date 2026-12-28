@@ -11,19 +11,24 @@ import { useLanguage } from "../LanguageProvider";
 import type { FieldControl } from "./Form";
 import styles from "./ui.module.css";
 
-/** A password that can be shown while it is typed. Use it in a <Field>. */
+/**
+ * A password that can be shown while it is typed. Use it in a <Field>. Without
+ * a `value` the form it belongs to reads it by its `name`.
+ */
 export function PasswordInput({
   control,
+  name,
   value,
   autoComplete,
   autoFocus,
   onChange,
 }: {
   control: FieldControl;
-  value: string;
+  name?: string;
+  value?: string;
   autoComplete: "current-password" | "new-password";
   autoFocus?: boolean;
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
 }) {
   const { language } = useLanguage();
   const [visible, setVisible] = useState(false);
@@ -40,6 +45,7 @@ export function PasswordInput({
     <span className={styles.password}>
       <input
         {...control}
+        name={name}
         type={visible ? "text" : "password"}
         data-autofocus={autoFocus || undefined}
         value={value}
@@ -47,7 +53,7 @@ export function PasswordInput({
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={onChange && ((event) => onChange(event.target.value))}
       />
       <button
         type="button"

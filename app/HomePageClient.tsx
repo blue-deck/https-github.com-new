@@ -131,7 +131,7 @@ export default function HomePageClient({ heroFontClassName, blogTranslations }: 
         ? { href: "/hiring/jobs/new", label: c.postJob }
         : jobViewer.kind === "signed-out"
           ? {
-              href: "/login?mode=signup&role=crew",
+              href: "/signup/crew",
               label: c.createProfile,
             }
           : jobViewer.kind === "signed-in" &&

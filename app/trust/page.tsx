@@ -36,7 +36,7 @@ export default function TrustPage() {
   const accountAction =
     viewer.kind === "signed-in"
       ? { href: "/dashboard", label: t("topbar.dashboard") }
-      : { href: "/login?mode=signup", label: t("home.createAccount") };
+      : { href: "/signup", label: t("auth.signUp") };
 
   return (
     <PublicPageShell

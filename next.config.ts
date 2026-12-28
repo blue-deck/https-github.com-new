@@ -94,6 +94,26 @@ const nextConfig: NextConfig = {
         destination: "/support",
         permanent: true,
       },
+      // Opening an account has its own pages now.
+      {
+        source: "/login",
+        has: [
+          { type: "query", key: "mode", value: "signup" },
+          {
+            type: "query",
+            key: "role",
+            value: "(?<role>crew|captain|owner|management)",
+          },
+        ],
+        destination: "/signup/:role",
+        permanent: false,
+      },
+      {
+        source: "/login",
+        has: [{ type: "query", key: "mode", value: "signup" }],
+        destination: "/signup",
+        permanent: false,
+      },
       // Yachts no longer wait for an approval.
       {
         source: "/admin/employer-access",

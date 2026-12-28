@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTurnstileConfiguration } from "../lib/turnstileServer";
+import { securityCheckKey } from "../lib/turnstileServer";
 import { SupportPage } from "./SupportPage";
 
 const title = "Support | BlueDeck";
@@ -21,6 +21,5 @@ export const metadata: Metadata = {
 };
 
 export default function Support() {
-  const { siteKey, enabled } = getTurnstileConfiguration();
-  return <SupportPage siteKey={enabled ? siteKey : ""} />;
+  return <SupportPage siteKey={securityCheckKey()} />;
 }

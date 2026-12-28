@@ -3,15 +3,16 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import styles from "./ui.module.css";
 
-/** The frame of a signed-in page. Its texts bring their own translation. */
+/** The frame of a page. Its texts bring their own translation. */
 export function Page({
   children,
   width = "wide",
   busy,
 }: {
   children: ReactNode;
-  /** "full" is for a document that needs the whole screen. */
-  width?: "wide" | "narrow" | "full";
+  /** "full" is for a document that needs the whole screen, "form" for a page
+      with nothing but a short form. */
+  width?: "wide" | "narrow" | "full" | "form";
   busy?: boolean;
 }) {
   return (
@@ -61,7 +62,6 @@ export function PageHeader({
   );
 }
 
-/** A wide photo at the top of a page. The link to it is a private one. */
 /** Blocks below each other with the usual distance. */
 export function Stack({ children }: { children: ReactNode }) {
   return <div className={styles.stack}>{children}</div>;

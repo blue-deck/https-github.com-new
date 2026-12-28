@@ -14,6 +14,7 @@ const listed = new Set(positionTitles);
 /** Every job on a yacht, by department. Use it inside a <Field>. */
 export function PositionSelect({
   control,
+  name,
   value,
   onChange,
   placeholder,
@@ -23,6 +24,7 @@ export function PositionSelect({
   className,
 }: {
   control: Partial<FieldControl>;
+  name?: string;
   value: string;
   onChange: (position: string) => void;
   placeholder?: string;
@@ -36,6 +38,7 @@ export function PositionSelect({
   return (
     <select
       {...control}
+      name={name}
       data-autofocus={autoFocus || undefined}
       data-i18n-ignore
       value={selected}

@@ -378,7 +378,7 @@ test("route: unknown crew and bad views reveal nothing", async () => {
 test("client: denied answers lead to signup with the Find Crew return path, or to pricing", () => {
   const client = loadModule("app/lib/crewCvClient.ts");
   const signup = client.interpretCrewCvResponse(401, { ok: false, access: "signup" });
-  assert.equal(client.crewCvRedirectPath(signup, "BD-12 AB"), "/login?mode=signup&next=%2Ffind-crew%2FBD-12%2520AB");
+  assert.equal(client.crewCvRedirectPath(signup, "BD-12 AB"), "/signup?next=%2Ffind-crew%2FBD-12%2520AB");
   assert.equal(new URLSearchParams(client.crewCvRedirectPath(signup, crewId).split("?")[1]).get("next"), `/find-crew/${crewId}`);
   const pricing = client.interpretCrewCvResponse(403, { ok: false, access: "pricing" });
   assert.equal(client.crewCvRedirectPath(pricing, crewId), "/pricing");

@@ -2,17 +2,23 @@ import "server-only";
 
 import { isIP } from "node:net";
 
-export type TurnstileConfiguration = {
+type TurnstileConfiguration = {
   enabled: boolean;
   siteKey: string;
 };
 
-export function getTurnstileConfiguration(): TurnstileConfiguration {
+function getTurnstileConfiguration(): TurnstileConfiguration {
   const siteKey = turnstileSiteKey();
   return {
     enabled: Boolean(siteKey && turnstileSecretKey()),
     siteKey,
   };
+}
+
+/** What a page needs to run the check; "" where there is none. */
+export function securityCheckKey() {
+  const { enabled, siteKey } = getTurnstileConfiguration();
+  return enabled ? siteKey : "";
 }
 
 export function isTurnstileConfigured() {

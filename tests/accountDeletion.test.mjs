@@ -196,13 +196,17 @@ test("the public page names the buttons that exist", () => {
   const { accountDeletionContent } = loadModule(
     "app/account-deletion/content.ts",
   );
-  const { translations } = loadModule("app/lib/i18n.ts");
   for (const language of ["en", "tr"]) {
-    const settings = drawing({
+    const site = drawing({
       language,
       answers: { "/api/account": account("crew") },
-    }).draw("app/settings/AccountSettings.tsx", "AccountSettings");
-    const known = `${readable(settings)} ${translations[language]["login.forgot"]}`;
+    });
+    const known = [
+      site.draw("app/settings/AccountSettings.tsx", "AccountSettings"),
+      site.draw("app/login/LoginForm.tsx", "LoginForm", { siteKey: "" }),
+    ]
+      .map(readable)
+      .join(" ");
     const named = [
       ...JSON.stringify(accountDeletionContent[language]).matchAll(
         /“([^”]+)”/g,

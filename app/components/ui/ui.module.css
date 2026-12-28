@@ -20,6 +20,9 @@
 .content[data-width="full"] {
   max-width: 1500px;
 }
+.content[data-width="form"] {
+  max-width: 460px;
+}
 
 .back {
   display: inline-flex;
@@ -833,6 +836,14 @@ button.row:hover {
 .form > * {
   min-width: 0;
 }
+/* The security check takes no room while there is nothing to see of it. */
+:is(.form, .stack):has(> [data-unseen]) {
+  position: relative;
+}
+:is(.form, .stack) > [data-unseen] {
+  position: absolute;
+  inset-inline: 0;
+}
 .fieldGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1216,6 +1227,48 @@ button.row:hover {
   color: #842433;
   font-size: 14px;
   line-height: 1.55;
+}
+/* The page moves the focus here by itself, nothing to press. */
+.formError:focus {
+  outline: none;
+}
+.formError a {
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.checkbox > label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+  color: var(--bluedeck-text);
+  font-size: 14px;
+  line-height: 1.55;
+  cursor: pointer;
+}
+.checkbox input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin: 1px 0 0;
+  accent-color: #0b7f73;
+}
+.checkbox small {
+  display: block;
+  color: var(--bluedeck-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.checkbox a {
+  color: var(--bluedeck-accent-on-light);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.checkbox > .fieldError {
+  margin-top: 2px;
 }
 
 .formActions {

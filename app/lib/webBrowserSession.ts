@@ -1,21 +1,62 @@
 import { clearLegacySensitiveClientStorage } from "./clientStorageSecurity";
 import { tidyCopies } from "./deviceCopies";
 import { endDeviceNews } from "./deviceNews";
-import { forgetOwnDevice } from "./ownDevice";
+import { chooseOwnDevice, forgetOwnDevice } from "./ownDevice";
 import {
   readPersistedSupabaseBrowserSession,
   requestSupabaseBrowserSessionRevocation,
+  supabase,
   terminatePersistedSupabaseBrowserSession,
 } from "./supabase";
 import {
   createWebSessionLogoutMarker,
   parseWebSessionActivity,
+  parseWebSessionLogoutMarker,
   resolveWebSessionId,
   WEB_SESSION_ACTIVITY_STORAGE_KEY,
+  WEB_SESSION_IDLE_LOCK_STORAGE_KEY,
   WEB_SESSION_LOGOUT_EVENT,
   WEB_SESSION_LOGOUT_STORAGE_KEY,
   type WebSessionLogoutMarker,
 } from "./webSessionInactivity";
+
+/** Keeps the session of somebody who has just logged in on this device. */
+export async function startWebBrowserSession(session: {
+  accessToken: string;
+  refreshToken: string;
+  staySignedIn: boolean;
+}) {
+  const { error } = await supabase.auth.setSession({
+    access_token: session.accessToken,
+    refresh_token: session.refreshToken,
+  });
+  if (error) return false;
+  try {
+    // What the session before this one left behind.
+    window.localStorage.removeItem(WEB_SESSION_ACTIVITY_STORAGE_KEY);
+    window.localStorage.removeItem(WEB_SESSION_IDLE_LOCK_STORAGE_KEY);
+    window.localStorage.removeItem(WEB_SESSION_LOGOUT_STORAGE_KEY);
+  } catch {
+    // The guard of the session keeps its own notes in memory.
+  }
+  chooseOwnDevice(session.staySignedIn);
+  return true;
+}
+
+/** True while a session that was logged out has not been cleared away yet. */
+export function storedSessionHasEnded() {
+  const sessionId = resolveWebSessionId(
+    readPersistedSupabaseBrowserSession().accessToken,
+  );
+  try {
+    const marker = parseWebSessionLogoutMarker(
+      window.localStorage.getItem(WEB_SESSION_LOGOUT_STORAGE_KEY),
+    );
+    return Boolean(sessionId && marker?.sessionId === sessionId);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Terminates the current browser/PWA session and emits a session-bound marker

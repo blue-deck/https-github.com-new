@@ -195,7 +195,7 @@ export function PublicHeader() {
                     {t("auth.login")}
                   </Link>
                   <Link
-                    href="/login?mode=signup"
+                    href="/signup"
                     className="bd-focus bd-public-action bd-public-action-primary bd-public-auth-action bd-site-signup"
                   >
                     {t("auth.signUp")}
@@ -260,7 +260,7 @@ export function PublicHeader() {
               </div>
               {!userId && (
                 <Link
-                  href="/login?mode=signup"
+                  href="/signup"
                   onClick={() => setMenuOpen(false)}
                   className="bd-focus bd-public-mobile-link"
                 >

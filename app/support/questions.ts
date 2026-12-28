@@ -21,14 +21,14 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
         {
           question: "I forgot my password",
           answer:
-            "Enter your e-mail address and we send you a link to set a new one. If nothing arrives within a few minutes, look in your spam folder.",
+            "Enter your e-mail address and we send you a link to set a new one. If nothing arrives within a few minutes, check your spam folder.",
           link: { href: "/forgot-password", label: "Set a new password" },
         },
         {
           question: "The confirmation e-mail did not arrive",
           answer:
-            "Look in your spam folder first. On the login page, enter your e-mail address and choose “Resend confirmation email” to get a new link.",
-          link: { href: "/login", label: "Go to login" },
+            "Check your spam folder first. If it is not there either, log in with your e-mail address and password: we then offer to send you a new link.",
+          link: { href: "/login", label: "Log in" },
         },
         {
           question: "How do I change my name, e-mail address or account type?",
@@ -142,14 +142,14 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
         {
           question: "Şifremi unuttum",
           answer:
-            "E-posta adresinizi yazın, yeni şifre belirlemeniz için bir bağlantı gönderelim. Birkaç dakika içinde gelmezse istenmeyen e-posta klasörüne bakın.",
+            "E-posta adresinizi yazın, yeni şifre belirlemeniz için bir bağlantı gönderelim. Birkaç dakika içinde gelmezse istenmeyen posta klasörüne bakın.",
           link: { href: "/forgot-password", label: "Yeni şifre belirle" },
         },
         {
           question: "Onay e-postası gelmedi",
           answer:
-            "Önce istenmeyen e-posta klasörüne bakın. Giriş sayfasında e-posta adresinizi yazıp “Onay e-postasını tekrar gönder”e dokunarak yeni bağlantı alabilirsiniz.",
-          link: { href: "/login", label: "Giriş sayfasına git" },
+            "Önce istenmeyen posta klasörüne bakın. Orada da yoksa e-posta adresiniz ve şifrenizle giriş yapmayı deneyin; size yeni bağlantı göndermeyi öneririz.",
+          link: { href: "/login", label: "Giriş yap" },
         },
         {
           question:

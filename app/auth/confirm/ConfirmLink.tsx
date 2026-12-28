@@ -27,7 +27,7 @@ const copy: Record<"en" | "tr", Record<Outcome, Texts> & { wait: string }> = {
     },
     link_expired: {
       title: "This link no longer works",
-      text: "It has expired or was used before. If your account is active already, just log in. Otherwise you can ask for a new e-mail there.",
+      text: "It has expired or was used before. Try to log in: if your address is not confirmed yet, we can send you a new link there.",
       action: "Log in",
     },
     email_half: {
@@ -55,7 +55,7 @@ const copy: Record<"en" | "tr", Record<Outcome, Texts> & { wait: string }> = {
     },
     link_expired: {
       title: "Bu bağlantı artık çalışmıyor",
-      text: "Süresi dolmuş ya da daha önce kullanılmış. Hesabınız açıldıysa giriş yapmanız yeterli. Açılmadıysa giriş sayfasından yeni e-posta isteyebilirsiniz.",
+      text: "Süresi dolmuş ya da daha önce kullanılmış. Giriş yapmayı deneyin: adresiniz henüz onaylanmadıysa oradan yeni bağlantı isteyebilirsiniz.",
       action: "Giriş yap",
     },
     email_half: {

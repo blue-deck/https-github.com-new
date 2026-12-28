@@ -477,7 +477,7 @@ test("everybody who opens a job post reads what they can do", () => {
     ["Log in to apply", `/login?next=%2Fjobs%2F${jobId}%23apply`],
     [
       "Create a crew account",
-      `/login?mode=signup&role=crew&next=%2Fjobs%2F${jobId}%23apply`,
+      `/signup/crew?next=%2Fjobs%2F${jobId}%23apply`,
     ],
   ]);
   assert.deepEqual(buttons(panel(own())), ["Apply"]);

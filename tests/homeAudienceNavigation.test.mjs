@@ -22,10 +22,8 @@ test("signed-out hiring CTA opens Create Account without selecting an account ro
   const { hiringHref } = getHomeAudienceNavigation({ kind: "signed-out" });
   const url = destination(hiringHref);
 
-  assert.equal(url.pathname, "/login");
-  assert.equal(url.searchParams.get("mode"), "signup");
+  assert.equal(url.pathname, "/signup");
   assert.equal(url.searchParams.get("next"), "/hiring");
-  assert.equal(url.searchParams.get("role"), null);
 });
 
 test("signed-in crew and captains go directly to the My Profile CV Studio", () => {
@@ -59,5 +57,5 @@ test("a restoring session preserves both destinations through the auth page", ()
 
   assert.equal(destination(navigation.crewProfileHref).searchParams.get("next"), "/profile#cv-studio");
   assert.equal(destination(navigation.hiringHref).searchParams.get("next"), "/hiring");
-  assert.equal(destination(navigation.hiringHref).searchParams.get("mode"), "signup");
+  assert.equal(destination(navigation.hiringHref).pathname, "/signup");
 });

@@ -139,8 +139,17 @@ export function FormActions({ children }: { children: ReactNode }) {
   return <div className={styles.formActions}>{children}</div>;
 }
 
-/** The reason why a form was not saved. It takes the focus when it appears. */
-export function FormError({ message }: { message: string }) {
+/**
+ * The reason why a form was not saved. It takes the focus when it appears.
+ * `action` is a link to what can be done about it.
+ */
+export function FormError({
+  message,
+  action,
+}: {
+  message: string;
+  action?: ReactNode;
+}) {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (message) ref.current?.focus();
@@ -148,8 +157,53 @@ export function FormError({ message }: { message: string }) {
   return message ? (
     <p ref={ref} role="alert" tabIndex={-1} className={styles.formError}>
       {message}
+      {action ? <> {action}</> : null}
     </p>
   ) : null;
+}
+
+/** A wish or a consent that goes with a form. */
+export function Checkbox({
+  name,
+  hint,
+  error,
+  checked,
+  onChange,
+  children,
+}: {
+  name: string;
+  hint?: ReactNode;
+  error?: string;
+  checked?: boolean;
+  onChange?: (checked: boolean) => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className={styles.checkbox}>
+      <label>
+        <input
+          type="checkbox"
+          name={name}
+          checked={checked}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          onChange={
+            onChange && ((event) => onChange(event.currentTarget.checked))
+          }
+        />
+        <span>
+          {children}
+          {hint ? <small>{hint}</small> : null}
+        </span>
+      </label>
+      {error ? (
+        <p id={`${id}-error`} className={styles.fieldError}>
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 export function Switch({

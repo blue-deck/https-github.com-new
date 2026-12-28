@@ -52,7 +52,7 @@ export async function POST(request: Request) {
         "no_password",
       );
     default:
-      return apiFailure("This password is not right.", 403, "wrong_password");
+      return apiFailure("This password is not correct.", 403, "wrong_password");
   }
 
   const { data, error } = await deleteAccount(service, user.id);

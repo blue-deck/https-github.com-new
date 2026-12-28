@@ -24,7 +24,7 @@ const copy = {
     sentText: (email: string, next: string) =>
       `We wrote to ${email} and to ${next}. Your new address works once both links have been opened. They are valid for one hour.`,
     nothing:
-      "Nothing at the new address? Look in the spam folder. An address that already has a BlueDeck account cannot be used.",
+      "Nothing at the new address? Check your spam folder. An address that already has a BlueDeck account cannot be used.",
     again: "Send again",
     sentAgain: "The links were sent again.",
     other: "Use another address",
