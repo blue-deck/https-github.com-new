@@ -66,7 +66,7 @@ import { formatCrewExperienceDuration } from "../lib/crewExperience";
 import { formatDay } from "../lib/dates";
 import { expiryState } from "../lib/expiryAlerts";
 import { translatePhrase } from "../lib/i18n";
-import { memberApi } from "../lib/memberApi";
+import { anotherAccount, askToLogIn, memberApi } from "../lib/memberApi";
 import {
   referencesForExperience,
   unlinkedExperienceReferences,
@@ -523,8 +523,7 @@ export default function ProfilePage() {
 
       if ((!user && !userError) || isExpiredAuthSession(userError)) {
         redirecting = true;
-        const nextPath = window.location.hash === "#cv-studio" ? "/profile#cv-studio" : "/profile";
-        window.location.replace(`/login?next=${encodeURIComponent(nextPath)}`);
+        askToLogIn();
         return;
       }
       if (userError) throw userError;
@@ -576,7 +575,7 @@ export default function ProfilePage() {
     } = await supabase.auth.getSession();
 
     if (!session?.access_token) {
-      window.location.href = "/login";
+      askToLogIn();
       return;
     }
 
@@ -641,7 +640,12 @@ export default function ProfilePage() {
     } = await supabase.auth.getUser();
 
     if (!user?.id) {
-      window.location.href = "/login";
+      askToLogIn();
+      return false;
+    }
+    // Somebody else has logged in in another window: this is not their profile.
+    if (user.id !== nextProfile.user_id) {
+      notify.error(anotherAccount);
       return false;
     }
 
@@ -908,7 +912,7 @@ export default function ProfilePage() {
     } = await supabase.auth.getSession();
 
     if (!session?.access_token) {
-      window.location.href = "/login";
+      askToLogIn();
       return { ok: false, error: "Login session is required." };
     }
 

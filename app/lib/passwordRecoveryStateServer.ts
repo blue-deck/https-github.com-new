@@ -13,17 +13,9 @@ const sealedPayloadVersion = "v1";
 const initializationVectorBytes = 12;
 const authenticationTagBytes = 16;
 
-export const passwordRecoveryStartCookie = "bluedeck_recovery_start";
 export const passwordRecoverySessionCookie = "bluedeck_recovery_session";
-export const passwordRecoveryStateMaxAge = recoveryStateLifetimeSeconds;
 export const passwordRecoverySessionMaxAge = 15 * 60;
 export const passwordRecoverySealedTokenMaxLength = 6_000;
-
-export type PasswordRecoveryStartPayload = {
-  state: string;
-  tokenHash: string;
-  issuedAt: number;
-};
 
 export type PasswordRecoverySessionPayload = {
   ticket: string;
@@ -105,10 +97,7 @@ export function passwordRecoveryEmailDigest(email: string) {
 }
 
 export function sealPasswordRecoveryPayload(
-  payload:
-    | PasswordRecoveryStartPayload
-    | PasswordRecoverySessionPayload
-    | PasswordRecoveryTokenPayload,
+  payload: PasswordRecoverySessionPayload | PasswordRecoveryTokenPayload,
 ) {
   const key = recoveryEncryptionKey();
   if (!key) return "";

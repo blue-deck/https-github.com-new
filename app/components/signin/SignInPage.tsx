@@ -1,16 +1,33 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { readNextPage } from "../../lib/signIn";
 import { useSignedInUser } from "../../lib/signedInUser";
-import { storedSessionHasEnded } from "../../lib/webBrowserSession";
+import { hasLastingSession } from "../../lib/webBrowserSession";
 import { Page, PageHeader } from "../ui/Page";
 import styles from "./signin.module.css";
 
 /**
- * The frame of the pages somebody sees before logging in. With `forGuests` a
- * member who is logged in already goes on to the page they wanted.
+ * Whoever is logged in goes on to the page they wanted. That can also happen
+ * later, in another window: nobody else may log in on top of it here.
+ */
+export function useMembersGoOn(forGuests = true) {
+  const router = useRouter();
+  const user = useSignedInUser();
+
+  useEffect(() => {
+    if (forGuests && user && hasLastingSession()) {
+      router.replace(readNextPage());
+    }
+  }, [forGuests, router, user]);
+
+  return user;
+}
+
+/**
+ * The frame of the pages somebody sees before logging in. With `forGuests`
+ * members do not stay on it.
  */
 export function SignInPage({
   title,
@@ -27,17 +44,7 @@ export function SignInPage({
   forGuests?: boolean;
   children: ReactNode;
 }) {
-  const router = useRouter();
-  const user = useSignedInUser();
-  const asked = useRef(false);
-
-  useEffect(() => {
-    // Only who arrives as a member is sent on, not who has just logged in.
-    if (!forGuests || user === null || asked.current) return;
-    asked.current = true;
-    if (user && !storedSessionHasEnded()) router.replace(readNextPage());
-  }, [forGuests, router, user]);
-
+  const user = useMembersGoOn(Boolean(forGuests));
   return (
     <Page width="form">
       <div

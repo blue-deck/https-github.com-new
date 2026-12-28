@@ -18,6 +18,12 @@
   text-underline-offset: 3px;
 }
 
+/* Sent before the page was ready: it goes as soon as it is. */
+.page form[data-early="sent"] button[type="submit"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
 /* People never see this field. Programs that fill in every field give
    themselves away with it. */
 .trap {

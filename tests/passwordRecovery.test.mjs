@@ -5,11 +5,14 @@ import { loadModule } from "./helpers/loadModule.mjs";
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const state = "s".repeat(43);
-const tokenHash = "a1".repeat(32);
+const tokenHash = "a1".repeat(28);
 const accessToken = "t".repeat(200);
 const file = "app/reset-password/recovery.ts";
 
-/** The server; `answer` is a status or what goes wrong on the way there. */
+/**
+ * The server; `answer` is a status, what goes wrong on the way there, or all
+ * of the answer.
+ */
 function server(t, answer) {
   const { fetch } = globalThis;
   t.after(() => {
@@ -19,7 +22,9 @@ function server(t, answer) {
   globalThis.fetch = async (address, { method = "GET", body } = {}) => {
     asked.push([method, address, body && JSON.parse(body)]);
     if (answer instanceof Error) throw answer;
-    return new Response("{}", { status: answer });
+    return answer instanceof Response
+      ? answer
+      : new Response("{}", { status: answer });
   };
   return asked;
 }
@@ -49,22 +54,28 @@ test("a link that is still unused waits for a person", async (t) => {
   const { confirmRecovery, openRecovery } = loadModule(file);
   const asked = server(t, 200);
   assert.equal(await openRecovery(unused), "ask");
-  assert.equal(
-    await openRecovery({ search: "?confirm=1", hash: "" }),
-    "ask",
-    "the server keeps the proof",
-  );
   assert.deepEqual(asked, [], "a mail program that looks in uses nothing up");
 
   assert.equal(await confirmRecovery(unused), "ready");
-  assert.equal(
-    await confirmRecovery({ search: "?confirm=1", hash: "" }),
-    "ready",
-  );
   assert.deepEqual(asked, [
     ["POST", confirm, { state, type: "recovery", tokenHash }],
-    ["POST", confirm, undefined],
   ]);
+});
+
+test("the proof in a mail is as long as the sign-in service makes it", () => {
+  const { isMailedToken } = loadModule("app/lib/mailedToken.ts");
+  for (const [length, good] of [
+    [55, false],
+    [56, true],
+    [57, false],
+    [63, false],
+    [64, true],
+    [65, false],
+  ]) {
+    assert.equal(isMailedToken("a".repeat(length)), good, String(length));
+  }
+  assert.equal(isMailedToken("g".repeat(56)), false);
+  assert.equal(isMailedToken(`${"a".repeat(56)}\n`), false);
 });
 
 test("without a link only what was proved before counts", async (t) => {
@@ -119,19 +130,31 @@ test("a server that is away is not a link that is over", async (t) => {
 test("saving says what became of the password", async (t) => {
   const { savePassword } = loadModule(file);
   const asked = server(t, 200);
-  assert.equal(await savePassword("New-Pass-1"), "saved");
+  assert.deepEqual(await savePassword("New-Pass-1"), saved("saved"));
   assert.deepEqual(asked, [["POST", reset, { password: "New-Pass-1" }]]);
+  const often = { status: 429, headers: { "retry-after": "1200" } };
   for (const [answer, outcome] of [
-    [400, "weak"],
-    [403, "expired"],
-    [429, "expired"],
-    [503, "unsure"],
-    [new TypeError("Failed to fetch"), "unreachable"],
+    [400, saved("weak")],
+    [403, saved("expired")],
+    [429, saved("wait")],
+    [Response.json({ code: "rate_limited" }, often), saved("wait", 1_200)],
+    [503, saved("unsure")],
+    [new Response("<html>", { status: 502 }), saved("unsure")],
+    [
+      Response.json({ code: "not_begun" }, { status: 503 }),
+      saved("unreachable"),
+    ],
+    [new TypeError("Failed to fetch"), saved("unreachable")],
   ]) {
     server(t, answer);
-    assert.equal(await savePassword("New-Pass-1"), outcome);
+    assert.deepEqual(await savePassword("New-Pass-1"), outcome);
   }
 });
+
+/** What `savePassword` says. */
+function saved(outcome, wait = 0) {
+  return { outcome, wait };
+}
 
 function partsOf(node) {
   if (Array.isArray(node)) return node.flatMap(partsOf);
@@ -248,7 +271,12 @@ test("a link that is over leads to a new one", async (t) => {
 test("a new password is saved once it is strong enough", async (t) => {
   const opened = page(t, {
     open: ["ready"],
-    save: ["weak", "unreachable", "saved"],
+    save: [
+      saved("weak"),
+      saved("unreachable"),
+      saved("wait", 1_200),
+      saved("saved"),
+    ],
   });
   await settle();
   await opened.save("short");
@@ -259,12 +287,14 @@ test("a new password is saved once it is strong enough", async (t) => {
   await opened.save("Strong-Pass-1");
   assert.match(opened.find("FormError")[0].props.message, /cannot be reached/);
   await opened.save("Strong-Pass-1");
+  assert.match(opened.find("FormError")[0].props.message, /in 20 minutes/);
+  await opened.save("Strong-Pass-1");
   assert.equal(opened.title, "Your password was changed");
   assert.deepEqual(opened.ways, ["/login"]);
 });
 
 test("nobody is told that a password was changed when it is not sure", async (t) => {
-  const opened = page(t, { open: ["ready"], save: ["unsure"] });
+  const opened = page(t, { open: ["ready"], save: [saved("unsure")] });
   await settle();
   await opened.save("Strong-Pass-1");
   assert.equal(opened.title, "Something went wrong");

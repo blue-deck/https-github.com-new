@@ -8,7 +8,7 @@ const { resolveSupabaseUrl } = loadModule("app/lib/supabaseConfig.ts");
 
 const userId = "50000000-0000-4000-8000-000000000005";
 const sessionId = "70000000-0000-4000-8000-0000000000aa";
-const mailed = "a".repeat(64);
+const mailed = "a".repeat(56);
 const site = "https://www.bluedeck.app";
 const settings = {
   NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
@@ -41,6 +41,7 @@ function world(t) {
   const ended = [];
   const cookies = {};
   const fail = new Set();
+  const openedAt = Math.floor(Date.now() / 1_000);
   let link = null;
   let mailUsed = false;
 
@@ -105,7 +106,7 @@ function world(t) {
         };
       },
       async getClaims() {
-        const now = Math.floor(Date.now() / 1_000);
+        if (fail.has("claims")) return { data: null, error: down };
         return {
           data: {
             claims: {
@@ -115,9 +116,9 @@ function world(t) {
               sub: userId,
               session_id: sessionId,
               email: account.email,
-              iat: now,
-              exp: now + 3_600,
-              amr: [{ method: "recovery", timestamp: now }],
+              iat: openedAt,
+              exp: openedAt + 3_600,
+              amr: [{ method: "recovery", timestamp: openedAt }],
             },
           },
           error: null,
@@ -137,11 +138,15 @@ function world(t) {
     },
   };
 
+  const said = {};
   const ask = async (path, method, body) => {
     const route = loadModule(`app/api/auth/${path}/route.ts`, {
       "@supabase/supabase-js": { createClient: () => client },
       "app/lib/requestRateLimitServer.ts": {
-        consumeRequestRateLimit: () => ({ allowed: true }),
+        consumeRequestRateLimit: () => ({
+          allowed: !fail.has("often"),
+          retryAfterSeconds: 900,
+        }),
       },
       "app/lib/turnstileServer.ts": {
         isTurnstileConfigured: () => false,
@@ -171,6 +176,8 @@ function world(t) {
       if (maxAge === 0) delete cookies[name];
       else cookies[name] = value;
     }
+    said.code = (await response.json()).code;
+    said.wait = response.headers.get("retry-after");
     return response.status;
   };
 
@@ -181,6 +188,8 @@ function world(t) {
     fail,
     mails,
     noted,
+    /** The code and the waiting time in the last answer. */
+    said,
     /** Asks for the mail and returns what its link says. */
     async request(email = account.email) {
       const status = await ask("forgot-password", "POST", {
@@ -231,7 +240,7 @@ test("without the mail nobody gets there", async (t) => {
   assert.deepEqual([unknown.status, now.mails.length], [200, 0]);
 
   const { state } = await request();
-  assert.equal(await confirm(state, "b".repeat(64)), 403);
+  assert.equal(await confirm(state, "b".repeat(56)), 403);
   assert.equal(await confirm("s".repeat(43)), 403);
   assert.equal(await save(fresh), 403);
   assert.equal(now.account.password, "before");
@@ -256,6 +265,57 @@ test("an outage does not use up the link", async (t) => {
     "password-recovery: link_not_checked",
     "password-recovery: password_not_saved",
   ]);
+});
+
+test("trouble before anything has begun leaves the link and the password alone", async (t) => {
+  const { request, confirm, ready, save, ...now } = world(t);
+  const { state } = await request();
+  assert.equal(await confirm(state), 200);
+
+  now.fail.add("is_bound");
+  assert.equal(await ready(), 503);
+  now.fail.clear();
+  assert.equal(await ready(), 200);
+
+  now.fail.add("claim");
+  assert.equal(await save(fresh), 503);
+  assert.equal(now.said.code, "not_begun");
+  assert.equal(now.account.password, "before");
+  now.fail.clear();
+  assert.equal(await save(fresh), 200);
+  assert.equal(now.account.password, fresh);
+  assert.deepEqual(now.noted, [
+    "password-recovery: link_not_checked",
+    "password-recovery: not_claimed",
+  ]);
+});
+
+test("too many attempts cost time, not the link", async (t) => {
+  const { request, confirm, ready, save, ...now } = world(t);
+  const { state } = await request();
+  const refused = async (ask) => {
+    now.fail.add("often");
+    assert.equal(await ask(), 429);
+    assert.equal(now.said.wait, "900");
+    now.fail.clear();
+  };
+  await refused(async () => (await request()).status);
+  await refused(() => confirm(state));
+  assert.equal(await confirm(state), 200);
+  await refused(ready);
+  assert.equal(await ready(), 200);
+  await refused(() => save(fresh));
+  assert.equal(await save(fresh), 200);
+  assert.deepEqual(now.noted, []);
+});
+
+test("a proof that cannot be looked at right now is not called wrong", async (t) => {
+  const { request, confirm, ...now } = world(t);
+  const { state } = await request();
+  now.fail.add("claims");
+  assert.equal(await confirm(state), 503);
+  assert.deepEqual(now.ended, []);
+  assert.deepEqual(now.noted, ["password-recovery: link_not_checked"]);
 });
 
 test("a database that does not answer is written down", async (t) => {

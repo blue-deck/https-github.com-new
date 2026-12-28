@@ -6,6 +6,7 @@ import { useLanguage } from "../../components/LanguageProvider";
 import { PositionSelect } from "../../components/PositionSelect";
 import { ConfirmEmail } from "../../components/signin/ConfirmEmail";
 import { RobotTrap, SignInPage } from "../../components/signin/SignInPage";
+import { useEarlyForm } from "../../components/signin/useEarlyForm";
 import { Button } from "../../components/ui/Button";
 import { Card, CardBody } from "../../components/ui/Card";
 import { Checkbox, Field, Fields, FormError } from "../../components/ui/Form";
@@ -27,6 +28,7 @@ import {
   typedEmail,
   useNextPage,
 } from "../../lib/signIn";
+import { tooManyAttempts } from "../../lib/tooManyAttempts";
 import { getDefaultPositionForAccountType } from "../../lib/yachtOperations";
 
 const copy = {
@@ -59,8 +61,6 @@ const copy = {
     nameRefused:
       "This name cannot be used on BlueDeck. Please enter your real name.",
     problems: {
-      rate_limited:
-        "Too many attempts. Please wait a few minutes and try again.",
       legal_acceptance_required:
         "Our terms have changed. Please reload the page and try again.",
       unreachable:
@@ -96,8 +96,6 @@ const copy = {
     },
     nameRefused: "Bu ad BlueDeck’te kullanılamaz. Lütfen gerçek adınızı yazın.",
     problems: {
-      rate_limited:
-        "Çok fazla deneme yapıldı. Lütfen birkaç dakika bekleyip yeniden deneyin.",
       legal_acceptance_required:
         "Koşullarımız yenilendi. Lütfen sayfayı yenileyip yeniden deneyin.",
       unreachable:
@@ -108,7 +106,7 @@ const copy = {
 } as const;
 
 type FieldName = keyof (typeof copy)["en"]["missing"];
-type Problem = "" | "check" | keyof (typeof copy)["en"]["problems"];
+type Problem = "" | "check" | "wait" | keyof (typeof copy)["en"]["problems"];
 
 const maximumNameLength = 120;
 
@@ -130,8 +128,14 @@ export function SignupForm({
   const [missing, setMissing] = useState<FieldName | "">("");
   const [nameRefused, setNameRefused] = useState(false);
   const [problem, setProblem] = useState<Problem>("");
+  const [wait, setWait] = useState(0);
   const [pending, setPending] = useState(false);
   const [sentTo, setSentTo] = useState("");
+  const earlyForm = useEarlyForm((typed, begun) => {
+    setPosition(`${typed.get("position") ?? usualPosition}`);
+    setPassword(`${typed.get("password") ?? ""}`);
+    if (begun) check.start();
+  });
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -181,12 +185,17 @@ export function SignupForm({
     });
     check.renew();
     setPending(false);
-    if (result.ok) setSentTo(account.email);
-    else if (result.code === "name_refused") {
+    if (result.ok) {
+      setSentTo(account.email);
+      return;
+    }
+    setWait(result.wait);
+    if (result.code === "name_refused") {
       setNameRefused(true);
       form.querySelector<HTMLElement>('[name="fullName"]')?.focus();
     } else if (result.code === "invalid_email") setMissing("email");
     else if (result.code === "weak_password") setMissing("password");
+    else if (result.code === "rate_limited") setProblem("wait");
     else if (result.code.startsWith("captcha")) setProblem("check");
     else setProblem(isProblem(result.code) ? result.code : "failed");
   }
@@ -195,6 +204,12 @@ export function SignupForm({
 
   const errorOf = (field: FieldName) =>
     missing === field ? c.missing[field] : "";
+  const problems: Record<Problem, string> = {
+    "": "",
+    check: check.failure,
+    wait: tooManyAttempts(wait, language),
+    ...c.problems,
+  };
   return (
     <SignInPage
       forGuests
@@ -210,6 +225,7 @@ export function SignupForm({
       <Card>
         <CardBody>
           <form
+            {...earlyForm}
             noValidate
             onSubmit={(event) => void create(event)}
             onFocus={check.start}
@@ -283,13 +299,7 @@ export function SignupForm({
               </Checkbox>
               <RobotTrap />
               {check.widget}
-              <FormError
-                message={
-                  problem === "check"
-                    ? check.failure
-                    : problem && c.problems[problem]
-                }
-              />
+              <FormError message={problems[problem]} />
               <Button type="submit" tone="primary" wide pending={pending}>
                 {c.create}
               </Button>

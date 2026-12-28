@@ -52,6 +52,7 @@ function harness(options = {}) {
   const context = {
     supabase,
     isExpiredAuthSession,
+    askToLogIn: () => redirects.push("/login"),
     accountAddress: "/api/account/capabilities",
     async memberApi(address) {
       assert.equal(address, "/api/account/capabilities");
@@ -109,6 +110,19 @@ test("a missing or unreadable profile cannot create a duplicate or expose a phan
   }
 });
 
+test("a profile is never written into the account of somebody else", async () => {
+  const fixture = harness();
+  const said = [];
+  const save = pageFunction("app/profile/page.tsx", "persistProfile", {
+    ...fixture.context, anotherAccount: "another account", notify: { error: (text) => said.push(text) },
+  });
+  // Somebody else has logged in in another window since this page was opened.
+  const theirs = { id: "crew-profile", user_id: "22222222-2222-4222-8222-222222222222" };
+  assert.equal(await save(theirs, 1, {}), false);
+  assert.deepEqual(said, ["another account"]);
+  assert.equal(fixture.queries.length, 0);
+});
+
 test("expired sessions return to login while auth network failures remain retryable", async () => {
   for (const error of [
     { name: "AuthSessionMissingError", status: 400 },
@@ -117,7 +131,7 @@ test("expired sessions return to login while auth network failures remain retrya
   ]) {
     const fixture = harness({ authResult: { data: { user: null }, error } });
     await pageFunction("app/profile/page.tsx", "loadProfile", fixture.context)();
-    assert.match(fixture.redirects[0], /^\/login/);
+    assert.deepEqual(fixture.redirects, ["/login"]);
     assert.equal(fixture.state.loading, true);
     assert.equal(fixture.state.loadFailed, false);
     assert.equal(fixture.queries.length, 0);

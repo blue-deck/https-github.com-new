@@ -75,13 +75,27 @@ test("a password follows the rules of the sign-in service", () => {
   assert.equal(meetsPasswordRule("ş".repeat(37), "length"), false);
 });
 
+const away = Object.assign(new Error("Failed to fetch"), {
+  name: "AuthRetryableFetchError",
+  status: 0,
+});
+
 /** A link from an e-mail, with what the sign-in service makes of it. */
-function open(address, { amr = ["otp"], session = {}, fail = false } = {}) {
+function open(
+  address,
+  {
+    amr = ["otp"],
+    session = {},
+    fail = false,
+    problem = new Error("expired"),
+    claimsProblem = null,
+  } = {},
+) {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
   const calls = [];
   const answer = (data) =>
-    fail ? { data: {}, error: new Error("expired") } : { data, error: null };
+    fail ? { data: {}, error: problem } : { data, error: null };
   const auth = {
     verifyOtp: async (proof) => (
       calls.push(["verifyOtp", proof]),
@@ -98,7 +112,7 @@ function open(address, { amr = ["otp"], session = {}, fail = false } = {}) {
     getSession: async () => ({ data: { session: { access_token: "proof" } } }),
     getClaims: async () => ({
       data: { claims: { amr: amr.map((method) => ({ method })) } },
-      error: null,
+      error: claimsProblem,
     }),
     signOut: async (options) => calls.push(["signOut", options]),
   };
@@ -161,6 +175,83 @@ test("nothing but the link of a new account opens an account", async () => {
       address,
     );
   }
+});
+
+test("a sign-in service that is away says nothing about the link", async () => {
+  const outcome = async (address, options) =>
+    (await open(`?next=/jobs&${address}`, options)).outcome;
+  for (const address of [
+    "token_hash=t&type=signup",
+    "code=c&type=signup",
+    "x=1#access_token=a&refresh_token=r&type=signup",
+    "token_hash=t&type=email_change",
+    "for=email#access_token=a&refresh_token=r&type=email_change",
+  ]) {
+    const lost = { fail: true, problem: away };
+    assert.equal(await outcome(address, lost), "unreachable", address);
+    assert.match(await outcome(address, { fail: true }), /link_expired$/);
+  }
+  assert.equal(
+    await outcome("token_hash=t&type=signup", { claimsProblem: away }),
+    "unreachable",
+  );
+  const { next } = await open("?next=/jobs&token_hash=t&type=signup", {
+    fail: true,
+    problem: away,
+  });
+  assert.equal(next, "/jobs");
+});
+
+test("after a lost connection the same link can be tried again", async (t) => {
+  const asked = [];
+  const addresses = [];
+  const answers = [
+    { outcome: "unreachable", next: "/jobs" },
+    { outcome: "unreachable", next: "/jobs" },
+    { outcome: "activated", next: "/jobs" },
+  ];
+  globalThis.window = {
+    location: {
+      search: "?token_hash=t",
+      hash: "#x",
+      pathname: "/auth/confirm",
+    },
+    history: { replaceState: (_state, _title, to) => addresses.push(to) },
+  };
+  t.after(() => {
+    delete globalThis.window;
+  });
+  const { react, show } = stage();
+  const { ConfirmLink } = loadModule("app/auth/confirm/ConfirmLink.tsx", {
+    react,
+    "next/link": { __esModule: true, default: "a" },
+    "app/components/LanguageProvider.tsx": {
+      useLanguage: () => ({ language: "en" }),
+    },
+    "app/auth/confirm/emailLink.ts": {
+      confirmLink: async (link) => (asked.push(link), answers.shift()),
+    },
+  });
+  const page = show(() => ConfirmLink());
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const said = () => page.now.props.children.props.children.props;
+  await settle();
+  assert.deepEqual(addresses, ["/auth/confirm"]);
+  assert.equal(said().title, "BlueDeck cannot be reached");
+  for (let time = 0; time < 2; time += 1) {
+    const { props } = said().action;
+    assert.equal(props.children, "Try again");
+    assert.equal(props.pending, false);
+    props.onClick();
+    assert.equal(said().action.props.pending, true);
+    await settle();
+  }
+  assert.equal(said().title, "Your account is active");
+  assert.equal(said().action.props.href, "/login?next=%2Fjobs");
+  assert.deepEqual(
+    asked,
+    Array(3).fill({ search: "?token_hash=t", hash: "#x" }),
+  );
 });
 
 test("a new address works once both links were opened", async () => {

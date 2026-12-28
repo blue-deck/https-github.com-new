@@ -18,13 +18,33 @@ test("everything that shows the account follows the sign-in", (t) => {
   assert.equal(seen.now, "");
   device.signIn(mert);
   assert.equal(seen.now, mert);
-  device.signIn(elif);
-  assert.equal(seen.now, elif);
   device.signIn("");
   assert.equal(seen.now, "");
   seen.leave();
   device.signIn(mert);
   assert.equal(seen.now, "");
+  assert.deepEqual(device.visited, []);
+});
+
+test("a page never changes from one account to another", (t) => {
+  const { device, show, signedInUser, useSignedInUser } = opened(t);
+  const seen = show(() => useSignedInUser());
+  // Somebody else logs in in another window.
+  device.signIn(elif);
+  assert.deepEqual(device.visited, ["reload"]);
+  assert.equal(seen.now, mert, "what is on this page is still from before");
+  assert.equal(signedInUser(), mert);
+  // Loaded anew, it belongs to the new account.
+  assert.equal(device.open("app/lib/signedInUser.ts").signedInUser(), elif);
+});
+
+test("who logs out in another window is logged out here at once", (t) => {
+  const { device, signedInUser } = opened(t);
+  assert.equal(signedInUser(), mert);
+  // The news can be here before the other window has cleared its session away.
+  device.report("SIGNED_OUT");
+  assert.equal(signedInUser(), "");
+  assert.deepEqual(device.visited, []);
 });
 
 test("a session that cannot be renewed at sea has not ended", (t) => {
@@ -35,7 +55,7 @@ test("a session that cannot be renewed at sea has not ended", (t) => {
   assert.equal(signedInUser(), mert);
   watchSignedInUser(() => (changes += 1));
   // The sign-in service has no session to report until there is a connection.
-  device.report(null);
+  device.report("INITIAL_SESSION");
   assert.equal(signedInUser(), mert);
   assert.equal(changes, 0);
 });

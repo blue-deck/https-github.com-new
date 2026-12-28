@@ -12,9 +12,11 @@ const classNames = {
   default: new Proxy({}, { get: (_, name) => name }),
 };
 
-// Failures are written down in the database too; tests look at the log.
 const unlessMocked = {
+  // Failures are written down in the database too; tests look at the log.
   "app/lib/siteErrorStore.ts": { saveSiteError: async () => {} },
+  // Nobody has to wait for an answer that must not come too early.
+  "app/lib/evenAnswerTime.ts": { evenAnswerTime: (work) => work() },
 };
 
 /**

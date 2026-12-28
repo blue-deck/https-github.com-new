@@ -3,9 +3,13 @@ import { safeInternalPath } from "./site";
 
 type Service = "login" | "signup" | "resend-confirmation" | "forgot-password";
 
-/** What a sign-in service said; `code` tells in a word why it refused. */
+/**
+ * What a sign-in service said; `code` tells in a word why it refused, and
+ * `wait` how many seconds somebody has to wait who has tried too often.
+ */
 export type SignInAnswer =
-  { ok: true; answer: Record<string, unknown> } | { ok: false; code: string };
+  | { ok: true; answer: Record<string, unknown> }
+  | { ok: false; code: string; wait: number };
 
 const patience = 25_000;
 
@@ -26,9 +30,10 @@ export async function askSignIn(
     return {
       ok: false,
       code: response.status === 429 ? "rate_limited" : `${answer.code || ""}`,
+      wait: Number(response.headers.get("retry-after")) || 0,
     };
   } catch {
-    return { ok: false, code: "unreachable" };
+    return { ok: false, code: "unreachable", wait: 0 };
   }
 }
 

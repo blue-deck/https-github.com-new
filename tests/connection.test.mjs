@@ -18,6 +18,7 @@ function bridge(t, { language = "en", screen = {}, ...given } = {}) {
         useLanguage: () => ({ language }),
       },
       "app/lib/memberApi.ts": {
+        askToLogIn: () => did.push("log in"),
         confirmShownData: () => did.push("confirm"),
         useAgeOfScreen: () => ({
           loadedAt: 0,
@@ -105,10 +106,24 @@ test("what was not sent goes again as soon as it can", (t) => {
 });
 
 test("a visitor and a page for everybody send nothing", (t) => {
-  const visitor = bridge(t, { user: "" });
+  const visitor = bridge(t, { user: "", page: "/jobs" });
   assert.deepEqual(visitor.did, ["tidy "]);
   const onPublicPage = bridge(t, { page: "/jobs" });
   assert.deepEqual(onPublicPage.did, [`tidy ${mert}`]);
+});
+
+test("a page for members leads whoever is not logged in to the login", (t) => {
+  assert.deepEqual(bridge(t, { user: "" }).did, ["log in", "tidy "]);
+
+  // The session can also end while the page is open.
+  const { device, did } = bridge(t, { page: "/messages" });
+  assert.ok(!did.includes("log in"));
+  device.signIn("");
+  assert.deepEqual(did.slice(2), ["log in", "tidy "]);
+
+  const readsJobs = bridge(t, { page: "/jobs" });
+  readsJobs.device.signIn("");
+  assert.ok(!readsJobs.did.includes("log in"));
 });
 
 test("the note says whether it is the connection or BlueDeck", (t) => {

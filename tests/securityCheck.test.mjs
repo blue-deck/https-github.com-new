@@ -76,16 +76,21 @@ function form(
       drawn.part.leave();
       drawn = undefined;
     }
-    if (widget && !drawn) {
-      const part = show(() => {
-        const element = widget.type(widget.props);
+    if (widget && drawn) {
+      drawn.widget = widget;
+      drawn.part.again();
+    } else if (widget) {
+      drawn = { key: widget.key, widget };
+      const { type } = widget;
+      const place = drawn;
+      drawn.part = show(() => {
+        const element = type(place.widget.props);
         element.props.ref.current ??= {
           getBoundingClientRect: () => ({ width }),
         };
         element.props.children[1].props.ref.current ??= {};
         return element;
       });
-      drawn = { key: widget.key, part };
     }
     await settle();
     return drawn ? renderToStaticMarkup(drawn.part.now) : "";
@@ -213,6 +218,49 @@ test("a check that does not work ends with one message, and pressing again tries
   assert.deepEqual(page.seen.noted, ["Security check failed (600010)"]);
 });
 
+test("a check that says nothing at all ends as well", async (t) => {
+  // Something on the device keeps Cloudflare's frame from ever answering.
+  const silent = form(t, { atOnce: true });
+  await silent.look();
+  t.mock.timers.tick(600_000);
+  assert.match(await silent.look(), /data-unseen/, "nobody is waiting yet");
+
+  const pass = silent.check.pass();
+  await silent.look();
+  t.mock.timers.tick(4_999);
+  assert.match(await silent.look(), /data-unseen/);
+  t.mock.timers.tick(1);
+  assert.match(await silent.look(), /takes a little longer/);
+  t.mock.timers.tick(14_999);
+  assert.equal(await silent.waits(pass), true);
+  t.mock.timers.tick(1);
+  assert.equal(await pass, null);
+  assert.match(await silent.look(), /data-unseen/);
+  assert.deepEqual(silent.seen.noted, ["Security check failed (no-answer)"]);
+
+  // The next press begins a new check.
+  const again = silent.check.pass();
+  await silent.look();
+  assert.equal(silent.runs.length, 2);
+  silent.run.callback("pass");
+  assert.equal(await again, "pass");
+});
+
+test("the clock stands still while somebody has a box to tick", async (t) => {
+  const page = form(t);
+  const pass = page.check.pass();
+  await page.look();
+  t.mock.timers.tick(15_000);
+  page.run["before-interactive-callback"]();
+  assert.match(await page.look(), /Tick the box/);
+  t.mock.timers.tick(600_000);
+  assert.equal(await page.waits(pass), true);
+  page.run["after-interactive-callback"]();
+  await page.look();
+  t.mock.timers.tick(20_000);
+  assert.equal(await pass, null, "ticked, and then nothing more came");
+});
+
 test("nobody waits for ever", async (t) => {
   const stalled = form(t);
   const pass = stalled.check.pass();
@@ -222,6 +270,7 @@ test("nobody waits for ever", async (t) => {
   assert.equal(await stalled.waits(pass), true);
   t.mock.timers.tick(1);
   assert.equal(await pass, null);
+  assert.equal(stalled.seen.noted.length, 1);
 });
 
 test("an old browser is told at once", async (t) => {

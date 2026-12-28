@@ -154,10 +154,12 @@ export function openDevice(t, given = {}) {
       location: {
         origin: site,
         search: "",
+        hash: "",
         get pathname() {
           return device.page;
         },
         replace: (address) => device.visited.push(address),
+        reload: () => device.visited.push("reload"),
       },
     },
   };
@@ -192,13 +194,13 @@ export function openDevice(t, given = {}) {
     open(path, mocks = {}) {
       const { react, show } = stage();
       const watching = [];
+      /** What the sign-in service reports; the stored session stays. */
+      device.report = (event, reported = null) => {
+        for (const listener of watching) listener(event, reported);
+      };
       device.signIn = (user) => {
         device.user = user;
-        for (const listener of watching) listener("event", session());
-      };
-      /** What the sign-in service reports; the stored session stays. */
-      device.report = (reported) => {
-        for (const listener of watching) listener("event", reported);
+        device.report(user ? "SIGNED_IN" : "SIGNED_OUT", session());
       };
       const loaded = loadModule(path, {
         react,

@@ -25,6 +25,7 @@ import { Page } from "../components/ui/Page";
 import { PasswordInput, PasswordRules } from "../components/ui/PasswordInput";
 import { EmptyState } from "../components/ui/State";
 import { isStrongPassword } from "../lib/passwordRules";
+import { tooManyAttempts } from "../lib/tooManyAttempts";
 import {
   confirmRecovery,
   openRecovery,
@@ -116,7 +117,8 @@ export function ResetPassword() {
   const c = copy[language];
   const [stage, setStage] = useState<Stage>("checking");
   const [password, setPassword] = useState("");
-  const [problem, setProblem] = useState<"" | "weak" | "lost">("");
+  const [problem, setProblem] = useState<"" | "weak" | "lost" | "wait">("");
+  const [wait, setWait] = useState(0);
   const [pending, setPending] = useState(false);
   const link = useRef({ search: "", hash: "" });
   const opened = useRef<Promise<Recovery>>(null);
@@ -153,11 +155,13 @@ export function ResetPassword() {
       return;
     }
     setPending(true);
-    const answer = await savePassword(password);
+    const saved = await savePassword(password);
     setPending(false);
-    if (answer === "weak") setProblem("weak");
-    else if (answer === "unreachable") setProblem("lost");
-    else setStage(answer);
+    setWait(saved.wait);
+    if (saved.outcome === "weak" || saved.outcome === "wait") {
+      setProblem(saved.outcome);
+    } else if (saved.outcome === "unreachable") setProblem("lost");
+    else setStage(saved.outcome);
   }
 
   if (stage === "ready") {
@@ -179,7 +183,13 @@ export function ResetPassword() {
                   )}
                 </Field>
                 <PasswordRules password={password} />
-                <FormError message={problem && c[problem]} />
+                <FormError
+                  message={
+                    problem === "wait"
+                      ? tooManyAttempts(wait, language)
+                      : problem && c[problem]
+                  }
+                />
                 <Button type="submit" tone="primary" wide pending={pending}>
                   {c.save}
                 </Button>

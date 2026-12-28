@@ -9,6 +9,7 @@ import {
   readNextPage,
   useNextPage,
 } from "../../lib/signIn";
+import { tooManyAttempts } from "../../lib/tooManyAttempts";
 import { useLanguage } from "../LanguageProvider";
 import { Button, ButtonLink } from "../ui/Button";
 import { CardHint } from "../ui/Card";
@@ -16,6 +17,7 @@ import { FormError } from "../ui/Form";
 import { Page, Stack } from "../ui/Page";
 import { EmptyState } from "../ui/State";
 import { useSecurityCheck } from "../useSecurityCheck";
+import { useMembersGoOn } from "./SignInPage";
 
 const copy = {
   en: {
@@ -26,12 +28,11 @@ const copy = {
     waitingText: (email: string) =>
       `Open the link we sent to ${email}. We can also send you a new one.`,
     again: "Send a new link",
-    sent: "A new link was sent.",
+    sent: "The link is on its way.",
     login: "Log in",
     spam: "Nothing there? Check your spam folder.",
     known:
       "If you already have an account with this address, we send nothing: just log in.",
-    wait: "Please wait a minute and try again.",
     failed: "The link could not be sent. Please try again.",
   },
   tr: {
@@ -42,12 +43,11 @@ const copy = {
     waitingText: (email: string) =>
       `${email} adresine gönderdiğimiz bağlantıyı açın. İsterseniz yenisini gönderelim.`,
     again: "Yeni bağlantı gönder",
-    sent: "Yeni bağlantı gönderildi.",
+    sent: "Bağlantı yolda.",
     login: "Giriş yap",
     spam: "E-posta gelmediyse istenmeyen posta klasörüne bakın.",
     known:
       "Bu adresle zaten hesabınız varsa e-posta göndermeyiz; doğrudan giriş yapabilirsiniz.",
-    wait: "Lütfen bir dakika bekleyip yeniden deneyin.",
     failed: "Bağlantı gönderilemedi. Lütfen yeniden deneyin.",
   },
 } as const;
@@ -71,6 +71,9 @@ export function ConfirmEmail({
   const check = useSecurityCheck(siteKey, "account_access");
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<"" | "check" | "wait" | "failed">("");
+  const [wait, setWait] = useState(0);
+  // The link may be opened in another window, and the login may follow there.
+  useMembersGoOn();
 
   async function sendAgain() {
     setProblem("");
@@ -88,10 +91,21 @@ export function ConfirmEmail({
     });
     check.renew();
     setPending(false);
-    if (result.ok) notify.success(c.sent);
-    else if (result.code === "rate_limited") setProblem("wait");
+    if (result.ok) {
+      notify.success(c.sent);
+      return;
+    }
+    setWait(result.wait);
+    if (result.code === "rate_limited") setProblem("wait");
     else setProblem(result.code.startsWith("captcha") ? "check" : "failed");
   }
+
+  const problems = {
+    "": "",
+    check: check.failure,
+    wait: tooManyAttempts(wait, language),
+    failed: c.failed,
+  };
 
   return (
     <Page width="narrow">
@@ -125,9 +139,7 @@ export function ConfirmEmail({
           </EmptyState>
         </div>
         {check.widget}
-        <FormError
-          message={problem === "check" ? check.failure : problem && c[problem]}
-        />
+        <FormError message={problems[problem]} />
         <CardHint>{onLogin ? c.spam : `${c.spam} ${c.known}`}</CardHint>
       </Stack>
     </Page>

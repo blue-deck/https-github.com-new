@@ -17,7 +17,7 @@ function browser(
   t,
   {
     page = "/yachts/1/crew",
-    session = { access_token: "token" },
+    session = { access_token: "token", user: { id: "mert" } },
     sessionProblem = null,
     renewed = { data: { session: null }, error: refused },
     answer,
@@ -31,6 +31,7 @@ function browser(
     location: {
       pathname: page,
       search: "?tab=waiting",
+      hash: "",
       replace: (address) => visited.push(address),
     },
   };
@@ -47,7 +48,10 @@ function browser(
       noteBrowserProblem: (message) => noted.push(message),
     },
     "app/lib/supabase.ts": {
-      readPersistedSupabaseBrowserSession: () => ({ expiresAt: 0, userId: "" }),
+      readPersistedSupabaseBrowserSession: () => ({
+        expiresAt: 0,
+        userId: session?.user.id ?? "",
+      }),
       supabase: {
         auth: {
           getSession: async () => ({
@@ -58,6 +62,7 @@ function browser(
             renewals.push(true);
             return renewed;
           },
+          onAuthStateChange() {},
         },
       },
     },

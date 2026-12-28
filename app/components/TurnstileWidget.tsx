@@ -13,7 +13,11 @@ type TurnstileWidgetProps = {
   action: string;
   /** Stands above the box that some people have to tick. */
   boxLabel: string;
-  retryingLabel: string;
+  waitLabel: string;
+  /** Somebody has been waiting for it for a while. */
+  slow: boolean;
+  /** The box has appeared, or has gone again. */
+  onBox: (shown: boolean) => void;
   onVerify: (token: string) => void;
   onExpire: () => void;
   /** The check does not work here. The form says so and offers a new try. */
@@ -25,20 +29,22 @@ export function TurnstileWidget({
   siteKey,
   action,
   boxLabel,
-  retryingLabel,
+  waitLabel,
+  slow,
+  onBox,
   onVerify,
   onExpire,
   onError,
 }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const callbacksRef = useRef({ onVerify, onExpire, onError });
+  const callbacksRef = useRef({ onBox, onVerify, onExpire, onError });
   const widthRef = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState<"compact" | "flexible" | null>(null);
   const [status, setStatus] = useState<"unseen" | "box" | "retrying">("unseen");
 
   useEffect(() => {
-    callbacksRef.current = { onVerify, onExpire, onError };
-  }, [onVerify, onExpire, onError]);
+    callbacksRef.current = { onBox, onVerify, onExpire, onError };
+  }, [onBox, onVerify, onExpire, onError]);
 
   useEffect(() => {
     const container = widthRef.current;
@@ -138,9 +144,12 @@ export function TurnstileWidget({
             // The checkbox is waiting for the visitor, so nothing is stalled.
             window.clearTimeout(stalledTimer);
             setStatus("box");
+            callbacksRef.current.onBox(true);
           },
           "after-interactive-callback": () => {
-            if (active) setStatus("unseen");
+            if (!active) return;
+            setStatus("unseen");
+            callbacksRef.current.onBox(false);
           },
           "expired-callback": expired,
           "timeout-callback": expired,
@@ -184,16 +193,20 @@ export function TurnstileWidget({
     };
   }, [action, siteKey, size]);
 
+  const label =
+    status === "box"
+      ? boxLabel
+      : slow || status === "retrying"
+        ? waitLabel
+        : "";
   return (
     <div
       ref={widthRef}
       className={styles.check}
       data-size={size}
-      data-unseen={status === "unseen" || undefined}
+      data-unseen={!label || undefined}
     >
-      {status === "unseen" ? null : (
-        <p role="status">{status === "box" ? boxLabel : retryingLabel}</p>
-      )}
+      {label ? <p role="status">{label}</p> : null}
       <div ref={containerRef} />
     </div>
   );

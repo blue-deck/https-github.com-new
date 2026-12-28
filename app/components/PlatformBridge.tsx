@@ -6,7 +6,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { clearLegacySensitiveClientStorage } from "../lib/clientStorageSecurity";
 import { formatMoment } from "../lib/dates";
 import { keepPage, tidyCopies } from "../lib/deviceCopies";
-import { confirmShownData, useAgeOfScreen } from "../lib/memberApi";
+import { askToLogIn, confirmShownData, useAgeOfScreen } from "../lib/memberApi";
 import { isMemberPage } from "../lib/memberPages";
 import { isSaving } from "../lib/saving";
 import { useSignedInUser } from "../lib/signedInUser";
@@ -39,7 +39,8 @@ const betweenAttempts = 30_000;
 export function PlatformBridge() {
   const pathname = usePathname() || "/";
   const userId = useSignedInUser();
-  const sends = Boolean(userId) && isMemberPage(pathname);
+  const forMembers = isMemberPage(pathname);
+  const sends = Boolean(userId) && forMembers;
 
   useEffect(() => {
     clearLegacySensitiveClientStorage();
@@ -53,6 +54,11 @@ export function PlatformBridge() {
     worker?.addEventListener("message", answer);
     return () => worker?.removeEventListener("message", answer);
   }, []);
+
+  useEffect(() => {
+    // A session can also end on the server or in another window.
+    if (userId === "" && forMembers) askToLogIn();
+  }, [userId, forMembers]);
 
   useEffect(() => {
     if (userId === null) return;

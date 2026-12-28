@@ -4,6 +4,7 @@ import { MailCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useLanguage } from "../components/LanguageProvider";
 import { RobotTrap, SignInPage } from "../components/signin/SignInPage";
+import { useEarlyForm } from "../components/signin/useEarlyForm";
 import { Button, ButtonLink } from "../components/ui/Button";
 import { Card, CardBody, CardHint } from "../components/ui/Card";
 import { Field, Fields, FormError } from "../components/ui/Form";
@@ -13,6 +14,7 @@ import { useSecurityCheck } from "../components/useSecurityCheck";
 import { isEmailAddress } from "../lib/emailAddress";
 import { askSignIn, rememberEmail, typedEmail } from "../lib/signIn";
 import { useSignedInUser } from "../lib/signedInUser";
+import { tooManyAttempts } from "../lib/tooManyAttempts";
 
 const copy = {
   en: {
@@ -29,11 +31,8 @@ const copy = {
     sentHint:
       "Nothing there? Check your spam folder, or try again in a few minutes.",
     again: "Try again",
-    problems: {
-      wait: "Too many attempts. Please wait a few minutes and try again.",
-      failed:
-        "BlueDeck cannot be reached right now. Check your connection and try again.",
-    },
+    failed:
+      "BlueDeck cannot be reached right now. Check your connection and try again.",
   },
   tr: {
     title: "Şifrenizi unuttunuz mu?",
@@ -49,11 +48,8 @@ const copy = {
     sentHint:
       "E-posta gelmediyse istenmeyen posta klasörüne bakın veya birkaç dakika sonra yeniden deneyin.",
     again: "Yeniden dene",
-    problems: {
-      wait: "Çok fazla deneme yapıldı. Lütfen birkaç dakika bekleyip yeniden deneyin.",
-      failed:
-        "Şu anda BlueDeck’e ulaşılamıyor. Bağlantınızı kontrol edip yeniden deneyin.",
-    },
+    failed:
+      "Şu anda BlueDeck’e ulaşılamıyor. Bağlantınızı kontrol edip yeniden deneyin.",
   },
 } as const;
 
@@ -65,8 +61,12 @@ export function ForgotPassword({ siteKey }: { siteKey: string }) {
   const check = useSecurityCheck(siteKey, "forgot_password");
   const [wrong, setWrong] = useState(false);
   const [problem, setProblem] = useState<"" | "check" | "wait" | "failed">("");
+  const [wait, setWait] = useState(0);
   const [pending, setPending] = useState(false);
   const [sentTo, setSentTo] = useState("");
+  const earlyForm = useEarlyForm((_typed, begun) => {
+    if (begun) check.start();
+  });
 
   const home = signedIn
     ? { href: "/settings", label: c.settings }
@@ -99,8 +99,12 @@ export function ForgotPassword({ siteKey }: { siteKey: string }) {
     });
     check.renew();
     setPending(false);
-    if (result.ok) setSentTo(email);
-    else if (result.code === "rate_limited") setProblem("wait");
+    if (result.ok) {
+      setSentTo(email);
+      return;
+    }
+    setWait(result.wait);
+    if (result.code === "rate_limited") setProblem("wait");
     else if (result.code === "invalid_email") setWrong(true);
     else setProblem(result.code.startsWith("captcha") ? "check" : "failed");
   }
@@ -132,11 +136,18 @@ export function ForgotPassword({ siteKey }: { siteKey: string }) {
     );
   }
 
+  const problems = {
+    "": "",
+    check: check.failure,
+    wait: tooManyAttempts(wait, language),
+    failed: c.failed,
+  };
   return (
     <SignInPage title={c.title} description={c.text} back={home}>
       <Card>
         <CardBody>
           <form
+            {...earlyForm}
             noValidate
             onSubmit={(event) => void send(event)}
             onFocus={check.start}
@@ -158,13 +169,7 @@ export function ForgotPassword({ siteKey }: { siteKey: string }) {
               </Field>
               <RobotTrap />
               {check.widget}
-              <FormError
-                message={
-                  problem === "check"
-                    ? check.failure
-                    : problem && c.problems[problem]
-                }
-              />
+              <FormError message={problems[problem]} />
               <Button type="submit" tone="primary" wide pending={pending}>
                 {c.send}
               </Button>

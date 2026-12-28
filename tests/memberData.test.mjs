@@ -163,30 +163,54 @@ test("what was taken away is not shown from memory", async (t) => {
   }
 });
 
-test("another account starts with an empty page", async (t) => {
+test("another account sees nothing of the one before", async (t) => {
   const { device, visit } = opened(t);
-  const { page } = visit();
+  const { api, page } = visit();
   await settle();
   assert.deepEqual(shown(page).yachts, ["Aurora"]);
 
+  device.answer = () => yachts("Poyraz");
+  device.signIn(elif);
+  assert.deepEqual(device.visited, ["reload"]);
+  // Until the page is loaded anew it neither asks nor saves anything with the
+  // pass of somebody else.
+  const asked = device.requests.length;
+  await page.now.reload();
+  for (const method of ["GET", "POST"]) {
+    const refusal = await api
+      .memberApi(address, { method })
+      .catch((error) => error);
+    assert.equal(refusal.code, "another_account", method);
+    assert.equal(refusal.message, api.anotherAccount);
+  }
+  assert.equal(device.requests.length, asked);
+  page.leave();
+
+  const theirs = visit().page;
+  await settle();
+  assert.deepEqual(shown(theirs).yachts, ["Poyraz"]);
+  theirs.leave();
+
+  device.offline = true;
+  device.signIn(mert);
+  const back = visit().page;
+  await settle();
+  assert.ok(!shown(back).yachts?.includes("Poyraz"));
+});
+
+test("an answer that comes after the logout is not shown", async (t) => {
+  const { device, visit } = opened(t);
+  const { page } = visit();
+  await settle();
   let arrive;
   device.answer = () => new Promise((resolve) => (arrive = resolve));
   void page.now.reload();
   await settle();
-  const late = arrive;
-  device.answer = () => yachts("Poyraz");
-  device.signIn(elif);
+  device.signIn("");
   assert.equal(page.now.data, undefined);
-  // The answer to the account before comes in late.
-  late(yachts("Aurora", "Lodos"));
+  arrive(yachts("Aurora", "Lodos"));
   await settle();
-  assert.deepEqual(shown(page).yachts, ["Poyraz"]);
-
-  device.offline = true;
-  device.signIn(mert);
-  await settle();
-  const kept = shown(visit().page);
-  assert.ok(!kept.yachts?.includes("Poyraz"));
+  assert.equal(page.now.data, undefined);
 });
 
 test("a shared computer asks for everything again", async (t) => {

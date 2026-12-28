@@ -10,6 +10,7 @@ import { forgetAnswer, keepAnswer, keptAnswer } from "./deviceCopies";
 import { isMemberPage } from "./memberPages";
 import { whileSaving } from "./saving";
 import { signedInUser, watchSignedInUser } from "./signedInUser";
+import { keepingNextPage } from "./signIn";
 import { errorPlace } from "./siteErrors";
 import { readPersistedSupabaseBrowserSession, supabase } from "./supabase";
 
@@ -27,6 +28,8 @@ export class MemberApiError extends Error {
 
 export const connectionProblem =
   "BlueDeck could not be reached. Check your connection and try again.";
+export const anotherAccount =
+  "Another account is logged in on this device now. Please reload the page.";
 
 type MemberRequest = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -71,6 +74,12 @@ async function call<T>(
       throw connectionLost();
     }
     return sessionEnded(reads);
+  }
+  // Somebody else has just logged in in another window, and this page is about
+  // to be loaded anew. What it asks for belongs to the account before.
+  const account = signedInUser();
+  if (session && account && session.user.id !== account) {
+    throw new MemberApiError(anotherAccount, 409, "another_account");
   }
 
   let { status, payload } = await ask(path, request, session?.access_token);
@@ -196,13 +205,16 @@ function connectionLost() {
  * A page that everybody can open stays: it was only looking for news.
  */
 function sessionEnded(reads: boolean): never {
-  const { pathname, search } = window.location;
-  if (!reads || isMemberPage(pathname)) {
-    window.location.replace(
-      `/login?next=${encodeURIComponent(`${pathname}${search}`)}`,
-    );
-  }
+  if (!reads || isMemberPage(window.location.pathname)) askToLogIn();
   throw new MemberApiError("Login session is required.", 401, "login_required");
+}
+
+/** Leads to the login, and from there back to this page. */
+export function askToLogIn() {
+  const { pathname, search, hash } = window.location;
+  window.location.replace(
+    keepingNextPage("/login", `${pathname}${search}${hash}`),
+  );
 }
 
 // What was loaded stays in memory: a page that is opened again shows the last

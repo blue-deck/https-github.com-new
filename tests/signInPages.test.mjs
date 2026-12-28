@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { deviceStorage } from "./helpers/device.mjs";
 import { buttons, drawing, links, readable } from "./helpers/drawing.mjs";
 import { stage } from "./helpers/hooks.mjs";
 import { loadModule } from "./helpers/loadModule.mjs";
@@ -25,6 +27,7 @@ function browser(t, search = "") {
   globalThis.window = {
     location: { search, replace: (to) => visited.push(["replace", to]) },
   };
+  globalThis.document = { activeElement: null };
   // What a browser reads out of a form.
   const { FormData } = globalThis;
   globalThis.FormData = class {
@@ -40,6 +43,7 @@ function browser(t, search = "") {
   };
   t.after(() => {
     delete globalThis.window;
+    delete globalThis.document;
     globalThis.FormData = FormData;
   });
   return visited;
@@ -47,12 +51,21 @@ function browser(t, search = "") {
 
 /**
  * A sign-in page in use. `answer` is what the service says, `pass` what the
- * security check gives. `send(fields)` fills the form in and sends it.
+ * security check gives, `starts` what becomes of the session. `send(fields)`
+ * fills the form in and sends it.
  */
 function open(
   t,
   [path, name, props = {}],
-  { answer, pass = "pass", search, user = "", starts = true, own = false } = {},
+  {
+    answer,
+    pass = "pass",
+    search,
+    user = "",
+    starts = "started",
+    lasting = true,
+    own = false,
+  } = {},
 ) {
   const visited = browser(t, search);
   const made = {
@@ -60,6 +73,7 @@ function open(
     sessions: [],
     focused: [],
     told: [],
+    started: 0,
     renewed: 0,
   };
   const { react, show } = stage();
@@ -78,7 +92,7 @@ function open(
       useSecurityCheck: (siteKey, action) => {
         made.action = action;
         return {
-          start() {},
+          start: () => (made.started += 1),
           pass: async () => pass,
           renew: () => (made.renewed += 1),
           failure: "The check failed.",
@@ -96,7 +110,7 @@ function open(
         made.sessions.push(session);
         return starts;
       },
-      storedSessionHasEnded: () => false,
+      hasLastingSession: () => lasting,
     },
   };
   const signIn = loadModule("app/lib/signIn.ts", mocks);
@@ -148,11 +162,28 @@ function open(
       });
       await settle();
     },
+    /**
+     * The program of the page arrives, and somebody has already used the form:
+     * `sent` for who has pressed the button, `begun` for who is still typing.
+     */
+    async arrive(fields, { sent = false, begun = false } = {}) {
+      const presses = [];
+      const form = {
+        fields,
+        dataset: { early: sent ? "sent" : "" },
+        contains: () => begun,
+        requestSubmit: () => presses.push(true),
+      };
+      page.find("form")[0].props.ref(form);
+      assert.deepEqual(presses, [], "not before the page knows what was typed");
+      await new Promise((resolve) => setTimeout(resolve));
+      return { form, presses: presses.length };
+    },
   };
   return page;
 }
 
-const refused = (code) => ({ ok: false, code });
+const refused = (code, wait = 0) => ({ ok: false, code, wait });
 const login = ["app/login/LoginForm.tsx", "LoginForm", { siteKey: "key" }];
 const signup = (role) => [
   "app/signup/[type]/SignupForm.tsx",
@@ -177,10 +208,10 @@ test("the services answer in one word why they refuse", async (t) => {
     globalThis.fetch = fetch;
   });
   const seen = [];
-  const says = (status, body) => {
+  const says = (status, body, headers) => {
     globalThis.fetch = async (address, { body: sent }) => {
       seen.push([address, JSON.parse(sent)]);
-      return new Response(body, { status });
+      return new Response(body, { status, headers });
     };
     return askSignIn("login", { email: "a@b.co" });
   };
@@ -194,11 +225,32 @@ test("the services answer in one word why they refuse", async (t) => {
     refused("weak_password"),
   );
   assert.deepEqual(await says(429, "{}"), refused("rate_limited"));
+  assert.deepEqual(
+    await says(429, "{}", { "retry-after": "90" }),
+    refused("rate_limited", 90),
+  );
   assert.deepEqual(await says(502, "<html>"), refused("unreachable"));
   globalThis.fetch = async () => {
     throw new TypeError("Failed to fetch");
   };
   assert.deepEqual(await askSignIn("login", {}), refused("unreachable"));
+});
+
+test("who has tried too often reads how long to wait", () => {
+  const { tooManyAttempts } = loadModule("app/lib/tooManyAttempts.ts");
+  const says = (seconds) =>
+    ["en", "tr"].map((language) => tooManyAttempts(seconds, language));
+  for (const [seconds, english, turkish] of [
+    [0, /wait a few minutes and try again\.$/, /birkaç dakika bekleyip/],
+    [40, /try again in a minute\.$/, /Bir dakika sonra/],
+    [61, /try again in 2 minutes\.$/, /2 dakika sonra/],
+    [1_740, /try again in 29 minutes\.$/, /29 dakika sonra/],
+    [3_550, /try again in about an hour\.$/, /Yaklaşık bir saat sonra/],
+  ]) {
+    const [en, tr] = says(seconds);
+    assert.match(en, english);
+    assert.match(tr, turkish);
+  }
 });
 
 test("the page somebody wanted stays in the address, and only pages of BlueDeck", (t) => {
@@ -281,7 +333,8 @@ test("a login that is refused says why and what helps", async (t) => {
   };
   const why = async (code) => (await said({ answer: refused(code) })).problem;
   assert.match(await why("invalid_credentials"), /not correct/);
-  assert.match(await why("rate_limited"), /wait/i);
+  const often = await said({ answer: refused("rate_limited", 300) });
+  assert.match(often.problem, /try again in 5 minutes/);
   for (const code of ["unreachable", "service_unavailable", ""]) {
     assert.match(await why(code), /cannot be reached/, code);
   }
@@ -301,10 +354,92 @@ test("a login that is refused says why and what helps", async (t) => {
   assert.equal(blocked.problem, "The check failed.");
   assert.deepEqual(blocked.made.requests, []);
 
-  const full = await said({ answer: tokens, starts: false });
-  assert.deepEqual(full.visited, [], "a browser that cannot keep a login");
-  assert.ok(full.problem);
-  assert.equal(full.made.renewed, 1);
+  for (const [starts, text] of [
+    ["not_kept", /does not let BlueDeck keep you logged in/],
+    ["unreachable", /cannot be reached/],
+  ]) {
+    const page = await said({ answer: tokens, starts });
+    assert.deepEqual(page.visited, [], starts);
+    assert.match(page.problem, text);
+    assert.equal(page.made.renewed, 1);
+  }
+});
+
+test("what was typed before the page was ready is not lost", async (t) => {
+  const login_ = open(t, login, { answer: tokens });
+  const { form } = await login_.arrive({
+    email: " mert@example.com ",
+    password: "Right-1!",
+    stay: "on",
+  });
+  assert.equal(login_.find("Checkbox")[0].props.checked, true);
+  assert.equal(login_.signIn.typedEmail(), "mert@example.com");
+  assert.equal("early" in form.dataset, false, "from now on it sends itself");
+
+  const crew = open(t, signup("crew"));
+  await crew.arrive({ position: "Deckhand", password: "Strong-Pass-1" });
+  assert.equal(crew.find("PositionSelect")[0].props.value, "Deckhand");
+  assert.equal(crew.find("PasswordInput")[0].props.value, "Strong-Pass-1");
+  assert.equal(crew.made.started, 0);
+
+  // The position of a captain is no question.
+  const captain = open(t, signup("captain"), {
+    answer: { ok: true, answer: {} },
+  });
+  await captain.arrive({ password: "" }, { begun: true });
+  assert.equal(captain.made.started, 1, "the check begins for who is typing");
+  await captain.send(newMember);
+  assert.equal(captain.made.requests[0][1].position, "Captain");
+
+  const password = open(t, forgot);
+  await password.arrive({ email: "mert@example.com" }, { begun: true });
+  assert.equal(password.made.started, 1);
+});
+
+test("a button that was pressed too early counts once the page is ready", async (t) => {
+  const page = open(t, login, { answer: tokens });
+  assert.equal((await page.arrive(right)).presses, 0);
+  const { form, presses } = await page.arrive(right, { sent: true });
+  assert.equal(presses, 1);
+  // React hands the same form over again now and then.
+  page.find("form")[0].props.ref(null);
+  page.find("form")[0].props.ref(form);
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.equal("early" in form.dataset, false);
+});
+
+test("until then the form waits, and a password never gets into the address", () => {
+  const source = readFileSync("app/layout.tsx", "utf8");
+  const [, script] = source.match(/beforeFirstPaint = `([^`]+)`/);
+  const heard = {};
+  const document = {
+    addEventListener: (name, listener, capture) => {
+      assert.equal(capture, true);
+      heard[name] = listener;
+    },
+    documentElement: { dataset: {} },
+  };
+  new Function("document", "localStorage", "window", script)(document, {}, {});
+  const send = (dataset) => {
+    let held = false;
+    heard.submit({
+      target: { dataset },
+      preventDefault: () => (held = true),
+    });
+    return held;
+  };
+  const early = { early: "" };
+  assert.equal(send(early), true);
+  assert.deepEqual(early, { early: "sent" });
+  assert.equal(send({}), false, "every other form is sent as always");
+
+  for (const [path, name, props] of [login, signup("crew"), forgot]) {
+    const [form] = drawing()
+      .draw(path, name, props)
+      .match(/<form [^>]*>/);
+    assert.match(form, / data-early="" /, path);
+    assert.match(form, / method="post"/, "also without that script");
+  }
 });
 
 test("who has not confirmed the address yet gets a new link", async (t) => {
@@ -331,6 +466,7 @@ test("the link can be sent again", async (t) => {
       { search: "?next=%2Fjobs", ...options },
     );
   const page = waiting({ answer: { ok: true, answer: {} } });
+  assert.deepEqual(page.visited, []);
   await page.press("Send a new link");
   assert.deepEqual(page.made.requests, [
     [
@@ -338,18 +474,23 @@ test("the link can be sent again", async (t) => {
       { email: "mert@example.com", next: "/jobs", captchaToken: "pass" },
     ],
   ]);
-  assert.deepEqual(page.made.told, ["A new link was sent."]);
+  assert.deepEqual(page.made.told, ["The link is on its way."]);
   assert.equal(page.find("ButtonLink")[0].props.href, "/login?next=%2Fjobs");
 
-  const soon = waiting({ answer: refused("rate_limited") });
+  const soon = waiting({ answer: refused("rate_limited", 3_000) });
   await soon.press("Send a new link");
-  assert.match(soon.problem, /wait a minute/);
+  assert.match(soon.problem, /in about an hour/);
   const away = waiting({ answer: refused("unreachable") });
   await away.press("Send a new link");
   assert.match(away.problem, /could not be sent/);
   const blocked = waiting({ pass: null });
   await blocked.press("Send a new link");
   assert.equal(blocked.problem, "The check failed.");
+
+  // The link was opened in another window, and the login followed there.
+  assert.deepEqual(waiting({ user: "member-1" }).visited, [
+    ["router", "/jobs"],
+  ]);
 });
 
 test("a new account begins with its type", () => {
@@ -501,7 +642,7 @@ test("a request for a new password can fail", async (t) => {
   assert.equal(refusedAddress.errors.length, 1);
   assert.match(
     (await after({ answer: refused("rate_limited") })).problem,
-    /wait/,
+    /wait a few minutes/,
   );
   assert.match(
     (await after({ answer: refused("unreachable") })).problem,
@@ -521,7 +662,7 @@ test("a member goes back to the settings, a visitor to the login", (t) => {
 });
 
 test("a member who opens the login is sent on once, others stay", (t) => {
-  const arrives = (user, props = { forGuests: true }) =>
+  const arrives = (user, props = { forGuests: true }, more = {}) =>
     open(
       t,
       [
@@ -529,59 +670,170 @@ test("a member who opens the login is sent on once, others stay", (t) => {
         "SignInPage",
         { title: "Log in", children: null, ...props },
       ],
-      { user, search: "?next=%2Fjobs" },
+      { user, search: "?next=%2Fjobs", ...more },
     ).visited;
   assert.deepEqual(arrives("member-1"), [["router", "/jobs"]]);
   assert.deepEqual(arrives(""), []);
   assert.deepEqual(arrives(null), [], "not before it is known");
   assert.deepEqual(arrives("member-1", {}), [], "a page for everybody");
+  assert.deepEqual(
+    arrives("member-1", undefined, { lasting: false }),
+    [],
+    "a login that is over, or that the browser does not keep",
+  );
 });
 
-test("a login begins a session and forgets the one before", async (t) => {
-  const stored = new Map([["bluedeck.auth.web-session-logout.v1", "old"]]);
-  const kept = [];
-  let refusal = null;
-  globalThis.window = {
-    localStorage: { removeItem: (key) => stored.delete(key) },
-  };
+const passOf = (sessionId) =>
+  `head.${Buffer.from(JSON.stringify({ session_id: sessionId })).toString("base64url")}.sign`;
+const ours = "70000000-0000-4000-8000-0000000000aa";
+const before = "70000000-0000-4000-8000-0000000000bb";
+
+/**
+ * The moment after a login. `keeps(session, storage)` is what the sign-in
+ * program makes of the new session.
+ */
+function beginning(t, keeps) {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
+  const storage = deviceStorage({
+    "bluedeck.auth.web-session-logout.v1": "old",
+  });
+  globalThis.window = { localStorage: storage };
   t.after(() => {
     delete globalThis.window;
   });
-  const given = [];
+  const did = [];
   const { startWebBrowserSession } = loadModule(
     "app/lib/webBrowserSession.ts",
     {
       "app/lib/supabase.ts": {
+        readPersistedSupabaseBrowserSession: () => ({
+          accessToken: storage.session ?? "",
+        }),
         supabase: {
           auth: {
-            async setSession(session) {
-              given.push(session);
-              return { error: refusal };
-            },
+            setSession: async (session) => keeps(session, storage),
+            signOut: async ({ scope }) => did.push(["log out", scope]),
           },
         },
       },
       "app/lib/clientStorageSecurity.ts": {},
       "app/lib/deviceCopies.ts": {},
       "app/lib/deviceNews.ts": {},
-      "app/lib/ownDevice.ts": { chooseOwnDevice: (own) => kept.push(own) },
+      "app/lib/ownDevice.ts": {
+        chooseOwnDevice: (own) => did.push(["own", own]),
+      },
     },
   );
-  const session = {
-    accessToken: "access",
-    refreshToken: "refresh",
-    staySignedIn: true,
+  return {
+    did,
+    storage,
+    begun: startWebBrowserSession({
+      accessToken: passOf(ours),
+      refreshToken: "refresh",
+      staySignedIn: true,
+    }),
   };
-  assert.equal(await startWebBrowserSession(session), true);
-  assert.deepEqual(given, [
-    { access_token: "access", refresh_token: "refresh" },
-  ]);
-  assert.deepEqual(kept, [true]);
-  assert.equal(stored.size, 0);
+}
 
-  refusal = new Error("no storage");
-  assert.equal(await startWebBrowserSession(session), false);
-  assert.deepEqual(kept, [true], "nothing is remembered about a failed login");
+test("a login begins a session and forgets the one before", async (t) => {
+  const given = [];
+  const { begun, did, storage } = beginning(t, (session, kept) => {
+    given.push(session);
+    kept.session = session.access_token;
+    return { error: null };
+  });
+  assert.equal(await begun, "started");
+  assert.deepEqual(given, [
+    { access_token: passOf(ours), refresh_token: "refresh" },
+  ]);
+  assert.deepEqual(did, [["own", true]]);
+  assert.deepEqual(Object.keys(storage), ["session"]);
+});
+
+test("a browser that keeps nothing does not pretend to log anybody in", async (t) => {
+  const full = beginning(t, () => {
+    throw new DOMException("No space", "QuotaExceededError");
+  });
+  assert.equal(await full.begun, "not_kept");
+  assert.deepEqual(full.did.at(-1), ["log out", "local"]);
+});
+
+test("a login that only this page knows is ended again", async (t) => {
+  const { begun, did } = beginning(t, () => ({ error: null }));
+  assert.equal(await begun, "not_kept");
+  assert.deepEqual(did.at(-1), ["log out", "local"]);
+});
+
+test("a login on a bad connection ends with an answer", async (t) => {
+  const refusal = beginning(t, () => ({ error: new Error("offline") }));
+  assert.equal(await refusal.begun, "unreachable");
+});
+
+test("nobody waits for ever for a session", async (t) => {
+  const silent = beginning(t, () => new Promise(() => {}));
+  await settle();
+  t.mock.timers.tick(20_000);
+  assert.equal(await silent.begun, "unreachable");
+  assert.deepEqual(silent.did, [["own", true]], "it can still begin later");
+});
+
+test("another window that pushes in between does not spoil a login", async (t) => {
+  // The other window takes the lock over; the session begins all the same.
+  let finish;
+  const { begun } = beginning(t, (session, kept) => {
+    kept.session = passOf(before);
+    finish = () => (kept.session = session.access_token);
+    throw new DOMException("Lock was stolen", "AbortError");
+  });
+  await settle();
+  t.mock.timers.tick(250);
+  await settle();
+  finish();
+  t.mock.timers.tick(250);
+  assert.equal(await begun, "started");
+});
+
+test("a login that was pushed out for good says so", async (t) => {
+  const { begun } = beginning(t, () => {
+    throw new DOMException("Lock was stolen", "AbortError");
+  });
+  for (let time = 0; time < 81; time += 1) {
+    await settle();
+    t.mock.timers.tick(250);
+  }
+  assert.equal(await begun, "unreachable");
+});
+
+test("only a login that lasts leads on from the login page", (t) => {
+  const storage = deviceStorage();
+  globalThis.window = { localStorage: storage };
+  t.after(() => {
+    delete globalThis.window;
+  });
+  let accessToken = "";
+  const { hasLastingSession } = loadModule("app/lib/webBrowserSession.ts", {
+    "app/lib/supabase.ts": {
+      readPersistedSupabaseBrowserSession: () => ({ accessToken }),
+    },
+    "app/lib/clientStorageSecurity.ts": {},
+    "app/lib/deviceCopies.ts": {},
+    "app/lib/deviceNews.ts": {},
+    "app/lib/ownDevice.ts": {},
+  });
+  assert.equal(hasLastingSession(), false, "the browser keeps none");
+  accessToken = passOf(ours);
+  assert.equal(hasLastingSession(), true);
+  const endOf = (sessionId) =>
+    JSON.stringify({
+      version: 1,
+      sessionId,
+      loggedOutAt: Date.now(),
+      reason: "manual",
+    });
+  storage["bluedeck.auth.web-session-logout.v1"] = endOf(before);
+  assert.equal(hasLastingSession(), true);
+  storage["bluedeck.auth.web-session-logout.v1"] = endOf(ours);
+  assert.equal(hasLastingSession(), false, "it was ended a moment ago");
 });
 
 test("links from before the sign-up had its own page still work", async () => {

@@ -5,13 +5,15 @@ import {
   LoaderCircle,
   MailCheck,
   MailWarning,
+  WifiOff,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../../components/LanguageProvider";
-import { ButtonLink } from "../../components/ui/Button";
+import { Button, ButtonLink } from "../../components/ui/Button";
 import { Page } from "../../components/ui/Page";
 import { EmptyState } from "../../components/ui/State";
+import { keepingNextPage } from "../../lib/signIn";
 import { confirmLink, type ConfirmResult } from "./emailLink";
 
 type Outcome = ConfirmResult["outcome"];
@@ -45,6 +47,11 @@ const copy: Record<"en" | "tr", Record<Outcome, Texts> & { wait: string }> = {
       text: "It has expired or was used before. Have a look at your settings: if the old address is still there, start again and open both links within an hour.",
       action: "Settings",
     },
+    unreachable: {
+      title: "BlueDeck cannot be reached",
+      text: "Check your connection and try again.",
+      action: "Try again",
+    },
   },
   tr: {
     wait: "Bir saniye…",
@@ -73,6 +80,11 @@ const copy: Record<"en" | "tr", Record<Outcome, Texts> & { wait: string }> = {
       text: "Süresi dolmuş ya da daha önce kullanılmış. Ayarlarınıza bakın: eski adres duruyorsa yeniden başlayıp iki bağlantıyı da bir saat içinde açın.",
       action: "Ayarlar",
     },
+    unreachable: {
+      title: "BlueDeck’e ulaşılamıyor",
+      text: "Bağlantınızı kontrol edip yeniden deneyin.",
+      action: "Yeniden dene",
+    },
   },
 };
 
@@ -82,6 +94,7 @@ const icons: Record<Outcome, LucideIcon> = {
   email_half: MailCheck,
   email_changed: CircleCheck,
   email_link_expired: MailWarning,
+  unreachable: WifiOff,
 };
 
 /** Opened from an e-mail: says what the link did and what comes next. */
@@ -89,15 +102,18 @@ export function ConfirmLink() {
   const { language } = useLanguage();
   const c = copy[language];
   const [result, setResult] = useState<ConfirmResult | null>(null);
+  const [pending, setPending] = useState(false);
+  const link = useRef({ search: "", hash: "" });
   const request = useRef<Promise<ConfirmResult>>(null);
 
   useEffect(() => {
     let shown = true;
     if (!request.current) {
-      const { search, hash } = window.location;
+      const { search, hash, pathname } = window.location;
+      link.current = { search, hash };
       // A link works once and must not stay in the history of the browser.
-      window.history.replaceState(null, "", window.location.pathname);
-      request.current = confirmLink({ search, hash });
+      window.history.replaceState(null, "", pathname);
+      request.current = confirmLink(link.current);
     }
     void request.current.then((answer) => {
       if (shown) setResult(answer);
@@ -106,6 +122,12 @@ export function ConfirmLink() {
       shown = false;
     };
   }, []);
+
+  async function tryAgain() {
+    setPending(true);
+    setResult(await confirmLink(link.current));
+    setPending(false);
+  }
 
   const texts = result && c[result.outcome];
   const forLogin =
@@ -119,16 +141,26 @@ export function ConfirmLink() {
             icon={icons[result.outcome]}
             title={texts.title}
             action={
-              <ButtonLink
-                tone="primary"
-                href={
-                  forLogin
-                    ? `/login?next=${encodeURIComponent(result.next)}`
-                    : result.next
-                }
-              >
-                {texts.action}
-              </ButtonLink>
+              result.outcome === "unreachable" ? (
+                <Button
+                  tone="primary"
+                  pending={pending}
+                  onClick={() => void tryAgain()}
+                >
+                  {texts.action}
+                </Button>
+              ) : (
+                <ButtonLink
+                  tone="primary"
+                  href={
+                    forLogin
+                      ? keepingNextPage("/login", result.next)
+                      : result.next
+                  }
+                >
+                  {texts.action}
+                </ButtonLink>
+              )
             }
           >
             {texts.text}

@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect } from "react";
 import { useLanguage } from "../components/LanguageProvider";
 import { OwnPhoto } from "../components/OwnPhoto";
 import { Page } from "../components/ui/Page";
@@ -55,10 +54,6 @@ export default function DashboardPage() {
   const { language, t } = useLanguage();
   const c = copy[language];
   const account = useAccountAccess();
-
-  useEffect(() => {
-    if (account.status === "signed-out") window.location.replace("/login");
-  }, [account.status]);
 
   if (account.status !== "ready") {
     return (

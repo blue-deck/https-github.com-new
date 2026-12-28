@@ -10,6 +10,7 @@ import {
 import { useLanguage } from "../components/LanguageProvider";
 import { ConfirmEmail } from "../components/signin/ConfirmEmail";
 import { SignInPage } from "../components/signin/SignInPage";
+import { useEarlyForm } from "../components/signin/useEarlyForm";
 import { Button } from "../components/ui/Button";
 import { Card, CardBody } from "../components/ui/Card";
 import { Checkbox, Field, Fields, FormError } from "../components/ui/Form";
@@ -25,6 +26,7 @@ import {
   typedEmail,
   useNextPage,
 } from "../lib/signIn";
+import { tooManyAttempts } from "../lib/tooManyAttempts";
 import { startWebBrowserSession } from "../lib/webBrowserSession";
 
 const copy = {
@@ -46,11 +48,11 @@ const copy = {
         "This password no longer meets our security rules. Please set a new one.",
       account_suspended:
         "BlueDeck has suspended this account. If you think this is a mistake, write to us.",
-      rate_limited:
-        "Too many attempts. Please wait a few minutes and try again.",
+      unreachable:
+        "BlueDeck cannot be reached right now. Check your connection and try again.",
+      not_kept:
+        "This browser does not let BlueDeck keep you logged in. Leave private browsing or allow site data for bluedeck.app, make sure the device has free space, and try again.",
     },
-    unreachable:
-      "BlueDeck cannot be reached right now. Check your connection and try again.",
     setNew: "Set a new password",
     write: "Write to support",
   },
@@ -72,18 +74,18 @@ const copy = {
         "Bu şifre artık güvenlik kurallarımıza uymuyor. Lütfen yeni bir şifre belirleyin.",
       account_suspended:
         "BlueDeck bu hesabı askıya aldı. Bunun bir hata olduğunu düşünüyorsanız bize yazın.",
-      rate_limited:
-        "Çok fazla deneme yapıldı. Lütfen birkaç dakika bekleyip yeniden deneyin.",
+      unreachable:
+        "Şu anda BlueDeck’e ulaşılamıyor. Bağlantınızı kontrol edip yeniden deneyin.",
+      not_kept:
+        "Tarayıcınız oturumunuzun açık kalmasına izin vermiyor. Gizli sekmeden çıkın ya da bluedeck.app için site verilerine izin verin, cihazda boş yer olduğundan emin olun ve yeniden deneyin.",
     },
-    unreachable:
-      "Şu anda BlueDeck’e ulaşılamıyor. Bağlantınızı kontrol edip yeniden deneyin.",
     setNew: "Yeni şifre belirle",
     write: "Desteğe yaz",
   },
 } as const;
 
 type Refusal = keyof (typeof copy)["en"]["problems"];
-type Problem = "" | "check" | "unreachable" | Refusal;
+type Problem = "" | "check" | "wait" | Refusal;
 
 /** What kind of device this is does not change while the page is open. */
 const neverChanges = () => () => {};
@@ -103,8 +105,12 @@ export function LoginForm({ siteKey }: { siteKey: string }) {
   const stay = chosenStay ?? usuallyStays;
   const [missing, setMissing] = useState<"" | "email" | "password">("");
   const [problem, setProblem] = useState<Problem>("");
+  const [wait, setWait] = useState(0);
   const [pending, setPending] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState("");
+  const earlyForm = useEarlyForm((typed) => {
+    if (typed.has("stay")) setChosenStay(true);
+  });
 
   async function logIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -136,25 +142,27 @@ export function LoginForm({ siteKey }: { siteKey: string }) {
       return;
     }
     const result = await askSignIn("login", { email, password, captchaToken });
-    const loggedIn =
-      result.ok &&
-      (await startWebBrowserSession({
+    if (result.ok) {
+      const session = await startWebBrowserSession({
         accessToken: `${result.answer.accessToken}`,
         refreshToken: `${result.answer.refreshToken}`,
         staySignedIn: stay,
-      }));
-    if (loggedIn) {
-      // "Back" leads to the page before this form, not to the form.
-      window.location.replace(readNextPage());
-      return;
+      });
+      if (session === "started") {
+        // "Back" leads to the page before this form, not to the form.
+        window.location.replace(readNextPage());
+        return;
+      }
+      setProblem(session);
+    } else {
+      setWait(result.wait);
+      if (result.code === "email_not_confirmed") setUnconfirmed(email);
+      else if (result.code === "rate_limited") setProblem("wait");
+      else if (result.code.startsWith("captcha")) setProblem("check");
+      else setProblem(isRefusal(result.code) ? result.code : "unreachable");
     }
-
     check.renew();
     setPending(false);
-    const reason = result.ok ? "" : result.code;
-    if (reason === "email_not_confirmed") setUnconfirmed(email);
-    else if (reason.startsWith("captcha")) setProblem("check");
-    else setProblem(isRefusal(reason) ? reason : "unreachable");
   }
 
   if (unconfirmed) {
@@ -167,13 +175,20 @@ export function LoginForm({ siteKey }: { siteKey: string }) {
     );
   }
 
+  const problems: Record<Problem, string> = {
+    "": "",
+    check: check.failure,
+    wait: tooManyAttempts(wait, language),
+    ...c.problems,
+  };
   const ways: Partial<Record<Problem, ReactNode>> = {
     weak_password: <Link href="/forgot-password">{c.setNew}</Link>,
     account_suspended: <Link href="/support">{c.write}</Link>,
   };
   return (
     <SignInPage
-      forGuests
+      // Who is just logging in here goes on when everything is in place.
+      forGuests={!pending}
       title={c.title}
       below={
         <>
@@ -184,7 +199,11 @@ export function LoginForm({ siteKey }: { siteKey: string }) {
     >
       <Card>
         <CardBody>
-          <form noValidate onSubmit={(event) => void logIn(event)}>
+          <form
+            {...earlyForm}
+            noValidate
+            onSubmit={(event) => void logIn(event)}
+          >
             <Fields>
               <Field
                 label={c.email}
@@ -225,16 +244,7 @@ export function LoginForm({ siteKey }: { siteKey: string }) {
                 {c.stay}
               </Checkbox>
               {check.widget}
-              <FormError
-                message={
-                  problem === "check"
-                    ? check.failure
-                    : problem === "unreachable"
-                      ? c.unreachable
-                      : problem && c.problems[problem]
-                }
-                action={ways[problem]}
-              />
+              <FormError message={problems[problem]} action={ways[problem]} />
               <Button type="submit" tone="primary" wide pending={pending}>
                 {c.login}
               </Button>

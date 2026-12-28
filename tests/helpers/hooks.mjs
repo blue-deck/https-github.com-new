@@ -83,6 +83,8 @@ export function stage() {
         get now() {
           return shown;
         },
+        /** Draws it once more, as when what stands around it has changed. */
+        again: draw,
         leave() {
           left = true;
           for (const { end } of part.places) end?.();

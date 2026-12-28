@@ -173,6 +173,21 @@ test("duplicate signups remain indistinguishable and do not mutate existing acco
   assert.deepEqual(api.events.map(({ name }) => name), ["bluedeck_prepare_signup_account", "signUp"]);
 });
 
+test("the same form sent twice is no failure, the limit of an hour is one", async () => {
+  for (const [message, status] of [
+    ["For security purposes, you can only request this after 42 seconds.", 200],
+    ["email rate limit exceeded", 429],
+  ]) {
+    const api = harness({ authError: { code: "over_email_send_rate_limit", status: 429, message } });
+    const response = await api.POST(request());
+    assert.equal(response.status, status);
+    const body = await response.json();
+    if (status === 200) assert.equal(body.needsEmailConfirmation, true);
+    else assert.equal(body.code, "rate_limited");
+    assert.deepEqual(api.events.map(({ name }) => name), ["bluedeck_prepare_signup_account", "signUp"]);
+  }
+});
+
 test("a lost finalize response retries without deleting the atomically prepared account", async () => {
   const api = harness({ lostResponse: true });
   assert.equal((await api.POST(request())).status, 200);

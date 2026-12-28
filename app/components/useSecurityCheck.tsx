@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { noteBrowserProblem } from "../lib/browserErrors";
 import { useLanguage } from "./LanguageProvider";
 import { TurnstileWidget } from "./TurnstileWidget";
@@ -20,6 +20,10 @@ const copy = {
   },
 } as const;
 
+/** How long somebody waits before they are told, and at most. */
+const quietMs = 5_000;
+const patienceMs = 20_000;
+
 /**
  * Cloudflare's check that a person sends a form. It works unseen; `widget`
  * only shows something when somebody has to tick a box. Without a `siteKey`,
@@ -34,19 +38,49 @@ export function useSecurityCheck(
   const c = copy[language];
   const [started, setStarted] = useState(atOnce);
   const [round, setRound] = useState(0);
+  const [asked, setAsked] = useState(false);
+  const [box, setBox] = useState(false);
+  const [slow, setSlow] = useState(false);
   const token = useRef("");
   const failed = useRef(false);
   const waiting = useRef<((pass: string | null) => void) | null>(null);
 
-  function settle(pass: string | null) {
+  const settle = useCallback((pass: string | null) => {
     const answer = waiting.current;
     waiting.current = null;
+    setAsked(false);
+    setSlow(false);
     answer?.(pass);
-  }
+  }, []);
+
+  const fail = useCallback(
+    (code: string) => {
+      // The check itself can give up after nobody has waited for it any more.
+      if (failed.current) return;
+      failed.current = true;
+      token.current = "";
+      noteBrowserProblem(`Security check failed (${code})`);
+      settle(null);
+    },
+    [settle],
+  );
+
+  useEffect(() => {
+    // Whoever has a box to tick can take their time. Otherwise nobody waits
+    // for ever: a blocker can keep the check from ever saying anything.
+    if (!asked || box) return;
+    const hint = window.setTimeout(() => setSlow(true), quietMs);
+    const end = window.setTimeout(() => fail("no-answer"), patienceMs);
+    return () => {
+      window.clearTimeout(hint);
+      window.clearTimeout(end);
+    };
+  }, [asked, box, fail]);
 
   function renew() {
     token.current = "";
     failed.current = false;
+    setBox(false);
     setRound((now) => now + 1);
   }
 
@@ -60,6 +94,7 @@ export function useSecurityCheck(
       if (!siteKey || token.current) return Promise.resolve(token.current);
       if (failed.current) renew();
       setStarted(true);
+      setAsked(true);
       return new Promise((resolve) => {
         waiting.current = resolve;
       });
@@ -74,7 +109,9 @@ export function useSecurityCheck(
           siteKey={siteKey}
           action={action}
           boxLabel={c.box}
-          retryingLabel={c.trying}
+          waitLabel={c.trying}
+          slow={slow}
+          onBox={setBox}
           onVerify={(pass) => {
             token.current = pass;
             failed.current = false;
@@ -83,12 +120,7 @@ export function useSecurityCheck(
           onExpire={() => {
             token.current = "";
           }}
-          onError={(code) => {
-            noteBrowserProblem(`Security check failed (${code})`);
-            token.current = "";
-            failed.current = true;
-            settle(null);
-          }}
+          onError={fail}
         />
       ) : null,
   };

@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
+import { isMailJustSent } from "../../../lib/authSessionErrors";
 import { isEmailAddress } from "../../../lib/emailAddress";
+import { evenAnswerTime } from "../../../lib/evenAnswerTime";
 import { privateNextResponse as NextResponse } from "../../../lib/privateApiResponse";
 import { readLimitedJsonObjectDetailed } from "../../../lib/requestBodyServer";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
@@ -74,15 +76,20 @@ export async function POST(request: NextRequest) {
       detectSessionInUrl: false,
     },
   });
-  const { error } = await supabase.auth.resend({
-    type: "signup",
-    email,
-    options: {
-      emailRedirectTo: authConfirmUrl(nextPath),
-      captchaToken,
-    },
-  });
+  const { error } = await evenAnswerTime(() =>
+    supabase.auth.resend({
+      type: "signup",
+      email,
+      options: {
+        emailRedirectTo: authConfirmUrl(nextPath),
+        captchaToken,
+      },
+    }),
+  );
   if (error) {
+    // Asked twice within a minute: the first link is on its way. An address
+    // without an account gets the same answer.
+    if (isMailJustSent(error)) return NextResponse.json({ ok: true });
     if (
       error.code === "over_email_send_rate_limit" ||
       error.code === "over_request_rate_limit"

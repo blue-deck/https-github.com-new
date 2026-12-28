@@ -1,23 +1,16 @@
 import { createClient } from "@supabase/supabase-js";
-import {
-  NextRequest,
-  type NextResponse as NextServerResponse,
-} from "next/server";
+import type { NextRequest } from "next/server";
 import { isAuthServiceFailure } from "../../../../lib/authSessionErrors";
+import { isMailedToken } from "../../../../lib/mailedToken";
 import { readVerifiedRecoveryClaims } from "../../../../lib/passwordRecoveryAuthServer";
 import {
   createPasswordRecoveryTicket,
-  isFreshRecoveryTimestamp,
-  openPasswordRecoveryPayload,
   passwordRecoveryCapabilityDigest,
   passwordRecoveryEmailDigest,
   passwordRecoverySessionCookie,
   passwordRecoverySessionMaxAge,
   passwordRecoverySealedTokenMaxLength,
-  passwordRecoveryStartCookie,
-  passwordRecoveryStateMaxAge,
   sealPasswordRecoveryPayload,
-  type PasswordRecoveryStartPayload,
 } from "../../../../lib/passwordRecoveryStateServer";
 import { privateNextResponse as NextResponse } from "../../../../lib/privateApiResponse";
 import { readLimitedJsonObjectDetailed } from "../../../../lib/requestBodyServer";
@@ -35,14 +28,16 @@ export async function POST(request: NextRequest) {
   }
 
   const response = recoveryResponse(false, 403);
-  clearStartCookie(response);
 
   const ipLimit = consumeRequestRateLimit(
     `password-recovery-confirm:ip:${getClientIp(request) || "unknown"}`,
     20,
     10 * 60 * 1_000,
   );
-  if (!ipLimit.allowed) return response;
+  // The link is still good, only not right now.
+  if (!ipLimit.allowed) {
+    return recoveryResponse(false, 429, ipLimit.retryAfterSeconds);
+  }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || "";
@@ -84,6 +79,10 @@ export async function POST(request: NextRequest) {
 
   const { data: claimData, error: claimsError } =
     await recoveryClient.auth.getClaims(accessToken);
+  if (isAuthServiceFailure(claimsError)) {
+    noteFailure("password-recovery", "link_not_checked", claimsError);
+    return recoveryResponse(false, 503);
+  }
   const claims = readVerifiedRecoveryClaims(claimData?.claims, supabaseUrl);
   if (
     claimsError ||
@@ -239,7 +238,6 @@ export async function POST(request: NextRequest) {
   }
 
   const success = recoveryResponse(true, 200);
-  clearStartCookie(success);
   success.cookies.set(passwordRecoverySessionCookie, sealedSession, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -248,17 +246,6 @@ export async function POST(request: NextRequest) {
     maxAge: passwordRecoverySessionMaxAge,
   });
   return success;
-}
-
-function isValidStartPayload(
-  value: PasswordRecoveryStartPayload | null,
-): value is PasswordRecoveryStartPayload {
-  return Boolean(
-    value &&
-    /^[A-Za-z0-9_-]{43}$/.test(value.state) &&
-    /^[a-f0-9]{64}$/i.test(value.tokenHash) &&
-    isFreshRecoveryTimestamp(value.issuedAt, passwordRecoveryStateMaxAge),
-  );
 }
 
 type RecoveryProof = {
@@ -273,40 +260,30 @@ async function recoveryProof(request: NextRequest): Promise<RecoveryProof | null
     .trim()
     .toLowerCase();
 
-  if (mediaType === "application/json") {
-    const parsed = await readLimitedJsonObjectDetailed(
-      request,
-      maximumRecoveryConfirmationBytes,
-    );
-    if (!parsed.ok || !hasOnlyRecoveryProofKeys(parsed.value)) return null;
+  if (mediaType !== "application/json") return null;
 
-    const state = requestText(parsed.value.state);
-    const type = requestText(parsed.value.type);
-    const tokenHash = requestText(parsed.value.tokenHash);
-    const accessToken = requestText(parsed.value.accessToken);
-    const hasOneProof = Boolean(tokenHash) !== Boolean(accessToken);
-    if (
-      type !== "recovery" ||
-      !/^[A-Za-z0-9_-]{43}$/.test(state) ||
-      !hasOneProof ||
-      (tokenHash && !/^[a-f0-9]{64}$/i.test(tokenHash)) ||
-      (accessToken && (accessToken.length < 100 || accessToken.length > 8_192))
-    ) {
-      return null;
-    }
+  const parsed = await readLimitedJsonObjectDetailed(
+    request,
+    maximumRecoveryConfirmationBytes,
+  );
+  if (!parsed.ok || !hasOnlyRecoveryProofKeys(parsed.value)) return null;
 
-    return { state, tokenHash, accessToken };
+  const state = requestText(parsed.value.state);
+  const type = requestText(parsed.value.type);
+  const tokenHash = requestText(parsed.value.tokenHash);
+  const accessToken = requestText(parsed.value.accessToken);
+  const hasOneProof = Boolean(tokenHash) !== Boolean(accessToken);
+  if (
+    type !== "recovery" ||
+    !/^[A-Za-z0-9_-]{43}$/.test(state) ||
+    !hasOneProof ||
+    (tokenHash && !isMailedToken(tokenHash)) ||
+    (accessToken && (accessToken.length < 100 || accessToken.length > 8_192))
+  ) {
+    return null;
   }
 
-  // Backward compatibility for recovery links issued before the default
-  // hosted Supabase template fallback was introduced.
-  const sealedStart =
-    request.cookies.get(passwordRecoveryStartCookie)?.value || "";
-  const start =
-    openPasswordRecoveryPayload<PasswordRecoveryStartPayload>(sealedStart);
-  return isValidStartPayload(start)
-    ? { state: start.state, tokenHash: start.tokenHash, accessToken: "" }
-    : null;
+  return { state, tokenHash, accessToken };
 }
 
 function hasOnlyRecoveryProofKeys(value: Record<string, unknown>) {
@@ -324,21 +301,16 @@ function requestText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function clearStartCookie(response: NextServerResponse) {
-  response.cookies.set(passwordRecoveryStartCookie, "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    path: "/api/auth/recovery/confirm",
-    maxAge: 0,
-  });
-}
-
-function recoveryResponse(ok: boolean, status: number) {
+function recoveryResponse(ok: boolean, status: number, retryAfterSeconds = 0) {
   return NextResponse.json(
     ok
       ? { ok: true }
       : { ok: false, error: "Password recovery could not be verified." },
-    { status },
+    {
+      status,
+      headers: retryAfterSeconds
+        ? { "Retry-After": String(retryAfterSeconds) }
+        : {},
+    },
   );
 }

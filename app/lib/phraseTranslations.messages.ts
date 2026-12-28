@@ -4,6 +4,7 @@
 export const messageTurkishPhrases: Record<string, string> = {
   // Shared
   "BlueDeck could not be reached. Check your connection and try again.": "BlueDeck’e ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
+  "Another account is logged in on this device now. Please reload the page.": "Bu cihazda artık başka bir hesap açık. Lütfen sayfayı yenileyin.",
   "This service is temporarily unavailable.": "Bu hizmete şu an ulaşılamıyor.",
   "Too many requests. Please wait a moment and try again.": "Çok fazla istek gönderildi. Biraz bekleyip yeniden deneyin.",
   "Too many requests.": "Çok fazla istek gönderildi. Biraz bekleyip yeniden deneyin.",

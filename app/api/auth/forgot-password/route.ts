@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { isEmailAddress } from "../../../lib/emailAddress";
+import { evenAnswerTime } from "../../../lib/evenAnswerTime";
 import { absoluteSiteUrl } from "../../../lib/site";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
 import { readLimitedJsonObject } from "../../../lib/requestBodyServer";
@@ -100,89 +101,91 @@ export async function POST(request: NextRequest) {
     supabaseServiceRoleKey,
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
-  const { data: issued, error: issueError } = await adminSupabase.rpc(
-    "bluedeck_issue_password_recovery_transaction",
-    {
-      p_state_digest: recovery.stateDigest,
-      p_email_digest: recovery.emailDigest,
-      p_expires_at: recovery.expiresAt,
-    },
-  );
-  if (issueError || issued !== true) {
-    noteFailure("password-recovery", "not_begun", issueError);
-    return forgotPasswordError("service_unavailable", 503);
-  }
-
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: absoluteSiteUrl(
-      `/reset-password?state=${encodeURIComponent(recovery.state)}`,
-    ),
-    captchaToken,
-  });
-
-  if (error) {
-    if (!expectedRefusals.has(error.code)) {
-      noteFailure("password-recovery", "mail_not_requested", error);
-    }
-    // A 4xx response definitively rejects the request. Network and 5xx
-    // responses are ambiguous: the provider may already have sent the email,
-    // so keep the issuing transaction for link-possession activation.
-    if (
-      typeof error.status === "number" &&
-      error.status >= 400 &&
-      error.status < 500
-    ) {
-      await adminSupabase.rpc("bluedeck_cancel_password_recovery_transaction", {
+  return evenAnswerTime(async () => {
+    const { data: issued, error: issueError } = await adminSupabase.rpc(
+      "bluedeck_issue_password_recovery_transaction",
+      {
         p_state_digest: recovery.stateDigest,
         p_email_digest: recovery.emailDigest,
-      });
-    }
-    if (error.code === "captcha_failed") {
-      return forgotPasswordError("captcha_failed", 400);
-    }
-    if (typeof error.status === "number" && error.status >= 500) {
+        p_expires_at: recovery.expiresAt,
+      },
+    );
+    if (issueError || issued !== true) {
+      noteFailure("password-recovery", "not_begun", issueError);
       return forgotPasswordError("service_unavailable", 503);
     }
-    return NextResponse.json({ ok: true });
-  }
 
-  let activation = await adminSupabase.rpc(
-    "bluedeck_activate_password_recovery_transaction",
-    {
-      p_state_digest: recovery.stateDigest,
-      p_email_digest: recovery.emailDigest,
-    },
-  );
-  let activationSucceeded = !activation.error && activation.data === true;
-  if (!activationSucceeded) {
-    // The RPC is idempotent, so one retry safely covers an ambiguous network
-    // outcome without ever invalidating the previously working email link.
-    activation = await adminSupabase.rpc(
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: absoluteSiteUrl(
+        `/reset-password?state=${encodeURIComponent(recovery.state)}`,
+      ),
+      captchaToken,
+    });
+
+    if (error) {
+      if (!expectedRefusals.has(error.code)) {
+        noteFailure("password-recovery", "mail_not_requested", error);
+      }
+      // A 4xx response definitively rejects the request. Network and 5xx
+      // responses are ambiguous: the provider may already have sent the email,
+      // so keep the issuing transaction for link-possession activation.
+      if (
+        typeof error.status === "number" &&
+        error.status >= 400 &&
+        error.status < 500
+      ) {
+        await adminSupabase.rpc("bluedeck_cancel_password_recovery_transaction", {
+          p_state_digest: recovery.stateDigest,
+          p_email_digest: recovery.emailDigest,
+        });
+      }
+      if (error.code === "captcha_failed") {
+        return forgotPasswordError("captcha_failed", 400);
+      }
+      if (typeof error.status === "number" && error.status >= 500) {
+        return forgotPasswordError("service_unavailable", 503);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    let activation = await adminSupabase.rpc(
       "bluedeck_activate_password_recovery_transaction",
       {
         p_state_digest: recovery.stateDigest,
         p_email_digest: recovery.emailDigest,
       },
     );
-    activationSucceeded = !activation.error && activation.data === true;
-  }
-  if (!activationSucceeded) {
-    const { data: pending, error: pendingError } = await adminSupabase.rpc(
-      "bluedeck_password_recovery_state_is_pending",
-      { p_state_digest: recovery.stateDigest },
-    );
-    if (!pendingError && pending === true) {
-      activationSucceeded = true;
+    let activationSucceeded = !activation.error && activation.data === true;
+    if (!activationSucceeded) {
+      // The RPC is idempotent, so one retry safely covers an ambiguous network
+      // outcome without ever invalidating the previously working email link.
+      activation = await adminSupabase.rpc(
+        "bluedeck_activate_password_recovery_transaction",
+        {
+          p_state_digest: recovery.stateDigest,
+          p_email_digest: recovery.emailDigest,
+        },
+      );
+      activationSucceeded = !activation.error && activation.data === true;
     }
-  }
-  if (!activationSucceeded) {
-    noteFailure("password-recovery", "not_activated", activation.error);
-    // Do not invalidate a possibly delivered email after an ambiguous database
-    // response. The callback can idempotently activate this exact state.
-    return NextResponse.json({ ok: true });
-  }
+    if (!activationSucceeded) {
+      const { data: pending, error: pendingError } = await adminSupabase.rpc(
+        "bluedeck_password_recovery_state_is_pending",
+        { p_state_digest: recovery.stateDigest },
+      );
+      if (!pendingError && pending === true) {
+        activationSucceeded = true;
+      }
+    }
+    if (!activationSucceeded) {
+      noteFailure("password-recovery", "not_activated", activation.error);
+      // Do not invalidate a possibly delivered email after an ambiguous database
+      // response. The callback can idempotently activate this exact state.
+      return NextResponse.json({ ok: true });
+    }
 
-  return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true });
+  });
 }
 
 // Somebody asked too often, or the security check had run out.

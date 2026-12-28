@@ -81,10 +81,17 @@ export const viewport: Viewport = {
 };
 
 /**
- * Runs before anything is painted. The pages are the same for everybody, and
- * only this device knows whether somebody is signed in on it.
+ * Runs before anything is painted. A form that is sent before its program has
+ * arrived waits for it, see useEarlyForm. And the pages are the same for
+ * everybody: only this device knows whether somebody is signed in on it.
  */
-const beforeFirstPaint = `try {
+const beforeFirstPaint = `document.addEventListener("submit", (event) => {
+  const { dataset } = event.target;
+  if (dataset.early === undefined) return;
+  event.preventDefault();
+  dataset.early = "sent";
+}, true);
+try {
   for (const name of Object.keys(localStorage)) {
     if (/^sb-.+-auth-token$/.test(name)) {
       document.documentElement.setAttribute("data-member", "");

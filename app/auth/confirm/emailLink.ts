@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { hasValidSignupProofAmr } from "../../lib/activeBearerClaims";
+import { isAuthServiceFailure } from "../../lib/authSessionErrors";
 import { safeInternalPath } from "../../lib/site";
 import { resolveSupabaseUrl } from "../../lib/supabaseConfig";
 
@@ -10,7 +11,8 @@ export type ConfirmResult = {
     | "link_expired"
     | "email_half"
     | "email_changed"
-    | "email_link_expired";
+    | "email_link_expired"
+    | "unreachable";
   /** Where to go from here. */
   next: string;
 };
@@ -58,8 +60,11 @@ export async function confirmLink(address: {
         : failed;
     }
     return { outcome: await confirmEmailChange(proof), next };
-  } catch {
-    return failed;
+  } catch (error) {
+    // Without an answer nobody knows about the link: it can still be good.
+    return isAuthServiceFailure(error)
+      ? { outcome: "unreachable", next }
+      : failed;
   }
 }
 
@@ -84,8 +89,9 @@ async function confirmSignup(proof: Proof) {
     const { data, error } = await client.auth.exchangeCodeForSession(
       proof.code,
     );
+    if (error) throw error;
     const { redirectType } = data as { redirectType?: string | null };
-    if (error || redirectType !== "signup") return false;
+    if (redirectType !== "signup") return false;
   } else {
     await openSession(client, proof);
   }
@@ -95,9 +101,10 @@ async function confirmSignup(proof: Proof) {
   } = await client.auth.getSession();
   if (!session) return false;
   const { data, error } = await client.auth.getClaims(session.access_token);
+  if (error) throw error;
   const amr = data?.claims?.amr;
   await client.auth.signOut({ scope: "local" });
-  return !error && hasValidSignupProofAmr(Array.isArray(amr) ? amr : [], flow);
+  return hasValidSignupProofAmr(Array.isArray(amr) ? amr : [], flow);
 }
 
 async function confirmEmailChange(proof: Proof) {

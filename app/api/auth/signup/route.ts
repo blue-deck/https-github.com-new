@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { isMailJustSent } from "../../../lib/authSessionErrors";
 import { isEmailAddress } from "../../../lib/emailAddress";
+import { evenAnswerTime } from "../../../lib/evenAnswerTime";
 import { authConfirmUrl, safeInternalPath } from "../../../lib/site";
 import { noteFailure } from "../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
@@ -32,7 +34,6 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const minuteMs = 60 * 1_000;
 const maximumSignupRequestBytes = 16 * 1024;
-const minimumPublicSignupDurationMs = 1_200;
 
 export async function POST(request: NextRequest) {
   if (!isTrustedSameOriginMutation(request)) {
@@ -169,67 +170,67 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  const authRequestStartedAt = Date.now();
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      emailRedirectTo: authConfirmUrl(nextPath),
-      captchaToken,
-      data: {
-        full_name: fullName,
-        role,
-        position,
-        bluedeck_signup_intent: prepared.nonce,
-        bluedeck_legal_acceptance: currentLegalAcceptance(),
-      },
-    },
-  });
-
-  if (error) {
-    if (isDuplicateSignupError(error.code)) {
-      await waitForMinimumSignupDuration(authRequestStartedAt);
-      return genericSignupResponse();
-    }
-    const code = publicSignupErrorCode(error.code);
-    if (code === "signup_failed") noteFailure("signup", "refused", error);
-    return signupError(
-      code,
-      code === "rate_limited" ? 429 : 400,
-    );
-  }
-
-  const hasSignupIdentity = Boolean(
-    data.user?.id &&
-      Array.isArray(data.user.identities) &&
-      data.user.identities.length > 0,
-  );
-  let provisioningFailed = false;
-  if (hasSignupIdentity && data.user?.id) {
-    const provisioned = await completeSignupProvisioning(adminSupabase, {
-      userId: data.user.id,
+  return evenAnswerTime(async () => {
+    const { data, error } = await supabase.auth.signUp({
       email,
-      fullName,
-      role,
-      position,
+      password,
+      options: {
+        emailRedirectTo: authConfirmUrl(nextPath),
+        captchaToken,
+        data: {
+          full_name: fullName,
+          role,
+          position,
+          bluedeck_signup_intent: prepared.nonce,
+          bluedeck_legal_acceptance: currentLegalAcceptance(),
+        },
+      },
     });
 
-    if (!provisioned.ready) {
-      provisioningFailed = true;
-      noteFailure(
-        "signup",
-        "not_completed",
-        { code: provisioned.failureCode },
-        { userId: data.user.id },
+    if (error) {
+      // The second case is the same form sent twice: the link is on its way.
+      if (isDuplicateSignupError(error.code) || isMailJustSent(error)) {
+        return genericSignupResponse();
+      }
+      const code = publicSignupErrorCode(error.code);
+      if (code === "signup_failed") noteFailure("signup", "refused", error);
+      return signupError(
+        code,
+        code === "rate_limited" ? 429 : 400,
       );
     }
-  }
 
-  await waitForMinimumSignupDuration(authRequestStartedAt);
-  if (provisioningFailed) {
-    return signupError("service_unavailable", 503);
-  }
-  return genericSignupResponse();
+    const hasSignupIdentity = Boolean(
+      data.user?.id &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length > 0,
+    );
+    let provisioningFailed = false;
+    if (hasSignupIdentity && data.user?.id) {
+      const provisioned = await completeSignupProvisioning(adminSupabase, {
+        userId: data.user.id,
+        email,
+        fullName,
+        role,
+        position,
+      });
+
+      if (!provisioned.ready) {
+        provisioningFailed = true;
+        noteFailure(
+          "signup",
+          "not_completed",
+          { code: provisioned.failureCode },
+          { userId: data.user.id },
+        );
+      }
+    }
+
+    if (provisioningFailed) {
+      return signupError("service_unavailable", 503);
+    }
+    return genericSignupResponse();
+  });
 }
 
 type SignupRequestBody = {
@@ -307,10 +308,4 @@ function genericSignupResponse() {
     },
     { headers: { "Cache-Control": "no-store" } },
   );
-}
-
-async function waitForMinimumSignupDuration(startedAt: number) {
-  const remaining = minimumPublicSignupDurationMs - (Date.now() - startedAt);
-  if (remaining <= 0) return;
-  await new Promise((resolve) => setTimeout(resolve, remaining));
 }

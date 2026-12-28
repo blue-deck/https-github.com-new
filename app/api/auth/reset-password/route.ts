@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
     30,
     10 * 60 * 1_000,
   );
-  if (!ipLimit.allowed) return resetResponse(false, 429, false);
+  if (!ipLimit.allowed) return tooManyAttempts(ipLimit.retryAfterSeconds);
 
   const recoveryContext = recoveryRequestContext(request);
   if (!recoveryContext) return resetResponse(false, 403, true);
@@ -43,8 +43,12 @@ export async function GET(request: NextRequest) {
       p_session_id: recovery.sessionId,
     },
   );
-  if (error) noteFailure("password-recovery", "link_not_checked", error);
-  const ready = isBound === true && !error;
+  if (error) {
+    // Nobody knows about the link right now. It can still be good.
+    noteFailure("password-recovery", "link_not_checked", error);
+    return resetResponse(false, 503, false);
+  }
+  const ready = isBound === true;
   return resetResponse(ready, ready ? 200 : 403, !ready);
 }
 
@@ -58,7 +62,7 @@ export async function POST(request: NextRequest) {
     12,
     30 * 60 * 1_000,
   );
-  if (!ipLimit.allowed) return resetResponse(false, 429, true);
+  if (!ipLimit.allowed) return tooManyAttempts(ipLimit.retryAfterSeconds);
 
   const parsedBody = await readLimitedJsonObjectDetailed(
     request,
@@ -82,7 +86,7 @@ export async function POST(request: NextRequest) {
     6,
     60 * 60 * 1_000,
   );
-  if (!userLimit.allowed) return resetResponse(false, 429, true);
+  if (!userLimit.allowed) return tooManyAttempts(userLimit.retryAfterSeconds);
 
   const processingNonce = randomUUID();
   const { data: claimed, error: claimError } = await adminSupabase.rpc(
@@ -94,9 +98,12 @@ export async function POST(request: NextRequest) {
       p_processing_nonce: processingNonce,
     },
   );
-  if (claimError) noteFailure("password-recovery", "not_claimed", claimError);
+  if (claimError) {
+    // Nothing has begun yet: the password is still the old one.
+    noteFailure("password-recovery", "not_claimed", claimError);
+    return resetResponse(false, 503, false, "not_begun");
+  }
   if (
-    claimError ||
     !isRecord(claimed) ||
     claimed.userId !== recovery.userId ||
     typeof claimed.tokenCiphertext !== "string"
@@ -237,15 +244,24 @@ function isValidRecoveryToken(
   );
 }
 
+/** The link stays good; only this has to wait. */
+function tooManyAttempts(retryAfterSeconds: number) {
+  return NextResponse.json(
+    { ok: false, error: "Password could not be updated.", code: "rate_limited" },
+    { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } },
+  );
+}
+
 function resetResponse(
   ok: boolean,
   status: number,
   clearSessionCookie: boolean,
+  code = "",
 ) {
   const response = NextResponse.json(
     ok
       ? { ok: true }
-      : { ok: false, error: "Password could not be updated." },
+      : { ok: false, error: "Password could not be updated.", code },
     { status },
   );
   if (clearSessionCookie) {
