@@ -132,7 +132,11 @@ function world(t) {
         },
         async signOut(token, scope) {
           ended.push(scope);
-          return { error: null };
+          if (fail.has("end")) return { error: down };
+          // The new password has ended this session together with the others.
+          return account.password === "before"
+            ? { error: null }
+            : { error: { name: "AuthSessionMissingError", status: 400 } };
         },
       },
     },
@@ -232,6 +236,18 @@ test("a mailed link leads to a new password, once", async (t) => {
   assert.equal(await confirm(state), 403);
   assert.equal(now.account.password, fresh);
   assert.deepEqual(now.noted, []);
+});
+
+test("a session that may still be open is noted", async (t) => {
+  const { request, confirm, save, ...now } = world(t);
+  const { state } = await request();
+  await confirm(state);
+  now.fail.add("end");
+  // The password is the new one all the same.
+  assert.equal(await save(fresh), 200);
+  assert.equal(now.account.password, fresh);
+  assert.equal(now.noted.length, 1);
+  assert.match(now.noted[0], /^password-recovery: sessions_not_ended/);
 });
 
 test("without the mail nobody gets there", async (t) => {

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
+import { isExpiredAuthSession } from "../../../lib/authSessionErrors";
 import { readVerifiedRecoveryClaims } from "../../../lib/passwordRecoveryAuthServer";
 import { isStrongPassword } from "../../../lib/passwordRules";
 import {
@@ -156,14 +157,16 @@ export async function POST(request: NextRequest) {
     }
 
     outcome = "consumed";
+    // The sign-in service ends every session together with the old password.
+    // This makes sure of it, and usually hears that none is left.
     const { error: signOutError } = await adminSupabase.auth.admin.signOut(
       accessToken,
       "global",
     );
     if (
       signOutError &&
-      signOutError.status !== 401 &&
-      signOutError.status !== 403
+      signOutError.status !== 403 &&
+      !isExpiredAuthSession(signOutError)
     ) {
       noteFailure("password-recovery", "sessions_not_ended", signOutError);
     }
