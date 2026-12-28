@@ -1,8 +1,7 @@
-import { crewAvailabilityLabel } from "../../components/crewProfileTexts";
 import {
-  countryOptionFromNationalityValue,
-  countryWithFlag,
-} from "../../lib/countries";
+  crewAvailabilityLabel,
+  nationalityLabel,
+} from "../../components/crewProfileTexts";
 import {
   crewSearchParams,
   personalCrewFilterKeys,
@@ -102,14 +101,6 @@ export function personalFilterLabel(
 ) {
   const words: Readonly<Record<string, string>> = copy[language][key];
   return words[value] ?? translatePhrase(value, language);
-}
-
-/** A country as the profile has it, with its flag. */
-export function nationalityLabel(value: string, language: Language) {
-  const country = countryOptionFromNationalityValue(value);
-  return country
-    ? countryWithFlag(country, language)
-    : translatePhrase(value, language);
 }
 
 type Part = {

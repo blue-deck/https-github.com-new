@@ -38,7 +38,8 @@ export function Dialog({
   lead?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
-  size?: "normal" | "small";
+  /** "photos" fills the whole screen; see PhotoViewer. */
+  size?: "normal" | "small" | "photos";
   placement?: "center" | "side";
   role?: "alertdialog";
   /** While something is being saved the window stays open. */

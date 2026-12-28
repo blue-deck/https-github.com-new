@@ -576,7 +576,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
       [class~="border-slate-100"],
       [class~="border-slate-200"],
       [class~="border-slate-300"]
-    ):not(#bluedeck-cv *):not(.bd-filter-panel, .bd-page-hero) {
+    ):not(#bluedeck-cv *):not(.bd-page-hero) {
     border-color: var(--bluedeck-line-strong) !important;
   }
 
@@ -587,7 +587,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
       [class~="bg-slate-50/75"],
       [class~="bg-slate-50/80"],
       [class~="bg-slate-100"]
-    ):not(#bluedeck-cv *):not(.bd-filter-panel, .bd-page-hero) {
+    ):not(#bluedeck-cv *):not(.bd-page-hero) {
     background-color: var(--bluedeck-surface-muted) !important;
   }
 
@@ -604,7 +604,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
       [class~="bg-white/92"],
       [class~="bg-white/95"],
       [class~="bg-white/96"]
-    ):not(#bluedeck-cv *):not(.bd-filter-panel, .bd-page-hero) {
+    ):not(#bluedeck-cv *):not(.bd-page-hero) {
     background-color: var(--bluedeck-surface) !important;
   }
 
@@ -612,15 +612,6 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
     border-color: var(--bluedeck-line) !important;
   }
 
-}
-
-/* Shared product accents. Explicit hooks keep documents and export canvases intact. */
-@media screen {
-  .bd-filter-panel {
-    border-color: var(--bluedeck-tint-line) !important;
-    background: var(--bluedeck-tint) !important;
-    box-shadow: inset 0 2px 0 var(--bluedeck-action), 0 8px 24px var(--bluedeck-shadow) !important;
-  }
 }
 
 @media (max-width: 768px) {
@@ -675,10 +666,6 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
 
 .bd-cv-mobile-details,
 .bd-cv-mobile-hero {
-  display: none;
-}
-
-.bd-cv-mobile-brand {
   display: none;
 }
 
@@ -738,19 +725,6 @@ body.bd-pdf-exporting .bd-cv-scale-wrap {
 }
 
 @media screen and (max-width: 900px) {
-  .bd-cv-public-page {
-    padding: 0 env(safe-area-inset-right, 0px) max(1.5rem, env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px);
-  }
-
-  .bd-cv-public-navigation {
-    margin-bottom: 0;
-    padding: max(0.75rem, env(safe-area-inset-top, 0px)) 1rem 0.75rem;
-  }
-
-  .bd-cv-mobile-brand {
-    display: flex;
-  }
-
   .bd-cv-scale-wrap-mobile-readable {
     height: auto !important;
     max-width: none;
@@ -767,10 +741,6 @@ body.bd-pdf-exporting .bd-cv-scale-wrap {
   .bd-cv-scale-wrap-mobile-readable #bluedeck-cv.bd-cv-public-sheet {
     width: 100% !important;
     max-width: none !important;
-    border-right: 0;
-    border-left: 0;
-    border-radius: 0;
-    box-shadow: none;
     overflow-wrap: anywhere;
   }
 

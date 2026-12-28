@@ -155,7 +155,7 @@ test("yacht brand remains job data but is not exposed as a public job filter", a
 
 test("Team/Couple stays a binary filter while Any listings match either choice", async () => {
   const [detail, search, config] = await Promise.all([
-    source("app/[lang]/jobs/[id]/JobDetailClient.tsx"),
+    source("app/[lang]/jobs/[id]/JobPage.tsx"),
     source("app/lib/publicJobSearch.ts"),
     source("app/lib/publicJobSearchConfig.ts"),
   ]);

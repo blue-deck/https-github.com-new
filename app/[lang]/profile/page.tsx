@@ -41,6 +41,7 @@ import { isExpiredAuthSession } from "../../lib/authSessionErrors";
 import {
   blueDeckCountries,
   canonicalNationalityValue,
+  countryOfPhone,
 } from "../../lib/countries";
 import { saveBaseProfileById } from "../../lib/baseProfiles";
 import {
@@ -62,6 +63,7 @@ import {
   sortCertificates,
   type CrewCertificate,
 } from "../../lib/crewCertificates";
+import { crewCvPath } from "../../lib/crewCvClient";
 import { formatCrewExperienceDuration } from "../../lib/crewExperience";
 import { formatDay } from "../../lib/dates";
 import { expiryState } from "../../lib/expiryAlerts";
@@ -2156,16 +2158,6 @@ function referenceSaveState(reference: ReferenceEntry) {
   };
 }
 
-function phoneCountryFromValue(value: string) {
-  const normalized = value.trim();
-  if (!normalized) return null;
-  return (
-    [...blueDeckCountries]
-      .sort((a, b) => b.dial.length - a.dial.length)
-      .find((country) => normalized.startsWith(country.dial)) || null
-  );
-}
-
 function localPhoneFromValue(value: string, country: PhoneCountryOption | null) {
   let local = value.trim();
   if (country && local.startsWith(country.dial)) local = local.slice(country.dial.length).trim();
@@ -2360,8 +2352,8 @@ function SeazoneStyleCvPreview({
                 <div className="bd-cv-qr-section rounded-2xl border border-[#cbd7dc] bg-white p-4 text-[#40535d]">
                   <CrewProfileQr crewId={profile.public_crew_id} />
                   <p className="mt-2 text-center text-[10px] font-black uppercase tracking-[0.16em] text-[#6b747a]">{profile.public_crew_id || "Crew ID"}</p>
-                  <p className="mt-3 text-[10px] font-black uppercase tracking-[0.2em] text-[#2d7482]">Photo Gallery</p>
-                  <p className="mt-1 text-sm font-semibold">Scan to view the photo gallery on BlueDeck.</p>
+                  <p className="mt-3 text-[10px] font-black uppercase tracking-[0.2em] text-[#2d7482]">CV and photos</p>
+                  <p className="mt-1 text-sm font-semibold">Scan to open this CV with all photos on BlueDeck.</p>
                 </div>
               </div>
             </aside>
@@ -2452,7 +2444,7 @@ function SeazoneStyleCvPreview({
 function CrewProfileQr({ crewId }: { crewId?: string }) {
   const [qrDataUrl, setQrDataUrl] = useState("");
   const profileUrl = useMemo(
-    () => (crewId ? absoluteSiteUrl(`/crew/${encodeURIComponent(crewId)}/gallery`) : ""),
+    () => (crewId ? absoluteSiteUrl(crewCvPath(crewId)) : ""),
     [crewId],
   );
 
@@ -2498,10 +2490,10 @@ function CrewProfileQr({ crewId }: { crewId?: string }) {
       target="_blank"
       rel="noreferrer"
       className="group relative flex h-24 items-center justify-center rounded-xl border border-[#d8e2e6] bg-white p-2 shadow-sm transition hover:border-[#2d7482]"
-      title={`Open public photo gallery: ${profileUrl}`}
+      title={`Open this CV on BlueDeck: ${profileUrl}`}
     >
       {qrDataUrl ? (
-        <img src={qrDataUrl} alt={`QR code for BlueDeck photo gallery ${crewId}`} className="h-full w-full object-contain" />
+        <img src={qrDataUrl} alt={`QR code for the CV ${crewId} on BlueDeck`} className="h-full w-full object-contain" />
       ) : (
         <span className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">QR loading</span>
       )}
@@ -2515,7 +2507,7 @@ function CrewProfileQr({ crewId }: { crewId?: string }) {
 function PrintableCrewProfileQr({ crewId }: { crewId?: string }) {
   const [qrDataUrl, setQrDataUrl] = useState("");
   const profileUrl = useMemo(
-    () => (crewId ? absoluteSiteUrl(`/crew/${encodeURIComponent(crewId)}/gallery`) : ""),
+    () => (crewId ? absoluteSiteUrl(crewCvPath(crewId)) : ""),
     [crewId],
   );
 
@@ -2551,7 +2543,7 @@ function PrintableCrewProfileQr({ crewId }: { crewId?: string }) {
 
   return (
     <a href={profileUrl} className="bd-print-qr-link">
-      {qrDataUrl ? <img src={qrDataUrl} alt={`QR code for BlueDeck photo gallery ${crewId}`} /> : <span>QR loading</span>}
+      {qrDataUrl ? <img src={qrDataUrl} alt={`QR code for the CV ${crewId} on BlueDeck`} /> : <span>QR loading</span>}
     </a>
   );
 }
@@ -2768,8 +2760,8 @@ function PrintableDocumentSidebar({ profile, documents }: { profile: CrewProfile
       <div className="bd-print-qr">
         <PrintableCrewProfileQr crewId={profile.public_crew_id} />
         <p>{profile.public_crew_id || "Crew ID"}</p>
-        <b>Photo Gallery</b>
-        <span>Scan to view the photo gallery on BlueDeck.</span>
+        <b>CV and photos</b>
+        <span>Scan to open this CV with all photos on BlueDeck.</span>
       </div>
     </div>
   );
@@ -4618,7 +4610,7 @@ function ReferenceMiniPhoneField({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [manualCountry, setManualCountry] = useState<PhoneCountryOption | null>(null);
-  const country = phoneCountryFromValue(value || "") || manualCountry;
+  const country = countryOfPhone(value || "", manualCountry);
   const localNumber = localPhoneFromValue(value || "", country);
   const filteredCountries = blueDeckCountries
     .filter((item) => `${item.country} ${item.nationality} ${item.code} ${item.dial}`.toLowerCase().includes(query.toLowerCase()))

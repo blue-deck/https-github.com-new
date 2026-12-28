@@ -176,10 +176,14 @@ test("a job post says until when it is online", () => {
 });
 
 test("a job post of somebody else is a page that does not exist", () => {
-  const html = page("app/[lang]/hiring/jobs/[id]/JobPostPage.tsx", "JobPostPage", {
-    props: { jobId },
-    refused: { [post]: [404, "job_not_found"] },
-  });
+  const html = page(
+    "app/[lang]/hiring/jobs/[id]/JobPostPage.tsx",
+    "JobPostPage",
+    {
+      props: { jobId },
+      refused: { [post]: [404, "job_not_found"] },
+    },
+  );
   assert.match(readable(html), /This job post does not exist/);
   assert.ok(links(html).some(([, address]) => address === "/hiring"));
 });
@@ -264,7 +268,6 @@ function applicationPage(change, { language = "en", availability } = {}) {
   const person = {
     ...applicant,
     publicCrewId: "3A77719F",
-    portalAvailable: true,
     professionalSummary: "Two seasons.",
     referenceCount: 0,
     galleryPhotos: [],
@@ -342,7 +345,7 @@ test("an application shows the note, the CV and the personal details", () => {
   assert.match(text, /Adayın notu I can start in May\./);
   assert.match(text, /İlan Hostes #25084/);
   assert.match(text, /Boy 180 cm/);
-  assert.match(text, /İşe başlayabilir Müsait/);
+  assert.match(text, /Mert Işık Hostes Müsait/);
   assert.ok(links(html).some(([label]) => label === "CV’yi aç"));
   // The employer knows the full name, so nothing hints at a hidden one.
   assert.doesNotMatch(html, /lucide-lock-keyhole/);
@@ -384,20 +387,24 @@ const mine = (change = {}, jobChange = {}) => ({
 });
 
 function myApplications(applications, { saved = [], ...options } = {}) {
-  return page("app/[lang]/portal/applications/MyApplications.tsx", "MyApplications", {
-    account: signedIn("crew"),
-    props: { startsWithSaved: false, ...options.props },
-    answers: {
-      "/api/applications": {
-        role: "crew",
-        eligible: true,
-        applications,
-        ...options.answer,
+  return page(
+    "app/[lang]/portal/applications/MyApplications.tsx",
+    "MyApplications",
+    {
+      account: signedIn("crew"),
+      props: { startsWithSaved: false, ...options.props },
+      answers: {
+        "/api/applications": {
+          role: "crew",
+          eligible: true,
+          applications,
+          ...options.answer,
+        },
+        "/api/jobs/saved": { jobs: saved },
       },
-      "/api/jobs/saved": { jobs: saved },
+      language: options.language,
     },
-    language: options.language,
-  });
+  );
 }
 
 test("own applications are split into running and finished ones", () => {
@@ -463,12 +470,16 @@ const own = (change = {}) => ({
 });
 
 function panel(answer, { account = signedIn("crew"), ...options } = {}) {
-  return page("app/[lang]/jobs/[id]/JobApplicationPanel.tsx", "JobApplicationPanel", {
-    account,
-    props: { jobId, language: options.language || "en" },
-    answers: answer ? { [`/api/jobs/${jobId}/application`]: answer } : {},
-    ...options,
-  });
+  return page(
+    "app/[lang]/jobs/[id]/JobApplicationPanel.tsx",
+    "JobApplicationPanel",
+    {
+      account,
+      props: { jobId },
+      answers: answer ? { [`/api/jobs/${jobId}/application`]: answer } : {},
+      ...options,
+    },
+  );
 }
 
 test("everybody who opens a job post reads what they can do", () => {
@@ -536,7 +547,7 @@ test("the way to the form on a phone is there for those who can use it", () => {
     links(
       page("app/[lang]/jobs/[id]/JobApplicationPanel.tsx", "ApplyShortcut", {
         account,
-        props: { jobId, language: "en" },
+        props: { jobId },
         answers: answer ? { [`/api/jobs/${jobId}/application`]: answer } : {},
       }),
     );
@@ -549,40 +560,99 @@ test("the way to the form on a phone is there for those who can use it", () => {
   );
 });
 
-test("a job post shows every requirement in the language of the page", () => {
-  const { parsePublicJob } = loadModule("app/[lang]/jobs/job-data.ts");
-  const initialJob = parsePublicJob(
-    JSON.parse(
-      JSON.stringify(
-        publicJobPostFromRow(
-          jobRow({
-            candidate_type: "team",
-            required_languages: ["English", "Turkish"],
-            required_visas: ["Schengen Visa"],
-            smoker_policy: "non_smoker",
-          }),
-        ),
-      ),
-    ),
-  );
-  const html = page("app/[lang]/jobs/[id]/JobDetailClient.tsx", "JobDetailClient", {
-    language: "tr",
-    props: { jobId, initialJob },
+/** The page of a job post, the way everybody can open it. */
+const jobPage = (change, { language = "tr", account = null, answers } = {}) =>
+  page("app/[lang]/jobs/[id]/JobPage.tsx", "JobPage", {
+    language,
+    account,
+    answers,
+    props: { job: publicJobPostFromRow(jobRow(change)) },
     mocks: {
       "app/components/site/SiteFooter.tsx": { SiteFooter: () => null },
     },
   });
+
+test("a job post shows every requirement in the language of the page", () => {
+  const html = jobPage({
+    candidate_type: "team",
+    required_languages: ["English", "Turkish"],
+    required_visas: ["Schengen Visa"],
+    smoker_policy: "non_smoker",
+  });
   const text = readable(html);
   assert.match(html, /<h1[^>]*>Hostes<\/h1>/);
+  assert.equal(html.match(/<h1\b/g).length, 1);
   assert.match(text, /İlan no #25084/);
-  assert.match(text, /Maaş .*3\.500/);
-  assert.match(text, /Çift veya ekip/);
+  assert.match(text, /€3\.500 .*\/ ay/);
+  assert.match(text, /Çift veya ekip Evet/);
+  assert.match(text, /Sigara Sigara içmeyen/);
   assert.match(text, /Yat deneyimi 1\+ yıl/);
   assert.match(text, /Diller İngilizce, Türkçe/);
   assert.match(text, /Vizeler Schengen/);
   assert.match(text, /Yat Marka ve model Benetti .*Kullanım Özel/);
   assert.match(text, /Sunulanlar Flights home/);
   assert.deepEqual(buttons(html).slice(0, 2), ["Kaydet", "Paylaş"]);
+});
+
+test("only what the employer has filled in stands in a job post", () => {
+  const empty = readable(
+    jobPage(
+      {
+        benefits: [],
+        required_languages: [],
+        minimum_yacht_experience: null,
+        yacht_brand: null,
+        yacht_flag_country_code: null,
+        yacht_build_year: null,
+        yacht_type: null,
+        yacht_program: null,
+        yacht_length: null,
+        yacht_length_unit: null,
+        crew_member_count: null,
+      },
+      { language: "en" },
+    ),
+  );
+  assert.match(empty, /About the job Join a friendly crew/);
+  assert.doesNotMatch(
+    empty,
+    /The work|Who they are looking for|The yacht|What they offer|Couple or team/,
+  );
+
+  const full = readable(
+    jobPage(
+      {
+        description: "**Interior** of a __40 metre__ yacht",
+        responsibilities: ["Cabins"],
+        requirements: ["Two seasons"],
+      },
+      { language: "en" },
+    ),
+  );
+  assert.match(full, /About the job Interior of a 40 metre yacht/);
+  assert.match(full, /Responsibilities Cabins/);
+  assert.match(full, /Requirements Two seasons/);
+});
+
+test("a job post and the application stand on one page", () => {
+  const html = jobPage(
+    {},
+    {
+      language: "en",
+      account: signedIn("crew"),
+      answers: { [`/api/jobs/${jobId}/application`]: own() },
+    },
+  );
+  assert.ok(
+    links(html).some(([label, to]) => label === "Apply" && to === "#apply"),
+  );
+  assert.match(html, /id="apply" tabindex="-1"/);
+  assert.deepEqual(buttons(html).slice(-3), [
+    "Apply",
+    "Report",
+    "Block this employer",
+  ]);
+  assert.match(readable(html), /Your application/);
 });
 
 test("saving is offered to those who have such a list, and to visitors", () => {
@@ -622,14 +692,14 @@ test("saved crew stay a private list, with those who left counted", () => {
         initials: "MI",
         profilePhotoUrl: "",
         currentPosition: "Stewardess",
-        nationality: "Türkiye",
+        nationality: "Turkey",
         location: "",
         availabilityStatus: "Available",
       },
     ],
     hidden: 2,
   });
-  assert.match(readable(html), /M•••• I•••• Hostes · Türkiye Müsait/);
+  assert.match(readable(html), /M•••• I•••• Hostes · 🇹🇷 Türkiye Müsait/);
   assert.match(
     readable(html),
     /Kaydettiğiniz 2 kişi şu anda listede görünmüyor/,

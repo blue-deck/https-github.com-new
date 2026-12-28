@@ -71,7 +71,6 @@ test("every reason and subject of a report has a name in both languages", () => 
 const profile = {
   crewId,
   publicCrewId: crewId,
-  portalAvailable: true,
   displayName: "M•••• I••••",
   initials: "MI",
   profilePhotoUrl: "",
@@ -103,6 +102,9 @@ test("a blocked profile only offers to end the block", () => {
       answers: {
         [`/api/blocks?kind=crew&id=${crewId}`]: { blockId: block },
         "/api/find-crew/saved": { crew: [], hidden: 0 },
+      },
+      mocks: {
+        "app/components/site/SiteFooter.tsx": { SiteFooter: () => null },
       },
     }).draw(
       "app/[lang]/find-crew/[crewId]/PublicCrewProfile.tsx",
@@ -152,10 +154,7 @@ test("nobody applies to an employer they blocked", () => {
     account: cautious("crew"),
     answers: answers(blockId),
   });
-  const panel = blocked.draw(path, "JobApplicationPanel", {
-    jobId,
-    language: "tr",
-  });
+  const panel = blocked.draw(path, "JobApplicationPanel", { jobId });
   assert.match(readable(panel), /Bu ilanın sahibini engellediniz/);
   assert.deepEqual(buttons(panel), ["Engeli kaldır"]);
 

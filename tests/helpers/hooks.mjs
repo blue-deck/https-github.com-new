@@ -17,7 +17,8 @@ const differs = (before, after) =>
 /**
  * Runs hooks the way a page on the screen does, without a browser around it.
  * Give `react` to the loaded module in place of React; `show(hook)` is a
- * component that uses this hook until it `leave()`s.
+ * component that uses this hook until it `leave()`s. `elementOf` makes what
+ * stands in the browser for a part with a `ref`.
  */
 export function stage() {
   let drawn = null;
@@ -70,7 +71,7 @@ export function stage() {
 
   return {
     react: { ...React, ...hooks },
-    show(hook) {
+    show(hook, elementOf) {
       const part = { places: [], after: [], next: 0, draw };
       let shown;
       let busy = false;
@@ -86,6 +87,9 @@ export function stage() {
           drawn = part;
           shown = hook();
           drawn = null;
+          for (const { props } of elementOf ? partsOf(shown) : []) {
+            if (props.ref) props.ref.current ??= elementOf(props);
+          }
           const effects = part.after.splice(0);
           // What changes a state while it is drawn is drawn anew first.
           if (!again) for (const run of effects) run();

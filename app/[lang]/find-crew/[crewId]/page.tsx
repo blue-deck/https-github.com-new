@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SiteFooter } from "../../../components/site/SiteFooter";
 import { getDiscoverableCrew } from "../../../lib/findCrewData";
 import {
   languageOf,
@@ -40,18 +39,7 @@ export async function generateMetadata(
 export default async function FindCrewProfilePage({
   params,
 }: PageParams<{ crewId: string }>) {
-  const { crewId } = await params;
-  const profile = await getDiscoverableCrew(crewId);
-
+  const profile = await getDiscoverableCrew((await params).crewId);
   if (!profile) notFound();
-
-  return (
-    <div className="bd-site-shell min-h-screen text-[#071f3c]">
-      <main id="main-content">
-        <PublicCrewProfile profile={profile} />
-      </main>
-
-      <SiteFooter />
-    </div>
-  );
+  return <PublicCrewProfile key={profile.crewId} profile={profile} />;
 }

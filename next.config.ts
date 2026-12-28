@@ -125,6 +125,13 @@ const nextConfig: NextConfig = {
         destination: "/admin/yachts",
         permanent: false,
       },
+      // The photos stand below the CV now; the QR code on a printed CV still
+      // has their old address.
+      {
+        source: "/crew/:crewId/gallery",
+        destination: "/crew/:crewId",
+        permanent: true,
+      },
       // Expiry reminders moved to the documents they belong to.
       {
         source: "/yachts/:id/alerts",

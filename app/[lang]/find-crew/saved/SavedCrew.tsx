@@ -1,7 +1,10 @@
 "use client";
 
 import { Bookmark, Lock } from "lucide-react";
-import { crewAvailabilityLabel } from "../../../components/crewProfileTexts";
+import {
+  crewAvailabilityLabel,
+  nationalityLabel,
+} from "../../../components/crewProfileTexts";
 import { useLanguage } from "../../../components/LanguageProvider";
 import { ButtonLink } from "../../../components/ui/Button";
 import {
@@ -98,7 +101,7 @@ export function SavedCrew() {
                 title={person.displayName}
                 detail={[
                   positionLabel(person.currentPosition, language),
-                  person.nationality,
+                  nationalityLabel(person.nationality, language),
                   person.location,
                 ]
                   .filter(Boolean)

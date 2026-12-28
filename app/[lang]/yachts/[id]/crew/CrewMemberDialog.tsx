@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { nationalityLabel } from "../../../../components/crewProfileTexts";
 import { ExpiryPill } from "../../../../components/ExpiryPill";
 import { useLanguage } from "../../../../components/LanguageProvider";
 import { PositionSelect } from "../../../../components/PositionSelect";
@@ -15,10 +16,6 @@ import {
   FormError,
 } from "../../../../components/ui/Form";
 import { useShowMore } from "../../../../components/ui/useShowMore";
-import {
-  countryNameForLanguage,
-  countryOptionFromNationalityValue,
-} from "../../../../lib/countries";
 import { formatDay } from "../../../../lib/dates";
 import { confirmAction, notify } from "../../../../lib/feedback";
 import { translatePhrase } from "../../../../lib/i18n";
@@ -89,7 +86,6 @@ export function CrewMemberDialog({
   const path = `/api/yachts/${yachtId}/crew/${member.membershipId}`;
   const changed =
     canonicalPosition(position) !== canonicalPosition(member.position);
-  const nationality = countryOptionFromNationalityValue(member.nationality);
   const papers = useShowMore(member.papers, 8);
 
   function explain(error: unknown) {
@@ -206,9 +202,7 @@ export function CrewMemberDialog({
             },
             {
               label: c.nationality,
-              value: nationality
-                ? `${nationality.flag} ${countryNameForLanguage(nationality, language)}`
-                : member.nationality,
+              value: nationalityLabel(member.nationality, language),
             },
             {
               label: c.onBoardSince,

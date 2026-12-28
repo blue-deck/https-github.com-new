@@ -1,4 +1,4 @@
-import countries from "world-countries";
+import { countryList } from "./countryList";
 
 export type CountryLanguage = "en" | "tr";
 
@@ -6,30 +6,15 @@ export type BlueDeckCountry = {
   flag: string;
   code: string;
   country: string;
-  nationality: string;
-  dial: string;
-  region: string;
-  subregion?: string;
-};
-
-export type BlueDeckNationalityOption = {
-  flag: string;
-  code: string;
-  country: string;
   countryEn: string;
   countryTr: string;
   nationality: string;
+  dial: string;
   independent: boolean;
-  region: string;
-  subregion?: string;
+  inEurope: boolean;
 };
 
-function buildDialCode(country: (typeof countries)[number]) {
-  const root = country.idd?.root;
-  const suffix = country.idd?.suffixes?.[0];
-  if (!root || !suffix) return "";
-  return `${root}${suffix}`;
-}
+export type BlueDeckNationalityOption = BlueDeckCountry;
 
 function asciiCountryName(value: string) {
   return value
@@ -41,43 +26,54 @@ function asciiCountryName(value: string) {
     .trim();
 }
 
-function englishCountryName(country: (typeof countries)[number]) {
-  if (country.cca2 === "TR") return "Turkey";
-  return asciiCountryName(country.name.common);
+/** A flag is written with the two letters of the country. */
+function flagOf(code: string) {
+  const letters = [...code].map((letter) => 0x1f1a5 + letter.charCodeAt(0));
+  return String.fromCodePoint(...letters);
 }
 
-/** Some of the names begin with a small letter in the list of all countries. */
-function turkishCountryName(country: (typeof countries)[number]) {
-  const name = country.translations.tur.common;
-  return name.charAt(0).toLocaleUpperCase("tr") + name.slice(1);
+export const nationalityOptions: BlueDeckNationalityOption[] = countryList
+  .map(
+    ([code, country, countryTr, nationality, dial, independent, inEurope]) => {
+      const countryEn = code === "TR" ? "Turkey" : asciiCountryName(country);
+      return {
+        flag: flagOf(code),
+        code,
+        country,
+        countryEn,
+        countryTr,
+        nationality: nationality || countryEn,
+        dial,
+        independent: independent === 1,
+        inEurope: inEurope === 1,
+      };
+    },
+  )
+  .sort((a, b) => sortBlueDeckCountries(a, b, "en"));
+
+export const blueDeckCountries: BlueDeckCountry[] = nationalityOptions.filter(
+  (country) => country.dial,
+);
+
+const countriesByDialCode = [...blueDeckCountries].sort(
+  (a, b) =>
+    b.dial.length - a.dial.length ||
+    Number(b.independent) - Number(a.independent),
+);
+
+/**
+ * The country of a phone number. Some have the same code: then it is the one
+ * that was chosen, or the main one, such as the United Kingdom and not Jersey.
+ */
+export function countryOfPhone(
+  number: string,
+  chosen: BlueDeckCountry | null = null,
+) {
+  const value = number.trim();
+  const fits = (country: BlueDeckCountry) => value.startsWith(country.dial);
+  if (chosen && (!value || fits(chosen))) return chosen;
+  return (value && countriesByDialCode.find(fits)) || chosen;
 }
-
-export const blueDeckCountries: BlueDeckCountry[] = countries
-  .map((country) => ({
-    flag: country.flag,
-    code: country.cca2,
-    country: country.name.common,
-    nationality: country.demonyms?.eng?.m || country.name.common,
-    dial: buildDialCode(country),
-    region: country.region,
-    subregion: country.subregion,
-  }))
-  .filter((country) => country.dial)
-  .sort((a, b) => sortBlueDeckCountries(a, b, "en"));
-
-export const nationalityOptions: BlueDeckNationalityOption[] = countries
-  .map((country) => ({
-    flag: country.flag,
-    code: country.cca2,
-    country: country.name.common,
-    countryEn: englishCountryName(country),
-    countryTr: turkishCountryName(country),
-    nationality: country.demonyms?.eng?.m || englishCountryName(country),
-    independent: country.independent === true,
-    region: country.region,
-    subregion: country.subregion,
-  }))
-  .sort((a, b) => sortBlueDeckCountries(a, b, "en"));
 
 export const nationalityFilterValues = Array.from(
   new Set(
@@ -209,9 +205,7 @@ function countrySearchScore(value: string, normalizedQuery: string) {
   if (normalizedValue === normalizedQuery) return 0;
   if (normalizedValue.startsWith(normalizedQuery)) return 10;
   if (
-    normalizedValue
-      .split(" ")
-      .some((word) => word.startsWith(normalizedQuery))
+    normalizedValue.split(" ").some((word) => word.startsWith(normalizedQuery))
   ) {
     return 20;
   }
@@ -235,9 +229,9 @@ function countrySearchScore(value: string, normalizedQuery: string) {
   return Number.POSITIVE_INFINITY;
 }
 
-function countryPriority(country: { code: string; region: string }) {
+function countryPriority(country: BlueDeckCountry) {
   if (country.code === "TR") return 0;
-  if (country.region === "Europe") return 1;
+  if (country.inEurope) return 1;
   if (country.code === "US") return 2;
   if (country.code === "RU") return 3;
   if (country.code === "AE") return 4;
@@ -245,21 +239,15 @@ function countryPriority(country: { code: string; region: string }) {
   return 6;
 }
 
-function sortBlueDeckCountries<
-  T extends {
-    code: string;
-    country: string;
-    countryEn?: string;
-    countryTr?: string;
-    region: string;
-  },
->(a: T, b: T, language: CountryLanguage) {
+function sortBlueDeckCountries(
+  a: BlueDeckCountry,
+  b: BlueDeckCountry,
+  language: CountryLanguage,
+) {
   const priority = countryPriority(a) - countryPriority(b);
   if (priority !== 0) return priority;
-
-  const aName =
-    language === "tr" && a.countryTr ? a.countryTr : a.countryEn || a.country;
-  const bName =
-    language === "tr" && b.countryTr ? b.countryTr : b.countryEn || b.country;
-  return aName.localeCompare(bName, language === "tr" ? "tr-TR" : "en-US");
+  return countryNameForLanguage(a, language).localeCompare(
+    countryNameForLanguage(b, language),
+    language === "tr" ? "tr-TR" : "en-US",
+  );
 }

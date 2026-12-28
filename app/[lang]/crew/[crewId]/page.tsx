@@ -1,12 +1,6 @@
 import { memberPage, onFirstVisit } from "../../../lib/pageMetadata";
-import { CrewCvClient } from "./CrewCvClient";
+import { CrewCvPage } from "./CrewCvPage";
 
-type PageProps = {
-  params: Promise<{ crewId: string }>;
-};
-
-// The first HTML carries no crew data: the session lives in the browser, so
-// CrewCvClient asks /api/crew/ID/cv, which applies canViewCrewCv.
 export const generateMetadata = memberPage({
   en: "Crew CV",
   tr: "Mürettebat CV’si",
@@ -14,7 +8,15 @@ export const generateMetadata = memberPage({
 
 export const generateStaticParams = onFirstVisit;
 
-export default async function CrewCvPage({ params }: PageProps) {
+/**
+ * The CV of a crew member. The page itself says nothing about them: what it
+ * shows comes later, and only for somebody who may see it (canViewCrewCv).
+ */
+export default async function CrewCv({
+  params,
+}: {
+  params: Promise<{ crewId: string }>;
+}) {
   const { crewId } = await params;
-  return <CrewCvClient crewId={crewId} />;
+  return <CrewCvPage key={crewId} crewId={crewId} />;
 }

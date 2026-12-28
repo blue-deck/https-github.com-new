@@ -48,6 +48,9 @@ export function drawing({
       useAccountAccess: () => account || { status: "signed-out" },
       refreshAccountAccess: nothing,
     },
+    "app/lib/signedInUser.ts": {
+      useSignedInUser: () => (account ? account.userId : ""),
+    },
     "app/lib/memberApi.ts": {
       ...memberApi,
       useMemberData: (address) => {

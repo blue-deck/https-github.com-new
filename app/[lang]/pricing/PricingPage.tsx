@@ -18,7 +18,7 @@ const copy = {
       "The crew member’s phone number and email address",
       "References selected for the CV, with their contact details",
       "All work experience, including experience photos",
-      "The photo gallery linked from the CV QR code",
+      "All their photos, not only those on the profile",
     ],
     openTitle: "What stays open",
     open: [
@@ -42,7 +42,7 @@ const copy = {
       "Adayın telefon numarası ve e-posta adresi",
       "CV için seçilmiş referanslar ve iletişim bilgileri",
       "Deneyim fotoğraflarıyla birlikte tüm iş deneyimi",
-      "CV’deki QR kodun açtığı fotoğraf galerisi",
+      "Yalnızca profildekiler değil, bütün fotoğraflar",
     ],
     openTitle: "Açık kalanlar",
     open: [

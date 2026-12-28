@@ -7,7 +7,6 @@ import {
   UserRound,
 } from "lucide-react";
 import { BlueDeckMark } from "../../../components/BlueDeckLogo";
-import { CrewBackLink } from "../../../components/CrewBackLink";
 import { CvScaleFrame } from "../../../components/CvScaleFrame";
 import {
   crewExperienceBreakdownFromDateRanges,
@@ -25,7 +24,6 @@ import {
   type CrewCvRow as Row,
 } from "../../../lib/crewCvFormat";
 import { photoInSize } from "../../../lib/photoSizes";
-import { absoluteSiteUrl } from "../../../lib/site";
 
 type LanguageEntry = {
   name: string;
@@ -42,7 +40,6 @@ function cvPhoto(record: Row, name: string) {
 export function CrewCvDocument({ cv }: { cv: CrewCvDocumentData }) {
   const { profile, documents, experiences, references } = cv;
   const profilePhoto = cvPhoto(profile, "profile_photo_url");
-  const publicCrewId = text(profile, "public_crew_id");
   const name = text(profile, "full_name") || "Crew Member";
   const position = primaryPosition(profile);
   const languages = languageEntries(profile.languages);
@@ -67,21 +64,8 @@ export function CrewCvDocument({ cv }: { cv: CrewCvDocumentData }) {
   const professionalSummary = text(profile, "bio");
 
   return (
-    <main className="bd-cv-public-page min-h-screen bg-[#eef3f4] px-4 py-6 text-slate-950 sm:px-6 lg:px-8 print:p-0">
-      <nav aria-label="CV navigation" className="bd-cv-public-navigation mx-auto mb-3 flex max-w-[980px] items-center justify-between gap-4 print:hidden">
-        <a href={absoluteSiteUrl("/")} className="bd-cv-mobile-brand items-center gap-2.5">
-          <BlueDeckMark className="h-9 w-12 !rounded-none !border-0 !bg-transparent !shadow-none" imageClassName="!p-0" />
-          <span>
-            <span className="block text-[10px] font-black tracking-[0.12em] text-[#173f4a]">BlueDeck.app</span>
-            <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-slate-500">Crew CV</span>
-          </span>
-        </a>
-        <CrewBackLink href={`/crew/${encodeURIComponent(publicCrewId)}/gallery`} className="ml-auto">
-          Back
-        </CrewBackLink>
-      </nav>
       <CvScaleFrame responsiveOnMobile>
-      <section id="bluedeck-cv" className="bd-cv-root bd-cv-public-sheet mx-auto w-[980px] max-w-none overflow-hidden rounded-[24px] border border-[#b9c8cd] bg-white shadow-2xl shadow-slate-950/14 print:rounded-none print:border-0 print:shadow-none">
+      <section id="bluedeck-cv" className="bd-cv-root bd-cv-public-sheet mx-auto w-[980px] max-w-none overflow-hidden rounded-2xl border border-[#e0e8ef] bg-white text-slate-950 print:rounded-none print:border-0">
         <section className="bd-cv-mobile-hero" aria-labelledby="bd-cv-mobile-name">
           <div className="bd-cv-mobile-profile">
             <div className="bd-cv-mobile-avatar">
@@ -285,7 +269,6 @@ export function CrewCvDocument({ cv }: { cv: CrewCvDocumentData }) {
         </div>
       </section>
       </CvScaleFrame>
-    </main>
   );
 }
 

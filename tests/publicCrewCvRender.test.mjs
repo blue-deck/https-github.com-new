@@ -5,6 +5,10 @@ import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import { fileBehind, hoursOf } from "./helpers/photos.mjs";
+
+// Photo links are sealed with a key made from this secret.
+process.env.SUPABASE_SERVICE_ROLE_KEY = "service";
 
 const requireDependency = createRequire(import.meta.url);
 const root = new URL("../", import.meta.url);
@@ -37,6 +41,12 @@ function fixture() {
     expiry_date: "2028-01-01",
     no_expiry: false,
     show_on_cv: true,
+  }));
+  const photos = Array.from({ length: 6 }, (_, index) => ({
+    id: `photo-${index + 1}`,
+    crew_profile_id: profileId,
+    image_url: `${ownerId}/deck-${index + 1}.jpg`,
+    show_on_profile: index < 4,
   }));
   const references = Array.from({ length: 8 }, (_, index) => ({
     id: `reference-${index + 1}`,
@@ -87,6 +97,7 @@ function fixture() {
     experiences,
     documents,
     references,
+    photos,
     tables: {
       crew_experiences: [
         ...experiences,
@@ -101,6 +112,12 @@ function fixture() {
         ...references,
         { ...references[0], id: "hidden-reference", show_on_cv: false, name: "DESELECTED_REFERENCE" },
         { ...references[0], id: "outside-reference", crew_profile_id: otherProfileId, name: "OUTSIDE_REFERENCE" },
+      ],
+      crew_portfolio_photos: [
+        ...photos,
+        { ...photos[0], id: "outside-photo", crew_profile_id: otherProfileId },
+        // A picture in the folder of somebody else is never shown.
+        { ...photos[0], id: "foreign-file", image_url: `${otherProfileId}/deck-1.jpg` },
       ],
     },
   };
@@ -137,7 +154,7 @@ function loadModules() {
   const overrides = new Map([
     [new URL("app/components/CvScaleFrame.tsx", root).href, { CvScaleFrame: ({ children }) => children }],
     [new URL("app/components/BlueDeckLogo.tsx", root).href, { BlueDeckMark: () => null }],
-    [new URL("app/[lang]/crew/[crewId]/CrewCvClient.tsx", root).href, { CrewCvClient: ({ crewId }) => React.createElement("div", { "data-crew-id": crewId }) }],
+    [new URL("app/[lang]/crew/[crewId]/CrewCvPage.tsx", root).href, { CrewCvPage: ({ crewId }) => React.createElement("div", { "data-crew-id": crewId }) }],
   ]);
 
   function loadLocalModule(file) {
@@ -215,7 +232,7 @@ test("Open CV renders all selected CV records, personal details and usable crew/
     else assert.equal(articles.some((article) => article.includes(reference.name)), false, `${reference.name} was attached to an unrelated experience`);
   }
   assert.doesNotMatch(markup, /DESELECTED_|OUTSIDE_|PRIVATE_INTERNAL_NOTES|__BLUDECK_OTHER_WORK__/);
-  assert.equal(requests.length, 3);
+  assert.equal(requests.length, 4);
 });
 
 test("Open CV page HTML is a shell without crew data", async () => {
@@ -230,13 +247,31 @@ test("Open CV page HTML is a shell without crew data", async () => {
 test("Open CV does not publish an incomplete CV when selected records fail to load", async () => {
   const data = fixture();
   const { data: loader } = loadModules();
-  const cv = await loader.loadCrewCvDocument({
+  for (const table of ["crew_references", "crew_portfolio_photos"]) {
+    const cv = await loader.loadCrewCvDocument({
+      crewId,
+      profile: data.profile,
+      discovery: data.discovery,
+      serviceClient: serviceClient(data.tables, [], table),
+    });
+    assert.equal(cv, null, table);
+  }
+});
+
+test("Open CV brings all own photos as short-lived links", async () => {
+  const data = fixture();
+  const { data: loader } = loadModules();
+  const { photos } = await loader.loadCrewCvDocument({
     crewId,
     profile: data.profile,
     discovery: data.discovery,
-    serviceClient: serviceClient(data.tables, [], "crew_references"),
+    serviceClient: serviceClient(data.tables, []),
   });
-  assert.equal(cv, null);
+  assert.deepEqual(
+    photos.map((link) => fileBehind(link)),
+    data.photos.map((photo) => `crew-portfolio/${photo.image_url}`),
+  );
+  for (const link of photos) assert.ok(hoursOf(link) <= 2, link);
 });
 
 test("Open CV withholds the date of birth unless the release allows it, and hides the row", async () => {

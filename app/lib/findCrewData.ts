@@ -18,7 +18,6 @@ import {
   personInitials,
   publicCandidateLanguageEntries,
   redactCandidateProfileText,
-  safeCandidateCount,
   safeCandidateMeasurement,
   type CandidateExperienceRow,
 } from "./crewCandidateDataServer";
@@ -88,20 +87,15 @@ export type DiscoverableCrewPreview = {
 
 export type DiscoverableCrewProfile = DiscoverableCrewPreview & {
   hasTeamCouple: boolean;
-  fullName: string;
-  bio: string;
   professionalSummary: string;
   skills: string[];
-  personalCharacteristics: string[];
   characteristics: string[];
   workPreferences: string[];
   languages: Array<{ name: string; level: string }>;
   galleryPhotos: string[];
   referenceCount: number;
-  documentCount: number;
+  /** Empty when there is no CV to open. */
   publicCrewId: string;
-  portalAvailable: boolean;
-  discovery: CrewDiscoverySettings;
 };
 
 export type DiscoverableCrewPage = {
@@ -135,7 +129,6 @@ type CrewSearchRecord = {
   smoker: string;
   visibleTattoos: string;
   referenceCount: number;
-  documentCount: number;
   galleryCount: number;
   hasTeamCouple: boolean;
   searchText: string;
@@ -277,7 +270,6 @@ async function loadCrewSearchRecords() {
 type CrewSearchRelatedData = {
   experiencesByProfile: Map<string, CandidateExperienceRow[]>;
   referencesByProfile: Map<string, Array<{ crew_experience_id?: unknown }>>;
-  documentCounts: Map<string, number>;
   photosByProfile: Map<string, Record<string, unknown>[]>;
   maritalStatuses: Map<string, string>;
   teamCoupleUserIds: Set<string>;
@@ -362,7 +354,6 @@ async function loadCrewSearchRelatedData(
 
   const [
     experienceResult,
-    documentRows,
     referenceRows,
     photoRows,
     maritalStatuses,
@@ -370,13 +361,6 @@ async function loadCrewSearchRelatedData(
   ] =
     await Promise.all([
       loadCandidateExperienceRows(serviceClient, profileIds),
-      loadCrewRelatedRows(
-        serviceClient,
-        "crew_documents",
-        "id,crew_profile_id,created_at",
-        profileIds,
-        "show_on_cv",
-      ),
       loadCrewRelatedRows(
         serviceClient,
         "crew_references",
@@ -408,18 +392,10 @@ async function loadCrewSearchRelatedData(
   const photosByProfile = groupRelatedRows<ArrayElement<typeof photoRows>>(
     photoRows,
   );
-  const documentCounts = new Map<string, number>();
-  for (const row of documentRows) {
-    const profileId = text(row.crew_profile_id);
-    if (isUuid(profileId)) {
-      documentCounts.set(profileId, (documentCounts.get(profileId) || 0) + 1);
-    }
-  }
 
   return {
     experiencesByProfile,
     referencesByProfile,
-    documentCounts,
     photosByProfile,
     maritalStatuses,
     teamCoupleUserIds,
@@ -628,7 +604,6 @@ function toCrewSearchRecord(
   );
   const references = related.referencesByProfile.get(profileId) || [];
   const referenceCount = countExperienceReferences(experiences, references);
-  const documentCount = related.documentCounts.get(profileId) || 0;
   const galleryRows = related.photosByProfile.get(profileId) || [];
   const galleryCount = selectOwnedPublicCrewGallerySources(
     galleryRows,
@@ -678,7 +653,6 @@ function toCrewSearchRecord(
     smoker,
     visibleTattoos,
     referenceCount,
-    documentCount,
     galleryCount,
     hasTeamCouple: related.teamCoupleUserIds.has(userId),
     searchText,
@@ -827,17 +801,11 @@ async function loadDiscoverableCrewProfile(
 
   const [
     photoResult,
-    documentResult,
     referenceResult,
     experienceResult,
     teamCoupleUserIds,
   ] = await Promise.all([
       loadProfilePhotos(serviceClient, profileId),
-      serviceClient
-        .from("crew_documents")
-        .select("id", { count: "exact", head: true })
-        .eq("crew_profile_id", profileId)
-        .eq("show_on_cv", true),
       serviceClient
         .from("crew_references")
         .select("id,crew_experience_id")
@@ -849,7 +817,6 @@ async function loadDiscoverableCrewProfile(
 
   const relatedError =
     photoResult.error ||
-    documentResult.error ||
     referenceResult.error ||
     experienceResult.error;
   if (relatedError) {
@@ -877,13 +844,6 @@ async function loadDiscoverableCrewProfile(
       120,
     ),
   };
-  const publicCrewId = normalizePublicCrewId(text(row.public_crew_id));
-  const portalAvailable = Boolean(publicCrewId);
-  const professionalSummary = redactCandidateProfileText(
-    row.bio,
-    profileIdentity || preview.displayName,
-    2_000,
-  );
   const gallerySources = selectOwnedPublicCrewGallerySources(
     photoResult.data || [],
     [profileId, row.user_id],
@@ -892,17 +852,13 @@ async function loadDiscoverableCrewProfile(
   return {
     ...preview,
     hasTeamCouple: teamCoupleUserIds.has(userId),
-    fullName: preview.displayName,
-    bio: professionalSummary,
-    professionalSummary,
+    professionalSummary: redactCandidateProfileText(
+      row.bio,
+      profileIdentity || preview.displayName,
+      2_000,
+    ),
     skills: identitySafeStringArray(
       row.personal_skills,
-      profileIdentity,
-      30,
-      120,
-    ),
-    personalCharacteristics: identitySafeStringArray(
-      row.personal_characteristics,
       profileIdentity,
       30,
       120,
@@ -938,10 +894,7 @@ async function loadDiscoverableCrewProfile(
       experiences,
       referenceResult.data || [],
     ),
-    documentCount: safeCandidateCount(documentResult.count),
-    publicCrewId: portalAvailable ? publicCrewId : "",
-    portalAvailable,
-    discovery: safeDiscovery,
+    publicCrewId: normalizePublicCrewId(text(row.public_crew_id)),
   };
 }
 
@@ -986,7 +939,7 @@ export async function loadEligiblePublicCrewContext(
 }
 
 /**
- * Boundary for the full Crew Portal / CV and its photos. Every call verifies
+ * Boundary for the full CV and its photos. Every call verifies
  * the current profile state, workspace entitlement and live Auth account.
  *
  * A profile that is not listed only left the public directory. The member, and

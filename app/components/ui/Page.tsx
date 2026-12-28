@@ -10,6 +10,7 @@ export function Page({
   width = "wide",
   busy,
   step,
+  translated = true,
 }: {
   children: ReactNode;
   /** "full" is for a document that needs the whole screen, "form" for a page
@@ -18,13 +19,15 @@ export function Page({
   busy?: boolean;
   /** For a page that has a waiting page (loading.tsx), and for that one. */
   step?: PageStep;
+  /** False when the texts still go through the shared phrase dictionary. */
+  translated?: boolean;
 }) {
   return (
     <PageMotion step={step}>
       <main
         className={`bd-app-page ${styles.page}`}
         aria-busy={busy}
-        data-i18n-ignore
+        data-i18n-ignore={translated || undefined}
       >
         <div className={styles.content} data-width={width}>
           {children}
@@ -80,6 +83,42 @@ export function PageHeader({
 /** Blocks below each other with the usual distance. */
 export function Stack({ children }: { children: ReactNode }) {
   return <div className={styles.stack}>{children}</div>;
+}
+
+/**
+ * A page about one thing: its head, everything about it, and beside both what
+ * can be done with it. Where there is no room for two columns, that part
+ * follows the head (`sideFirst`) or stands at the end.
+ */
+export function Columns({
+  head,
+  side,
+  sideFirst = false,
+  sideStays = false,
+  children,
+}: {
+  head: ReactNode;
+  side: ReactNode;
+  sideFirst?: boolean;
+  /** Stays on the screen while the rest is read. Only for a short one. */
+  sideStays?: boolean;
+  children: ReactNode;
+}) {
+  const main = (
+    <div className={styles.columnsMain}>
+      <Stack>{children}</Stack>
+    </div>
+  );
+  return (
+    <div className={styles.columns}>
+      <div className={styles.columnsHead}>{head}</div>
+      {sideFirst ? null : main}
+      <div className={styles.columnsSide} data-stays={sideStays || undefined}>
+        <Stack>{side}</Stack>
+      </div>
+      {sideFirst ? main : null}
+    </div>
+  );
 }
 
 /** Buttons next to each other; they wrap when there is no room. */

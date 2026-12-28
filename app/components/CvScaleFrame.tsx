@@ -62,8 +62,10 @@ export function CvScaleFrame({
   return (
     <div
       ref={frameRef}
-      className={`bd-cv-scale-wrap bg-[#f3f7f8] p-3 sm:p-5 print:p-0 ${
-        responsiveOnMobile ? "bd-cv-scale-wrap-mobile-readable" : ""
+      className={`bd-cv-scale-wrap ${
+        responsiveOnMobile
+          ? "bd-cv-scale-wrap-mobile-readable"
+          : "bg-[#f3f7f8] p-3 sm:p-5 print:p-0"
       }`}
       style={{ height: height ? `${height}px` : undefined }}
     >

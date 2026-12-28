@@ -12,7 +12,6 @@ import {
 const profile = {
   crewId: "3A77719F",
   publicCrewId: "3A77719F",
-  portalAvailable: true,
   displayName: "M•••• I••••",
   initials: "MI",
   profilePhotoUrl: "",
@@ -25,7 +24,7 @@ const profile = {
   referenceCount: 1,
   professionalSummary: "Two seasons on a Benetti.",
   galleryPhotos: [],
-  nationality: "🇹🇷 Türkiye",
+  nationality: "Turkey",
   location: "",
   skills: [],
   characteristics: [],
@@ -37,22 +36,29 @@ const profile = {
   hasTeamCouple: false,
 };
 
-function page(account, { change = {}, language = "en" } = {}) {
+const cv = "/api/crew/3A77719F/cv?view=access";
+
+function page(account, { change = {}, language = "en", answers } = {}) {
   return drawing({
     language,
     account,
-    answers: { "/api/find-crew/saved": { crew: [], hidden: 0 } },
-  }).draw("app/[lang]/find-crew/[crewId]/PublicCrewProfile.tsx", "PublicCrewProfile", {
-    profile: { ...profile, ...change },
-  });
+    answers: { "/api/find-crew/saved": { crew: [], hidden: 0 }, ...answers },
+    mocks: {
+      "app/components/site/SiteFooter.tsx": { SiteFooter: () => null },
+    },
+  }).draw(
+    "app/[lang]/find-crew/[crewId]/PublicCrewProfile.tsx",
+    "PublicCrewProfile",
+    { profile: { ...profile, ...change } },
+  );
 }
 
 function view(props = {}, language = "en") {
   const { personal, change, ...rest } = props;
   return drawing({ language }).draw(
-    "app/components/CrewCandidatePresentation.tsx",
+    "app/components/CrewProfileView.tsx",
     "CrewProfileView",
-    { profile: { ...profile, ...change }, personal, ...rest },
+    { profile: { ...profile, ...change }, personal, side: null, ...rest },
   );
 }
 
@@ -71,15 +77,20 @@ const safety = ["Report", "Block"];
 test("a visitor reads the profile and learns who sees the rest", () => {
   const html = page(null);
   const text = readable(html);
-  assert.match(html, /<h1[^>]*>M•••• I••••<\/h1>/);
+  // Without a name to show, the position is what the page is about.
+  assert.match(html, /<h1[^>]*>Stewardess<\/h1>/);
   assert.equal(html.match(/<h1\b/g).length, 1);
-  assert.match(text, /Two seasons on a Benetti\./);
-  assert.match(text, /Can start Available/);
+  assert.match(
+    text,
+    /M•••• I•••• Available 🇹🇷 Turkey 2\+ years on yachts 1 reference/,
+  );
+  assert.match(html, /aria-label="The full name is hidden"/);
+  assert.match(text, /About Two seasons on a Benetti\./);
   assert.match(text, /shown only to captain and yacht accounts/);
   assert.ok(
     links(html).some(
       ([label, address]) =>
-        label === "Log in" && address === "/login?next=%2Ffind-crew%2F3A77719F",
+        label === "Log in" && address === `/login?next=%2Ffind-crew%2F3A77719F`,
     ),
   );
   assert.deepEqual(buttons(html), ["Save", ...safety]);
@@ -101,8 +112,67 @@ test("only an account with yachts is offered to invite and to save", () => {
   );
 });
 
+test("the own profile leads to where it is written", () => {
+  const html = page(signedIn("captain", { crewId: "3a77719f" }));
+  assert.ok(
+    links(html).some(
+      ([label, address]) =>
+        label === "Edit my profile" && address === "/profile",
+    ),
+  );
+  // Nobody reports or blocks themselves.
+  assert.deepEqual(buttons(html), ["Invite to my yacht", "Save"]);
+});
+
+test("the CV opens for those who may see it; the others learn how", () => {
+  const open = (account, answer) => {
+    const answers = answer === undefined ? {} : { [cv]: answer };
+    const html = page(account, { answers });
+    return [
+      links(html).find(([label]) => label === "Open CV")[1],
+      /opens for you when this person applies/.test(readable(html)),
+    ];
+  };
+  const { MemberApiError } = drawing();
+  const refused = (code) => new MemberApiError("Refused", 403, code);
+  assert.deepEqual(open(null), ["/signup?next=%2Ffind-crew%2F3A77719F", false]);
+  assert.deepEqual(open(signedIn("captain"), { access: "allowed" }), [
+    "/crew/3A77719F",
+    false,
+  ]);
+  assert.deepEqual(open(signedIn("captain"), refused("pricing")), [
+    "/pricing",
+    true,
+  ]);
+  // Somebody who posts no jobs gets no applications either.
+  assert.deepEqual(open(signedIn("crew"), refused("pricing")), [
+    "/pricing",
+    false,
+  ]);
+  // Not known yet, or BlueDeck cannot be reached: the CV asks again itself.
+  for (const answer of [undefined, new MemberApiError("Lost", 0, "")]) {
+    assert.deepEqual(open(signedIn("captain"), answer), [
+      "/crew/3A77719F",
+      false,
+    ]);
+  }
+});
+
+test("whether a visitor may open a CV is not even asked", () => {
+  const visitor = drawing();
+  const draw = ({ draw: show }) =>
+    show("app/components/OpenCvButton.tsx", "OpenCvButton", {
+      crewId: "3A77719F",
+    });
+  draw(visitor);
+  assert.deepEqual(visitor.requested, [null]);
+  const member = drawing({ account: signedIn("crew"), language: "tr" });
+  assert.deepEqual(links(draw(member)), [["CV’yi aç", "/crew/3A77719F"]]);
+  assert.deepEqual(member.requested, [cv]);
+});
+
 test("a CV that cannot be opened is not offered", () => {
-  const html = page(null, { change: { portalAvailable: false } });
+  const html = page(null, { change: { publicCrewId: "" } });
   assert.doesNotMatch(readable(html), /Open CV/);
   assert.match(readable(html), /cannot be opened at the moment/);
   assert.ok(links(page(null)).some(([label]) => label === "Open CV"));
@@ -118,7 +188,7 @@ test("personal details appear only when the server released them", () => {
 
   const without = readable(view());
   assert.doesNotMatch(without, /Gender|Height|Weight|Smoker|Marital/);
-  assert.match(without, /Nationality 🇹🇷 Türkiye/);
+  assert.match(without, /Nationality 🇹🇷 Turkey/);
 });
 
 test("sections without content are left out", () => {
@@ -146,7 +216,7 @@ test("the whole profile speaks Turkish", () => {
   const text = readable(
     view({ personal, change: { hasTeamCouple: true } }, "tr"),
   );
-  assert.match(text, /Hostes/);
+  assert.match(text, /Hostes .*Müsait 🇹🇷 Türkiye Yatta 2\+ yıl 1 referans/);
   assert.match(text, /Cinsiyet Kadın/);
   assert.match(text, /Medeni durum Bekâr/);
   assert.match(text, /Çift veya ekip Onaylı bağlantı/);
@@ -159,10 +229,41 @@ test("a confirmed couple is named without telling who the other one is", async (
   assert.doesNotMatch(readable(view()), /Couple or team/);
 
   const [dataSource, presentation] = await Promise.all(
-    ["app/lib/findCrewData.ts", "app/components/CrewCandidatePresentation.tsx"]
+    ["app/lib/findCrewData.ts", "app/components/CrewProfileView.tsx"]
       .map((path) => new URL(`../${path}`, import.meta.url))
       .map((file) => readFile(file, "utf8")),
   );
   assert.match(dataSource, /hasTeamCouple: teamCoupleUserIds\.has\(userId\)/);
   assert.doesNotMatch(presentation, /teamCoupleMembers|relationshipId/);
+});
+
+test("an employer who knows the name sees it first", () => {
+  const known = view({ change: { displayName: "Mert Işık" } });
+  assert.match(known, /<h1[^>]*>Mert Işık<\/h1><p>Stewardess<\/p>/);
+  assert.doesNotMatch(known, /name is hidden/);
+  const nothingChosen = view({
+    nameHidden: true,
+    change: { currentPosition: "" },
+  });
+  assert.match(nothingChosen, /<h1[^>]*>Yacht crew<\/h1>/);
+});
+
+test("the portrait and every photo can be opened", () => {
+  const link = (name) => `/api/photos/${name}`;
+  const html = view({
+    change: {
+      profilePhotoUrl: link("portrait"),
+      galleryPhotos: [link("one"), link("two")],
+    },
+  });
+  assert.deepEqual(buttons(html), [
+    "Open the photo",
+    "Open photo 1 of 2",
+    "Open photo 2 of 2",
+  ]);
+  assert.match(html, /src="\/api\/photos\/portrait\?size=small"/);
+  assert.match(html, /src="\/api\/photos\/one\?size=medium"/);
+  // Somebody without a photo is shown by their initials, not by a button.
+  assert.match(readable(view()), /^MI M••••/);
+  assert.deepEqual(buttons(view()), []);
 });

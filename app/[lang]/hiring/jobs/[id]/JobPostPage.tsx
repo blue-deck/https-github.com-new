@@ -15,7 +15,11 @@ import {
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLanguage } from "../../../../components/LanguageProvider";
-import { Button, ButtonLink, TextButton } from "../../../../components/ui/Button";
+import {
+  Button,
+  ButtonLink,
+  TextButton,
+} from "../../../../components/ui/Button";
 import {
   Card,
   CardBody,
@@ -32,7 +36,6 @@ import {
 } from "../../../../components/ui/Page";
 import { ErrorState, Loading } from "../../../../components/ui/State";
 import { useShare } from "../../../../components/ui/useShare";
-import { formatJobSalary } from "../../../jobs/job-data";
 import { formatDay } from "../../../../lib/dates";
 import { confirmAction, notify } from "../../../../lib/feedback";
 import { translatePhrase } from "../../../../lib/i18n";
@@ -44,6 +47,7 @@ import {
   jobPostState,
   type EmployerJobPost,
 } from "../../../../lib/jobPosts";
+import { formatJobSalary } from "../../../../lib/jobSalary";
 import {
   memberApi,
   memberApiMessage,

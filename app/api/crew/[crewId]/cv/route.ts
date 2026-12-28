@@ -3,10 +3,7 @@ import {
   canViewCrewCv,
   crewCvReleasesDateOfBirth,
 } from "../../../../lib/crewCvAccessServer";
-import {
-  loadCrewCvDocument,
-  loadCrewPortalGallery,
-} from "../../../../lib/crewCvDataServer";
+import { loadCrewCvDocument } from "../../../../lib/crewCvDataServer";
 import { authenticatedEmployerClients } from "../../../../lib/employerAccessServer";
 import { loadCrewCvContext } from "../../../../lib/findCrewData";
 import { privateNextResponse } from "../../../../lib/privateApiResponse";
@@ -21,10 +18,10 @@ type RouteContext = {
   params: Promise<{ crewId: string }>;
 };
 
-const views = new Set(["access", "cv", "gallery"]);
+const views = new Set(["access", "cv"]);
 
-// Full Crew Portal / CV data is only sent after a verified Bearer session
-// passes canViewCrewCv. Every response is private and never cached.
+// A CV is only sent after a verified Bearer session passes canViewCrewCv.
+// Every response is private and never cached.
 export async function GET(request: NextRequest, context: RouteContext) {
   const rateLimit = consumeRequestRateLimit(
     `crew-cv:${getClientIp(request) || "unknown"}`,
@@ -60,7 +57,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       {
         ok: false,
         error: clients.error,
-        ...(clients.status === 401 ? { access: "signup" } : {}),
+        ...(clients.status === 401 ? { code: "signup" } : {}),
       },
       { status: clients.status },
     );
@@ -91,7 +88,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     return privateNextResponse.json(
       {
         ok: false,
-        access: access.action,
+        code: access.action,
         error: "Full Crew CV access is not available for this account.",
       },
       { status: access.action === "signup" ? 401 : 403 },
@@ -103,12 +100,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   try {
-    const data =
-      view === "cv"
-        ? await loadCrewCvDocument(crew, {
-            dateOfBirth: crewCvReleasesDateOfBirth(access),
-          })
-        : await loadCrewPortalGallery(crew);
+    const data = await loadCrewCvDocument(crew, {
+      dateOfBirth: crewCvReleasesDateOfBirth(access),
+    });
     if (!data) return unavailable();
     return privateNextResponse.json({ ok: true, access: "allowed", data });
   } catch (error) {

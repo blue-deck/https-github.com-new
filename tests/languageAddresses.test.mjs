@@ -58,6 +58,17 @@ async function delivered(address, { cookie = "", spoken } = {}) {
   return { page: path, unlessFile: apply(path, afterFiles[0]) };
 }
 
+test("the QR code on a printed CV still leads to the photos", async () => {
+  // They stand below the CV now.
+  assert.deepEqual(await delivered("/crew/3A77719F/gallery"), {
+    redirect: "/crew/3A77719F",
+  });
+  assert.deepEqual(await delivered("/crew/3A77719F"), {
+    page: "/en/crew/3A77719F",
+    unlessFile: null,
+  });
+});
+
 const turkish = { spoken: "tr-TR,tr;q=0.9,en-US;q=0.8" };
 const german = { spoken: "de-DE,de;q=0.9,tr;q=0.8,en;q=0.7" };
 
