@@ -576,7 +576,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
       [class~="border-slate-100"],
       [class~="border-slate-200"],
       [class~="border-slate-300"]
-    ):not(#bluedeck-cv *):not(.bd-filter-panel, .bd-page-hero, .bd-listing-card) {
+    ):not(#bluedeck-cv *):not(.bd-filter-panel, .bd-page-hero) {
     border-color: var(--bluedeck-line-strong) !important;
   }
 
@@ -587,7 +587,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
       [class~="bg-slate-50/75"],
       [class~="bg-slate-50/80"],
       [class~="bg-slate-100"]
-    ):not(#bluedeck-cv *):not(.bd-filter-panel, .bd-page-hero, .bd-listing-card) {
+    ):not(#bluedeck-cv *):not(.bd-filter-panel, .bd-page-hero) {
     background-color: var(--bluedeck-surface-muted) !important;
   }
 
@@ -604,7 +604,7 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
       [class~="bg-white/92"],
       [class~="bg-white/95"],
       [class~="bg-white/96"]
-    ):not(#bluedeck-cv *):not(.bd-filter-panel, .bd-page-hero, .bd-listing-card) {
+    ):not(#bluedeck-cv *):not(.bd-filter-panel, .bd-page-hero) {
     background-color: var(--bluedeck-surface) !important;
   }
 
@@ -620,46 +620,6 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
     border-color: var(--bluedeck-tint-line) !important;
     background: var(--bluedeck-tint) !important;
     box-shadow: inset 0 2px 0 var(--bluedeck-action), 0 8px 24px var(--bluedeck-shadow) !important;
-  }
-
-  .bd-listing-card {
-    border-color: var(--bluedeck-line) !important;
-    background: var(--bluedeck-surface) !important;
-    box-shadow: inset 3px 0 0 var(--bluedeck-tint-line), 0 4px 14px var(--bluedeck-shadow) !important;
-  }
-
-  .bd-listing-card:hover {
-    border-color: var(--bluedeck-tint-line) !important;
-    box-shadow: inset 3px 0 0 var(--bluedeck-action), 0 8px 24px var(--bluedeck-shadow) !important;
-  }
-
-  .bd-status-available,
-  .bd-status-pending,
-  .bd-status-neutral {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    border: 1px solid transparent;
-    border-radius: 0.4rem;
-    padding: 0.2rem 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.5;
-  }
-
-  .bd-status-available {
-    background: var(--bluedeck-success-bg);
-    color: var(--bluedeck-success-ink);
-  }
-
-  .bd-status-pending {
-    background: var(--bluedeck-pending-bg);
-    color: var(--bluedeck-pending-ink);
-  }
-
-  .bd-status-neutral {
-    background: var(--bluedeck-tint);
-    color: var(--bluedeck-accent-on-light);
   }
 }
 

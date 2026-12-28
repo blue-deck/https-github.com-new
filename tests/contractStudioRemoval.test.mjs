@@ -44,7 +44,7 @@ test("menus, dashboard, yacht home and crew workspace no longer offer contracts"
     "app/[lang]/invitations/[token]/InvitationPage.tsx",
     "app/[lang]/find-crew/[crewId]/PublicCrewProfile.tsx",
     "app/[lang]/yacht-os/page.tsx",
-    "app/[lang]/YachtOsSection.tsx",
+    "app/components/home/HomePage.tsx",
   ]) {
     const source = read(path);
     assert.doesNotMatch(source, /["'`]\/contracts\b/, `${path} links to /contracts`);

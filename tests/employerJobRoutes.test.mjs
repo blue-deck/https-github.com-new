@@ -85,9 +85,11 @@ async function ask(
   database,
   { userId = captain, body, query, id = jobId, application: wanted } = {},
 ) {
+  database.renewed = [];
   const response = await loadModule(path, {
     ...signedInMocks(database),
     "next/server": { NextResponse: Response },
+    "next/cache": { revalidatePath: (page) => database.renewed.push(page) },
   })[method](memberRequest(method, { userId, body, query }), {
     params: Promise.resolve({ id, applicationId: wanted || applicationId }),
   });
@@ -350,6 +352,37 @@ test("extending and closing name the post, the version and the reason", async ()
   ]) {
     const answer = await change({ action: "extend", version: 3 }, error);
     assert.deepEqual([answer.status, answer.code], [status, code]);
+  }
+});
+
+test("the home page follows a post that goes online, changes or ends", async () => {
+  const done = { data: [jobRow()], error: null };
+  const change = async (path, method, body, answer = done) => {
+    const database = hiring({
+      rows: path === posts ? [] : [jobRow()],
+      answers: {
+        bluedeck_extend_job_post: answer,
+        bluedeck_close_job_post: answer,
+      },
+    });
+    const { ok } = await ask(path, method, database, { body });
+    return [ok, database.renewed];
+  };
+  const close = { action: "close", version: 3, reason: "filled" };
+  for (const request of [
+    [posts, "POST", jobForm()],
+    [post, "PATCH", { ...jobForm(), version: 3 }],
+    [post, "POST", { action: "extend", version: 3 }],
+    [post, "POST", close],
+  ]) {
+    assert.deepEqual(await change(...request), [true, ["/[lang]"]]);
+  }
+  for (const request of [
+    [posts, "POST", { ...jobForm(), position: "Pirate" }],
+    [post, "PATCH", { ...jobForm(), version: 2 }],
+    [post, "POST", close, refused("40001")],
+  ]) {
+    assert.deepEqual(await change(...request), [false, []]);
   }
 });
 

@@ -104,7 +104,7 @@ test("draft edits preserve the live publication until an explicit publish", asyn
   assert.equal((await h.update({ version: 2, action: "publish" })).status, 200);
   assert.equal(h.row().published.content.tr.title, "Yeni başlık");
   assert.equal(h.row().published_at, "2026-11-01T09:00:00Z");
-  assert.ok(h.invalidations.includes("/blog/sample-article"));
+  assert.deepEqual(h.invalidations, ["/[lang]", "/[lang]/blog", "/[lang]/blog/[slug]"]);
 });
 
 test("incomplete drafts can be saved but cannot replace a live publication", async () => {

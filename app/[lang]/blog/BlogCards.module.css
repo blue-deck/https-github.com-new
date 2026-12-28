@@ -1,0 +1,111 @@
+/* Articles as cards. The whole card leads to its article. */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e0e8ef;
+  border-radius: 16px;
+  background: #fff;
+  transition:
+    border-color 160ms,
+    box-shadow 160ms;
+}
+.card:hover {
+  border-color: #b9d3de;
+  box-shadow: 0 8px 26px rgb(7 31 60 / 7%);
+}
+.card:has(a:focus-visible) {
+  outline: 3px solid var(--bluedeck-focus);
+  outline-offset: 2px;
+}
+.card img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  background: var(--bluedeck-tint-strong);
+  object-fit: cover;
+}
+.card > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+}
+.card h3 {
+  overflow-wrap: anywhere;
+  color: var(--bluedeck-ink);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  line-height: 1.35;
+}
+.card a {
+  outline: none !important;
+}
+.card a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  content: "";
+}
+/* The line of a link on its way stays clear of the round corners. */
+.card a > span {
+  inset-inline: 16px;
+}
+.text {
+  color: #40566f;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.about {
+  margin-top: auto;
+  padding-top: 6px;
+  color: var(--bluedeck-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 1023px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .card {
+    flex-direction: row;
+  }
+  .card img {
+    width: 240px;
+    height: auto;
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 767px) {
+  .card {
+    align-items: center;
+    padding: 12px;
+  }
+  .card img {
+    width: 88px;
+    height: 88px;
+    border-radius: 10px;
+  }
+  .card > div {
+    padding: 0 4px 0 14px;
+  }
+  .card h3 {
+    font-size: 16px;
+  }
+  .text {
+    display: none;
+  }
+}

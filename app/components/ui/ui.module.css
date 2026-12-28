@@ -189,6 +189,15 @@
   background: #8a1f30;
 }
 
+/* On navy the main button is the white one. */
+[data-on-dark] .button[data-tone="primary"] {
+  background: #fff;
+  color: var(--bluedeck-primary);
+}
+[data-on-dark] .button[data-tone="primary"]:hover:not(:disabled) {
+  background: #e1ecf4;
+}
+
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.55;

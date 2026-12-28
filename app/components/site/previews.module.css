@@ -1,0 +1,82 @@
+/* Small pictures of BlueDeck, drawn with the colours of the real pages. */
+
+.preview {
+  width: 100%;
+  max-width: 460px;
+  padding: 20px 22px 22px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 44px rgb(2 12 26 / 32%);
+  color: var(--bluedeck-ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 14px;
+}
+.head strong {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+.head span,
+.progress > span,
+.photos > span {
+  color: var(--bluedeck-muted);
+  font-size: 13px;
+}
+
+.progress {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.preview ul {
+  margin-top: 8px;
+}
+.preview li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--bluedeck-hairline);
+}
+.preview li > span {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 2px solid #c5d3de;
+  border-radius: 8px;
+}
+.preview li svg {
+  width: 14px;
+  height: 14px;
+  color: #fff;
+  stroke-width: 3;
+}
+.preview li[data-done] > span {
+  border-color: #0b7f73;
+  background: #0b7f73;
+}
+
+.photos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+.photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 6px;
+  border-radius: 10px;
+}

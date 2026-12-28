@@ -22,6 +22,7 @@ import {
   memberRateLimit,
   readMemberJson,
 } from "../../../lib/memberRequestServer";
+import { renewHomePage } from "../../../lib/pageRenewal";
 import { privateNextResponse } from "../../../lib/privateApiResponse";
 
 const maximumJobPostsPerAccount = 250;
@@ -129,6 +130,7 @@ export async function POST(request: NextRequest) {
   }
   if (!saved.data) return staleJobPost();
 
+  renewHomePage();
   const job = employerJobPostFromRow(saved.data);
   if (job) return privateNextResponse.json({ ok: true, job }, { status: 201 });
   logJobPostError("invalid_created_job_record", undefined, {

@@ -23,6 +23,8 @@ const unlessMocked = {
   "app/lib/siteErrorStore.ts": { saveSiteError: async () => {} },
   // Nobody has to wait for an answer that must not come too early.
   "app/lib/evenAnswerTime.ts": { evenAnswerTime: (work) => work() },
+  // Outside Next.js there are no prepared pages; see tests/homePage.
+  "next/cache": { revalidatePath: () => {} },
 };
 
 /**

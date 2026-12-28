@@ -214,6 +214,24 @@ test("the address of a page says what is looked for, or nothing at all", () => {
   }
 });
 
+test("a kept search with another spelling of a job still works", () => {
+  const address = "position=Chief+Stewardess&position=Boatswain";
+  for (const search of [jobSearch(address), crewSearch(address)]) {
+    assert.deepEqual(search.positions, ["Bosun", "Chief Steward/ess"]);
+  }
+});
+
+test("every country in the list can be searched for", () => {
+  const { nationalityOptions, nationalityStorageValue } = loadModule(
+    "app/lib/countries.ts",
+  );
+  for (const country of nationalityOptions) {
+    const nationality = nationalityStorageValue(country);
+    const search = crewSearch(`${new URLSearchParams({ nationality })}`);
+    assert.equal(search?.nationality, country.countryEn);
+  }
+});
+
 test("a kept search has a name", () => {
   assert.equal(
     jobs.jobSearchLabel("q=refit&position=Chef", "tr"),
