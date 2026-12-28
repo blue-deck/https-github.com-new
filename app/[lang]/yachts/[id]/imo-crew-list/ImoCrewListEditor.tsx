@@ -133,6 +133,7 @@ export default function ImoCrewListEditor({
   const [openCell, setOpenCell] = useState<string | null>(null);
   const [compact, setCompact] = useState(false);
   const [scale, setScale] = useState(1);
+  const [sheetHeight, setSheetHeight] = useState(0);
   const frameRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const previewButtonRef = useRef<HTMLButtonElement>(null);
@@ -161,14 +162,17 @@ export default function ImoCrewListEditor({
 
   useLayoutEffect(() => {
     const frame = frameRef.current;
-    if (!frame) return;
+    const sheet = formRef.current;
+    if (!frame || !sheet) return;
     const small = window.matchMedia("(max-width: 1100px)");
     const measure = () => {
       setCompact(small.matches);
       setScale(small.matches ? Math.min(1, frame.clientWidth / 1120) : 1);
+      setSheetHeight(sheet.offsetHeight);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(frame);
+    observer.observe(sheet);
     small.addEventListener("change", measure);
     measure();
     return () => {
@@ -399,6 +403,7 @@ export default function ImoCrewListEditor({
             draft={draft}
             language={language}
             scale={scale}
+            height={sheetHeight}
             compact={compact}
             openRow={openRow}
             hasNewerDetails={(member) =>
