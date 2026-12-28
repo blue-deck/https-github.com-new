@@ -36,14 +36,13 @@ import {
   newTextForm,
   type ArticleTextForm,
 } from "../../../../../lib/blogForm";
+import { failureText } from "../../../../../lib/failureText";
 import { confirmAction, notify } from "../../../../../lib/feedback";
-import { translatePhrase } from "../../../../../lib/i18n";
 import type { Language } from "../../../../../lib/languages";
 import { leaveQuestion } from "../../../../../lib/leaveQuestion";
 import {
   changeMemberData,
   memberApi,
-  memberApiMessage,
   refreshMemberData,
 } from "../../../../../lib/memberApi";
 import { useUnsavedChangesGuard } from "../../../../../lib/useUnsavedChangesGuard";
@@ -207,7 +206,7 @@ export function ArticleEditor({ article }: { article: AdminArticle }) {
       );
       setSaving(null);
     } catch (error) {
-      setFailure(translatePhrase(memberApiMessage(error), language));
+      setFailure(failureText(error, language));
       setSaving(null);
     }
   }

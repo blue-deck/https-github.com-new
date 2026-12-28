@@ -9,12 +9,12 @@ import { Field, Fields, FormError } from "../../components/ui/Form";
 import { PasswordInput } from "../../components/ui/PasswordInput";
 import { Note } from "../../components/ui/State";
 import type { AccountSettings } from "../../lib/accountSettings";
-import { translatePhrase } from "../../lib/i18n";
+import { failureText } from "../../lib/failureText";
 import {
   canManageYachts,
   canUseCrewWorkspace,
 } from "../../lib/marketplaceCapabilities";
-import { memberApi, memberApiMessage } from "../../lib/memberApi";
+import { memberApi } from "../../lib/memberApi";
 import { endWebBrowserSession } from "../../lib/webBrowserSession";
 import { getWebSessionLogoutHref } from "../../lib/webSessionInactivity";
 import styles from "./settings.module.css";
@@ -107,7 +107,7 @@ export function DeleteAccountDialog({
         seconds: 70,
       });
     } catch (error) {
-      setProblem(translatePhrase(memberApiMessage(error), language));
+      setProblem(failureText(error, language));
       setDeleting(false);
       return;
     }

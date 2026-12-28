@@ -19,7 +19,7 @@ export function JobCard({ job }: { job: PublicJobCard }) {
   const page = `/jobs/${job.id}`;
   const salary = formatJobSalary(job.salary, language);
   return (
-    <article className={styles.card} data-i18n-ignore>
+    <article className={styles.card}>
       <div className={styles.head}>
         <div className={styles.name}>
           <h3 className={styles.title}>

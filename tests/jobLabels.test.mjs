@@ -5,6 +5,7 @@ import { loadModule } from "./helpers/loadModule.mjs";
 
 const labels = loadModule("app/lib/jobLabels.ts");
 const jobPosts = loadModule("app/lib/jobPosts.ts");
+const { translatePhrase } = loadModule("app/lib/i18n.ts");
 const {
   canWithdrawJobApplication,
   closedJobAvailability,
@@ -77,7 +78,7 @@ test("everything an employer can ask for has a Turkish name", () => {
     ...jobPosts.jobSkillOptions,
     ...jobPosts.jobCharacteristicOptions,
     ...jobPosts.jobCertificateOptions,
-  ].filter((option) => labels.jobOptionLabel(option, "tr") === option);
+  ].filter((option) => translatePhrase(option, "tr") === option);
   // The official names of these papers are the same everywhere.
   assert.deepEqual(same, [
     "COLREG",

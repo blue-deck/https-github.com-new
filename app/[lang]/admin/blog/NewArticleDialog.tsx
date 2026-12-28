@@ -14,13 +14,9 @@ import {
 import { deeper } from "../../../components/ui/PageMotion";
 import { adminBlogAddress } from "../../../lib/adminBlog";
 import { blogLimits } from "../../../lib/blogDocument";
-import { translatePhrase } from "../../../lib/i18n";
+import { failureText } from "../../../lib/failureText";
 import type { Language } from "../../../lib/languages";
-import {
-  memberApi,
-  memberApiMessage,
-  refreshMemberData,
-} from "../../../lib/memberApi";
+import { memberApi, refreshMemberData } from "../../../lib/memberApi";
 import { articleLanguages } from "./articleLanguages";
 
 const copy = {
@@ -71,7 +67,7 @@ export function NewArticleDialog({ onClose }: { onClose: () => void }) {
       refreshMemberData(adminBlogAddress);
       router.push(`/admin/blog/${id}/edit`, { transitionTypes: deeper });
     } catch (error) {
-      setProblem(translatePhrase(memberApiMessage(error), language));
+      setProblem(failureText(error, language));
       setSaving(false);
     }
   }

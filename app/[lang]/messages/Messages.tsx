@@ -15,8 +15,9 @@ import {
 import { Page, PageHeader } from "../../components/ui/Page";
 import { EmptyState, ErrorState, Loading } from "../../components/ui/State";
 import { formatNearDay, formatTime } from "../../lib/dates";
-import { translatePhrase, type Language } from "../../lib/i18n";
-import { memberApiMessage, useMemberData } from "../../lib/memberApi";
+import { failureText } from "../../lib/failureText";
+import type { Language } from "../../lib/languages";
+import { useMemberData } from "../../lib/memberApi";
 import {
   conversationListLimit,
   conversationListStep,
@@ -74,7 +75,7 @@ export function Messages() {
       {!list ? (
         error ? (
           <ErrorState
-            message={translatePhrase(memberApiMessage(error), language)}
+            message={failureText(error, language)}
             onRetry={() => void reload()}
           />
         ) : (

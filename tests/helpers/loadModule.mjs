@@ -162,9 +162,9 @@ function eitherOf(condition) {
  * every write is recorded, so tests can check what a route really changed.
  * `files` are the stored files as "bucket/path"; without it every file exists.
  * `fail` names the tables and buckets that answer with an error code, or with
- * "offline". `defaults` say what a table adds to a new row by itself, `onUpdate`
- * what it does to a changed one, and `unique` the column that never holds a
- * value twice.
+ * "offline"; "yachts update" fails only for changes. `defaults` say what a
+ * table adds to a new row by itself, `onUpdate` what it does to a changed one,
+ * and `unique` the column that never holds a value twice.
  */
 export function fakeDatabase(
   tables,
@@ -183,7 +183,8 @@ export function fakeDatabase(
     let skip = 0;
 
     const run = () => {
-      if (fail[table]) return failure(fail[table]);
+      const refused = fail[table] || fail[`${table} ${change?.kind}`];
+      if (refused) return failure(refused);
       const rows = (tables[table] || []).filter((row) =>
         filters.every((matches) => matches(row)),
       );

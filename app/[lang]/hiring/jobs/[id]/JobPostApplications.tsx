@@ -16,7 +16,7 @@ import {
 import { Segments } from "../../../../components/ui/Form";
 import { EmptyState, Loading, Note } from "../../../../components/ui/State";
 import { formatMoment } from "../../../../lib/dates";
-import type { Language } from "../../../../lib/i18n";
+import type { Language } from "../../../../lib/languages";
 import {
   jobApplicationStatuses,
   type EmployerJobApplication,

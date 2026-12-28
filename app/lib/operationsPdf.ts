@@ -1,4 +1,4 @@
-import type { Language } from "./i18n";
+import type { Language } from "./languages";
 import { createPdfDocument, pdfFontFamily } from "./pdfFonts";
 import { photoInSize } from "./photoSizes";
 import { saveFile } from "./saveFile";
@@ -40,7 +40,7 @@ const labels = {
     yacht: "Yat",
     crew: "Mürettebat",
     sentBy: "Gönderen",
-    department: "Bölüm",
+    department: "Departman",
     assigned: "Oluşturma",
     due: "Son gün",
     progress: "İlerleme",

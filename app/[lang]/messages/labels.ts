@@ -1,4 +1,4 @@
-import type { Language } from "../../lib/i18n";
+import type { Language } from "../../lib/languages";
 import { formatJobListingNumber } from "../../lib/jobPosts";
 import type { ConversationOccasion } from "../../lib/messages";
 import { positionLabel } from "../../lib/yachtLabels";

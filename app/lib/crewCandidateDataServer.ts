@@ -2,12 +2,9 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CompletionExperience } from "./crewProfileCompletion";
+import { isRecord, isUuid } from "./employerAccessServer";
 import {
-  cleanText,
-  isRecord,
-  isUuid,
-} from "./employerAccessServer";
-import {
+  hiddenDetail,
   publicStructuredProfileField,
   redactPublicContactDetails,
 } from "./publicCrewSafety";
@@ -20,10 +17,8 @@ export type CandidateExperienceRow = CompletionExperience & {
 
 const experienceProfileBatchSize = 100;
 const experiencePageSize = 500;
-const richExperienceSelect =
+const experienceSelect =
   "id,crew_profile_id,yacht_name,yacht_type,yacht_program,yacht_size,location,position,start_date,end_date,description,created_at";
-const fallbackExperienceSelect =
-  "id,crew_profile_id,yacht_name,position,start_date,end_date,description,created_at";
 
 export async function loadCandidateExperienceRows(
   serviceClient: SupabaseClient,
@@ -41,30 +36,14 @@ export async function loadCandidateExperienceRows(
       profileIndex,
       profileIndex + experienceProfileBatchSize,
     );
-    let useFallbackSelect = false;
 
     for (let offset = 0; ; offset += experiencePageSize) {
-      let response = await candidateExperiencePage(
-        serviceClient,
-        profileBatch,
-        offset,
-        useFallbackSelect,
-      );
-
-      if (
-        response.error &&
-        !useFallbackSelect &&
-        isLegacyExperienceSchemaError(response.error)
-      ) {
-        useFallbackSelect = true;
-        response = await candidateExperiencePage(
-          serviceClient,
-          profileBatch,
-          offset,
-          true,
-        );
-      }
-
+      const response = await serviceClient
+        .from("crew_experiences")
+        .select(experienceSelect)
+        .in("crew_profile_id", profileBatch)
+        .order("created_at", { ascending: false })
+        .range(offset, offset + experiencePageSize - 1);
       if (response.error) return { rows: [], error: response.error };
 
       const page = (response.data || []) as CandidateExperienceRow[];
@@ -162,35 +141,11 @@ export function redactCandidateProfileText(
     );
     redacted = redacted.replace(
       identityPattern,
-      (_match, prefix: string) => `${prefix}Identity withheld`,
+      (_match, prefix: string) => `${prefix}${hiddenDetail}`,
     );
   }
 
   return redacted.slice(0, Math.max(0, Math.min(maxLength, 10_000))).trim();
-}
-
-function candidateExperiencePage(
-  serviceClient: SupabaseClient,
-  profileIds: string[],
-  offset: number,
-  fallback: boolean,
-) {
-  return serviceClient
-    .from("crew_experiences")
-    .select(fallback ? fallbackExperienceSelect : richExperienceSelect)
-    .in("crew_profile_id", profileIds)
-    .order("created_at", { ascending: false })
-    .range(offset, offset + experiencePageSize - 1);
-}
-
-function isLegacyExperienceSchemaError(error: unknown) {
-  if (!isRecord(error)) return false;
-  const message = cleanText(error.message).toLowerCase();
-  return (
-    message.includes("schema cache") ||
-    (message.includes("column") &&
-      /yacht_type|yacht_program|yacht_size|location/.test(message))
-  );
 }
 
 function escapeRegularExpression(value: string) {

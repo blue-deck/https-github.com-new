@@ -1,5 +1,5 @@
 import { formatCountryWithFlag } from "../../lib/countries";
-import type { Language } from "../../lib/i18n";
+import type { Language } from "../../lib/languages";
 import {
   formatJobEmploymentType,
   formatJobSalaryPeriod,

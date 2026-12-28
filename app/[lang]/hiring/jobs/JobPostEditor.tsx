@@ -22,9 +22,9 @@ import {
 import { Stack } from "../../../components/ui/Page";
 import { localDay } from "../../../lib/checklists";
 import { countryOptionFromNationalityValue } from "../../../lib/countries";
+import { failureText } from "../../../lib/failureText";
 import { notify } from "../../../lib/feedback";
 import { translatePhrase } from "../../../lib/i18n";
-import { jobOptionLabel } from "../../../lib/jobLabels";
 import {
   emptyJobPostForm,
   jobPostFormFrom,
@@ -69,11 +69,7 @@ import {
   type JobCandidateType,
 } from "../../../lib/jobPosts";
 import { leaveQuestion } from "../../../lib/leaveQuestion";
-import {
-  memberApi,
-  memberApiMessage,
-  refreshMemberData,
-} from "../../../lib/memberApi";
+import { memberApi, refreshMemberData } from "../../../lib/memberApi";
 import { useUnsavedChangesGuard } from "../../../lib/useUnsavedChangesGuard";
 import { canonicalPosition } from "../../../lib/yachtOperations";
 import type { YachtWorkspaceCard } from "../../../lib/yachtWorkspace";
@@ -346,7 +342,7 @@ export function JobPostEditor({
       );
       router.push(`/hiring/jobs/${result.job.id}`);
     } catch (error) {
-      setFailure(translatePhrase(memberApiMessage(error), language));
+      setFailure(failureText(error, language));
       setSaving(null);
     }
   }
@@ -751,7 +747,7 @@ export function JobPostEditor({
                 <Choices
                   label={c.skills}
                   options={jobSkillOptions.map((skill) =>
-                    choice(skill, jobOptionLabel(skill, language)),
+                    choice(skill, translatePhrase(skill, language)),
                   )}
                   value={form.requiredSkills}
                   maximum={maximumJobSkillSelections}
@@ -760,7 +756,7 @@ export function JobPostEditor({
                 <Choices
                   label={c.characteristics}
                   options={jobCharacteristicOptions.map((strength) =>
-                    choice(strength, jobOptionLabel(strength, language)),
+                    choice(strength, translatePhrase(strength, language)),
                   )}
                   value={form.requiredCharacteristics}
                   maximum={maximumJobCharacteristicSelections}
@@ -771,7 +767,7 @@ export function JobPostEditor({
                 <Choices
                   label={c.certificates}
                   options={jobCertificateOptions.map((certificate) =>
-                    choice(certificate, jobOptionLabel(certificate, language)),
+                    choice(certificate, translatePhrase(certificate, language)),
                   )}
                   value={form.requiredCertificates}
                   onChange={(certificates) =>

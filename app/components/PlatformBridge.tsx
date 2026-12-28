@@ -128,7 +128,7 @@ function ConnectionNote() {
   if (online && !waiting) return null;
   const since = online ? unconfirmedSince : loadedAt;
   return (
-    <div className="bd-network-banner" role="status" data-i18n-ignore>
+    <div className="bd-network-banner" role="status">
       <WifiOff aria-hidden />
       <p>
         <strong>{!online ? c.offline : isFault ? c.fault : c.slow}</strong>{" "}

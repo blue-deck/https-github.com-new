@@ -7,11 +7,10 @@ import { useLanguage } from "../../components/LanguageProvider";
 import styles from "../../components/search/SearchPage.module.css";
 import { Button } from "../../components/ui/Button";
 import { useAccountAccess } from "../../lib/accountAccess";
+import { failureText } from "../../lib/failureText";
 import { confirmAction, notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
 import {
   memberApi,
-  memberApiMessage,
   refreshMemberData,
   useMemberData,
 } from "../../lib/memberApi";
@@ -110,7 +109,7 @@ export function JobAlertOffer({
         await offerDevice();
       }
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
       refreshMemberData(notificationSettingsAddress);
     } finally {
       setBusy(false);

@@ -99,7 +99,7 @@ export async function POST(request: Request, context: RouteContext) {
     (await context.params).id,
   );
   if ("response" in owner) return owner.response;
-  const { service, client, user, yacht } = owner;
+  const { service, user, yacht } = owner;
 
   const limited = memberRateLimit(`checklist:create:${user.id}`, 60, 600_000);
   if (limited) return limited;
@@ -129,9 +129,9 @@ export async function POST(request: Request, context: RouteContext) {
     );
   }
 
-  // Written with the captain's own rights: the database checks the yacht, the
-  // assignee and the photos once more.
-  const { data, error } = await client.rpc("bluedeck_create_checklist", {
+  // The database checks the captain, the assignee and the photos once more.
+  const { data, error } = await service.rpc("bluedeck_create_checklist", {
+    p_actor_user_id: user.id,
     p_checklist: {
       yacht_id: yacht.id,
       title: checklist.title,

@@ -2,13 +2,9 @@
 
 import { useState } from "react";
 import { useLanguage } from "../../components/LanguageProvider";
+import { failureText } from "../../lib/failureText";
 import { confirmAction, notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
-import {
-  memberApi,
-  memberApiMessage,
-  refreshMemberData,
-} from "../../lib/memberApi";
+import { memberApi, refreshMemberData } from "../../lib/memberApi";
 
 const copy = {
   en: {
@@ -51,7 +47,7 @@ export function useWithdrawApplication() {
       notify.success(c.done);
       return true;
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
       return false;
     } finally {
       setWithdrawing(false);

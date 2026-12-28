@@ -99,10 +99,10 @@ function scene(checklists, options) {
   );
 }
 
-const route = (path, database) =>
+const route = (path, database, after = () => {}) =>
   loadModule(path, {
     ...signedInMocks(database),
-    "next/server": { NextResponse: Response, after: () => {} },
+    "next/server": { NextResponse: Response, after },
   });
 
 async function ask(database, query = "") {
@@ -238,10 +238,13 @@ test("a checklist that is sent twice is saved once", async (t) => {
     note: "",
     tasks: [task],
   };
+  let sent;
   const send = async (change, error, checklists = [checklist(1)]) => {
     const database = scene(checklists, {
-      onRpc: () =>
-        error ? { data: null, error } : { data: list(9), error: null },
+      onRpc: (_, args) => {
+        sent = args;
+        return error ? { data: null, error } : { data: list(9), error: null };
+      },
     });
     const { POST } = route("app/api/yachts/[id]/checklists/route.ts", database);
     const response = await POST(
@@ -262,6 +265,11 @@ test("a checklist that is sent twice is saved once", async (t) => {
   };
 
   assert.deepEqual(await send({}, null), [201, list(9)]);
+  assert.equal(sent.p_actor_user_id, captain, "the database asks who sends it");
+  assert.equal(sent.p_checklist.yacht_id, yachtId);
+  assert.deepEqual(sent.p_tasks, [
+    { id: task.id, text: task.text, before_photo: "" },
+  ]);
   assert.deepEqual(await send({}, known), [200, list(1)]);
   assert.deepEqual(
     await send({}, full),
@@ -289,4 +297,121 @@ test("a checklist that is sent twice is saved once", async (t) => {
     409,
     "assignee_left",
   ]);
+});
+
+/** What a crew member does with a list, and what the database is asked. */
+async function work(path, params, body, { userId = crew, answer } = {}) {
+  const database = scene([checklist(1)], {
+    onRpc: (name) =>
+      name === "bluedeck_claim_storage_deletions"
+        ? { data: [], error: null }
+        : answer || { data: { ok: true }, error: null },
+  });
+  // What follows once the answer is out.
+  const later = [];
+  const { PATCH } = route(path, database, (work) => later.push(work));
+  const response = await PATCH(memberRequest("PATCH", { userId, body }), {
+    params: Promise.resolve(params),
+  });
+  for (const run of later) await run();
+  return {
+    status: response.status,
+    ...(await response.json()),
+    asked: database.rpcs,
+    told: database.rounds || 0,
+  };
+}
+const refused = (reason) => ({ data: { ok: false, reason }, error: null });
+const listPath = "app/api/crew/checklists/[checklistId]/route.ts";
+const taskPath =
+  "app/api/crew/checklists/[checklistId]/tasks/[taskId]/route.ts";
+const place = { checklistId: list(1), taskId: id("7", 1) };
+
+test("a crew member ticks a task and shows how it looks now", async () => {
+  const doneAt = "2026-12-28T09:00:00+00:00";
+  const ticked = await work(
+    taskPath,
+    { checklistId: ` ${list(1).toUpperCase()} `, taskId: place.taskId },
+    { completed: true },
+    { answer: { data: { ok: true, completedAt: doneAt }, error: null } },
+  );
+  assert.equal(ticked.status, 200);
+  assert.equal(ticked.completedAt, doneAt, "the time is the database's own");
+  assert.deepEqual(ticked.asked, [
+    {
+      name: "bluedeck_tick_checklist_task",
+      args: {
+        p_actor_user_id: crew,
+        p_checklist_id: list(1),
+        p_task_id: place.taskId,
+        p_completed: true,
+      },
+    },
+  ]);
+
+  const photoPath = `${yachtId}/${place.taskId}/after-1.webp`;
+  const shown = await work(taskPath, place, { photoPath });
+  assert.equal(shown.status, 200);
+  assert.equal(shown.asked[0].name, "bluedeck_set_checklist_task_photo");
+  assert.equal(shown.asked[0].args.p_photo_path, photoPath);
+  assert.equal(shown.asked[0].args.p_actor_user_id, crew);
+  assert.equal(
+    shown.asked[1].name,
+    "bluedeck_claim_storage_deletions",
+    "the photo it replaces goes at once",
+  );
+});
+
+test("a finished list goes back to its captain, who hears about it", async () => {
+  const finished = await work(listPath, place, { action: "complete" });
+  assert.equal(finished.status, 200);
+  assert.deepEqual(finished.asked, [
+    {
+      name: "bluedeck_finish_checklist",
+      args: { p_actor_user_id: crew, p_checklist_id: list(1) },
+    },
+  ]);
+  assert.equal(finished.told, 1);
+});
+
+test("what cannot be done with a list is said, and nothing else happens", async (t) => {
+  quiet(t);
+  for (const [path, body, reason, status, code] of [
+    [taskPath, { completed: true }, "not_open", 409, "not_open"],
+    [taskPath, { completed: true }, "not_found", 404, "checklist_not_found"],
+    [taskPath, { photoPath: "x" }, "file_missing", 409, "file_missing"],
+    [taskPath, { photoPath: "x" }, "too_late", 409, "too_late"],
+    [listPath, { action: "complete" }, "tasks_left", 409, "tasks_left"],
+    [listPath, { action: "complete" }, "not_found", 404, "checklist_not_found"],
+  ]) {
+    const answer = await work(path, place, body, { answer: refused(reason) });
+    assert.deepEqual([answer.status, answer.code], [status, code], reason);
+    assert.equal(answer.asked.length, 1);
+    assert.equal(answer.told, 0);
+  }
+  const broken = await work(
+    taskPath,
+    place,
+    { completed: true },
+    { answer: { data: null, error: { code: "XX000" } } },
+  );
+  assert.equal(broken.status, 500);
+
+  for (const [path, params, body, status] of [
+    [taskPath, place, {}, 400],
+    [taskPath, place, { completed: "yes" }, 400],
+    [taskPath, place, { completed: true, photoPath: "x" }, 400],
+    [taskPath, place, { photoPath: null }, 400],
+    [listPath, place, { action: "delete" }, 400],
+    [listPath, { checklistId: "1" }, { action: "complete" }, 404],
+    [taskPath, { ...place, taskId: "1" }, { completed: true }, 404],
+  ]) {
+    const answer = await work(path, params, body);
+    assert.equal(answer.status, status, JSON.stringify(body));
+    assert.deepEqual(answer.asked, []);
+  }
+  for (const path of [taskPath, listPath]) {
+    const stranger = await work(path, place, {}, { userId: "" });
+    assert.deepEqual([stranger.status, stranger.asked], [401, []]);
+  }
 });

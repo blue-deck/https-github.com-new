@@ -2,7 +2,7 @@ import { crewAvailabilityLabel } from "../../components/crewProfileTexts";
 import type { AreaName } from "../../components/site/areas";
 import type { AccountOverview } from "../../lib/accountOverview";
 import type { AdminOverview } from "../../lib/adminReports";
-import type { Language } from "../../lib/i18n";
+import type { Language } from "../../lib/languages";
 import type { UnreadOverview } from "../../lib/notifications";
 import { positionLabel } from "../../lib/yachtLabels";
 

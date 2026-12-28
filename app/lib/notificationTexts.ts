@@ -1,5 +1,6 @@
 import { formatDay } from "./dates";
-import { translatePhrase, type Language } from "./i18n";
+import { translatePhrase } from "./i18n";
+import type { Language } from "./languages";
 import type { NotificationFacts, NotificationKind } from "./notifications";
 import { positionLabel } from "./yachtLabels";
 

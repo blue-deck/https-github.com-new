@@ -20,7 +20,7 @@ export function CrewCard({ profile }: { profile: DiscoverableCrewPreview }) {
   const texts = crewProfileTexts[language];
   const page = `/find-crew/${encodeURIComponent(profile.crewId)}`;
   return (
-    <article className={styles.card} data-i18n-ignore>
+    <article className={styles.card}>
       <div className={styles.head}>
         <span className={styles.photo} aria-hidden>
           <Photo link={profile.profilePhotoUrl} lazy>

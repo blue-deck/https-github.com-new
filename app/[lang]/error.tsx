@@ -7,6 +7,7 @@ import { Button, ButtonLink } from "../components/ui/Button";
 import { Page } from "../components/ui/Page";
 import { EmptyState } from "../components/ui/State";
 import { noteBrowserError } from "../lib/browserErrors";
+import { isMissingPart } from "../lib/missingPart";
 
 const copy = {
   en: {
@@ -64,9 +65,6 @@ export default function ErrorPage({
 function tryAgain(error: unknown, retry: () => void) {
   // A part of the program that did not arrive is asked for only once. Mostly
   // BlueDeck was renewed while the page was open.
-  if (error instanceof Error && error.name === "ChunkLoadError") {
-    window.location.reload();
-  } else {
-    retry();
-  }
+  if (isMissingPart(error)) window.location.reload();
+  else retry();
 }

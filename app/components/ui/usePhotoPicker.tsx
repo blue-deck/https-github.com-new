@@ -2,11 +2,12 @@
 
 import { useRef, useState } from "react";
 import { notify } from "../../lib/feedback";
+import { offerReload } from "../../lib/missingPart";
 import { photoInputAccept, preparePhotoUpload } from "../../lib/photoUpload";
 import {
+  isStorable,
   maximumImageUploadBytes,
   safeImageUploadMimeTypes,
-  validateStorageUpload,
 } from "../../lib/storage";
 import { useLanguage } from "../LanguageProvider";
 
@@ -34,18 +35,15 @@ export function usePhotoPicker(
     try {
       const photo = await preparePhotoUpload(chosen);
       if (
-        validateStorageUpload(
-          photo,
-          safeImageUploadMimeTypes,
-          maximumImageUploadBytes,
-        )
+        photo &&
+        isStorable(photo, safeImageUploadMimeTypes, maximumImageUploadBytes)
       ) {
-        notify.error(copy[language]);
-      } else {
         onPhoto(photo);
+      } else {
+        notify.error(copy[language]);
       }
-    } catch {
-      notify.error(copy[language]);
+    } catch (error) {
+      if (!offerReload(error)) notify.error(copy[language]);
     } finally {
       setPreparing(false);
       onPreparing?.(false);

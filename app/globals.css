@@ -156,9 +156,8 @@ textarea:-webkit-autofill:focus {
 }
 
 .bd-focus:focus-visible {
-  outline: 2px solid var(--bluedeck-accent-on-dark);
-  outline-offset: 3px;
-  box-shadow: 0 0 0 5px rgba(4, 16, 36, 0.82);
+  outline: 3px solid var(--bluedeck-focus);
+  outline-offset: 2px;
 }
 
 .bd-app-page {
@@ -421,9 +420,8 @@ html[data-display-mode="standalone"] .fixed.inset-0 {
   }
 
   .bd-app-page :is(a, button, [role="button"]):focus-visible {
-    outline: 2px solid var(--bluedeck-accent-on-light);
-    outline-offset: 3px;
-    box-shadow: 0 0 0 5px rgba(165, 243, 252, 0.34);
+    outline: 3px solid var(--bluedeck-focus);
+    outline-offset: 2px;
   }
 }
 

@@ -35,6 +35,7 @@ import {
   refreshMemberData,
   useMemberData,
 } from "../../../../../lib/memberApi";
+import { offerReload } from "../../../../../lib/missingPart";
 import { YachtProblem } from "../../YachtProblem";
 import { checklistProblem } from "../checklistTexts";
 import { DueDateDialog, RedoDialog } from "./ChecklistDialogs";
@@ -247,8 +248,8 @@ export function ChecklistPage() {
         import("../../../../../lib/checklistPdf"),
       ]);
       await downloadChecklistsPdf([fresh.checklist], language);
-    } catch {
-      notify.error(c.pdfFailed);
+    } catch (error) {
+      if (!offerReload(error)) notify.error(c.pdfFailed);
     } finally {
       setBusy(null);
     }

@@ -26,7 +26,7 @@ export function MemberTabs() {
   // A conversation has the field for writing there.
   if (user === "" || pathname.startsWith("/messages/")) return null;
   return (
-    <div className={styles.tabs} data-site-tabs data-i18n-ignore>
+    <div className={styles.tabs} data-site-tabs>
       {user ? <Tabs pathname={pathname} /> : null}
     </div>
   );

@@ -25,9 +25,8 @@ import {
 } from "../../lib/crewDiscovery";
 import type { CrewExperience, CrewProfile } from "../../lib/crewProfile";
 import type { ProfilePart } from "../../lib/crewProfileCompletion";
+import { failureText } from "../../lib/failureText";
 import { notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
-import { memberApiMessage } from "../../lib/memberApi";
 import { changeOwnProfile } from "../../lib/ownProfile";
 import type { ProfileWindow } from "./ProfileCards";
 
@@ -196,7 +195,7 @@ export function AvailabilityCard({
       });
       notify.success(c.saved);
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
     } finally {
       setSaving(null);
     }

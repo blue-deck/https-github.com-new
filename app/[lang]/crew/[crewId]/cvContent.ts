@@ -15,7 +15,8 @@ import type { CvCertificate } from "../../../lib/crewCertificates";
 import { formatCrewExperienceDuration } from "../../../lib/crewExperience";
 import type { CrewCv, CrewExperience } from "../../../lib/crewProfile";
 import { formatDay } from "../../../lib/dates";
-import { translatePhrase, type Language } from "../../../lib/i18n";
+import { translatePhrase } from "../../../lib/i18n";
+import type { Language } from "../../../lib/languages";
 import { positionLabel } from "../../../lib/yachtLabels";
 
 const copy = {

@@ -1,5 +1,11 @@
 import { isIPhoneOrIPad } from "./deviceKind";
 import { confirmAction } from "./feedback";
+import { readLanguage } from "./languageStore";
+
+const readyQuestion = {
+  en: { title: "Your file is ready", confirmLabel: "Save" },
+  tr: { title: "Dosyanız hazır", confirmLabel: "Kaydet" },
+};
 
 /**
  * Hands a finished file to the member. An iPhone or iPad opens its share
@@ -15,9 +21,8 @@ export async function saveFile(blob: Blob, fileName: string) {
   let outcome = await share(file);
   if (outcome === "too late") {
     const wanted = await confirmAction({
-      title: "Your file is ready",
+      ...readyQuestion[readLanguage()],
       message: fileName,
-      confirmLabel: "Save",
       tone: "default",
     });
     if (!wanted) return false;

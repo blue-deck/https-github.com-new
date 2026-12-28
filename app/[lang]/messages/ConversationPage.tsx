@@ -10,14 +10,15 @@ import { SafetyMenu } from "../../components/safety/SafetyMenu";
 import { ButtonLink } from "../../components/ui/Button";
 import { initialsOf, Row } from "../../components/ui/Card";
 import { Page } from "../../components/ui/Page";
-import { EmptyState, ErrorState, Loading, Note } from "../../components/ui/State";
-import { confirmAction, notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
 import {
-  memberApi,
-  memberApiMessage,
-  refreshMemberData,
-} from "../../lib/memberApi";
+  EmptyState,
+  ErrorState,
+  Loading,
+  Note,
+} from "../../components/ui/State";
+import { failureText } from "../../lib/failureText";
+import { confirmAction, notify } from "../../lib/feedback";
+import { memberApi, refreshMemberData } from "../../lib/memberApi";
 import { conversationAddress, type Conversation } from "../../lib/messages";
 import { unreadAddress } from "../../lib/notifications";
 import { Composer } from "./Composer";
@@ -101,7 +102,7 @@ export function ConversationPage({ id }: { id: string }) {
           </EmptyState>
         ) : (
           <ErrorState
-            message={translatePhrase(memberApiMessage(error), language)}
+            message={failureText(error, language)}
             onRetry={() => void reload()}
           />
         )}
@@ -111,7 +112,7 @@ export function ConversationPage({ id }: { id: string }) {
 
   const name = partnerName(conversation.name, language);
   return (
-    <main className={`bd-app-page ${styles.page}`} data-i18n-ignore>
+    <main className={`bd-app-page ${styles.page}`}>
       <div className={styles.conversation}>
         <Header id={id} name={name} conversation={conversation} />
         <MessageList
@@ -207,7 +208,7 @@ function Header({
       router.replace("/messages");
       refreshMemberData("/api/messages");
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
     }
   }
 

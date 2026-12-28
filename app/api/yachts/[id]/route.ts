@@ -14,10 +14,7 @@ import {
   logYachtFailure,
   yachtNotFound,
 } from "../../../lib/yachtOwnerServer";
-import {
-  saveYachtWorkspace,
-  yachtCards,
-} from "../../../lib/yachtWorkspaceServer";
+import { changeYacht, yachtCards } from "../../../lib/yachtWorkspaceServer";
 
 export const runtime = "nodejs";
 
@@ -47,23 +44,22 @@ export async function GET(request: Request, context: RouteContext) {
       .eq("yacht_id", yacht.id);
 
   try {
-    const [crew, waiting, open, late, finished, documents] =
-      await Promise.all([
-        loadYachtCrew(service, yacht.id),
-        service
-          .from("crew_invitations")
-          .select("id", { count: "exact", head: true })
-          .eq("yacht_id", yacht.id)
-          .eq("status", "pending")
-          .gt("expires_at", now.toISOString()),
-        countChecklists().eq("status", "open"),
-        countChecklists().eq("status", "open").lt("due_date", today),
-        countChecklists().eq("status", "completed").gte("completed_at", dayAgo),
-        service
-          .from("yacht_documents")
-          .select("expiry_date")
-          .eq("yacht_id", yacht.id),
-      ]);
+    const [crew, waiting, open, late, finished, documents] = await Promise.all([
+      loadYachtCrew(service, yacht.id),
+      service
+        .from("crew_invitations")
+        .select("id", { count: "exact", head: true })
+        .eq("yacht_id", yacht.id)
+        .eq("status", "pending")
+        .gt("expires_at", now.toISOString()),
+      countChecklists().eq("status", "open"),
+      countChecklists().eq("status", "open").lt("due_date", today),
+      countChecklists().eq("status", "completed").gte("completed_at", dayAgo),
+      service
+        .from("yacht_documents")
+        .select("expiry_date")
+        .eq("yacht_id", yacht.id),
+    ]);
     for (const result of [waiting, open, late, finished, documents]) {
       if (result.error) throw result.error;
     }
@@ -100,7 +96,7 @@ export async function GET(request: Request, context: RouteContext) {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  return saveYachtWorkspace(request, (await context.params).id);
+  return changeYacht(request, (await context.params).id);
 }
 
 /** Deletes a yacht with its checklists, documents and files. */

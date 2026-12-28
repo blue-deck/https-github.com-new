@@ -1,4 +1,4 @@
-import type { Language } from "../../lib/i18n";
+import type { Language } from "../../lib/languages";
 
 const problems: Record<string, Record<Language, string>> = {
   invitations_paused: {

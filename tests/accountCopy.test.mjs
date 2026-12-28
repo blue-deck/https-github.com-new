@@ -29,7 +29,7 @@ const everything = () => ({
   experiences: [
     {
       yacht: "S/Y Meltem",
-      yachtType: "Sailing Yacht",
+      yachtType: "Sailing yacht",
       yachtSize: "28 m",
       description: "Night watches",
     },
@@ -138,7 +138,7 @@ test("a member gets everything about them, with links to the files", async () =>
   assert.equal("notes" in copy.profile, false);
   assert.deepEqual(copy.experiences[0], {
     yacht: "S/Y Meltem",
-    yachtType: "Sailing Yacht",
+    yachtType: "Sailing yacht",
     yachtSize: "28 m",
     description: "Night watches",
   });
@@ -348,7 +348,7 @@ test("the page in the copy reads like the site and runs no code", async () => {
   assert.match(page, /Kopyanın tarihi: 27 Aralık 2026 09:30/);
   assert.match(page, /Hesap Çağla Kaya Tür Kaptan/);
   assert.match(page, /S\/Y Meltem Yat türü Yelkenli yat Yat boyu 28 m/);
-  assert.match(page, /Belgeler STCW Temel Güvenlik Eğitimi/);
+  assert.match(page, /Belgeler STCW temel güvenlik eğitimi/);
   assert.match(page, /İlanlarınız Gemici Durum Yayında/);
   assert.match(page, /BlueDeck’e mesajlarınız Hesabım Mesaj Merhaba/);
   assert.match(page, /Mesajlaşmalar Mert Işık İlan Gemici .*Siz Mesaj Ne zam/);

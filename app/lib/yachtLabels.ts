@@ -1,4 +1,5 @@
-import { translatePhrase, type Language } from "./i18n";
+import { translatePhrase } from "./i18n";
+import type { Language } from "./languages";
 import type { YachtDepartmentId } from "./yachtOperations";
 
 /** Names of jobs, departments and kinds of work in the member's language. */

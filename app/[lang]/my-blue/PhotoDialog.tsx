@@ -10,9 +10,9 @@ import { ActionRow } from "../../components/ui/Page";
 import { Photo } from "../../components/ui/Photo";
 import { Note } from "../../components/ui/State";
 import type { CrewPhoto, CrewPhotoChange } from "../../lib/crewPhotos";
+import { failureText } from "../../lib/failureText";
 import { confirmAction, notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
-import { memberApi, memberApiMessage } from "../../lib/memberApi";
+import { memberApi } from "../../lib/memberApi";
 import styles from "./photos.module.css";
 
 const copy = {
@@ -92,7 +92,7 @@ export function PhotoDialog({
       notify.success(done);
       onClose();
     } catch (error) {
-      setProblem(translatePhrase(memberApiMessage(error), language));
+      setProblem(failureText(error, language));
       setBusy(undefined);
     }
   }

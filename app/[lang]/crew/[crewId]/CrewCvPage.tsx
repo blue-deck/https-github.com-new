@@ -16,6 +16,7 @@ import { cvOpenedFrom } from "../../../lib/crewCvClient";
 import type { CrewCv } from "../../../lib/crewProfile";
 import { notify } from "../../../lib/feedback";
 import { languages, type Language } from "../../../lib/languages";
+import { offerReload } from "../../../lib/missingPart";
 import { cvContent } from "./cvContent";
 import { CvSheet } from "./CvSheet";
 import styles from "./cv.module.css";
@@ -116,6 +117,7 @@ function OpenedCv({
       const { saveCvPdf } = await import("./cvPdf");
       await saveCvPdf(cv, language);
     } catch (error) {
+      if (offerReload(error)) return;
       noteBrowserError(error);
       notify.error(c.pdfFailed);
     } finally {

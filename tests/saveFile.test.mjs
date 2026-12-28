@@ -19,7 +19,14 @@ function refusal(name) {
  */
 function device(
   t,
-  { agent = iPhone, touch = 5, shares = true, sheet = [], wants = true } = {},
+  {
+    agent = iPhone,
+    touch = 5,
+    shares = true,
+    sheet = [],
+    wants = true,
+    language = "tr",
+  } = {},
 ) {
   const seen = { shared: [], downloads: [], questions: [] };
   const link = {
@@ -40,10 +47,11 @@ function device(
       }),
     },
     document: {
+      documentElement: { lang: language },
       createElement: () => link,
       body: { appendChild() {} },
     },
-    window: { setTimeout() {} },
+    window: { setTimeout() {}, localStorage: { getItem: () => language } },
   };
   for (const [name, value] of Object.entries(browser)) {
     const before = Object.getOwnPropertyDescriptor(globalThis, name);
@@ -56,8 +64,8 @@ function device(
   }
   const { saveFile } = loadModule("app/lib/saveFile.ts", {
     "app/lib/feedback.ts": {
-      async confirmAction({ message }) {
-        seen.questions.push(message);
+      async confirmAction({ title, message }) {
+        seen.questions.push(`${title}: ${message}`);
         return wants;
       },
     },
@@ -103,12 +111,17 @@ test("closing the sheet is an answer", async (t) => {
 test("a file that took its time asks for another tap", async (t) => {
   const patient = device(t, { sheet: ["NotAllowedError"] });
   assert.equal(await patient.save(), true);
-  assert.deepEqual(patient.seen.questions, ["crew.pdf"]);
+  assert.deepEqual(patient.seen.questions, ["Dosyanız hazır: crew.pdf"]);
   assert.equal(patient.seen.shared.length, 2);
   assert.deepEqual(patient.seen.downloads, []);
 
-  const done = device(t, { sheet: ["NotAllowedError"], wants: false });
+  const done = device(t, {
+    sheet: ["NotAllowedError"],
+    wants: false,
+    language: "en",
+  });
   assert.equal(await done.save(), false);
+  assert.deepEqual(done.seen.questions, ["Your file is ready: crew.pdf"]);
   assert.equal(done.seen.shared.length, 1);
   assert.deepEqual(done.seen.downloads, []);
 });

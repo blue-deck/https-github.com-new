@@ -7,9 +7,9 @@ import { Dialog } from "../../components/ui/Dialog";
 import { Field, Fields, FormError } from "../../components/ui/Form";
 import { Note } from "../../components/ui/State";
 import { isEmailAddress } from "../../lib/emailAddress";
+import { failureText } from "../../lib/failureText";
 import { notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
-import { memberApi, memberApiMessage } from "../../lib/memberApi";
+import { memberApi } from "../../lib/memberApi";
 
 const copy = {
   en: {
@@ -85,7 +85,7 @@ export function EmailDialog({
       setSentTo(address);
       onChanged();
     } catch (error) {
-      setProblem(translatePhrase(memberApiMessage(error), language));
+      setProblem(failureText(error, language));
     } finally {
       setSending(false);
     }

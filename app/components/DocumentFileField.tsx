@@ -7,6 +7,7 @@ import {
   prepareDocumentFile,
   type DocumentStore,
 } from "../lib/documentUpload";
+import { offerReload } from "../lib/missingPart";
 import styles from "./DocumentFileField.module.css";
 import { useLanguage } from "./LanguageProvider";
 import { Button, ExternalButton } from "./ui/Button";
@@ -76,10 +77,15 @@ export function DocumentFileField({
     if (!chosen) return;
     onProblem("");
     onPreparing(true);
-    const ready = await prepareDocumentFile(store, chosen);
-    onPreparing(false);
-    if (ready) onChoose(ready);
-    else onProblem(c.refused[store]);
+    try {
+      const ready = await prepareDocumentFile(store, chosen);
+      if (ready) onChoose(ready);
+      else onProblem(c.refused[store]);
+    } catch (error) {
+      if (!offerReload(error)) onProblem(c.refused[store]);
+    } finally {
+      onPreparing(false);
+    }
   }
 
   return (

@@ -5,9 +5,9 @@ import {
   turnOnDevicePush,
   useDevicePush,
 } from "../../lib/devicePush";
+import { failureText } from "../../lib/failureText";
 import { notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
-import { memberApiMessage, MemberApiError } from "../../lib/memberApi";
+import { MemberApiError } from "../../lib/memberApi";
 
 const copy = {
   en: {
@@ -47,7 +47,7 @@ export function useDevicePushSwitch() {
     } catch (problem) {
       notify.error(
         problem instanceof MemberApiError
-          ? translatePhrase(memberApiMessage(problem), language)
+          ? failureText(problem, language)
           : c.failed,
       );
     } finally {

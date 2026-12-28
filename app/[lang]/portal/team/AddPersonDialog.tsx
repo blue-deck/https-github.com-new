@@ -5,9 +5,8 @@ import { useLanguage } from "../../../components/LanguageProvider";
 import { Button } from "../../../components/ui/Button";
 import { Dialog } from "../../../components/ui/Dialog";
 import { Field } from "../../../components/ui/Form";
+import { failureText } from "../../../lib/failureText";
 import { notify } from "../../../lib/feedback";
-import { translatePhrase } from "../../../lib/i18n";
-import { memberApiMessage } from "../../../lib/memberApi";
 import { askForTeam } from "../../../lib/team";
 import { maximumTeamCoupleCrewIdLength } from "../../../lib/teamCouple";
 
@@ -52,7 +51,7 @@ export function AddPersonDialog({ onClose }: { onClose: () => void }) {
       notify.success(c.sent);
       onClose();
     } catch (error) {
-      setProblem(translatePhrase(memberApiMessage(error), language));
+      setProblem(failureText(error, language));
       setSending(false);
     }
   }

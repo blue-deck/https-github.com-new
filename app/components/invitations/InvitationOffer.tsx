@@ -6,7 +6,7 @@ import { overviewAddress } from "../../lib/accountOverview";
 import type { CrewInvitation } from "../../lib/crewWorkspace";
 import { formatDay } from "../../lib/dates";
 import { confirmAction, notify } from "../../lib/feedback";
-import type { Language } from "../../lib/i18n";
+import type { Language } from "../../lib/languages";
 import {
   memberApi,
   MemberApiError,

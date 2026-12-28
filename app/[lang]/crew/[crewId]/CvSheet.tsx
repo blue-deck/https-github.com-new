@@ -2,7 +2,7 @@ import { Mail, MapPin, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import { Tags } from "../../../components/ui/Card";
 import { Photo } from "../../../components/ui/Photo";
-import type { Language } from "../../../lib/i18n";
+import type { Language } from "../../../lib/languages";
 import type { CvContact, CvContent, CvWork } from "./cvContent";
 import styles from "./cvSheet.module.css";
 

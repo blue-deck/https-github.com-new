@@ -24,7 +24,7 @@ import {
   type ReportOutcome,
 } from "../../../lib/adminReports";
 import { formatMoment } from "../../../lib/dates";
-import type { Language } from "../../../lib/i18n";
+import type { Language } from "../../../lib/languages";
 import { useMemberData } from "../../../lib/memberApi";
 import type { SubjectKind } from "../../../lib/memberSubjects";
 import {

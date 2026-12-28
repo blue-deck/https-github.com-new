@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { isInstalledApp, isIPhoneOrIPad } from "./deviceKind";
-import type { Language } from "./i18n";
+import type { Language } from "./languages";
 import { readLanguage } from "./languageStore";
 import { memberApi } from "./memberApi";
 import { pushDeviceAddress } from "./notifications";

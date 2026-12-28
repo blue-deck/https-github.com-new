@@ -19,7 +19,7 @@ import {
   validateContactForm,
   type ContactField,
 } from "../../lib/contactForm";
-import { translatePhrase } from "../../lib/i18n";
+import { answerText } from "../../lib/failureText";
 import { memberApi, memberApiMessage, useMemberData } from "../../lib/memberApi";
 import styles from "./support.module.css";
 
@@ -264,7 +264,7 @@ export function SupportForm({ siteKey }: { siteKey: string }) {
               <FormError
                 message={
                   refusal
-                    ? translatePhrase(refusal, language)
+                    ? answerText(refusal, language)
                     : problem === "check"
                       ? check.failure
                       : problem && c[problem]

@@ -1,4 +1,4 @@
-import { translatePhrase, type Language } from "./i18n";
+import type { Language } from "./languages";
 import type {
   JobApplicationJobAvailability,
   JobApplicationStatus,
@@ -91,14 +91,15 @@ export function isDeletedAccount(name: string) {
   return name === deletedAccount;
 }
 
+/** What people are called whose name is gone or cannot be shown. */
+const standIns: Record<string, string> = {
+  [deletedAccount]: "Silinmiş hesap",
+  "BlueDeck candidate": "BlueDeck adayı",
+};
+
 /** The name of a person in an application, in the member's language. */
 export function applicantName(name: string, language: Language) {
-  return isDeletedAccount(name) && language === "tr" ? "Silinmiş hesap" : name;
-}
-
-/** A skill, a strength or a certificate in the member's language. */
-export function jobOptionLabel(option: string, language: Language) {
-  // The same English word is also the name of BlueDeck's own administration.
-  if (option === "Administration" && language === "tr") return "İdari işler";
-  return translatePhrase(option, language);
+  return language === "tr" && Object.hasOwn(standIns, name)
+    ? standIns[name]
+    : name;
 }

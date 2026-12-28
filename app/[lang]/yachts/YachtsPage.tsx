@@ -1,12 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import { ArrowRight, Pencil, Plus, Ship } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "../../components/LanguageProvider";
 import { Button, ButtonLink } from "../../components/ui/Button";
 import { Page, PageHeader } from "../../components/ui/Page";
-import { usePhoto } from "../../components/ui/Photo";
+import { Photo } from "../../components/ui/Photo";
 import { EmptyState, ErrorState, Loading } from "../../components/ui/State";
 import {
   countryNameForLanguage,
@@ -113,10 +112,11 @@ export function YachtsPage() {
         )
       ) : data.yachts.length ? (
         <div className={styles.yachtList}>
-          {data.yachts.map((yacht) => (
+          {data.yachts.map((yacht, index) => (
             <YachtCard
               key={yacht.id}
               yacht={yacht}
+              further={index > 1}
               // The form begins with these values and sends all of them back.
               locked={old}
               onEdit={() => setEditor(yacht)}
@@ -162,10 +162,13 @@ export function YachtsPage() {
 
 function YachtCard({
   yacht,
+  further,
   locked,
   onEdit,
 }: {
   yacht: YachtWorkspaceCard;
+  /** Below what a screen shows at first; its photo can wait. */
+  further: boolean;
   locked: boolean;
   onEdit: () => void;
 }) {
@@ -175,11 +178,17 @@ function YachtCard({
   const missing = <span className={styles.missing}>{c.missing}</span>;
   return (
     <article className={styles.card} aria-labelledby={`yacht-${yacht.id}`}>
-      <YachtPhoto
-        link={yacht.photoUrl}
-        alt={yacht.name}
-        emptyLabel={c.noPhoto}
-      />
+      <div className={styles.photo}>
+        <Photo
+          link={yacht.photoUrl}
+          size="medium"
+          alt={yacht.name}
+          lazy={further}
+        >
+          <Ship size={60} strokeWidth={1.1} aria-hidden />
+          {yacht.photoUrl ? null : <span>{c.noPhoto}</span>}
+        </Photo>
+      </div>
       <div className={styles.cardBody}>
         <div className={styles.cardHeading}>
           <h2 id={`yacht-${yacht.id}`}>{yacht.name}</h2>
@@ -244,37 +253,5 @@ function YachtCard({
         </div>
       </div>
     </article>
-  );
-}
-
-function YachtPhoto({
-  link,
-  alt,
-  emptyLabel,
-}: {
-  link: string | null;
-  alt: string;
-  emptyLabel: string;
-}) {
-  const photo = usePhoto(link, "medium");
-  return (
-    <div className={styles.photo} data-empty={photo.link ? undefined : true}>
-      {photo.link ? (
-        <Image
-          src={photo.link}
-          alt={alt}
-          fill
-          unoptimized
-          sizes="(max-width: 767px) 100vw, 520px"
-          className={styles.photoImage}
-          onError={photo.onError}
-        />
-      ) : (
-        <>
-          <Ship size={60} strokeWidth={1.1} aria-hidden />
-          {link ? null : <span>{emptyLabel}</span>}
-        </>
-      )}
-    </div>
   );
 }

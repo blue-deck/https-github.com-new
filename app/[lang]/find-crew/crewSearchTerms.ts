@@ -9,7 +9,8 @@ import {
 } from "../../lib/crewSearch";
 import { parseCrewSearchRequest } from "../../lib/crewSearchRequest";
 import type { DiscoverableCrewPreview } from "../../lib/findCrewData";
-import { translatePhrase, type Language } from "../../lib/i18n";
+import { translatePhrase } from "../../lib/i18n";
+import type { Language } from "../../lib/languages";
 import { formatJobMinimumYachtExperience } from "../../lib/jobPosts";
 import type { SearchPage } from "../../lib/searchList";
 import { positionLabel } from "../../lib/yachtLabels";

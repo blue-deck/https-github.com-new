@@ -4,13 +4,12 @@ import type { ReactNode } from "react";
 import { back as backwards, PageMotion, type PageStep } from "./PageMotion";
 import styles from "./ui.module.css";
 
-/** The frame of a page. Its texts bring their own translation. */
+/** The frame of a page. */
 export function Page({
   children,
   width = "wide",
   busy,
   step,
-  translated = true,
 }: {
   children: ReactNode;
   /** "full" is for a document that needs the whole screen, "form" for a page
@@ -19,16 +18,10 @@ export function Page({
   busy?: boolean;
   /** For a page that has a waiting page (loading.tsx), and for that one. */
   step?: PageStep;
-  /** False when the texts still go through the shared phrase dictionary. */
-  translated?: boolean;
 }) {
   return (
     <PageMotion step={step}>
-      <main
-        className={`bd-app-page ${styles.page}`}
-        aria-busy={busy}
-        data-i18n-ignore={translated || undefined}
-      >
+      <main className={`bd-app-page ${styles.page}`} aria-busy={busy}>
         <div className={styles.content} data-width={width}>
           {children}
         </div>

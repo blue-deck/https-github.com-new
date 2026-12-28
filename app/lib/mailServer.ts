@@ -1,7 +1,7 @@
 import "server-only";
 
 import { openedFromNews } from "./deviceNews";
-import type { Language } from "./i18n";
+import type { Language } from "./languages";
 import { absoluteSiteUrl } from "./site";
 import { positionLabel } from "./yachtLabels";
 

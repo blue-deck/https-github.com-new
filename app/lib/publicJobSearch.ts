@@ -181,7 +181,7 @@ export function parsePublicJobSearchParams(
 
   for (const key of scalarKeys) {
     if (searchParams.getAll(key).length > 1) {
-      return { ok: false, error: `The ${key} filter may only be provided once.` };
+      return { ok: false, error: "The job search contains unsupported filters." };
     }
   }
 
@@ -816,7 +816,7 @@ const employmentAliases: Record<string, string> = {
   permanent: "permanent sürekli surekli",
   temporary: "temporary geçici gecici",
   seasonal: "seasonal sezonluk",
-  rotation: "rotation rotasyon",
+  rotation: "rotation rotational rotasyon rotasyonlu",
   daywork: "daywork günlük gunluk",
 };
 const candidateAliases: Record<string, string> = {
@@ -876,14 +876,14 @@ function enumList<Option extends string>(
 ): { ok: true; value: Option[] } | { ok: false; error: string } {
   const values = params.getAll(key);
   if (values.length > (multiValueLimits[key] || options.length)) {
-    return { ok: false, error: `Too many ${key} filters were selected.` };
+    return { ok: false, error: "Too many filters were selected." };
   }
   const allowed = new Set<string>(options);
   const result: Option[] = [];
   for (const value of values) {
     const normalized = normalize(value);
     if (!allowed.has(normalized)) {
-      return { ok: false, error: `The ${key} filter is invalid.` };
+      return { ok: false, error: "The job search contains unsupported filters." };
     }
     if (!result.includes(normalized as Option)) result.push(normalized as Option);
   }

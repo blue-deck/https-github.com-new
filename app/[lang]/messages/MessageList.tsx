@@ -5,7 +5,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLanguage } from "../../components/LanguageProvider";
 import { Button, TextButton } from "../../components/ui/Button";
 import { formatNearDay, formatTime } from "../../lib/dates";
-import { translatePhrase } from "../../lib/i18n";
+import { answerText } from "../../lib/failureText";
 import type { Message } from "../../lib/messages";
 import styles from "./messages.module.css";
 import type { OutgoingMessage } from "./outbox";
@@ -195,7 +195,7 @@ export function MessageList({
                 <p role="alert">
                   {c.failed}{" "}
                   {message.refused || message === lastWaiting
-                    ? translatePhrase(message.problem, language)
+                    ? answerText(message.problem, language)
                     : null}
                 </p>
                 <span>

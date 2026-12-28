@@ -1,5 +1,7 @@
 // Gets a chosen photo ready for upload on the member's own device.
 
+import { isMissingPart } from "./missingPart";
+
 const maximumPhotoEdge = 2560;
 const photoQuality = 0.86;
 const largePhotoBytes = 3 * 1024 * 1024;
@@ -8,10 +10,7 @@ const largePhotoBytes = 3 * 1024 * 1024;
 export const photoInputAccept =
   "image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif";
 
-export const heicOpenFailedMessage =
-  "This iPhone photo could not be opened. Save it as JPG and try again.";
-
-export function isHeicFile(file: Pick<File, "name" | "type">) {
+function isHeicFile(file: File) {
   return (
     /^image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name || "")
   );
@@ -20,18 +19,18 @@ export function isHeicFile(file: Pick<File, "name" | "type">) {
 /**
  * iPhone (HEIC) photos become JPEG, very large photos are scaled down so they
  * also upload over a weak connection at sea, and hidden details a camera
- * stores inside a photo, such as the GPS position, are left out.
+ * stores inside a photo, such as the GPS position, are left out. Null when an
+ * iPhone photo cannot be opened here.
  */
-export async function preparePhotoUpload(file: File): Promise<File> {
+export async function preparePhotoUpload(file: File): Promise<File | null> {
   const heic = isHeicFile(file);
   if (!heic && !/^image\/(?:jpeg|png|webp|avif)$/i.test(file.type)) return file;
+  // What cannot be drawn anew is stored as it is, unless no browser shows it.
+  const asItIs = heic ? null : file;
 
   let photo = await openPhoto(file);
   if (!photo && heic) photo = await openHeicPhoto(file);
-  if (!photo) {
-    if (heic) throw new Error(heicOpenFailedMessage);
-    return file;
-  }
+  if (!photo) return asItIs;
 
   const longestEdge = Math.max(photo.naturalWidth, photo.naturalHeight);
   const alreadyClean =
@@ -47,10 +46,7 @@ export async function preparePhotoUpload(file: File): Promise<File> {
   canvas.width = Math.max(1, Math.round(photo.naturalWidth * scale));
   canvas.height = Math.max(1, Math.round(photo.naturalHeight * scale));
   const context = canvas.getContext("2d");
-  if (!context) {
-    if (heic) throw new Error(heicOpenFailedMessage);
-    return file;
-  }
+  if (!context) return asItIs;
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(photo, 0, 0, canvas.width, canvas.height);
@@ -58,10 +54,7 @@ export async function preparePhotoUpload(file: File): Promise<File> {
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/jpeg", photoQuality),
   );
-  if (!blob) {
-    if (heic) throw new Error(heicOpenFailedMessage);
-    return file;
-  }
+  if (!blob) return asItIs;
   const baseName = (file.name || "photo").replace(/\.[^.]+$/, "") || "photo";
   return new File([blob], `${baseName}.jpg`, {
     type: "image/jpeg",
@@ -96,7 +89,8 @@ async function openHeicPhoto(file: File) {
     return openPhoto(
       await heicTo({ blob: file, type: "image/jpeg", quality: 0.94 }),
     );
-  } catch {
+  } catch (error) {
+    if (isMissingPart(error)) throw error;
     return null;
   }
 }

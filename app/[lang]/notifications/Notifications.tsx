@@ -9,12 +9,12 @@ import { Page, PageHeader, Stack } from "../../components/ui/Page";
 import { EmptyState, ErrorState, Loading } from "../../components/ui/State";
 import { formatNearDay, formatTime } from "../../lib/dates";
 import { clearShownNews } from "../../lib/deviceNews";
+import { failureText } from "../../lib/failureText";
 import { notify } from "../../lib/feedback";
-import { translatePhrase, type Language } from "../../lib/i18n";
+import type { Language } from "../../lib/languages";
 import {
   changeMemberData,
   memberApi,
-  memberApiMessage,
   useMemberData,
 } from "../../lib/memberApi";
 import {
@@ -101,7 +101,7 @@ export function Notifications() {
         more: next.more,
       });
     } catch (problem) {
-      notify.error(translatePhrase(memberApiMessage(problem), language));
+      notify.error(failureText(problem, language));
     } finally {
       setLoadingOlder(false);
     }
@@ -138,7 +138,7 @@ export function Notifications() {
         {!data ? (
           error ? (
             <ErrorState
-              message={translatePhrase(memberApiMessage(error), language)}
+              message={failureText(error, language)}
               onRetry={() => void reload()}
             />
           ) : (

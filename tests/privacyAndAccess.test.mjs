@@ -128,7 +128,7 @@ function memberMocks({ signedIn = true, role = "crew", admin = false } = {}) {
     "app/lib/marketplaceEntitlementsServer.ts": {
       loadOrEnsureMarketplaceEntitlement: async () =>
         role === "unknown"
-          ? { ok: false, error: {}, schemaUnavailable: false }
+          ? { ok: false, error: {} }
           : { ok: true, entitlement: { canPostJobs: role !== "crew" } },
     },
   };

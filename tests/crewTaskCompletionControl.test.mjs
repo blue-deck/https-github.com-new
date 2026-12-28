@@ -117,12 +117,11 @@ for (const language of ["en", "tr"]) {
     const fixture = loadControl(language);
     const taskText = "Inspect deck / Güverteyi kontrol et";
     for (const completed of [false, true]) {
-      const { tree, html } = fixture.render({ task: { task_text: taskText, completed } });
+      const { html } = fixture.render({ task: { task_text: taskText, completed } });
       const button = fixture.checkbox();
       assert.equal(button.props["aria-checked"], completed);
       assert.equal(button.props.disabled, false);
       assert.equal(button.props["aria-busy"], false);
-      assert.equal(tree.props["data-i18n-ignore"], true);
       const action = language === "tr"
         ? completed ? "Tamamlandı" : "Tamamla"
         : completed ? "Completed" : "Mark complete";

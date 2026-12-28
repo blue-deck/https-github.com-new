@@ -18,12 +18,11 @@ import { Page, PageHeader, Stack } from "../../../components/ui/Page";
 import { EmptyState, ErrorState, Loading } from "../../../components/ui/State";
 import { CONTACT_TOPIC_LABELS } from "../../../lib/contactForm";
 import { formatMoment } from "../../../lib/dates";
+import { failureText } from "../../../lib/failureText";
 import { notify } from "../../../lib/feedback";
-import { translatePhrase } from "../../../lib/i18n";
 import type { Language } from "../../../lib/languages";
 import {
   memberApi,
-  memberApiMessage,
   refreshMemberData,
   useMemberData,
 } from "../../../lib/memberApi";
@@ -208,7 +207,7 @@ function MessageDialog({
       notify.success(archived ? c.movedBack : c.moved);
       onClose();
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
       setMoving(false);
     }
   }

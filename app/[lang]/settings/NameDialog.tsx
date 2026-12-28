@@ -5,9 +5,9 @@ import { useLanguage } from "../../components/LanguageProvider";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
 import { Field, Fields, FormError } from "../../components/ui/Form";
+import { failureText } from "../../lib/failureText";
 import { notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
-import { memberApi, memberApiMessage } from "../../lib/memberApi";
+import { memberApi } from "../../lib/memberApi";
 
 const copy = {
   en: {
@@ -64,7 +64,7 @@ export function NameDialog({
       notify.success(c.saved);
       onClose();
     } catch (error) {
-      setProblem(translatePhrase(memberApiMessage(error), language));
+      setProblem(failureText(error, language));
       setSaving(false);
     }
   }

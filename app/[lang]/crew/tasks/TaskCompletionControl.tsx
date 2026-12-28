@@ -31,7 +31,7 @@ export function TaskCompletionControl({
       : language === "tr" ? "Tamamla" : "Mark complete";
 
   return (
-    <div data-i18n-ignore>
+    <div>
       <div className="flex min-w-0 items-start justify-between gap-3 sm:gap-4">
         <div className="min-w-0 flex-1 pt-3">
           <p
@@ -56,7 +56,7 @@ export function TaskCompletionControl({
             aria-busy={pending}
             disabled={disabled || pending}
             onClick={onToggle}
-            className={`group flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bluedeck-focus)] focus-visible:ring-offset-4 disabled:cursor-default ${task.completed ? "border-[#0b7f73] bg-[#0b7f73] text-white enabled:hover:bg-[#096a60]" : "border-[var(--bluedeck-outline)] bg-white text-[var(--bluedeck-action)] enabled:hover:bg-[var(--bluedeck-outline-tint)] disabled:border-[#c5d3de]"}`}
+            className={`group flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border-2 transition-colors disabled:cursor-default ${task.completed ? "border-[#0b7f73] bg-[#0b7f73] text-white enabled:hover:bg-[#096a60]" : "border-[var(--bluedeck-outline)] bg-white text-[var(--bluedeck-action)] enabled:hover:bg-[var(--bluedeck-outline-tint)] disabled:border-[#c5d3de]"}`}
           >
             {pending ? <Loader2 aria-hidden className="h-6 w-6 animate-spin" /> : <Check aria-hidden strokeWidth={3} className={`h-6 w-6 ${task.completed ? "" : "opacity-25 group-hover:group-enabled:opacity-70"}`} />}
           </button>

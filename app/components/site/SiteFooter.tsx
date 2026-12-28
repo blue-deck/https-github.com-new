@@ -37,7 +37,7 @@ export function SiteFooter() {
       text: areas[name][language],
     }));
   return (
-    <footer className={styles.footer} data-i18n-ignore>
+    <footer className={styles.footer}>
       <div className={styles.footerTop}>
         <div className={styles.footerAbout}>
           <Logo />

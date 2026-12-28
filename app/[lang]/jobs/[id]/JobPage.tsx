@@ -19,7 +19,7 @@ import {
 import { BackLink, Columns, Page, Stack } from "../../../components/ui/Page";
 import { useShare } from "../../../components/ui/useShare";
 import { formatCountryWithFlag } from "../../../lib/countries";
-import { jobOptionLabel } from "../../../lib/jobLabels";
+import { translatePhrase } from "../../../lib/i18n";
 import {
   formatJobListingNumber,
   formatJobMinimumYachtExperience,
@@ -114,7 +114,7 @@ export function JobPage({ job }: { job: PublicJobPost }) {
   const position = positionLabel(job.position, language) || job.title;
   const salary = formatJobSalary(job.salary, language);
   const about = withoutMarks(job.description || job.summary);
-  const option = (value: string) => jobOptionLabel(value, language);
+  const option = (value: string) => translatePhrase(value, language);
 
   const lists = [
     { label: c.responsibilities, items: job.responsibilities },

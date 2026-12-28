@@ -1,4 +1,4 @@
-import type { Language } from "./i18n";
+import type { Language } from "./languages";
 import type { JobSalary } from "./jobPosts";
 
 const periods: Record<JobSalary["period"], Record<Language, string>> = {

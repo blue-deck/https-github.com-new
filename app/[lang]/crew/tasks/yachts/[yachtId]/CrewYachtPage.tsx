@@ -70,7 +70,7 @@ const copy = {
     toMyDeck: "Güvertem’e dön",
     captain: "Kaptan",
     position: "Göreviniz",
-    department: "Bölüm",
+    department: "Departman",
     since: "Yata katıldığınız gün",
     documents: "Kaptanınızın belgeleri",
     noDocuments:

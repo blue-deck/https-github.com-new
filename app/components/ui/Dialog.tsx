@@ -32,7 +32,6 @@ export function Dialog({
   role,
   busy = false,
   unsaved = false,
-  translated = true,
   onClose,
   onSubmit,
 }: {
@@ -51,8 +50,6 @@ export function Dialog({
   /** Something was entered that would be lost: whoever leaves is asked first.
       A button in the footer that gives it up closes the window at once. */
   unsaved?: boolean;
-  /** False when the texts still go through the shared phrase dictionary. */
-  translated?: boolean;
   onClose: () => void;
   onSubmit?: () => void;
 }) {
@@ -132,7 +129,6 @@ export function Dialog({
       className={styles.dialog}
       data-size={size}
       data-placement={placement}
-      data-i18n-ignore={translated || undefined}
       aria-labelledby={`${id}-title`}
       aria-describedby={description ? `${id}-text` : undefined}
       aria-busy={busy || undefined}

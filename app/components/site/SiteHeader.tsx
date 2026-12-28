@@ -76,7 +76,7 @@ export function SiteHeader() {
   }, [isAsking, user]);
 
   return (
-    <header className={styles.header} data-site-header data-i18n-ignore>
+    <header className={styles.header} data-site-header>
       <a className={styles.skip} href="#main-content" onClick={skipToContent}>
         {c.skip}
       </a>

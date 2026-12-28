@@ -4,12 +4,22 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { X } from "lucide-react";
+import { useLanguage } from "../../../../components/LanguageProvider";
 import styles from "./ImoCrewListPreviewDialog.module.css";
 
 const Preview = dynamic(() => import("./ImoCrewListPreview"), {
   ssr: false,
-  loading: () => <div className={styles.loading} role="status">Loading PDF…</div>,
+  loading: () => <Waiting />,
 });
+
+function Waiting() {
+  const { language } = useLanguage();
+  return (
+    <div className={styles.loading} role="status">
+      {language === "tr" ? "PDF yükleniyor…" : "Loading the PDF…"}
+    </div>
+  );
+}
 
 export default function ImoCrewListPreviewDialog({ blob, language, onClose, returnFocusRef }: {
   blob: Blob; language: string; onClose: () => void;
