@@ -1,4 +1,5 @@
 import { isMailedToken } from "../lib/mailedToken";
+import { supabase } from "../lib/supabase";
 
 /** What somebody can do after opening the link from the e-mail. */
 export type Recovery = "ready" | "ask" | "expired" | "unreachable";
@@ -47,7 +48,12 @@ export async function savePassword(password: string): Promise<Saved> {
       cache: "no-store",
     });
     const { ok, status, headers } = response;
-    if (ok) return "saved";
+    if (ok) {
+      // Every session of the account has ended, also one in this browser.
+      // Asked about it, the sign-in program finds out and puts it away.
+      void supabase.auth.getUser().catch(() => undefined);
+      return "saved";
+    }
     if (status === 400) return "weak";
     if (status === 429) {
       wait = Number(headers.get("retry-after")) || 0;

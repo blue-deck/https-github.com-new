@@ -7,7 +7,21 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 const state = "s".repeat(43);
 const tokenHash = "a1".repeat(28);
 const accessToken = "t".repeat(200);
-const file = "app/reset-password/recovery.ts";
+
+/** The browser's side; `looked` counts the looks at the session it has. */
+function recovery(look = async () => ({})) {
+  const did = { looked: 0 };
+  const auth = {
+    getUser() {
+      did.looked += 1;
+      return look();
+    },
+  };
+  const steps = loadModule("app/reset-password/recovery.ts", {
+    "../lib/supabase": { supabase: { auth } },
+  });
+  return Object.assign(did, steps);
+}
 
 /**
  * The server; `answer` is a status, what goes wrong on the way there, or all
@@ -42,7 +56,7 @@ const unused = {
 const plain = { search: "", hash: "" };
 
 test("a link that has proved itself on the way opens the form", async (t) => {
-  const { openRecovery } = loadModule(file);
+  const { openRecovery } = recovery();
   const asked = server(t, 200);
   assert.equal(await openRecovery(proved), "ready");
   assert.deepEqual(asked, [
@@ -51,7 +65,7 @@ test("a link that has proved itself on the way opens the form", async (t) => {
 });
 
 test("a link that is still unused waits for a person", async (t) => {
-  const { confirmRecovery, openRecovery } = loadModule(file);
+  const { confirmRecovery, openRecovery } = recovery();
   const asked = server(t, 200);
   assert.equal(await openRecovery(unused), "ask");
   assert.deepEqual(asked, [], "a mail program that looks in uses nothing up");
@@ -79,7 +93,7 @@ test("the proof in a mail is as long as the sign-in service makes it", () => {
 });
 
 test("without a link only what was proved before counts", async (t) => {
-  const { openRecovery } = loadModule(file);
+  const { openRecovery } = recovery();
   const asked = server(t, 200);
   assert.equal(await openRecovery(plain), "ready");
   assert.deepEqual(asked, [["GET", reset, undefined]]);
@@ -88,7 +102,7 @@ test("without a link only what was proved before counts", async (t) => {
 });
 
 test("a link that says itself that it is over is not sent", async (t) => {
-  const { openRecovery } = loadModule(file);
+  const { openRecovery } = recovery();
   const asked = server(t, 200);
   for (const link of [
     { search: "?error=access_denied", hash: "" },
@@ -100,7 +114,7 @@ test("a link that says itself that it is over is not sent", async (t) => {
 });
 
 test("half a proof or two of them are none", async (t) => {
-  const { openRecovery } = loadModule(file);
+  const { openRecovery } = recovery();
   const asked = server(t, 403);
   for (const link of [
     { ...proved, search: "" },
@@ -117,7 +131,7 @@ test("half a proof or two of them are none", async (t) => {
 });
 
 test("a server that is away is not a link that is over", async (t) => {
-  const { confirmRecovery, openRecovery } = loadModule(file);
+  const { confirmRecovery, openRecovery } = recovery();
   for (const trouble of [503, 429, new TypeError("Failed to fetch")]) {
     server(t, trouble);
     assert.equal(await openRecovery(proved), "unreachable");
@@ -128,7 +142,7 @@ test("a server that is away is not a link that is over", async (t) => {
 });
 
 test("saving says what became of the password", async (t) => {
-  const { savePassword } = loadModule(file);
+  const { savePassword } = recovery();
   const asked = server(t, 200);
   assert.deepEqual(await savePassword("New-Pass-1"), saved("saved"));
   assert.deepEqual(asked, [["POST", reset, { password: "New-Pass-1" }]]);
@@ -149,6 +163,16 @@ test("saving says what became of the password", async (t) => {
     server(t, answer);
     assert.deepEqual(await savePassword("New-Pass-1"), outcome);
   }
+});
+
+test("a session in this browser ends together with the old password", async (t) => {
+  const page = recovery(() => Promise.reject(new Error("no connection")));
+  server(t, 403);
+  await page.savePassword("New-Pass-1");
+  assert.equal(page.looked, 0);
+  server(t, 200);
+  assert.deepEqual(await page.savePassword("New-Pass-1"), saved("saved"));
+  assert.equal(page.looked, 1, "it is asked for and so found to have ended");
 });
 
 /** What `savePassword` says. */

@@ -15,17 +15,20 @@ let user: string | null = null;
  */
 export function signedInUser() {
   if (user === null) {
-    user = readPersistedSupabaseBrowserSession().userId;
+    let latest = readPersistedSupabaseBrowserSession().userId;
+    user = latest;
     supabase.auth.onAuthStateChange((event, session) => {
-      const next = userAfter(event, session);
-      if (next === user) return;
-      if (user && next) {
+      const before = latest;
+      latest = userAfter(event, session);
+      if (latest === before || latest === user) return;
+      if (user && latest) {
         // Everything on this page belongs to the account before. What is still
-        // written here must not end up in the new one.
+        // written here must not end up in the new one. Who has something
+        // unsaved is asked first, once, and can stay to copy it.
         window.location.reload();
         return;
       }
-      user = next;
+      user = latest;
       for (const listener of listeners) listener();
     });
   }

@@ -31,11 +31,26 @@ test("a page never changes from one account to another", (t) => {
   const seen = show(() => useSignedInUser());
   // Somebody else logs in in another window.
   device.signIn(elif);
-  assert.deepEqual(device.visited, ["reload"]);
+  // The same news comes again whenever the window is opened.
+  device.signIn(elif);
+  assert.deepEqual(device.visited, ["reload"], "nobody is asked twice");
   assert.equal(seen.now, mert, "what is on this page is still from before");
   assert.equal(signedInUser(), mert);
   // Loaded anew, it belongs to the new account.
   assert.equal(device.open("app/lib/signedInUser.ts").signedInUser(), elif);
+});
+
+test("a page that was kept open goes on when its account is back", (t) => {
+  const { device, signedInUser } = opened(t);
+  assert.equal(signedInUser(), mert);
+  device.signIn(elif);
+  device.signIn(mert);
+  assert.deepEqual(device.visited, ["reload"]);
+  device.signIn(elif);
+  assert.deepEqual(device.visited, ["reload", "reload"]);
+  // The other one logs out: now nobody is logged in here.
+  device.signIn("");
+  assert.equal(signedInUser(), "");
 });
 
 test("who logs out in another window is logged out here at once", (t) => {
