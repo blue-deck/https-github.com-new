@@ -16,6 +16,7 @@ import { formatCrewExperienceDuration } from "../lib/crewExperience";
 import type { CrewPersonalDetails } from "../lib/crewPersonalDetails";
 import { translatePhrase, type Language } from "../lib/i18n";
 import type { EmployerJobApplicationDetails } from "../lib/jobApplications";
+import { photoInSize, type PhotoSize } from "../lib/photoSizes";
 import { positionLabel } from "../lib/yachtLabels";
 import { AccessibleImageLightbox } from "./AccessibleImageLightbox";
 import cardStyles from "./CrewCandidateCard.module.css";
@@ -111,7 +112,6 @@ export function CrewCandidateCard({
             initials={candidate.initials}
             className={cardStyles.avatar}
             textClassName={cardStyles.initials}
-            mediaSize={256}
             decorative
           />
           <div className={cardStyles.identity}>
@@ -368,7 +368,7 @@ function CrewProfileHead({
               initials={profile.initials}
               className="h-20 w-20 rounded-full border-[3px] border-[#061a33] ring-2 ring-cyan-300/85 ring-offset-2 ring-offset-[#08263d] shadow-[0_18px_38px_-24px_rgba(0,0,0,0.8)] min-[360px]:h-24 min-[360px]:w-24 min-[390px]:h-28 min-[390px]:w-28 sm:h-32 sm:w-32 xl:h-36 xl:w-36"
               textClassName="text-xl sm:text-2xl"
-              mediaSize={320}
+              size="medium"
               eager
             />
 
@@ -473,7 +473,7 @@ function CrewProfileGallery({
       </CardBody>
       {open !== null && photos[open] ? (
         <AccessibleImageLightbox
-          source={candidateMediaSource(photos[open], 1600, 1200)}
+          source={photoInSize(photos[open], "large")}
           imageAlt={`${profile.displayName}, ${c.photo(open + 1, photos.length)}`}
           dialogLabel={`${c.gallery}: ${c.photo(open + 1, photos.length)}`}
           closeLabel={c.closePhoto}
@@ -553,7 +553,7 @@ export function CandidateAvatar({
   initials,
   className,
   textClassName,
-  mediaSize = 420,
+  size = "small",
   decorative = false,
   eager = false,
 }: {
@@ -562,7 +562,7 @@ export function CandidateAvatar({
   initials: string;
   className: string;
   textClassName: string;
-  mediaSize?: number;
+  size?: PhotoSize;
   decorative?: boolean;
   eager?: boolean;
 }) {
@@ -578,12 +578,11 @@ export function CandidateAvatar({
         className={`relative flex shrink-0 overflow-hidden bg-slate-100 ${className}`}
       >
         <img
-          src={candidateMediaSource(profilePhotoUrl, mediaSize, mediaSize)}
+          src={photoInSize(profilePhotoUrl, size)}
           alt={decorative ? "" : `${displayName} profile photo`}
           className="h-full w-full object-cover"
           loading={eager ? "eager" : "lazy"}
           decoding="async"
-          referrerPolicy="no-referrer"
           onError={() => setImageFailed(true)}
         />
       </span>
@@ -633,36 +632,15 @@ function GalleryPhoto({
       aria-haspopup="dialog"
     >
       <img
-        src={candidateMediaSource(source, 720, 540)}
+        src={photoInSize(source, "medium")}
         alt=""
         className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03] motion-reduce:transform-none"
         loading="lazy"
         decoding="async"
-        referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
       />
     </button>
   );
-}
-
-function candidateMediaSource(source: string, width: number, height: number) {
-  if (
-    /^\/api\/employer\/job-posts\/[0-9a-f-]+\/applications\/[0-9a-f-]+\/media\?/i.test(
-      source,
-    ) ||
-    /^\/api\/find-crew\/[a-z0-9_-]+\/media\?/i.test(source)
-  ) {
-    return source;
-  }
-  if (source.startsWith("https://")) return source;
-
-  const search = new URLSearchParams({
-    src: source,
-    w: String(width),
-    h: String(height),
-    fit: "cover",
-  });
-  return `/api/cv-image?${search.toString()}`;
 }
 
 function HeadFact({

@@ -1,5 +1,6 @@
 import type { Language } from "./i18n";
 import { createPdfDocument, pdfFontFamily } from "./pdfFonts";
+import { photoInSize } from "./photoSizes";
 import { saveFile } from "./saveFile";
 
 const labels = {
@@ -125,7 +126,7 @@ export async function downloadChecklistPdfDocument(
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 42;
   const contentWidth = pageWidth - margin * 2;
-  const logo = await loadPdfImage(logoSource, 1200);
+  const logo = await loadPdfImage(logoSource);
   let y = 0;
 
   const drawPageHeader = () => {
@@ -185,7 +186,7 @@ export async function downloadChecklistPdfDocument(
 
     const images: Array<{ label: string; image: PdfImage }> = [];
     for (const source of sources) {
-      const image = await loadPdfImage(source.url, 760);
+      const image = await loadPdfImage(photoInSize(source.url, "medium"));
       if (image) images.push({ label: source.label, image });
     }
 
@@ -357,7 +358,7 @@ export async function downloadYachtLogPdfDocument(
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 42;
   const contentWidth = pageWidth - margin * 2;
-  const logo = await loadPdfImage(logoSource, 1200);
+  const logo = await loadPdfImage(logoSource);
   let y = 0;
 
   const drawHeader = () => {
@@ -434,27 +435,29 @@ export async function downloadYachtLogPdfDocument(
   void saveFile(doc.output("blob"), options.fileName);
 }
 
-async function loadPdfImage(source: string, max = 960): Promise<PdfImage | null> {
+/** A PDF holds JPEG and PNG, so any other photo is drawn anew as a JPEG. */
+async function loadPdfImage(source: string): Promise<PdfImage | null> {
   if (!source) return null;
 
   try {
-    const imageSource = source.startsWith("data:image/")
-      ? source
-      : source.startsWith("/")
-        ? source
-        : `/api/cv-image?src=${encodeURIComponent(source)}&max=${max}&fit=inside`;
-    const response = await fetch(imageSource, { cache: "force-cache" });
+    const response = await fetch(source);
     if (!response.ok) return null;
-    const blob = await response.blob();
-    if (!blob.type.startsWith("image/")) return null;
-    const dataUrl = await blobToDataUrl(blob);
-    if (!dataUrl) return null;
-    const dimensions = await getImageDimensions(dataUrl);
+    const file = await response.blob();
+    if (!file.type.startsWith("image/")) return null;
+    const picture = await createImageBitmap(file);
+    const { width, height } = picture;
+    if (file.type === "image/png") {
+      return { dataUrl: await blobToDataUrl(file), width, height, format: "PNG" };
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext("2d")?.drawImage(picture, 0, 0);
     return {
-      dataUrl,
-      width: dimensions.width,
-      height: dimensions.height,
-      format: dataUrl.startsWith("data:image/png") ? "PNG" : "JPEG",
+      dataUrl: canvas.toDataURL("image/jpeg", 0.86),
+      width,
+      height,
+      format: "JPEG",
     };
   } catch {
     return null;
@@ -462,23 +465,11 @@ async function loadPdfImage(source: string, max = 960): Promise<PdfImage | null>
 }
 
 function blobToDataUrl(blob: Blob) {
-  return new Promise<string>((resolve) => {
+  return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
-    reader.onerror = () => resolve("");
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(blob);
-  });
-}
-
-function getImageDimensions(dataUrl: string) {
-  return new Promise<{ width: number; height: number }>((resolve) => {
-    const image = new Image();
-    image.onload = () => resolve({
-      width: image.naturalWidth || 1,
-      height: image.naturalHeight || 1,
-    });
-    image.onerror = () => resolve({ width: 1, height: 1 });
-    image.src = dataUrl;
   });
 }
 

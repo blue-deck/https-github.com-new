@@ -55,12 +55,3 @@ test("employer database reads consistently hide withdrawn applications", async (
     /create index job_applications_employer_visible_page_idx[\s\S]*where status <> 'withdrawn'/,
   );
 });
-
-test("photos of a withdrawn application are no longer served", async () => {
-  const mediaRoute = await source(
-    "app/api/employer/job-posts/[id]/applications/[applicationId]/media/route.ts",
-  );
-
-  assert.match(mediaRoute, /\.neq\("status", "withdrawn"\)/);
-  assert.match(mediaRoute, /!applicationResult\.data/);
-});

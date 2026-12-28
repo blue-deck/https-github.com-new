@@ -178,7 +178,7 @@ async function renderCv(context, release) {
   const { data, view } = loadModules();
   const cv = await data.loadCrewCvDocument(context, release);
   assert.ok(cv);
-  return renderToStaticMarkup(React.createElement(view.CrewCvDocument, { cv, mediaSource: (source) => source }));
+  return renderToStaticMarkup(React.createElement(view.CrewCvDocument, { cv }));
 }
 
 test("Open CV renders all selected CV records, personal details and usable crew/reference contacts", async () => {
@@ -251,7 +251,7 @@ test("Open CV withholds the date of birth unless the release allows it, and hide
     }, release);
     assert.equal(Object.hasOwn(cv.profile, "date_of_birth"), false);
     assert.equal(JSON.stringify(cv).includes(data.profile.date_of_birth), false);
-    const markup = renderToStaticMarkup(React.createElement(view.CrewCvDocument, { cv, mediaSource: (source) => source }));
+    const markup = renderToStaticMarkup(React.createElement(view.CrewCvDocument, { cv }));
     assert.doesNotMatch(markup, /Date of birth|29 Feb 1996|1996-02-29/);
     assert.match(markup, /Nationality/);
   }

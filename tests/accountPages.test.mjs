@@ -222,16 +222,19 @@ test("after a lost connection the same link can be tried again", async (t) => {
     delete globalThis.window;
   });
   const { react, show } = stage();
-  const { ConfirmLink } = loadModule("app/[lang]/auth/confirm/ConfirmLink.tsx", {
-    react,
-    "next/link": { __esModule: true, default: "a" },
-    "app/components/LanguageProvider.tsx": {
-      useLanguage: () => ({ language: "en" }),
+  const { ConfirmLink } = loadModule(
+    "app/[lang]/auth/confirm/ConfirmLink.tsx",
+    {
+      react,
+      "next/link": { __esModule: true, default: "a" },
+      "app/components/LanguageProvider.tsx": {
+        useLanguage: () => ({ language: "en" }),
+      },
+      "app/[lang]/auth/confirm/emailLink.ts": {
+        confirmLink: async (link) => (asked.push(link), answers.shift()),
+      },
     },
-    "app/[lang]/auth/confirm/emailLink.ts": {
-      confirmLink: async (link) => (asked.push(link), answers.shift()),
-    },
-  });
+  );
   const page = show(() => ConfirmLink());
   const settle = () => new Promise((resolve) => setImmediate(resolve));
   const said = () => page.now.props.children.props.children.props;
@@ -429,7 +432,7 @@ test("a new password asks for the present one and shows the rules", () => {
 
 const photo = (number, onProfile) => ({
   id: `90000000-0000-4000-8000-00000000000${number}`,
-  url: `https://signed.example/${number}.jpg?token=x`,
+  url: `/api/photos/photo-${number}`,
   onProfile,
 });
 

@@ -24,6 +24,7 @@ import {
   type CrewCvDocumentData,
   type CrewCvRow as Row,
 } from "../../../lib/crewCvFormat";
+import { photoInSize } from "../../../lib/photoSizes";
 import { absoluteSiteUrl } from "../../../lib/site";
 
 type LanguageEntry = {
@@ -31,17 +32,16 @@ type LanguageEntry = {
   level: string;
 };
 
+/** Sharp enough on paper, too. */
+function cvPhoto(record: Row, name: string) {
+  return photoInSize(text(record, name), "medium");
+}
+
 // Presentation of the full Crew CV. It only receives data the server released
-// after canViewCrewCv; its photos arrive through mediaSource.
-export function CrewCvDocument({
-  cv,
-  mediaSource,
-}: {
-  cv: CrewCvDocumentData;
-  mediaSource: (source: string) => string;
-}) {
+// after canViewCrewCv.
+export function CrewCvDocument({ cv }: { cv: CrewCvDocumentData }) {
   const { profile, documents, experiences, references } = cv;
-  const profilePhoto = mediaSource(text(profile, "profile_photo_url"));
+  const profilePhoto = cvPhoto(profile, "profile_photo_url");
   const publicCrewId = text(profile, "public_crew_id");
   const name = text(profile, "full_name") || "Crew Member";
   const position = primaryPosition(profile);
@@ -239,7 +239,6 @@ export function CrewCvDocument({
                   experiences={yachtExperiences}
                   references={cleanReferences}
                   kind="yacht"
-                  mediaSource={mediaSource}
                 />
               )}
 
@@ -251,7 +250,6 @@ export function CrewCvDocument({
                   references={cleanReferences}
                   kind="other"
                   indexOffset={yachtExperiences.length}
-                  mediaSource={mediaSource}
                 />
               )}
 
@@ -418,7 +416,6 @@ function PublicExperienceSection({
   references,
   kind,
   indexOffset = 0,
-  mediaSource,
 }: {
   title: string;
   duration: string;
@@ -426,7 +423,6 @@ function PublicExperienceSection({
   references: Row[];
   kind: PublicExperienceKind;
   indexOffset?: number;
-  mediaSource: (source: string) => string;
 }) {
   return (
     <CvSection
@@ -454,9 +450,9 @@ function PublicExperienceSection({
             >
               <div className="bd-cv-experience-grid grid grid-cols-[136px_1fr] items-stretch">
                 <div className="bd-cv-experience-meta h-full border-r border-[#d8e2e6] bg-white p-3">
-                  {mediaSource(text(experience, "photo_url")) ? (
+                  {cvPhoto(experience, "photo_url") ? (
                     <img
-                      src={mediaSource(text(experience, "photo_url"))}
+                      src={cvPhoto(experience, "photo_url")}
                       alt={`${organizationName} ${kind === "yacht" ? "yacht" : "professional"} work experience`}
                       className="h-24 w-full rounded-lg object-cover"
                     />

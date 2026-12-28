@@ -6,6 +6,7 @@ import {
   memberRequest,
   signedInMocks,
 } from "./helpers/loadModule.mjs";
+import { fileBehind } from "./helpers/photos.mjs";
 
 const crew = "10000000-0000-4000-8000-000000000003";
 const somebodyElse = "10000000-0000-4000-8000-000000000009";
@@ -92,17 +93,12 @@ test("a member sees the own photos through private links", async () => {
   );
   assert.equal(response.status, 200);
   assert.match(response.headers.get("cache-control"), /private.*no-store/);
-  assert.deepEqual(await response.json(), {
-    profileId,
-    crewId: "55DF22F1",
-    photos: [
-      {
-        id: photoId,
-        url: `https://signed.example/crew-portfolio/${file}`,
-        onProfile: true,
-      },
-    ],
-  });
+  const { photos: own, ...rest } = await response.json();
+  assert.deepEqual(rest, { profileId, crewId: "55DF22F1" });
+  assert.deepEqual(
+    own.map((photo) => ({ ...photo, url: fileBehind(photo.url) })),
+    [{ id: photoId, url: `crew-portfolio/${file}`, onProfile: true }],
+  );
 });
 
 test("photos belong to crew and captains", async () => {

@@ -53,11 +53,3 @@ export function crewCvRedirectPath(
   if (result.kind === "pricing") return crewCvPricingPath;
   return "";
 }
-
-// Every CV/portal photo is requested with the viewer's session. The avatar is
-// only public while the member is listed in Find Crew.
-export function isPrivateCrewCvMediaUrl(source: string) {
-  return /^\/api\/find-crew\/[^/?#]+\/media\?kind=(avatar|(experience|portfolio)&id=[0-9a-f-]{36})$/i.test(
-    source,
-  );
-}

@@ -11,7 +11,7 @@ import {
 } from "../../lib/checklists";
 import { formatShortDay } from "../../lib/dates";
 import type { Language } from "../../lib/i18n";
-import { steadyLink } from "../../lib/steadyLinks";
+import { photoInSize } from "../../lib/photoSizes";
 import { AccessibleImageLightbox } from "../AccessibleImageLightbox";
 import { useLanguage } from "../LanguageProvider";
 import { Pill, type Tone } from "../ui/Card";
@@ -73,11 +73,11 @@ export function TaskPhotos({ task }: { task: ChecklistTaskRecord }) {
   );
   const photos = [
     {
-      source: steadyLink(task.beforePhoto),
+      source: task.beforePhoto,
       label: tr ? "Örnek fotoğraf" : "Reference",
     },
     {
-      source: steadyLink(task.afterPhoto),
+      source: task.afterPhoto,
       label: tr ? "Kanıt fotoğrafı" : "Proof",
     },
   ].filter((photo) => photo.source);
@@ -100,7 +100,7 @@ export function TaskPhotos({ task }: { task: ChecklistTaskRecord }) {
       ))}
       {open ? (
         <AccessibleImageLightbox
-          source={open.source}
+          source={photoInSize(open.source, "large")}
           imageAlt={`${open.label}: ${task.text}`}
           dialogLabel={open.label}
           closeLabel={tr ? "Kapat" : "Close"}

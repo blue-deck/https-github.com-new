@@ -7,6 +7,7 @@ import {
   createHmac,
   randomBytes,
 } from "node:crypto";
+import { serverKey } from "./serverKeys";
 
 const recoveryStateLifetimeSeconds = 60 * 60;
 const sealedPayloadVersion = "v1";
@@ -181,11 +182,11 @@ function recoveryEncryptionKey() {
     .digest();
 }
 
+/** The secret made for this, or one that comes from the site's own. */
 function recoverySecret() {
   const dedicatedSecret = process.env.AUTH_RECOVERY_STATE_SECRET?.trim() || "";
   if (dedicatedSecret.length >= 43) return dedicatedSecret;
-  if (process.env.NODE_ENV === "production") return "";
-  return process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
+  return serverKey("password recovery")?.toString("base64url") || "";
 }
 
 function normalizeEmail(value: string) {

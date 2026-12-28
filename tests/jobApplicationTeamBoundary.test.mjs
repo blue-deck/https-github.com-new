@@ -60,33 +60,10 @@ test("retained profile snapshots survive crew-profile deletion without exposing 
     server,
     /return isUuid\(member\.memberUserId\) && isUuid\(member\.crewProfileId\)[\s\S]*?\? \[member\.crewProfileId, member\.memberUserId\][\s\S]*?: \[\]/,
   );
-  assert.match(
-    server,
-    /const avatarSource = mediaOwnerIds\.length[\s\S]*?: ""/,
-  );
+  assert.match(server, /crewPhotoLink\(media\.avatar_source, mediaOwnerIds,/);
   assert.match(
     server,
     /const gallerySources = mediaOwnerIds\.length[\s\S]*?: \[\]/,
-  );
-});
-
-test("member identity is signed into every employer media capability", async () => {
-  const [server, primitives] = await Promise.all([
-    source("app/lib/jobApplicationMediaServer.ts"),
-    source("app/lib/jobApplicationMediaPrimitives.ts"),
-  ]);
-
-  assert.match(server, /buildEmployerApplicationMediaUrlWithSecret/);
-  assert.match(server, /verifyEmployerApplicationMediaCapabilityWithSecret/);
-  assert.match(primitives, /const mediaCapabilityVersion = "3"/);
-  assert.match(primitives, /member: normalized\.memberId/);
-  assert.match(
-    primitives,
-    /normalized\.jobPostId,[\s\S]*?normalized\.applicationId,[\s\S]*?normalized\.memberId,[\s\S]*?normalized\.kind/,
-  );
-  assert.match(
-    primitives,
-    /jobPostId,[\s\S]*?applicationId,[\s\S]*?memberId,[\s\S]*?kind,[\s\S]*?revision,[\s\S]*?String\(expiresAt\)/,
   );
 });
 

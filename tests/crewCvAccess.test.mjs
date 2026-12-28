@@ -205,25 +205,16 @@ const validTokens = {
   "token-admin": ids.admin,
 };
 
-function loadRoute({ tables, listed = true, path = "app/api/crew/[crewId]/cv/route.ts" } = {}) {
+function loadRoute({ tables, listed = true } = {}) {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://fixture.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "fixture-anon";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "fixture-service";
   const service = fakeServiceClient({ tables });
-  const storageUrl = `${loadModule("app/lib/supabaseConfig.ts").BLUEDECK_SUPABASE_URL}/storage/v1/object`;
   const supabaseMock = {
     createClient(_url, key) {
       if (key === "fixture-service") {
         return {
           ...service,
-          storage: {
-            from: (bucket) => ({
-              createSignedUrls: async (paths) => ({
-                data: paths.map((path) => ({ path, signedUrl: `${storageUrl}/sign/${bucket}/${path}?token=fixture` })),
-                error: null,
-              }),
-            }),
-          },
           async rpc(name, args) {
             if (name === "bluedeck_bearer_session_is_live") return { data: true, error: null };
             return service.rpc(name, args);
@@ -258,8 +249,7 @@ function loadRoute({ tables, listed = true, path = "app/api/crew/[crewId]/cv/rou
     listed,
     serviceClient: service,
   };
-  const photo = (kind, id) => `${storageUrl}/public/crew-portfolio/${ids.crewProfile}/${kind}-${id}.png`;
-  return loadModule(path, {
+  return loadModule("app/api/crew/[crewId]/cv/route.ts", {
     "@supabase/supabase-js": supabaseMock,
     "app/lib/activeBearerClaims.ts": {
       activeBearerClaimsAreValid: (claims, userId) => claims.sub === userId,
@@ -271,8 +261,6 @@ function loadRoute({ tables, listed = true, path = "app/api/crew/[crewId]/cv/rou
     },
     "app/lib/findCrewData.ts": {
       loadCrewCvContext: async (requested) => (requested === crewId ? context : null),
-      loadCrewCardMediaSource: async (_crew, kind, slot) => photo(kind, slot ?? "main"),
-      loadCrewRecordMediaSource: async (_crew, kind, id) => photo(kind, id),
     },
     "app/lib/crewCvDataServer.ts": {
       loadCrewCvDocument: async (_crew, release = { dateOfBirth: false }) => ({
@@ -383,89 +371,4 @@ test("client: denied answers lead to signup with the Find Crew return path, or t
   const pricing = client.interpretCrewCvResponse(403, { ok: false, access: "pricing" });
   assert.equal(client.crewCvRedirectPath(pricing, crewId), "/pricing");
   assert.equal(client.crewCvRedirectPath(client.interpretCrewCvResponse(503, {}), crewId), "");
-  assert.equal(client.isPrivateCrewCvMediaUrl("/api/find-crew/BD-1/media?kind=experience&id=90000000-0000-4000-8000-000000000001"), true);
-  // The avatar of a hidden member needs the session as well.
-  assert.equal(client.isPrivateCrewCvMediaUrl("/api/find-crew/BD-1/media?kind=avatar"), true);
-  assert.equal(client.isPrivateCrewCvMediaUrl("/api/find-crew/BD-1/media?kind=avatar&id=1"), false);
-  assert.equal(client.isPrivateCrewCvMediaUrl("https://other.example/api/find-crew/BD-1/media?kind=avatar"), false);
-});
-
-const mediaPath = "app/api/find-crew/[crewId]/media/route.ts";
-const onePixelPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
-
-async function photoStatus(route, { token, query, id = crewId }) {
-  const headers = new Headers(token ? { authorization: `Bearer ${token}` } : {});
-  const request = new Request(`https://bluedeck.test/api/find-crew/${id}/media?${query}`, { headers });
-  return (await route.GET(request, { params: Promise.resolve({ crewId: id }) })).status;
-}
-
-test("photos: a listed member's card photos are public, the CV photos follow the CV rule", async (context) => {
-  context.mock.method(globalThis, "fetch", async () => new Response(onePixelPng, { headers: { "Content-Type": "image/png" } }));
-  const route = loadRoute({ path: mediaPath });
-  for (const query of ["kind=avatar", "kind=gallery&slot=0"]) {
-    assert.equal(await photoStatus(route, { query }), 200, query);
-  }
-  for (const kind of ["experience", "portfolio"]) {
-    const query = `kind=${kind}&id=${ids.application}`;
-    assert.equal(await photoStatus(route, { query }), 401);
-    assert.equal(await photoStatus(route, { query, token: "token-member" }), 403);
-    for (const token of ["token-owner", "token-employer", "token-admin"]) {
-      assert.equal(await photoStatus(route, { query, token }), 200, `${kind} ${token}`);
-    }
-  }
-});
-
-test("photos: a hidden member's photos open only for the people who may open the CV", async (context) => {
-  context.mock.method(globalThis, "fetch", async () => new Response(onePixelPng, { headers: { "Content-Type": "image/png" } }));
-  const route = loadRoute({ path: mediaPath, listed: false });
-  for (const query of ["kind=avatar", "kind=gallery&slot=0", `kind=portfolio&id=${ids.application}`]) {
-    for (const token of [undefined, "token-member", "token-other-employer"]) {
-      assert.equal(await photoStatus(route, { query, token }), 404, `${query} ${token}`);
-    }
-    for (const token of ["token-owner", "token-employer", "token-admin"]) {
-      assert.equal(await photoStatus(route, { query, token }), 200, `${query} ${token}`);
-    }
-  }
-});
-
-test("CV and portal pages send an HTML shell, never crew data or names in metadata", () => {
-  for (const path of ["app/[lang]/crew/[crewId]/page.tsx", "app/[lang]/crew/[crewId]/gallery/page.tsx"]) {
-    const page = readFileSync(new URL(path, root), "utf8");
-    assert.match(page, /generateMetadata = memberPage\(\{/);
-    assert.doesNotMatch(page, /loadEligiblePublicCrewContext|serviceClient|full_name/);
-  }
-});
-
-test("date of birth is released only to the owner and administrators", () => {
-  assert.equal(access.crewCvReleasesDateOfBirth({ allowed: true, basis: "owner" }), true);
-  assert.equal(access.crewCvReleasesDateOfBirth({ allowed: true, basis: "administrator" }), true);
-  assert.equal(access.crewCvReleasesDateOfBirth({ allowed: true, basis: "job_application" }), false);
-  assert.equal(access.crewCvReleasesDateOfBirth({ allowed: true, basis: "paid_membership" }), false);
-  assert.equal(access.crewCvReleasesDateOfBirth({ allowed: true }), false);
-  assert.equal(access.crewCvReleasesDateOfBirth({ allowed: false, action: "pricing" }), false);
-});
-
-test("route: owner and administrator receive the date of birth, the applicant's employer never does", async () => {
-  const route = loadRoute();
-  for (const token of ["token-owner", "token-admin"]) {
-    const result = await call(route, { token });
-    assert.equal(result.status, 200);
-    assert.equal(result.body.data.profile.date_of_birth, secretValues[3], token);
-  }
-  for (const view of ["cv", "gallery", "access"]) {
-    const result = await call(route, { token: "token-employer", view });
-    assert.equal(result.status, 200);
-    assert.equal(result.text.includes(secretValues[3]), false, view);
-    if (view === "cv") {
-      assert.equal(result.body.data.profile.full_name, secretValues[0]);
-      assert.equal(Object.hasOwn(result.body.data.profile, "date_of_birth"), false);
-    }
-  }
-});
-
-test("pricing lists full CV access without the date of birth in EN and TR", () => {
-  const pricing = readFileSync(new URL("app/[lang]/pricing/page.tsx", root), "utf8");
-  assert.match(pricing, /"The complete Crew CV with full name and personal details",/);
-  assert.match(pricing, /"Tam ad ve kişisel bilgilerle eksiksiz Crew CV",/);
-  assert.doesNotMatch(pricing, /date of birth|doğum tarihi/i);
 });

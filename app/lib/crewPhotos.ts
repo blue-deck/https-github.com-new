@@ -1,7 +1,7 @@
 /** A photo of a crew member, as its owner sees it. */
 export type CrewPhoto = {
   id: string;
-  /** A private address that works for an hour; empty if the file is lost. */
+  /** A private link that works for about a day. */
   url: string;
   /** On the profile everybody can see, otherwise only in the CV gallery. */
   onProfile: boolean;

@@ -18,7 +18,6 @@ import { crewPortfolioBucket } from "../../lib/crewPortfolioStorage";
 import { notify } from "../../lib/feedback";
 import { translatePhrase } from "../../lib/i18n";
 import { memberApi, memberApiMessage, useMemberData } from "../../lib/memberApi";
-import { steadyLink } from "../../lib/steadyLinks";
 import { createSafeStoragePath } from "../../lib/storage";
 import { FileUploadError, useStoredFiles } from "../../lib/storedFiles";
 import { PhotoDialog } from "./PhotoDialog";
@@ -223,7 +222,7 @@ function PhotoGrid({
             aria-label={label(photo)}
             onClick={() => onOpen(photo.id)}
           >
-            <Photo link={photo.url && steadyLink(photo.url)} lazy>
+            <Photo link={photo.url} size="medium" lazy>
               <span>{lost}</span>
             </Photo>
           </button>

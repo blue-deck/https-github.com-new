@@ -14,7 +14,7 @@ import {
   memberRateLimit,
   type MemberRequest,
 } from "./memberRequestServer";
-import { signCrewPortfolioReferences } from "./signedLinksServer";
+import { crewPhotoLink } from "./photoLinksServer";
 import { noteFailure } from "./siteErrorsServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 
@@ -73,18 +73,12 @@ export async function loadCrewPhotos(
     .order("id", { ascending: true })
     .limit(200);
   if (error) throw error;
-  const urls = await signCrewPortfolioReferences(
-    service,
-    data.map((photo) => photo.image_url),
-    [profile.id, userId],
-    resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL),
-  );
   return {
     profileId: profile.id,
     crewId: profile.crewId,
-    photos: data.map((photo, index) => ({
+    photos: data.map((photo) => ({
       id: photo.id as string,
-      url: urls[index],
+      url: crewPhotoLink(photo.image_url, [profile.id, userId]),
       onProfile: photo.show_on_profile === true,
     })),
   };

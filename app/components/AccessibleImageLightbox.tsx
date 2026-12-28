@@ -106,7 +106,6 @@ export function AccessibleImageLightbox({
           alt={imageAlt}
           className="max-h-[82vh] w-full rounded-[18px] object-contain sm:rounded-[22px]"
           decoding="async"
-          referrerPolicy="no-referrer"
         />
       </div>
     </div>

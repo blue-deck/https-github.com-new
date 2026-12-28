@@ -10,9 +10,7 @@ import {
   isMarketplaceAccountRole,
   type MarketplaceAccountRole,
 } from "./marketplaceCapabilities";
-import { signCrewPortfolioReference } from "./signedLinksServer";
 import { noteFailure } from "./siteErrorsServer";
-import { resolveSupabaseUrl } from "./supabaseConfig";
 
 export type OpenedAccount = {
   role: MarketplaceAccountRole;
@@ -56,20 +54,6 @@ export async function openAccount(
     profileHidden: data.profileHidden === true,
     blocksPeople: data.blocksPeople === true,
   };
-}
-
-/** A private address of the own photo that works for an hour. */
-export function signOwnPhoto(
-  service: SupabaseClient,
-  photo: string,
-  ownerIds: readonly string[],
-) {
-  return signCrewPortfolioReference(
-    service,
-    photo,
-    ownerIds,
-    resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL),
-  );
 }
 
 export async function loadAccountSettings(

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AccessibleImageLightbox } from "../../../../components/AccessibleImageLightbox";
+import { photoInSize } from "../../../../lib/photoSizes";
 
 export type PublicGalleryPhoto = {
   id: string;
@@ -28,7 +29,6 @@ export function PublicCrewGallery({
       >
         {photos.map((photo, index) => (
           <li key={photo.id || index}>
-            {photo.imageUrl ? (
             <button
               type="button"
               onClick={() => setActivePhoto({ photo, index })}
@@ -37,17 +37,13 @@ export function PublicCrewGallery({
               aria-haspopup="dialog"
             >
               <img
-                src={photo.imageUrl}
+                src={photoInSize(photo.imageUrl, "medium")}
                 alt={`${crewName} yacht work gallery photo ${index + 1} of ${photos.length}`}
                 className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.035]"
                 loading="lazy"
                 decoding="async"
-                referrerPolicy="no-referrer"
               />
             </button>
-            ) : (
-              <div className="aspect-square w-full animate-pulse bg-[#edf5f7]" aria-hidden="true" />
-            )}
           </li>
         ))}
       </ul>
@@ -64,7 +60,7 @@ export function PublicCrewGallery({
 
       {activePhoto ? (
         <AccessibleImageLightbox
-          source={activePhoto.photo.imageUrl}
+          source={photoInSize(activePhoto.photo.imageUrl, "large")}
           imageAlt={`${crewName} yacht work gallery photo ${activePhoto.index + 1} of ${photos.length}`}
           dialogLabel={`${crewName} photo ${activePhoto.index + 1} of ${photos.length}`}
           closeLabel="Close photo preview"

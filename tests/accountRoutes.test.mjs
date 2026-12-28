@@ -6,6 +6,7 @@ import {
   memberRequest,
   signedInMocks,
 } from "./helpers/loadModule.mjs";
+import { fileBehind } from "./helpers/photos.mjs";
 
 const member = "11111111-1111-4111-8111-111111111111";
 const stranger = "22222222-2222-4222-8222-222222222222";
@@ -90,18 +91,21 @@ const abilities = async (answers, account) => {
   assert.deepEqual(api.database.rpcs, [
     { name: "bluedeck_open_account", args: { p_user_id: member } },
   ]);
-  return response.json();
+  return withPhotoFile(await response.json());
 };
 
-/** A private address of a stored photo that works for a while. */
-const photoAddress = (path) => `https://signed.example/crew-portfolio/${path}`;
+/** An answer with the file its link to a photo stands for. */
+const withPhotoFile = ({ photo, ...answer }) => ({
+  ...answer,
+  photo: photo && fileBehind(photo),
+});
 
 test("an account may do what its type allows", async () => {
   assert.deepEqual(await abilities(opened()), {
     ok: true,
     name: "Elif Kaya",
     email: "member@example.invalid",
-    photo: photoAddress(`${member}/dashboard-1.jpg`),
+    photo: `crew-portfolio/${member}/dashboard-1.jpg`,
     isAdmin: false,
     role: "crew",
     position: "Deckhand",
@@ -136,7 +140,7 @@ test("every page knows whose account this is", async () => {
     opened({ name: null, photo: `${profile}/portrait.jpg` }),
   );
   assert.equal(older.name, "");
-  assert.equal(older.photo, photoAddress(`${profile}/portrait.jpg`));
+  assert.equal(older.photo, `crew-portfolio/${profile}/portrait.jpg`);
 
   // Neither a missing photo nor somebody else's is shown.
   for (const photo of [null, "", `${stranger}/portrait.jpg`, "../x.jpg"]) {
@@ -156,9 +160,9 @@ test("a new photo takes the place of the one before", async () => {
   const path = `${member}/dashboard-2.jpg`;
   const response = await change(api, path);
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), {
+  assert.deepEqual(withPhotoFile(await response.json()), {
     ok: true,
-    photo: photoAddress(path),
+    photo: `crew-portfolio/${path}`,
   });
 
   const removed = await api.DELETE(memberRequest("DELETE", { userId: member }));

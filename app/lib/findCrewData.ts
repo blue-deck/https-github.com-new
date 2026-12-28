@@ -52,13 +52,12 @@ import type { CrewPersonalDetails } from "./crewPersonalDetails";
 import { profilePhotoLimit } from "./crewPhotos";
 import { translatePhrase } from "./i18n";
 import { canUseCrewWorkspace } from "./marketplaceCapabilities";
+import { crewPhotoLink, photoLink } from "./photoLinksServer";
 import {
   getPublicCrewDiscoverySettings,
   normalizePublicCrewId,
-  publicCrewMediaUrl,
   publicStructuredProfileField,
   publicStructuredStringArray,
-  safeOwnedPublicMediaUrl,
   selectOwnedPublicCrewGallerySources,
 } from "./publicCrewSafety";
 import { hasWords, searchWords } from "./searchText";
@@ -932,8 +931,8 @@ async function loadDiscoverableCrewProfile(
       name: identitySafeProfileField(item.name, profileIdentity, 80),
       level: identitySafeProfileField(item.level, profileIdentity, 80),
     })),
-    galleryPhotos: gallerySources.map((_source, slot) =>
-      publicCrewMediaUrl(preview.crewId, "gallery", slot),
+    galleryPhotos: gallerySources.map((path) =>
+      photoLink("crew-portfolio", path, { open: true }),
     ),
     referenceCount: countExperienceReferences(
       experiences,
@@ -1028,94 +1027,6 @@ export async function loadCrewCvContext(
     listed: isCrewVisibleInDirectory(discovery) && takenDown.data !== true,
     serviceClient,
   };
-}
-
-export async function loadCrewCardMediaSource(
-  context: EligiblePublicCrewContext,
-  kind: "avatar" | "gallery",
-  slot: number | null,
-) {
-  if (
-    (kind === "avatar" && slot !== null) ||
-    (kind === "gallery" &&
-      (slot === null ||
-        !Number.isSafeInteger(slot) ||
-        slot < 0 ||
-        slot > 3))
-  ) {
-    return "";
-  }
-
-  const mediaProfile = crewMediaProfile(context);
-  if (!mediaProfile) return "";
-  if (kind === "avatar") return mediaProfile.avatarSource;
-
-  const selected = await loadCrewCardGallerySources(
-    context.serviceClient,
-    mediaProfile.profileId,
-    mediaProfile.userId,
-  );
-  return slot === null ? "" : selected[slot] || "";
-}
-
-export async function loadCrewRecordMediaSource(
-  context: EligiblePublicCrewContext,
-  kind: "experience" | "portfolio",
-  mediaId: string,
-) {
-  if (!isUuid(mediaId)) return "";
-
-  const mediaProfile = crewMediaProfile(context);
-  if (!mediaProfile) return "";
-
-  const table = kind === "experience" ? "crew_experiences" : "crew_portfolio_photos";
-  const column = kind === "experience" ? "photo_url" : "image_url";
-  const { data, error } = await context.serviceClient
-    .from(table)
-    .select(column)
-    .eq("id", mediaId)
-    .eq("crew_profile_id", mediaProfile.profileId)
-    .maybeSingle();
-  if (error || !data) return "";
-
-  return safeOwnedPublicMediaUrl(
-    (data as unknown as Record<string, unknown>)[column],
-    [
-    mediaProfile.profileId,
-    mediaProfile.userId,
-    ],
-  );
-}
-
-function crewMediaProfile(context: EligiblePublicCrewContext) {
-  const row = context.profile;
-
-  const profileId = text(row.id);
-  if (!isUuid(profileId)) return null;
-  return {
-    profileId,
-    userId: text(row.user_id),
-    avatarSource: safeOwnedPublicMediaUrl(row.profile_photo_url, [
-      profileId,
-      row.user_id,
-    ]),
-  };
-}
-
-async function loadCrewCardGallerySources(
-  serviceClient: SupabaseClient,
-  profileId: string,
-  userId: string,
-) {
-  if (!isUuid(profileId) || !isUuid(userId)) return [];
-
-  const { data, error } = await loadProfilePhotos(serviceClient, profileId);
-  if (error) {
-    noteFailure("find-crew", "photos_not_loaded", error);
-    throw new Error("find_crew_media_unavailable");
-  }
-
-  return selectOwnedPublicCrewGallerySources(data || [], [profileId, userId]);
 }
 
 /** The photos on the public profile, in the order the member gave them. */
@@ -1225,12 +1136,11 @@ function toDiscoverableCrewPreview(
     crewId,
     displayName: maskedPersonName(rawName),
     initials: personInitials(rawName),
-    profilePhotoUrl: safeOwnedPublicMediaUrl(row.profile_photo_url, [
-      row.id,
-      row.user_id,
-    ])
-      ? publicCrewMediaUrl(crewId, "avatar")
-      : "",
+    profilePhotoUrl: crewPhotoLink(
+      row.profile_photo_url,
+      [row.id, row.user_id],
+      { open: true },
+    ),
     currentPosition,
     seekingPositions: identitySafeStringArray(
       row.seeking_positions,

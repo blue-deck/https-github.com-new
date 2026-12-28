@@ -6,6 +6,7 @@ import {
   memberRequest,
   signedInMocks,
 } from "./helpers/loadModule.mjs";
+import { fileBehind } from "./helpers/photos.mjs";
 
 const captain = "10000000-0000-4000-8000-000000000001";
 const crew = "10000000-0000-4000-8000-000000000003";
@@ -183,8 +184,8 @@ test("finished lists come without their tasks, and a few complete ones on reques
   const complete = await ask(scene(rows), `?ids=${chosen.toUpperCase()}`);
   assert.deepEqual(ids(complete.checklists), [list(1), list(2)]);
   assert.equal(
-    complete.checklists[0].tasks[0].beforePhoto,
-    `https://signed.example/task-photos/${yachtId}/1/before.jpg`,
+    fileBehind(complete.checklists[0].tasks[0].beforePhoto),
+    `task-photos/${yachtId}/1/before.jpg`,
   );
 
   const eleven = Array.from({ length: 11 }, (_, index) => list(index)).join(

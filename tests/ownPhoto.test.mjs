@@ -5,7 +5,7 @@ import { stage } from "./helpers/hooks.mjs";
 import { loadModule } from "./helpers/loadModule.mjs";
 
 const { userId, person } = signedIn("crew");
-const link = "https://signed.example/crew-portfolio/me/dashboard-1.jpg?token=1";
+const link = "/api/photos/my-photo";
 const withPhoto = { ...person, photo: link };
 
 /**
@@ -166,7 +166,7 @@ test("the photo, the initials or nothing yet", () => {
     drawing().draw("app/components/PersonPhoto.tsx", "PersonPhoto", {
       person: shown,
     });
-  assert.match(draw(withPhoto), /<img src="https:\/\/signed\.example/);
+  assert.match(draw(withPhoto), /<img src="\/api\/photos\/my-photo\?size=small"/);
   assert.equal(readable(draw(person)), "EK");
   assert.equal(readable(draw({ ...person, name: "" })), "M");
   assert.equal(readable(draw(null)), "");

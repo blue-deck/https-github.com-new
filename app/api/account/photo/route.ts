@@ -1,4 +1,4 @@
-import { logAccountFailure, signOwnPhoto } from "../../../lib/accountServer";
+import { logAccountFailure } from "../../../lib/accountServer";
 import {
   apiFailure,
   authenticateMember,
@@ -6,6 +6,7 @@ import {
   readMemberJson,
   type MemberRequest,
 } from "../../../lib/memberRequestServer";
+import { crewPhotoLink } from "../../../lib/photoLinksServer";
 import { privateNextResponse } from "../../../lib/privateApiResponse";
 
 export const dynamic = "force-dynamic";
@@ -46,6 +47,6 @@ async function changePhoto({ service, user }: MemberRequest, path: string) {
   }
   return privateNextResponse.json({
     ok: true,
-    photo: await signOwnPhoto(service, path, [user.id]),
+    photo: crewPhotoLink(path, [user.id]),
   });
 }

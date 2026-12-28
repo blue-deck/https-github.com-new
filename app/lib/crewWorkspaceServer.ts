@@ -172,9 +172,9 @@ export async function loadCrewYachts(
   if (documents.error) throw documents.error;
 
   const rows = (yachts.data || []) as unknown as OwnedYacht[];
-  const [cards, captains] = await Promise.all([
-    yachtCards(service, rows),
-    loadAccountNames(service, [...new Set(rows.map((row) => row.owner_id))]),
+  const cards = yachtCards(rows);
+  const captains = await loadAccountNames(service, [
+    ...new Set(rows.map((row) => row.owner_id)),
   ]);
   return memberships.flatMap((membership) => {
     const yachtId = text(membership.yacht_id);

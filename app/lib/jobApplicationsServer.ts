@@ -33,10 +33,6 @@ import {
   type OwnJobApplication,
 } from "./jobApplications";
 import {
-  buildEmployerApplicationMediaUrl,
-  employerApplicationMediaRevision,
-} from "./jobApplicationMediaServer";
-import {
   applicantAvailabilityStatus,
   isCrewVisibleInDirectory,
   parseCrewDiscoverySettings,
@@ -48,12 +44,11 @@ import {
 } from "./jobPosts";
 import {
   normalizePublicCrewId,
-  publicCrewMediaUrl,
   publicStructuredProfileField,
   publicStructuredStringArray,
-  safeOwnedPublicMediaUrl,
   selectOwnedPublicCrewGallerySources,
 } from "./publicCrewSafety";
+import { crewPhotoLink, photoLink } from "./photoLinksServer";
 import { readLimitedJsonObjectDetailed } from "./requestBodyServer";
 import { noteFailure } from "./siteErrorsServer";
 
@@ -389,12 +384,7 @@ export async function loadApplicationCandidateDetails(
     publicStructuredStringArray(profile.current_positions, 1, 120)[0] ||
     publicStructuredProfileField(profile.current_position, 120) ||
     member.memberPosition;
-  const capturedAt = databaseTimestamp(snapshot?.captured_at);
   const mediaOwnerIds = applicationMemberMediaOwnerIds(member);
-  const avatarSource = mediaOwnerIds.length
-    ? safeOwnedPublicMediaUrl(media.avatar_source, mediaOwnerIds)
-    : "";
-  const avatarRevision = employerApplicationMediaRevision(capturedAt, avatarSource);
   const gallerySources = mediaOwnerIds.length
     ? selectOwnedPublicCrewGallerySources(
         recordArray(media.gallery),
@@ -413,15 +403,7 @@ export async function loadApplicationCandidateDetails(
         initials: personInitials(member.memberName),
         profilePhotoUrl: publicOverlay
           ? publicOverlay.profilePhotoUrl
-          : avatarSource && avatarRevision
-            ? buildEmployerApplicationMediaUrl({
-                jobPostId: member.jobPostId,
-                applicationId,
-                memberId: member.id,
-                kind: "avatar",
-                revision: avatarRevision,
-              })
-            : "",
+          : crewPhotoLink(media.avatar_source, mediaOwnerIds, { brief: true }),
         currentPosition,
         nationality: publicStructuredProfileField(profile.nationality, 80),
         location: publicStructuredProfileField(profile.location, 120),
@@ -461,24 +443,9 @@ export async function loadApplicationCandidateDetails(
         languages: publicCandidateLanguageEntries(profile.languages),
         galleryPhotos: publicOverlay
           ? publicOverlay.galleryPhotos
-          : gallerySources
-              .map((source, slot) => {
-                const revision = employerApplicationMediaRevision(
-                  capturedAt,
-                  source,
-                );
-                return revision
-                  ? buildEmployerApplicationMediaUrl({
-                      jobPostId: member.jobPostId,
-                      applicationId,
-                      memberId: member.id,
-                      kind: "gallery",
-                      slot,
-                      revision,
-                    })
-                  : "";
-              })
-              .filter(Boolean),
+          : gallerySources.map((path) =>
+              photoLink("crew-portfolio", path, { brief: true }),
+            ),
         referenceCount: safeCandidateCount(
           typeof candidate.reference_count === "number"
             ? candidate.reference_count
@@ -813,15 +780,6 @@ function employerMemberFromSnapshot(
     ? publicOverlay
     : undefined;
   const completionPercent = calculateCrewProfileCompletion({ profile, experiences });
-  const mediaOwnerIds = applicationMemberMediaOwnerIds(member);
-  const avatarSource =
-    snapshot && mediaOwnerIds.length
-      ? safeOwnedPublicMediaUrl(media.avatar_source, mediaOwnerIds)
-      : "";
-  const avatarRevision = employerApplicationMediaRevision(
-    snapshot?.captured_at || "",
-    avatarSource,
-  );
 
   return {
     id: member.id,
@@ -832,15 +790,11 @@ function employerMemberFromSnapshot(
       initials: personInitials(member.memberName),
       profilePhotoUrl: visiblePublicOverlay
         ? visiblePublicOverlay.profilePhotoUrl
-        : avatarSource && avatarRevision
-          ? buildEmployerApplicationMediaUrl({
-              jobPostId: member.jobPostId,
-              applicationId: member.applicationId,
-              memberId: member.id,
-              kind: "avatar",
-              revision: avatarRevision,
-            })
-          : "",
+        : crewPhotoLink(
+            media.avatar_source,
+            applicationMemberMediaOwnerIds(member),
+            { brief: true },
+          ),
       currentPosition:
         publicStructuredStringArray(profile.current_positions, 1, 120)[0] ||
         publicStructuredProfileField(profile.current_position, 120) ||
@@ -947,10 +901,6 @@ async function loadPublicCrewMediaOverlays(
     }
 
     const mediaOwnerIds = [profileId, userId];
-    const avatarSource = safeOwnedPublicMediaUrl(
-      value.avatar_source,
-      mediaOwnerIds,
-    );
     const gallerySources = includeGallery
       ? selectOwnedPublicCrewGallerySources(
           recordArray(value.gallery),
@@ -962,12 +912,12 @@ async function loadPublicCrewMediaOverlays(
       profileId,
       crewId,
       userId,
-      profilePhotoUrl: avatarSource
-        ? publicCrewMediaUrl(crewId, "avatar")
-        : "",
-      galleryPhotos: gallerySources
-        .map((_source, slot) => publicCrewMediaUrl(crewId, "gallery", slot))
-        .filter(Boolean),
+      profilePhotoUrl: crewPhotoLink(value.avatar_source, mediaOwnerIds, {
+        open: true,
+      }),
+      galleryPhotos: gallerySources.map((path) =>
+        photoLink("crew-portfolio", path, { open: true }),
+      ),
     });
   }
 
