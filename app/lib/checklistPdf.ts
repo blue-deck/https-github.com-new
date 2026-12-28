@@ -1,7 +1,7 @@
 import type { ChecklistRecord } from "./checklists";
 import { localDay } from "./checklists";
 import { formatMonth } from "./dates";
-import type { Language } from "./i18n";
+import type { Language } from "./languages";
 import { departmentLabel } from "./yachtLabels";
 
 const texts = {

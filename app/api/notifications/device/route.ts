@@ -1,4 +1,4 @@
-import { isLanguage } from "../../../lib/i18n";
+import { isLanguage } from "../../../lib/languages";
 import {
   apiFailure,
   authenticateMember,

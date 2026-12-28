@@ -19,8 +19,8 @@ import { Stack } from "../../../components/ui/Page";
 import { Loading, Note } from "../../../components/ui/State";
 import { useAccountAccess } from "../../../lib/accountAccess";
 import { formatMoment } from "../../../lib/dates";
+import { failureText } from "../../../lib/failureText";
 import { notify } from "../../../lib/feedback";
-import { translatePhrase } from "../../../lib/i18n";
 import {
   canWithdrawJobApplication,
   type OwnJobApplication,
@@ -28,7 +28,6 @@ import {
 import { applicantApplicationLabel } from "../../../lib/jobLabels";
 import {
   memberApi,
-  memberApiMessage,
   refreshMemberData,
   useMemberData,
 } from "../../../lib/memberApi";
@@ -322,7 +321,7 @@ function ApplicationForm({
       notify.success(c.sent);
       refreshMemberData(address, "/api/applications");
     } catch (failure) {
-      setProblem(translatePhrase(memberApiMessage(failure), language));
+      setProblem(failureText(failure, language));
       setSending(false);
     }
   }

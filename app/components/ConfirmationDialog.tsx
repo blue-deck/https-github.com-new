@@ -29,7 +29,6 @@ export function ConfirmationDialog({
       title={title}
       description={message}
       busy={pending}
-      translated={false}
       onClose={onCancel}
       footer={
         <>

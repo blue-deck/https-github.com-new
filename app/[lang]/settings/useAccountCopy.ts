@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLanguage } from "../../components/LanguageProvider";
 import { memberApi, memberApiMessage } from "../../lib/memberApi";
+import { offerReload } from "../../lib/missingPart";
 import { saveFile } from "../../lib/saveFile";
 
 export type AccountCopyState =
@@ -34,7 +35,8 @@ export function useAccountCopy() {
       );
       setState({ step: "ready", ...packed });
     } catch (error) {
-      setState({ step: "failed", message: memberApiMessage(error) });
+      if (offerReload(error)) setState({ step: "idle" });
+      else setState({ step: "failed", message: memberApiMessage(error) });
     }
   }
 

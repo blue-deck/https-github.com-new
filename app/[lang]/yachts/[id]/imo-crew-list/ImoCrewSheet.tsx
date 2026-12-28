@@ -16,7 +16,7 @@ import {
   type RefObject,
 } from "react";
 import { DateTextField } from "../../../../components/DateTextField";
-import type { Language } from "../../../../lib/i18n";
+import type { Language } from "../../../../lib/languages";
 import {
   cleanImoField,
   IMO_CREW_LIST_MAX_FIELD_LENGTH,

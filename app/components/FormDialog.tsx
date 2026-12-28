@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { failureText } from "../lib/failureText";
 import { confirmAction, notify } from "../lib/feedback";
-import { translatePhrase } from "../lib/i18n";
-import { memberApiMessage } from "../lib/memberApi";
 import { useLanguage } from "./LanguageProvider";
 import { Button } from "./ui/Button";
 import { Dialog } from "./ui/Dialog";
@@ -125,9 +124,7 @@ export function FormDialog<Form extends object>({
       notify.success(done);
       onClose();
     } catch (error) {
-      setFailure(
-        explain?.(error) || translatePhrase(memberApiMessage(error), language),
-      );
+      setFailure(explain?.(error) || failureText(error, language));
       setBusy(null);
     }
   }

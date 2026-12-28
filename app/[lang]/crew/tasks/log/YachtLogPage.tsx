@@ -13,7 +13,11 @@ import { useLanguage } from "../../../../components/LanguageProvider";
 import { Button } from "../../../../components/ui/Button";
 import { Card, Row, Rows } from "../../../../components/ui/Card";
 import { Page, PageHeader, Stack } from "../../../../components/ui/Page";
-import { EmptyState, ErrorState, Loading } from "../../../../components/ui/State";
+import {
+  EmptyState,
+  ErrorState,
+  Loading,
+} from "../../../../components/ui/State";
 import { useShowMore } from "../../../../components/ui/useShowMore";
 import { localDay, type FinishedChecklist } from "../../../../lib/checklists";
 import { crewLog, type CrewLogEntry } from "../../../../lib/crewLog";
@@ -21,6 +25,7 @@ import type { CrewWorkspace } from "../../../../lib/crewWorkspace";
 import { formatDay, formatMoment } from "../../../../lib/dates";
 import { notify } from "../../../../lib/feedback";
 import { useMemberData } from "../../../../lib/memberApi";
+import { offerReload } from "../../../../lib/missingPart";
 
 const copy = {
   en: {
@@ -92,8 +97,8 @@ export function YachtLogPage() {
         crewName: workspace.name,
         fileName: `bluedeck-${c.file}-${localDay()}.pdf`,
       });
-    } catch {
-      notify.error(c.failed);
+    } catch (error) {
+      if (!offerReload(error)) notify.error(c.failed);
     } finally {
       setSaving(false);
     }

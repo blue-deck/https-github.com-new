@@ -24,15 +24,11 @@ import {
   type ReportOutcome,
 } from "../../../lib/adminReports";
 import { formatMoment } from "../../../lib/dates";
+import { failureText } from "../../../lib/failureText";
 import { confirmAction, notify } from "../../../lib/feedback";
-import { translatePhrase } from "../../../lib/i18n";
 import { formatJobListingNumber } from "../../../lib/jobPosts";
 import { isMarketplaceAccountRole } from "../../../lib/marketplaceCapabilities";
-import {
-  memberApi,
-  memberApiMessage,
-  refreshMemberData,
-} from "../../../lib/memberApi";
+import { memberApi, refreshMemberData } from "../../../lib/memberApi";
 import {
   reportReasonLabel,
   reportSubjectLabel,
@@ -203,7 +199,7 @@ export function ReportDecisionDialog({
       refreshMemberData(address);
       onClose();
     } catch (error) {
-      setProblem(translatePhrase(memberApiMessage(error), language));
+      setProblem(failureText(error, language));
       setSaving(false);
     }
   }

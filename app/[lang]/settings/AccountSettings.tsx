@@ -21,9 +21,10 @@ import { Page, PageHeader, Stack } from "../../components/ui/Page";
 import { ErrorState, Loading } from "../../components/ui/State";
 import type { AccountSettings as Account } from "../../lib/accountSettings";
 import { accountType } from "../../lib/accountTypes";
-import { languages, translatePhrase } from "../../lib/i18n";
+import { failureText } from "../../lib/failureText";
+import { languages } from "../../lib/languages";
 import { canUseCrewWorkspace } from "../../lib/marketplaceCapabilities";
-import { memberApiMessage, useMemberData } from "../../lib/memberApi";
+import { useMemberData } from "../../lib/memberApi";
 import { supabase } from "../../lib/supabase";
 import { positionLabel } from "../../lib/yachtLabels";
 import { AccountCopyDialog } from "./AccountCopyDialog";
@@ -231,7 +232,7 @@ export function AccountSettings() {
         </Stack>
       ) : error ? (
         <ErrorState
-          message={translatePhrase(memberApiMessage(error), language)}
+          message={failureText(error, language)}
           onRetry={() => void reload()}
         />
       ) : (

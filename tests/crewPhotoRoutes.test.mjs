@@ -185,7 +185,7 @@ test("a fifth photo does not fit on the profile", async (t) => {
     409,
     "profile_full",
   );
-  assert.match(full.error, /4 photos/);
+  assert.match(full.error, /four photos/);
   await refusal(
     await answer({ data: { ok: false, reason: "not_found" }, error: null }),
     404,

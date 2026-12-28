@@ -1,4 +1,4 @@
-import type { Language } from "../../../../lib/i18n";
+import type { Language } from "../../../../lib/languages";
 
 /** What the captain reads when a checklist could not be saved or changed. */
 const problems: Record<string, Record<Language, string>> = {

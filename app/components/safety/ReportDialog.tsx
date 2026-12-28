@@ -1,13 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { failureText } from "../../lib/failureText";
 import { notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
-import {
-  memberApi,
-  MemberApiError,
-  memberApiMessage,
-} from "../../lib/memberApi";
+import { memberApi, MemberApiError } from "../../lib/memberApi";
 import {
   reportNoteLimit,
   reportReasons,
@@ -104,7 +100,7 @@ export function ReportDialog({
         onBlocked?.();
       }
     } catch (error) {
-      const message = translatePhrase(memberApiMessage(error), language);
+      const message = failureText(error, language);
       if (error instanceof MemberApiError && error.code === "not_blocked") {
         // The report itself has arrived; only the block is missing.
         notify.error(message);

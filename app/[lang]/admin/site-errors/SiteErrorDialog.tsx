@@ -10,12 +10,11 @@ import { FormError } from "../../../components/ui/Form";
 import { Stack } from "../../../components/ui/Page";
 import { useCopy } from "../../../components/ui/useCopy";
 import { formatMoment } from "../../../lib/dates";
+import { failureText } from "../../../lib/failureText";
 import { notify } from "../../../lib/feedback";
-import { translatePhrase } from "../../../lib/i18n";
 import {
   changeMemberData,
   memberApi,
-  memberApiMessage,
   refreshMemberData,
 } from "../../../lib/memberApi";
 import type { SiteError } from "../../../lib/siteErrors";
@@ -83,7 +82,7 @@ export function SiteErrorDialog({
       notify.success(c.gone);
       onClose();
     } catch (error) {
-      setProblem(translatePhrase(memberApiMessage(error), language));
+      setProblem(failureText(error, language));
       setBusy(false);
     }
   }

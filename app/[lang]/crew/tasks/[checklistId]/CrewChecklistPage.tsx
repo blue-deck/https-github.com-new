@@ -38,17 +38,17 @@ import {
   type ChecklistRecord,
   type ChecklistTaskRecord,
 } from "../../../../lib/checklists";
-import { saveCrewChecklistCompletion } from "../../../../lib/crewChecklistCompletion";
-import { saveCrewTaskCompletion } from "../../../../lib/crewTaskCompletion";
-import { saveCrewTaskProof } from "../../../../lib/crewTaskProof";
 import { formatMoment } from "../../../../lib/dates";
 import { notify } from "../../../../lib/feedback";
 import {
   memberApi,
+  MemberApiError,
   refreshMemberData,
   useMemberData,
 } from "../../../../lib/memberApi";
-import { supabase } from "../../../../lib/supabase";
+import { offerReload } from "../../../../lib/missingPart";
+import { createSafeStoragePath } from "../../../../lib/storage";
+import { useStoredFiles } from "../../../../lib/storedFiles";
 import { CrewTask } from "./CrewTask";
 
 const copy = {
@@ -107,6 +107,7 @@ export function CrewChecklistPage() {
   const { data, error, reload, change } = useMemberData<{
     checklist: ChecklistRecord;
   }>(path, { refreshSeconds: 60 });
+  const photos = useStoredFiles("task-photos");
   const [busy, setBusy] = useState<"complete" | "pdf" | null>(null);
   const [problem, setProblem] = useState("");
 
@@ -153,33 +154,41 @@ export function CrewChecklistPage() {
     }));
   }
 
+  /** Changes this checklist, or shows what became of it in the meantime. */
+  async function save<Answer>(address: string, body: Record<string, unknown>) {
+    try {
+      return await memberApi<Answer>(address, { method: "PATCH", body });
+    } catch (error) {
+      if (error instanceof MemberApiError && [404, 409].includes(error.status))
+        void reload();
+      throw error;
+    }
+  }
+
   async function toggle(task: ChecklistTaskRecord) {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    const saved = await saveCrewTaskCompletion(
-      supabase,
-      task.id,
-      !task.completed,
-      session?.user.id || "",
+    const completed = !task.completed;
+    const { completedAt } = await save<{ completedAt: string | null }>(
+      `${path}/tasks/${task.id}`,
+      { completed },
     );
     changeTask(task.id, {
-      completed: saved.completed,
-      completedAt: saved.completed_at || null,
-      completedByName: saved.completed ? checklist.assigneeName : null,
+      completed,
+      completedAt,
+      completedByName: completed ? checklist.assigneeName : null,
     });
     refreshMemberData("/api/crew/workspace");
   }
 
   async function addProof(task: ChecklistTaskRecord, photo: File) {
-    const path = await saveCrewTaskProof(
-      supabase,
-      checklist.yachtId,
-      task,
+    const photoPath = await photos.store(
       photo,
+      createSafeStoragePath(`${checklist.yachtId}/${task.id}`, photo, "after"),
+    );
+    await photos.send([photoPath], () =>
+      save(`${path}/tasks/${task.id}`, { photoPath }),
     );
     changeTask(task.id, {
-      afterPhotoPath: path,
+      afterPhotoPath: photoPath,
       afterPhoto: URL.createObjectURL(photo),
     });
   }
@@ -188,7 +197,7 @@ export function CrewChecklistPage() {
     setProblem("");
     setBusy("complete");
     try {
-      await saveCrewChecklistCompletion(supabase, checklist.id);
+      await save(path, { action: "complete" });
       notify.success(c.completed);
       router.replace(myDeck);
       refreshMemberData("/api/crew");
@@ -207,8 +216,8 @@ export function CrewChecklistPage() {
         import("../../../../lib/checklistPdf"),
       ]);
       await downloadChecklistsPdf([fresh.checklist], language);
-    } catch {
-      notify.error(c.pdfFailed);
+    } catch (error) {
+      if (!offerReload(error)) notify.error(c.pdfFailed);
     } finally {
       setBusy(null);
     }

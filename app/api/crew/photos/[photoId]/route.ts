@@ -1,8 +1,5 @@
 import { isCanonicalUuid } from "../../../../lib/activeBearerClaims";
-import {
-  crewPhotoChanges,
-  profilePhotoLimit,
-} from "../../../../lib/crewPhotos";
+import { crewPhotoChanges } from "../../../../lib/crewPhotos";
 import {
   authenticatePhotoOwner,
   logPhotoFailure,
@@ -39,7 +36,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   if (data?.ok) return privateNextResponse.json({ ok: true });
   return data?.reason === "full"
     ? apiFailure(
-        `Your profile shows ${profilePhotoLimit} photos already. Take one off first.`,
+        "Your profile shows four photos already. Take one off first.",
         409,
         "profile_full",
       )

@@ -2,9 +2,8 @@
 
 import { Handshake } from "lucide-react";
 import { useState } from "react";
+import { failureText } from "../../lib/failureText";
 import { notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
-import { memberApiMessage } from "../../lib/memberApi";
 import { changeTeam } from "../../lib/team";
 import type { TeamCoupleInvitation } from "../../lib/teamCouple";
 import { positionLabel } from "../../lib/yachtLabels";
@@ -51,7 +50,7 @@ export function TeamRequestOffer({
         choice === "accept" ? c.accepted(request.fullName) : c.declined,
       );
     } catch (error) {
-      setProblem(translatePhrase(memberApiMessage(error), language));
+      setProblem(failureText(error, language));
     } finally {
       setBusy(null);
     }

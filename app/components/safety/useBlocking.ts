@@ -5,11 +5,10 @@ import {
   refreshAccountAccess,
   useAccountAccess,
 } from "../../lib/accountAccess";
+import { failureText } from "../../lib/failureText";
 import { confirmAction, notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
 import {
   memberApi,
-  memberApiMessage,
   refreshMemberData,
   useMemberData,
 } from "../../lib/memberApi";
@@ -86,7 +85,7 @@ export function useBlocking() {
       refreshAfterBlocking();
       return true;
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
       return false;
     } finally {
       setBusy(false);

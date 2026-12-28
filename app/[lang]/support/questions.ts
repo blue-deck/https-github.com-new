@@ -1,5 +1,5 @@
 import type { Question } from "../../components/site/blocks";
-import type { Language } from "../../lib/i18n";
+import type { Language } from "../../lib/languages";
 
 export type SupportTopic = {
   id: string;
@@ -194,7 +194,7 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
         {
           question: "Mürettebat Bul’da neden görünmüyorum?",
           answer:
-            "E-posta adresiniz onaylı olmalı ve uygunluk durumunuz “Müsait değil” olmamalı. Uygunluk durumunuzu Profilim sayfasından değiştirirsiniz.",
+            "E-posta adresiniz onaylı olmalı ve müsaitlik durumunuz “Müsait değil” olmamalı. Müsaitlik durumunuzu Profilim sayfasından değiştirirsiniz.",
           link: { href: "/profile", label: "Profilimi aç" },
         },
       ],

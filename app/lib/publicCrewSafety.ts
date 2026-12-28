@@ -21,7 +21,8 @@ const labelledSocialHandlePattern = /\b(?:instagram|telegram|whatsapp|linkedin|f
 const structuredContactKeywordPattern = /\b(?:contact|discord|dm|email|facebook|handle|ig|instagram|linkedin|mail|message|mobile|phone|profile|signal|skype|snapchat|telegram|threads|tiktok|twitter|user(?:name)?|wechat|whatsapp)\b/i;
 const structuredIdentifierPattern = /[A-Z0-9][._][A-Z0-9]/i;
 const structuredUnsafeSymbolPattern = /[@:=#<>\[\]{}|\\]/;
-const contactWithheldText = "Contact details withheld";
+/** Stands where a text gives away how or under which name to find somebody. */
+export const hiddenDetail = "•••";
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -53,15 +54,15 @@ export function redactPublicContactDetails(value: unknown, maxLength = 2_000) {
 
   return value
     .trim()
-    .replace(flexibleEmailPattern, contactWithheldText)
-    .replace(obfuscatedEmailPattern, contactWithheldText)
-    .replace(emailPattern, contactWithheldText)
-    .replace(publicUrlPattern, contactWithheldText)
-    .replace(schemelessDomainPattern, contactWithheldText)
-    .replace(genericSchemelessDomainPattern, contactWithheldText)
-    .replace(labelledSocialHandlePattern, contactWithheldText)
+    .replace(flexibleEmailPattern, hiddenDetail)
+    .replace(obfuscatedEmailPattern, hiddenDetail)
+    .replace(emailPattern, hiddenDetail)
+    .replace(publicUrlPattern, hiddenDetail)
+    .replace(schemelessDomainPattern, hiddenDetail)
+    .replace(genericSchemelessDomainPattern, hiddenDetail)
+    .replace(labelledSocialHandlePattern, hiddenDetail)
     .replace(socialHandlePattern, (_match, prefix: string) =>
-      `${prefix}${contactWithheldText}`,
+      `${prefix}${hiddenDetail}`,
     )
     .replace(phoneCandidatePattern, (candidate) => {
       const digits = candidate.replace(/\D/g, "");
@@ -73,11 +74,11 @@ export function redactPublicContactDetails(value: unknown, maxLength = 2_000) {
           separators >= 1 ||
           /^\d{7,}$/.test(compact));
 
-      return looksLikePhone ? contactWithheldText : candidate;
+      return looksLikePhone ? hiddenDetail : candidate;
     })
     .replace(
-      new RegExp(`(?:${contactWithheldText}\\s*){2,}`, "gi"),
-      contactWithheldText,
+      new RegExp(`${hiddenDetail}(?:\\s*${hiddenDetail})+`, "g"),
+      hiddenDetail,
     )
     .slice(0, safeMaxLength)
     .trim();
@@ -125,7 +126,7 @@ export function publicStructuredProfileField(
   const redacted = redactPublicContactDetails(value, maxLength);
   if (
     !redacted ||
-    redacted.includes(contactWithheldText) ||
+    redacted.includes(hiddenDetail) ||
     structuredContactKeywordPattern.test(redacted) ||
     structuredIdentifierPattern.test(redacted) ||
     structuredUnsafeSymbolPattern.test(redacted)

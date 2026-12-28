@@ -37,8 +37,8 @@ import {
 import { ErrorState, Loading } from "../../../../components/ui/State";
 import { useShare } from "../../../../components/ui/useShare";
 import { formatDay } from "../../../../lib/dates";
+import { failureText } from "../../../../lib/failureText";
 import { confirmAction, notify } from "../../../../lib/feedback";
-import { translatePhrase } from "../../../../lib/i18n";
 import { jobPostStateLabel } from "../../../../lib/jobLabels";
 import {
   formatJobEmploymentType,
@@ -50,7 +50,6 @@ import {
 import { formatJobSalary } from "../../../../lib/jobSalary";
 import {
   memberApi,
-  memberApiMessage,
   refreshMemberData,
   useMemberData,
 } from "../../../../lib/memberApi";
@@ -205,7 +204,7 @@ function JobPostStatus({
     try {
       await run();
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
       // The state shown here may be the reason, so it is read again.
       refreshMemberData("/api/employer/job-posts");
     } finally {

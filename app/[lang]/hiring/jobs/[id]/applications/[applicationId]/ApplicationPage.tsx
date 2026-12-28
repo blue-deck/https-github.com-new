@@ -44,8 +44,8 @@ import {
   Note,
 } from "../../../../../../components/ui/State";
 import { formatMoment } from "../../../../../../lib/dates";
+import { failureText } from "../../../../../../lib/failureText";
 import { confirmAction, notify } from "../../../../../../lib/feedback";
-import { translatePhrase } from "../../../../../../lib/i18n";
 import type {
   EmployerJobApplicationStatus,
   EmployerJobApplicationView,
@@ -58,7 +58,6 @@ import {
 import { formatJobListingNumber } from "../../../../../../lib/jobPosts";
 import {
   memberApi,
-  memberApiMessage,
   refreshMemberData,
   useMemberData,
 } from "../../../../../../lib/memberApi";
@@ -371,7 +370,7 @@ function Decision({
       onChanged({ status: result.status, version: result.version });
       notify.success(c.done[next]);
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
     } finally {
       setBusy(null);
       refreshMemberData("/api/employer/job-posts");
@@ -387,7 +386,7 @@ function Decision({
       });
       notify.success(c.jobClosed);
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
     } finally {
       setBusy(null);
       refreshMemberData("/api/employer/job-posts");

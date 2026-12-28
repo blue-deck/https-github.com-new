@@ -133,7 +133,7 @@ export function HomePage({
   const c = copy[language];
   return (
     <PageMotion>
-      <main id="main-content" data-i18n-ignore className={displayFont}>
+      <main id="main-content" className={displayFont}>
         <HomeHero />
         <div className={styles.sections}>
           <NewJobs jobs={jobs} />

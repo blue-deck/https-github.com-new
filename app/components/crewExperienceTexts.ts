@@ -4,7 +4,8 @@ import {
 } from "../lib/crewExperience";
 import type { CrewExperience } from "../lib/crewProfile";
 import { formatPeriod } from "../lib/dates";
-import { translatePhrase, type Language } from "../lib/i18n";
+import { translatePhrase } from "../lib/i18n";
+import type { Language } from "../lib/languages";
 
 /** How many years somebody has worked on yachts, and how many elsewhere. */
 export function experienceYears(experiences: readonly CrewExperience[]) {

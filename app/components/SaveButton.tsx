@@ -4,9 +4,9 @@ import { Bookmark } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAccountAccess } from "../lib/accountAccess";
+import { failureText } from "../lib/failureText";
 import { notify } from "../lib/feedback";
-import { translatePhrase } from "../lib/i18n";
-import { memberApi, memberApiMessage, useMemberData } from "../lib/memberApi";
+import { memberApi, useMemberData } from "../lib/memberApi";
 import type { SavedCrewList, SavedJobList } from "../lib/savedLists";
 import { useLanguage } from "./LanguageProvider";
 import { Button, IconButton, TextButton } from "./ui/Button";
@@ -69,7 +69,7 @@ function useSaved({ kind, id, page }: Target) {
       }
       await list.reload();
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
     } finally {
       setTapped(null);
     }

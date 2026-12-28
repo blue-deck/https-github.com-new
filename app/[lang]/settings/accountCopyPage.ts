@@ -1,11 +1,23 @@
+import { crewAvailabilityLabel } from "../../components/crewProfileTexts";
 import { jobSearchLabel } from "../jobs/jobSearchTerms";
 import { accountType } from "../../lib/accountTypes";
 import { CONTACT_TOPIC_LABELS } from "../../lib/contactForm";
-import { translatePhrase, type Language } from "../../lib/i18n";
-import { jobOptionLabel } from "../../lib/jobLabels";
+import {
+  countryNameForLanguage,
+  countryOptionFromNationalityValue,
+} from "../../lib/countries";
+import { translatePhrase } from "../../lib/i18n";
+import type { Language } from "../../lib/languages";
+import {
+  formatJobEmploymentType,
+  isJobEmploymentType,
+} from "../../lib/jobPosts";
 import { isMarketplaceAccountRole } from "../../lib/marketplaceCapabilities";
 import type { ReportReason, SubjectKind } from "../../lib/memberSubjects";
-import type { NotificationFacts, NotificationKind } from "../../lib/notifications";
+import type {
+  NotificationFacts,
+  NotificationKind,
+} from "../../lib/notifications";
 import { notificationText } from "../../lib/notificationTexts";
 import { reportReasonLabel, reportSubjectLabel } from "../../lib/reportLabels";
 import { departmentLabel, positionLabel } from "../../lib/yachtLabels";
@@ -71,7 +83,7 @@ const facts: Texts = {
   positions: ["Positions", "Pozisyonlar"],
   department: ["Department", "Departman"],
   seekingPositions: ["Looking for", "Aradığı pozisyonlar"],
-  availability: ["Availability", "Uygunluk"],
+  availability: ["Availability", "Müsaitlik"],
   preferredEmployment: ["Preferred contracts", "Tercih edilen çalışma"],
   preferredLocations: ["Preferred areas", "Tercih edilen bölgeler"],
   workPreferences: ["Work preferences", "Çalışma tercihleri"],
@@ -173,11 +185,6 @@ const words: Texts = {
   draft: ["Draft", "Taslak"],
   published: ["Online", "Yayında"],
   closed: ["Closed", "Kapalı"],
-  permanent: ["Permanent", "Daimi"],
-  temporary: ["Temporary", "Geçici"],
-  seasonal: ["Seasonal", "Sezonluk"],
-  rotation: ["Rotation", "Rotasyonlu"],
-  daywork: ["Daywork", "Günlük"],
   motor_yacht: ["Motor yacht", "Motor yat"],
   sailing_yacht: ["Sailing yacht", "Yelkenli yat"],
   catamaran: ["Catamaran", "Katamaran"],
@@ -203,11 +210,15 @@ const vocabulary: Record<
   positions: positionLabel,
   seekingPositions: positionLabel,
   department: departmentLabel,
-  skills: jobOptionLabel,
-  characteristics: jobOptionLabel,
+  availability: crewAvailabilityLabel,
+  nationality: countryName,
+  visaCountry: countryName,
   type: wordLabel,
   status: wordLabel,
-  employmentType: wordLabel,
+  employmentType: (value, language) =>
+    isJobEmploymentType(value)
+      ? formatJobEmploymentType(value, language)
+      : value,
   language: wordLabel,
   topicsOff: wordLabel,
   topic: topicLabel,
@@ -219,17 +230,16 @@ const vocabulary: Record<
     reportReasonLabel(value as ReportReason, language),
   ...Object.fromEntries(
     [
-      "availability",
       "category",
+      "characteristics",
       "gender",
       "languages",
       "maritalStatus",
-      "nationality",
       "preferredEmployment",
       "preferredLocations",
       "program",
+      "skills",
       "smoker",
-      "visaCountry",
       "visibleTattoos",
       "workPreferences",
       "yachtType",
@@ -376,6 +386,11 @@ function word(name: string, value: unknown, language: Language): string {
     if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return longDay(text, language);
   }
   return vocabulary[name]?.(text, language) || text;
+}
+
+function countryName(value: string, language: Language) {
+  const country = countryOptionFromNationalityValue(value);
+  return country ? countryNameForLanguage(country, language) : value;
 }
 
 function wordLabel(value: string, language: Language) {

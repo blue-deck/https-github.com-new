@@ -12,8 +12,8 @@ import {
 } from "../../../components/ui/Form";
 import { Page, PageHeader, Stack } from "../../../components/ui/Page";
 import { ErrorState, Loading, Note } from "../../../components/ui/State";
+import { answerText, failureText } from "../../../lib/failureText";
 import { confirmAction, notify } from "../../../lib/feedback";
-import { translatePhrase } from "../../../lib/i18n";
 import {
   memberApi,
   MemberApiError,
@@ -113,7 +113,7 @@ export function MailServicePage() {
       change((current) => ({ ...current, active: false }));
       notify.info(c.stopped);
     } catch (problem) {
-      notify.error(translatePhrase(memberApiMessage(problem), language));
+      notify.error(failureText(problem, language));
     }
   }
 
@@ -180,7 +180,7 @@ function KeyForm({ onSaved }: { onSaved: () => void }) {
       setProblem(
         failure instanceof MemberApiError && failure.code === "mail_refused"
           ? `${c.answer} “${text}” ${c.addresses}`
-          : translatePhrase(text, language),
+          : answerText(text, language),
       );
       setSaving(false);
     }

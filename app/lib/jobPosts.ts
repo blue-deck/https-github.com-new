@@ -306,7 +306,7 @@ export function formatJobEmploymentType(
     permanent: { en: "Permanent", tr: "Sürekli" },
     temporary: { en: "Temporary", tr: "Geçici" },
     seasonal: { en: "Seasonal", tr: "Sezonluk" },
-    rotation: { en: "Rotation", tr: "Rotasyon" },
+    rotation: { en: "Rotational", tr: "Rotasyonlu" },
     daywork: { en: "Daywork", tr: "Günlük" },
   };
   return labels[value][language];

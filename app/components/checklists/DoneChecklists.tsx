@@ -11,6 +11,7 @@ import {
 import { formatMoment, formatMonth } from "../../lib/dates";
 import { notify } from "../../lib/feedback";
 import { memberApi, useMemberData } from "../../lib/memberApi";
+import { offerReload } from "../../lib/missingPart";
 import { useLanguage } from "../LanguageProvider";
 import { TextButton } from "../ui/Button";
 import { CardFooter, CardSection, Row, Rows } from "../ui/Card";
@@ -124,8 +125,8 @@ function MonthPdf({
         import("../../lib/checklistPdf"),
       ]);
       await downloadChecklistsPdf(complete, language, month);
-    } catch {
-      notify.error(c.failed);
+    } catch (error) {
+      if (!offerReload(error)) notify.error(c.failed);
     } finally {
       setPreparing(false);
     }

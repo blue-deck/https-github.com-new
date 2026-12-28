@@ -2,7 +2,7 @@ import {
   administratorFailure,
   authenticateAdministrator,
 } from "../../../lib/administratorServer";
-import { isLanguage, type Language } from "../../../lib/i18n";
+import { isLanguage, type Language } from "../../../lib/languages";
 import { sendMail, memberMail } from "../../../lib/mailServer";
 import {
   apiFailure,

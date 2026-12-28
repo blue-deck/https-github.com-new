@@ -1,4 +1,4 @@
-import type { Language } from "./i18n";
+import type { Language } from "./languages";
 
 /** A paper of the yacht, for its captain and, when shared, for the crew. */
 export type YachtDocument = {

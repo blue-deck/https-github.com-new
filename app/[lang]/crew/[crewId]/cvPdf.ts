@@ -2,7 +2,7 @@ import type { jsPDF } from "jspdf";
 import { create as qrCodeOf } from "qrcode";
 import { crewCvPath } from "../../../lib/crewCvClient";
 import type { CrewCv } from "../../../lib/crewProfile";
-import type { Language } from "../../../lib/i18n";
+import type { Language } from "../../../lib/languages";
 import { createPdfDocument } from "../../../lib/pdfFonts";
 import { pdfLayout, type PdfBlock, type PdfPart } from "../../../lib/pdfLayout";
 import type { PdfTextStyle } from "../../../lib/pdfText";

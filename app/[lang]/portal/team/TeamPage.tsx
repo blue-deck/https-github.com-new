@@ -27,9 +27,9 @@ import { Page, PageHeader, Stack } from "../../../components/ui/Page";
 import { EmptyState, ErrorState, Loading } from "../../../components/ui/State";
 import { useCopy } from "../../../components/ui/useCopy";
 import { formatMoment } from "../../../lib/dates";
+import { failureText } from "../../../lib/failureText";
 import { confirmAction, notify } from "../../../lib/feedback";
-import { translatePhrase } from "../../../lib/i18n";
-import { memberApiMessage, useMemberData } from "../../../lib/memberApi";
+import { useMemberData } from "../../../lib/memberApi";
 import { changeTeam, teamAddress } from "../../../lib/team";
 import type {
   TeamCoupleDashboard,
@@ -210,7 +210,7 @@ function PartnerRow({ person }: { person: TeamCouplePerson }) {
       await changeTeam(person, "remove");
       notify.success(c.ended(name));
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
     }
   }
 
@@ -261,7 +261,7 @@ function SentRequestRow({ request }: { request: TeamCoupleInvitation }) {
       await changeTeam(request, "cancel");
       notify.success(c.cancelled);
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
       setBusy(false);
     }
   }

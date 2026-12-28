@@ -26,7 +26,8 @@ import {
 } from "../../../components/ui/State";
 import { useShowMore } from "../../../components/ui/useShowMore";
 import { formatDay, formatMoment } from "../../../lib/dates";
-import { translatePhrase, type Language } from "../../../lib/i18n";
+import { failureText } from "../../../lib/failureText";
+import type { Language } from "../../../lib/languages";
 import { canWithdrawJobApplication } from "../../../lib/jobApplications";
 import {
   applicantApplicationLabel,
@@ -37,7 +38,7 @@ import {
   formatJobListingNumber,
 } from "../../../lib/jobPosts";
 import { formatJobSalary } from "../../../lib/jobSalary";
-import { memberApiMessage, useMemberData } from "../../../lib/memberApi";
+import { useMemberData } from "../../../lib/memberApi";
 import {
   isRunningApplication,
   type MyJobApplication,
@@ -176,10 +177,7 @@ export function MyApplications({
           {!shown.data ? (
             shown.error ? (
               <ErrorState
-                message={translatePhrase(
-                  memberApiMessage(shown.error),
-                  language,
-                )}
+                message={failureText(shown.error, language)}
                 onRetry={() => void shown.reload()}
               />
             ) : (

@@ -4,20 +4,22 @@ import { Search } from "lucide-react";
 import { useRef, useState } from "react";
 import { useLanguage } from "../../../components/LanguageProvider";
 import { Button, ButtonLink } from "../../../components/ui/Button";
-import { Card, CardBody, CardHint, Row, Rows } from "../../../components/ui/Card";
+import {
+  Card,
+  CardBody,
+  CardHint,
+  Row,
+  Rows,
+} from "../../../components/ui/Card";
 import { Fields, Switch } from "../../../components/ui/Form";
 import { Page, PageHeader, Stack } from "../../../components/ui/Page";
 import { ErrorState, Loading } from "../../../components/ui/State";
 import { jobSearchLabel } from "../../jobs/jobSearchTerms";
 import { useAccountAccess } from "../../../lib/accountAccess";
 import type { DevicePushState } from "../../../lib/devicePush";
+import { failureText } from "../../../lib/failureText";
 import { notify } from "../../../lib/feedback";
-import { translatePhrase } from "../../../lib/i18n";
-import {
-  memberApi,
-  memberApiMessage,
-  useMemberData,
-} from "../../../lib/memberApi";
+import { memberApi, useMemberData } from "../../../lib/memberApi";
 import {
   jobAlertsAddress,
   notificationSettingsAddress,
@@ -121,7 +123,7 @@ export function NotificationSettingsPage() {
         }),
       )
       .catch((problem) => {
-        notify.error(translatePhrase(memberApiMessage(problem), language));
+        notify.error(failureText(problem, language));
         void reload();
       });
   }
@@ -189,7 +191,7 @@ export function NotificationSettingsPage() {
         </Stack>
       ) : error ? (
         <ErrorState
-          message={translatePhrase(memberApiMessage(error), language)}
+          message={failureText(error, language)}
           onRetry={() => void reload()}
         />
       ) : (
@@ -233,7 +235,7 @@ function JobAlerts({
       onRemoved(id);
       notify.info(c.removed);
     } catch (problem) {
-      notify.error(translatePhrase(memberApiMessage(problem), language));
+      notify.error(failureText(problem, language));
     } finally {
       setRemoving("");
     }

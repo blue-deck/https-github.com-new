@@ -111,7 +111,6 @@ function NoticeCard({ notice }: { notice: Notice }) {
         type="button"
         className="bd-focus bd-notice-close"
         aria-label={language === "tr" ? "Bildirimi kapat" : "Dismiss message"}
-        data-i18n-ignore
         onClick={() => dismissNotice(notice.id)}
       >
         <X className="h-4 w-4" aria-hidden />

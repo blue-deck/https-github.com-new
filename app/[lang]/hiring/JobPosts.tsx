@@ -27,7 +27,7 @@ import {
 } from "../../components/ui/State";
 import { useShowMore } from "../../components/ui/useShowMore";
 import { formatShortDay } from "../../lib/dates";
-import type { Language } from "../../lib/i18n";
+import type { Language } from "../../lib/languages";
 import { jobPostStateLabel } from "../../lib/jobLabels";
 import {
   formatJobListingNumber,

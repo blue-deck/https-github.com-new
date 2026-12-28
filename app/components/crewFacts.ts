@@ -1,5 +1,5 @@
 import { formatCrewExperienceDuration } from "../lib/crewExperience";
-import type { Language } from "../lib/i18n";
+import type { Language } from "../lib/languages";
 import { crewAvailabilityLabel, nationalityLabel } from "./crewProfileTexts";
 import type { ShortFact } from "./search/ListingHead";
 

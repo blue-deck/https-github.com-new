@@ -10,7 +10,7 @@ import {
   type ChecklistTaskRecord,
 } from "../../lib/checklists";
 import { formatShortDay } from "../../lib/dates";
-import type { Language } from "../../lib/i18n";
+import type { Language } from "../../lib/languages";
 import { useLanguage } from "../LanguageProvider";
 import { Pill, type Tone } from "../ui/Card";
 import { Photo } from "../ui/Photo";

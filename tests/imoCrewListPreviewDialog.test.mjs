@@ -83,6 +83,7 @@ function harness({ visualViewport = true, explicitReturnFocus = false } = {}) {
     "react-dom": { createPortal: (children, container) => ({ children, container }) },
     "next/dynamic": { __esModule: true, default: () => () => null },
     "lucide-react": { Download: () => null, X: () => null },
+    "../../../../components/LanguageProvider": { useLanguage: () => ({ language: "en" }) },
     "./ImoCrewListPreviewDialog.module.css": { __esModule: true, default: {} },
   };
   const loaded = { exports: {} };

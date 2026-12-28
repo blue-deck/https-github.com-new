@@ -10,7 +10,7 @@ import {
   showNewsCount,
 } from "../lib/deviceNews";
 import { keepDevicePush } from "../lib/devicePush";
-import type { Language } from "../lib/i18n";
+import type { Language } from "../lib/languages";
 import {
   readChosenLanguage,
   readLanguage,
@@ -63,7 +63,6 @@ export function NotificationBell({
       aria-label={count ? `${c.title}, ${c.news(count)}` : c.title}
       aria-current={pathname === "/notifications" ? "page" : undefined}
       className={className}
-      data-i18n-ignore
     >
       <Bell aria-hidden />
       {count ? <span aria-hidden>{count > 9 ? "9+" : count}</span> : null}

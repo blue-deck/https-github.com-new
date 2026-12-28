@@ -12,14 +12,12 @@ import { readLimitedJsonObjectDetailed } from "./requestBodyServer";
 import { consumeRequestRateLimit } from "./requestRateLimitServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 
-/** A signed-in member with the two database clients an API route needs. */
+/** A signed-in member, and the database as an API route works with it. */
 export type MemberRequest = {
   user: User;
   token: string;
   /** The sign-in on this device; it ends when somebody signs out there. */
   sessionId: string;
-  /** Works with the member's own permissions. */
-  client: SupabaseClient;
   /** Works with full permissions: check authority before every use. */
   service: SupabaseClient;
 };
@@ -95,10 +93,6 @@ export async function authenticateMember(
     user: authenticated.user,
     token,
     sessionId: String(authenticated.claims.session_id),
-    client: createClient(resolvedUrl, anonKey, {
-      ...clientOptions,
-      global: { headers: { Authorization: `Bearer ${token}` } },
-    }),
     service,
   };
 }

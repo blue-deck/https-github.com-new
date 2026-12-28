@@ -20,8 +20,7 @@ import {
 } from "../../lib/accountAccess";
 import { crewCvPath, noteCvOpenedHere } from "../../lib/crewCvClient";
 import type { CrewProfile } from "../../lib/crewProfile";
-import { translatePhrase } from "../../lib/i18n";
-import { memberApiMessage } from "../../lib/memberApi";
+import { failureText } from "../../lib/failureText";
 import { useOwnProfile } from "../../lib/ownProfile";
 import { positionLabel } from "../../lib/yachtLabels";
 import { AboutDialog } from "./AboutDialog";
@@ -85,11 +84,7 @@ export function ProfilePage() {
         </EmptyState>
       ) : lost ? (
         <ErrorState
-          message={
-            error
-              ? translatePhrase(memberApiMessage(error), language)
-              : undefined
-          }
+          message={error ? failureText(error, language) : undefined}
           onRetry={() => {
             refreshAccountAccess();
             void reload();

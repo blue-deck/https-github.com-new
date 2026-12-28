@@ -1,6 +1,6 @@
 import type { FinishedChecklist } from "./checklists";
 import type { CrewWorkspace } from "./crewWorkspace";
-import type { Language } from "./i18n";
+import type { Language } from "./languages";
 import { positionLabel } from "./yachtLabels";
 
 export type CrewLogEntry = {

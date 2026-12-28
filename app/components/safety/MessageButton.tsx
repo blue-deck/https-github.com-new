@@ -3,9 +3,9 @@
 import { MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ComponentProps } from "react";
+import { failureText } from "../../lib/failureText";
 import { notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
-import { memberApi, memberApiMessage } from "../../lib/memberApi";
+import { memberApi } from "../../lib/memberApi";
 import type { MemberSubject } from "../../lib/memberSubjects";
 import { useLanguage } from "../LanguageProvider";
 import { Button, TextButton } from "../ui/Button";
@@ -36,7 +36,7 @@ export function MessageButton({
       );
       router.push(`/messages/${conversationId}`);
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
       setOpening(false);
     }
   }

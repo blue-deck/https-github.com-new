@@ -40,7 +40,6 @@ export function PositionSelect({
       {...control}
       name={name}
       data-autofocus={autoFocus || undefined}
-      data-i18n-ignore
       value={selected}
       required={required}
       disabled={disabled}

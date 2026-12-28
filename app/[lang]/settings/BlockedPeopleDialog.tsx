@@ -10,9 +10,10 @@ import { Dialog } from "../../components/ui/Dialog";
 import { EmptyState, ErrorState, Loading } from "../../components/ui/State";
 import { useShowMore } from "../../components/ui/useShowMore";
 import { formatDay } from "../../lib/dates";
-import { translatePhrase, type Language } from "../../lib/i18n";
+import { failureText } from "../../lib/failureText";
+import type { Language } from "../../lib/languages";
 import { formatJobListingNumber } from "../../lib/jobPosts";
-import { memberApiMessage, useMemberData } from "../../lib/memberApi";
+import { useMemberData } from "../../lib/memberApi";
 import type { KnownAs, MemberBlock } from "../../lib/memberSubjects";
 import { positionLabel } from "../../lib/yachtLabels";
 
@@ -81,7 +82,7 @@ export function BlockedPeopleDialog({ onClose }: { onClose: () => void }) {
       {!data ? (
         error ? (
           <ErrorState
-            message={translatePhrase(memberApiMessage(error), language)}
+            message={failureText(error, language)}
             onRetry={() => void reload()}
           />
         ) : (

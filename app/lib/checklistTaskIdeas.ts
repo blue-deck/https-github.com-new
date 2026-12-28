@@ -1,4 +1,4 @@
-import type { Language } from "./i18n";
+import type { Language } from "./languages";
 import { searchText } from "./searchText";
 
 type TaskIdea = Readonly<Record<Language, string>>;

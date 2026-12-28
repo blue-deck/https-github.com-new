@@ -2,8 +2,9 @@
 // opening a page in the background cannot reset an earlier choice.
 
 import { languageCookie } from "./languageAddresses";
-import { languageStorageKey } from "./i18n";
 import { defaultLanguage, isLanguage, type Language } from "./languages";
+
+const languageStorageKey = "bluedeck.language";
 
 const listeners = new Set<() => void>();
 

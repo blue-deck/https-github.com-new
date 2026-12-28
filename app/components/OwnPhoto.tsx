@@ -6,12 +6,11 @@ import { accountAddress } from "../lib/accountAccess";
 import type { AccountPerson } from "../lib/accountCapabilities";
 import { crewPortfolioBucket } from "../lib/crewPortfolioStorage";
 import { crewProfileAddress } from "../lib/crewProfile";
+import { failureText } from "../lib/failureText";
 import { notify } from "../lib/feedback";
-import { translatePhrase } from "../lib/i18n";
 import {
   changeMemberData,
   memberApi,
-  memberApiMessage,
   refreshMemberData,
 } from "../lib/memberApi";
 import { createSafeStoragePath } from "../lib/storage";
@@ -108,7 +107,7 @@ export function OwnPhoto({
           ? problem.full
             ? c.full
             : c.failed
-          : translatePhrase(memberApiMessage(problem), language),
+          : failureText(problem, language),
       );
     } finally {
       setBusy(undefined);
@@ -141,7 +140,6 @@ export function OwnPhoto({
         aria-busy={working || undefined}
         disabled={working}
         onClick={tap}
-        data-i18n-ignore
       >
         <PersonPhoto person={person} />
         <span className={styles.badge}>

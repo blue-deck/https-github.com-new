@@ -15,9 +15,9 @@ import {
   type CrewPhotos,
 } from "../../lib/crewPhotos";
 import { crewPortfolioBucket } from "../../lib/crewPortfolioStorage";
+import { failureText } from "../../lib/failureText";
 import { notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
-import { memberApi, memberApiMessage, useMemberData } from "../../lib/memberApi";
+import { memberApi, useMemberData } from "../../lib/memberApi";
 import { createSafeStoragePath } from "../../lib/storage";
 import { FileUploadError, useStoredFiles } from "../../lib/storedFiles";
 import { PhotoDialog } from "./PhotoDialog";
@@ -99,7 +99,7 @@ export function MyPhotos() {
           ? problem.full
             ? c.galleryFull
             : c.uploadFailed
-          : translatePhrase(memberApiMessage(problem), language),
+          : failureText(problem, language),
       );
     } finally {
       setAdding(false);
@@ -149,7 +149,7 @@ export function MyPhotos() {
           </EmptyState>
         ) : error ? (
           <ErrorState
-            message={translatePhrase(memberApiMessage(error), language)}
+            message={failureText(error, language)}
             onRetry={() => void reload()}
           />
         ) : (

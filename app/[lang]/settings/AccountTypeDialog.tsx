@@ -15,8 +15,8 @@ import {
   type AccountTies,
 } from "../../lib/accountSettings";
 import { accountType } from "../../lib/accountTypes";
+import { failureText } from "../../lib/failureText";
 import { notify } from "../../lib/feedback";
-import { translatePhrase } from "../../lib/i18n";
 import {
   canUseCrewWorkspace,
   marketplaceAccountRoles,
@@ -25,7 +25,6 @@ import {
 import {
   memberApi,
   MemberApiError,
-  memberApiMessage,
   refreshMemberData,
 } from "../../lib/memberApi";
 import {
@@ -154,7 +153,7 @@ export function AccountTypeDialog({
     try {
       await memberApi("/api/account/type", { method: "POST", body: chosen });
     } catch (error) {
-      setProblem(translatePhrase(memberApiMessage(error), language));
+      setProblem(failureText(error, language));
       setSaving(false);
       // Something was added in the meantime: show it instead of the form.
       if (error instanceof MemberApiError && error.code === "open_work") {

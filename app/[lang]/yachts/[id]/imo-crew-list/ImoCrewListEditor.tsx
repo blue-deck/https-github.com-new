@@ -20,6 +20,7 @@ import {
   type ImoCrewListDraft,
   type ImoCrewRow,
 } from "../../../../lib/imoCrewList";
+import { offerReload } from "../../../../lib/missingPart";
 import { saveFile } from "../../../../lib/saveFile";
 import { useUnsavedChangesGuard } from "../../../../lib/useUnsavedChangesGuard";
 import ImoCrewCellEditor from "./ImoCrewCellEditor";
@@ -258,6 +259,7 @@ export default function ImoCrewListEditor({
         void saveFile(pdf, getImoCrewListFilename(today.voyage.shipName));
       }
     } catch (problem) {
+      if (offerReload(problem)) return;
       const message = problem instanceof Error ? problem.message : "";
       setError(
         message.includes("Latin spelling")

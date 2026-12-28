@@ -6,7 +6,8 @@ import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
 import { Fields } from "../../components/ui/Form";
 import { Note, Progress } from "../../components/ui/State";
-import { translatePhrase, type Language } from "../../lib/i18n";
+import { answerText } from "../../lib/failureText";
+import type { Language } from "../../lib/languages";
 import type { AccountCopyState } from "./useAccountCopy";
 
 const copy = {
@@ -112,7 +113,7 @@ export function AccountCopyDialog({
         ) : null}
         {state.step === "failed" ? (
           <Note tone="danger" actions={again}>
-            {translatePhrase(state.message, language)}
+            {answerText(state.message, language)}
           </Note>
         ) : null}
       </Fields>

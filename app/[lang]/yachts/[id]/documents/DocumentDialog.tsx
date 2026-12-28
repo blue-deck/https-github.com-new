@@ -13,9 +13,10 @@ import {
   Switch,
 } from "../../../../components/ui/Form";
 import { useDocumentFile } from "../../../../lib/documentUpload";
+import { failureText } from "../../../../lib/failureText";
 import { confirmAction, notify } from "../../../../lib/feedback";
-import { translatePhrase, type Language } from "../../../../lib/i18n";
-import { memberApi, memberApiMessage } from "../../../../lib/memberApi";
+import type { Language } from "../../../../lib/languages";
+import { memberApi } from "../../../../lib/memberApi";
 import { FileUploadError } from "../../../../lib/storedFiles";
 import {
   documentCategoryLabel,
@@ -194,7 +195,7 @@ export function DocumentDialog({
     if (error instanceof FileUploadError) {
       return error.full ? c.storageFull : c.uploadFailed;
     }
-    return translatePhrase(memberApiMessage(error), language);
+    return failureText(error, language);
   }
 
   return (

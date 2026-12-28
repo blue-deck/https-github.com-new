@@ -1,12 +1,9 @@
-import { getYachtWorkspace, saveYachtWorkspace } from "../../lib/yachtWorkspaceServer";
-
-export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
+import { addYacht, listYachts } from "../../lib/yachtWorkspaceServer";
 
 export async function GET(request: Request) {
-  return getYachtWorkspace(request);
+  return listYachts(request);
 }
 
 export async function POST(request: Request) {
-  return saveYachtWorkspace(request);
+  return addYacht(request);
 }

@@ -8,7 +8,7 @@
 .movement input { appearance: none; -webkit-appearance: none; flex-shrink: 0; width: 16px; height: 16px; margin: 0; border: 1px solid #626a72; border-radius: 0; background: white; cursor: pointer; }
 /* The yacht portal input background must not erase the selected mark. */
 .paper .movement input:checked { border-color: #172a38 !important; background: linear-gradient(45deg, transparent 44%, #172a38 44%, #172a38 56%, transparent 56%) center / 9px 9px no-repeat, linear-gradient(-45deg, transparent 44%, #172a38 44%, #172a38 56%, transparent 56%) center / 9px 9px no-repeat #fff !important; }
-.movement label:has(input:focus-visible) { outline: 2px solid #25839b; outline-offset: 2px; }
+.movement label:has(input:focus-visible) { outline: 3px solid var(--bluedeck-focus); outline-offset: 2px; }
 .voyageGrid { border-top: 1px solid #68717b; border-left: 1px solid #68717b; }
 .voyageBand { display: grid; }
 .voyageBand > .field { border-right: 1px solid #68717b; border-bottom: 1px solid #68717b; padding: 8px 9px 5px; min-height: 58px; }

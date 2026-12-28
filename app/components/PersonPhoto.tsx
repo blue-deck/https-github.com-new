@@ -10,7 +10,7 @@ export function PersonPhoto({ person }: { person: AccountPerson | null }) {
   if (!person) return <UserRound aria-hidden />;
   return (
     <Photo link={person.photo}>
-      <span data-i18n-ignore>{initialsOf(person.name || person.email)}</span>
+      <span>{initialsOf(person.name || person.email)}</span>
     </Photo>
   );
 }

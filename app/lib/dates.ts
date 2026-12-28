@@ -1,4 +1,4 @@
-import type { Language } from "./i18n";
+import type { Language } from "./languages";
 import { localDay } from "./checklists";
 
 const locales: Record<Language, string> = { en: "en-GB", tr: "tr-TR" };

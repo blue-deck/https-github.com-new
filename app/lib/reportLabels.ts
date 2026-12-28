@@ -1,4 +1,4 @@
-import type { Language } from "./i18n";
+import type { Language } from "./languages";
 import type { ReportReason, SubjectKind } from "./memberSubjects";
 
 const reasons: Record<ReportReason, Record<Language, string>> = {

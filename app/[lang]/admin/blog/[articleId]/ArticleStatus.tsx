@@ -28,13 +28,12 @@ import {
 import { blogHref } from "../../../../lib/blog";
 import { missingParts } from "../../../../lib/blogDocument";
 import { formatDay, formatMoment } from "../../../../lib/dates";
+import { failureText } from "../../../../lib/failureText";
 import { confirmAction, notify } from "../../../../lib/feedback";
-import { translatePhrase } from "../../../../lib/i18n";
 import { languages } from "../../../../lib/languages";
 import {
   changeMemberData,
   memberApi,
-  memberApiMessage,
   refreshMemberData,
 } from "../../../../lib/memberApi";
 import { languageName } from "../articleLanguages";
@@ -147,7 +146,7 @@ export function ArticleStatus({ article }: { article: AdminArticle }) {
     try {
       await change();
     } catch (error) {
-      notify.error(translatePhrase(memberApiMessage(error), language));
+      notify.error(failureText(error, language));
       // The state shown here may be the reason, so it is read again.
       refreshMemberData(adminBlogAddress);
     } finally {

@@ -1,4 +1,4 @@
-import type { Language } from "./i18n";
+import type { Language } from "./languages";
 
 /** Everything a member is told about; the database makes the entries. */
 export type NotificationKind =

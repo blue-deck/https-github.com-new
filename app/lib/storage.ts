@@ -53,24 +53,17 @@ export const maximumImageUploadBytes = 10 * 1024 * 1024;
 export const maximumCrewDocumentUploadBytes = 20 * 1024 * 1024;
 export const maximumYachtDocumentUploadBytes = 25 * 1024 * 1024;
 
-export function validateStorageUpload(
+/** Whether a file is of a wanted kind, not empty and not too large. */
+export function isStorable(
   file: File,
-  allowedMimeTypes: ReadonlySet<string>,
+  types: ReadonlySet<string>,
   maximumBytes: number,
 ) {
-  const mimeType = file.type.trim().toLowerCase();
-  if (!allowedMimeTypes.has(mimeType)) {
-    return allowedMimeTypes.has("application/pdf")
-      ? "This file type is not supported. Choose a PDF, a photo or an Office document."
-      : "This file type is not supported. Choose a photo.";
-  }
-  if (file.size <= 0) {
-    return "The selected file is empty.";
-  }
-  if (file.size > maximumBytes) {
-    return `The selected file must be ${Math.floor(maximumBytes / (1024 * 1024))} MB or smaller.`;
-  }
-  return "";
+  return (
+    types.has(file.type.trim().toLowerCase()) &&
+    file.size > 0 &&
+    file.size <= maximumBytes
+  );
 }
 
 export function createSafeStoragePath(ownerId: string, file: File, prefix = "upload") {

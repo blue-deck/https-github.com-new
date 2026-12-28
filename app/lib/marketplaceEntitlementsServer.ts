@@ -22,11 +22,11 @@ export type MarketplaceEntitlement = MarketplaceCapabilities & {
 
 type EntitlementResult =
   | { ok: true; entitlement: MarketplaceEntitlement | null }
-  | { ok: false; error: unknown; schemaUnavailable: boolean };
+  | { ok: false; error: unknown };
 
 type EnsureEntitlementResult =
   | { ok: true }
-  | { ok: false; error: unknown; schemaUnavailable: boolean };
+  | { ok: false; error: unknown };
 
 const entitlementSources = new Set([
   "self_service",
@@ -50,11 +50,7 @@ export async function loadMarketplaceEntitlement(
     .maybeSingle();
 
   if (response.error) {
-    return {
-      ok: false,
-      error: response.error,
-      schemaUnavailable: isMarketplaceSchemaUnavailable(response.error),
-    };
+    return { ok: false, error: response.error };
   }
 
   if (!response.data) return { ok: true, entitlement: null };
@@ -63,7 +59,6 @@ export async function loadMarketplaceEntitlement(
     return {
       ok: false,
       error: new Error("Invalid marketplace entitlement record."),
-      schemaUnavailable: false,
     };
   }
 
@@ -81,7 +76,6 @@ export async function ensureMarketplaceEntitlement(
     return {
       ok: false,
       error: new Error("Invalid marketplace account identifier."),
-      schemaUnavailable: false,
     };
   }
 
@@ -92,11 +86,7 @@ export async function ensureMarketplaceEntitlement(
   });
 
   if (response.error) {
-    return {
-      ok: false,
-      error: response.error,
-      schemaUnavailable: isMarketplaceSchemaUnavailable(response.error),
-    };
+    return { ok: false, error: response.error };
   }
 
   return { ok: true };
@@ -150,21 +140,4 @@ export function marketplaceEntitlementFromRow(
     postingStatus,
     suspensionReason: cleanText(value.suspension_reason),
   };
-}
-
-export function isMarketplaceSchemaUnavailable(error: unknown) {
-  if (!isRecord(error)) return false;
-  const code = cleanText(error.code).toUpperCase();
-  const message = `${cleanText(error.message)} ${cleanText(error.details)}`.toLowerCase();
-
-  return (
-    code === "42P01" ||
-    code === "42883" ||
-    code === "PGRST202" ||
-    code === "PGRST205" ||
-    (message.includes("marketplace_entitlements") &&
-      (message.includes("does not exist") ||
-        message.includes("schema cache") ||
-        message.includes("could not find")))
-  );
 }

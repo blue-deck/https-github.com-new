@@ -3,11 +3,11 @@
 import { preparePhotoUpload } from "./photoUpload";
 import {
   createSafeStoragePath,
+  isStorable,
   maximumCrewDocumentUploadBytes,
   maximumYachtDocumentUploadBytes,
   safeDocumentUploadMimeTypes,
   safeImageUploadMimeTypes,
-  validateStorageUpload,
 } from "./storage";
 import { useStoredFiles } from "./storedFiles";
 
@@ -33,10 +33,8 @@ export type DocumentStore = keyof typeof documentStores;
 /** Gets a chosen file ready to be stored; null when it cannot be used. */
 export async function prepareDocumentFile(store: DocumentStore, chosen: File) {
   const { types, maximumBytes } = documentStores[store];
-  const file = await preparePhotoUpload(chosen).catch(() => null);
-  return file && !validateStorageUpload(file, types, maximumBytes)
-    ? file
-    : null;
+  const file = await preparePhotoUpload(chosen);
+  return file && isStorable(file, types, maximumBytes) ? file : null;
 }
 
 /** Saves a document together with its new file, if there is one. */

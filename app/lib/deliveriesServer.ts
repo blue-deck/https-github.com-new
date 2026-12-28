@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { after } from "next/server";
-import type { Language } from "./i18n";
+import type { Language } from "./languages";
 import { loadPublicJobPost } from "./jobPostsServer";
 import { invitationMail, memberMail, sendMail } from "./mailServer";
 import type { NotificationFacts, NotificationKind } from "./notifications";

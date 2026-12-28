@@ -1,6 +1,6 @@
 import type { ShortFact } from "../../components/search/ListingHead";
 import { formatDay } from "../../lib/dates";
-import type { Language } from "../../lib/i18n";
+import type { Language } from "../../lib/languages";
 import {
   formatJobEmploymentType,
   formatJobYachtLength,
