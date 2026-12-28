@@ -13,7 +13,7 @@ import {
   RefreshCw,
   Share2,
 } from "lucide-react";
-import { PublicFooter } from "../../../components/PublicSiteChrome";
+import { SiteFooter } from "../../../components/site/SiteFooter";
 import { useLanguage } from "../../../components/LanguageProvider";
 import { SaveButton } from "../../../components/SaveButton";
 import { Button } from "../../../components/ui/Button";
@@ -155,7 +155,7 @@ export function JobDetailClient({
       <main id="main-content" className="bd-site-shell min-h-screen text-[#071f3c]">
         {content}
       </main>
-      <PublicFooter />
+      <SiteFooter />
     </>
   );
 }

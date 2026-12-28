@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { notFound } from "next/navigation";
-import { AuthenticatedTopBar } from "../components/AuthenticatedTopBar";
 import { FeedbackHost } from "../components/FeedbackHost";
 import { LanguageProvider } from "../components/LanguageProvider";
 import { PlatformBridge } from "../components/PlatformBridge";
+import { MemberTabs } from "../components/site/MemberTabs";
+import { SiteHeader } from "../components/site/SiteHeader";
 import { WebSessionInactivityGuard } from "../components/WebSessionInactivityGuard";
 import { isLanguage, languages } from "../lib/languages";
 import { languageOf, siteWords, type PageParams } from "../lib/pageMetadata";
@@ -131,8 +132,9 @@ export default async function RootLayout({
         <LanguageProvider pageLanguage={lang}>
           <PlatformBridge />
           <WebSessionInactivityGuard />
-          <AuthenticatedTopBar />
+          <SiteHeader />
           {children}
+          <MemberTabs />
           <FeedbackHost />
         </LanguageProvider>
       </body>

@@ -45,8 +45,8 @@ const copy = {
     otherAccount: "Başka hesap kullan",
     acceptedTitle: "Bu davet kabul edildi",
     acceptedText:
-      "Yatı ve kontrol listelerinizi My Deck sayfasında bulursunuz.",
-    openMyDeck: "My Deck’i aç",
+      "Yatı ve kontrol listelerinizi Güvertem sayfasında bulursunuz.",
+    openMyDeck: "Güvertem’i aç",
   },
 } as const;
 

@@ -14,16 +14,18 @@ import { IconButton } from "./Button";
 import styles from "./ui.module.css";
 
 /**
- * A window above the page; on a phone it comes up from the bottom. Render it
- * while it is needed. With `onSubmit` its content becomes a form, so the Enter
- * key works.
+ * A window above the page; on a phone it comes up from the bottom, and a menu
+ * comes from the side. Render it while it is needed. With `onSubmit` its
+ * content becomes a form, so the Enter key works.
  */
 export function Dialog({
   title,
   description,
+  lead,
   children,
   footer,
   size = "normal",
+  placement = "center",
   role,
   busy = false,
   translated = true,
@@ -32,9 +34,12 @@ export function Dialog({
 }: {
   title: ReactNode;
   description?: ReactNode;
+  /** A picture beside the title. */
+  lead?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
   size?: "normal" | "small";
+  placement?: "center" | "side";
   role?: "alertdialog";
   /** While something is being saved the window stays open. */
   busy?: boolean;
@@ -78,6 +83,7 @@ export function Dialog({
       tabIndex={-1}
       className={styles.dialog}
       data-size={size}
+      data-placement={placement}
       data-i18n-ignore={translated || undefined}
       aria-labelledby={`${id}-title`}
       aria-describedby={description ? `${id}-text` : undefined}
@@ -117,6 +123,7 @@ export function Dialog({
       }}
     >
       <div className={styles.dialogHeader}>
+        {lead}
         <div>
           <h2 id={`${id}-title`}>{title}</h2>
           {description ? <p id={`${id}-text`}>{description}</p> : null}

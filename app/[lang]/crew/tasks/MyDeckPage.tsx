@@ -67,7 +67,7 @@ const copy = {
     toProfile: "Create profile",
   },
   tr: {
-    title: "My Deck",
+    title: "Güvertem",
     dashboard: "Panel",
     checklists: "Kontrol listelerim",
     filter: "Göster",

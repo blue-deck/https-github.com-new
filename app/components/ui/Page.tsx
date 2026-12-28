@@ -36,7 +36,13 @@ export function Page({
 
 export function BackLink({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className={styles.back} transitionTypes={backwards}>
+    <Link
+      href={href}
+      className={styles.back}
+      // On a phone the first tab at the bottom leads there already.
+      data-to-dashboard={href === "/dashboard" || undefined}
+      transitionTypes={backwards}
+    >
       <ChevronLeft size={18} aria-hidden />
       {label}
     </Link>
@@ -48,16 +54,19 @@ export function PageHeader({
   description,
   back,
   actions,
+  size,
 }: {
   title: ReactNode;
   description?: ReactNode;
   back?: { href: string; label: string };
   actions?: ReactNode;
+  /** "large" is for a page that everybody reads. */
+  size?: "large";
 }) {
   return (
     <>
       {back ? <BackLink {...back} /> : null}
-      <header className={styles.header}>
+      <header className={styles.header} data-size={size}>
         <div className={styles.headerText}>
           <h1>{title}</h1>
           {description ? <p>{description}</p> : null}

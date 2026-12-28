@@ -340,8 +340,8 @@ test("global guard covers browser and installed PWA lifecycle edges", async () =
       source("app/api/auth/logout/route.ts"),
       source("app/lib/supabaseSessionRevocation.ts"),
       source("app/[lang]/login/page.tsx"),
-      source("app/components/AccountMenu.tsx"),
-      source("app/components/PublicSiteChrome.tsx"),
+      source("app/components/site/MemberTools.tsx"),
+      source("app/components/site/SiteHeader.tsx"),
       source("supabase/config.toml"),
     ]);
 

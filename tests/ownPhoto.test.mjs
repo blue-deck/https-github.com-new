@@ -166,7 +166,10 @@ test("the photo, the initials or nothing yet", () => {
     drawing().draw("app/components/PersonPhoto.tsx", "PersonPhoto", {
       person: shown,
     });
-  assert.match(draw(withPhoto), /<img src="\/api\/photos\/my-photo\?size=small"/);
+  assert.match(
+    draw(withPhoto),
+    /<img src="\/api\/photos\/my-photo\?size=small"/,
+  );
   assert.equal(readable(draw(person)), "EK");
   assert.equal(readable(draw({ ...person, name: "" })), "M");
   assert.equal(readable(draw(null)), "");
@@ -174,10 +177,11 @@ test("the photo, the initials or nothing yet", () => {
 
 test("the menu button is there while the account is being loaded", () => {
   const menu = (account) =>
-    drawing({ account }).draw("app/components/AccountMenu.tsx", "AccountMenu", {
-      userId,
-      onOpen() {},
-    });
+    drawing({ account }).draw(
+      "app/components/site/MemberTools.tsx",
+      "MemberTools",
+      { userId },
+    );
   for (const account of [
     { status: "checking", person: null, capabilities: null },
     signedIn("crew"),

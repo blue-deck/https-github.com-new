@@ -172,8 +172,7 @@ test("the old address of the contact page still works", () => {
   );
   assert.equal(pageExists("/contact"), false);
   for (const path of [
-    "app/components/PublicSiteChrome.tsx",
-    "app/components/AccountMenu.tsx",
+    "app/components/site/areas.ts",
     "app/sitemap.ts",
     "app/robots.ts",
   ]) {

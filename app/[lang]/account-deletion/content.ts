@@ -5,7 +5,6 @@ import type { LegalContent } from "../../components/LegalDocument";
 // bluedeck_delete_account and with the Privacy Policy.
 export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
   en: {
-    eyebrow: "Account",
     title: "Delete your BlueDeck account",
     intro:
       "You can delete your account and your data yourself at any time. It takes a minute.",
@@ -60,7 +59,6 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
     ],
   },
   tr: {
-    eyebrow: "Hesap",
     title: "BlueDeck hesabınızı silin",
     intro:
       "Hesabınızı ve verilerinizi istediğiniz an kendiniz silebilirsiniz. Bir dakika sürer.",

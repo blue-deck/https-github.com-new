@@ -63,8 +63,8 @@ const copy = {
       "Sonra ekibinizi davet edin, kontrol listeleri verin ve yat belgelerini tek yerde tutun.",
     crewTitle: "Bu sayfa yat hesapları içindir",
     crewHelp:
-      "Kaptanlar, yat sahipleri ve yönetim şirketleri yatlarını buraya ekler. Bir kaptan sizi yata eklediğinde yatı My Deck sayfasında bulursunuz.",
-    openMyDeck: "My Deck’i aç",
+      "Kaptanlar, yat sahipleri ve yönetim şirketleri yatlarını buraya ekler. Bir kaptan sizi yata eklediğinde yatı Güvertem sayfasında bulursunuz.",
+    openMyDeck: "Güvertem’i aç",
     created: "Yat eklendi.",
     updated: "Yat bilgileri kaydedildi.",
   },

@@ -12,6 +12,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLanguage } from "../../components/LanguageProvider";
 import { OwnPhoto } from "../../components/OwnPhoto";
+import { areas } from "../../components/site/areas";
 import { Page } from "../../components/ui/Page";
 import { ErrorState, Loading } from "../../components/ui/State";
 import { refreshAccountAccess, useAccountAccess } from "../../lib/accountAccess";
@@ -51,7 +52,7 @@ const copy = {
 
 /** Where a member starts: everything this account can do, and what waits. */
 export function DashboardPage() {
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const c = copy[language];
   const account = useAccountAccess();
 
@@ -109,13 +110,13 @@ export function DashboardPage() {
               <DashboardDeckEntry />
               <DashboardEntry
                 href="/profile"
-                title={t("topbar.myProfile")}
+                title={areas.profile[language]}
                 description={c.profileText}
                 icon={UserRound}
               />
               <DashboardEntry
                 href="/my-blue"
-                title={t("topbar.myPhotos")}
+                title={areas.photos[language]}
                 description={c.photosText}
                 icon={Camera}
               />
@@ -139,7 +140,7 @@ export function DashboardPage() {
             <div className={styles.workspaceContent}>
               <ShipWheel className={styles.workspaceIcon} aria-hidden />
               <div className={styles.workspaceCopy}>
-                <h2>{t("topbar.captainWorkspace")}</h2>
+                <h2>{areas.yachts[language]}</h2>
                 <p>{c.yachtsText}</p>
                 <span className={styles.workspaceAction} aria-hidden>
                   {c.openYachts}
@@ -155,7 +156,7 @@ export function DashboardPage() {
           {capabilities.canManageYachts ? (
             <DashboardEntry
               href="/hiring"
-              title={t("topbar.hiring")}
+              title={areas.jobPosts[language]}
               description={c.hiringText}
               icon={BriefcaseBusiness}
             />

@@ -1,8 +1,12 @@
 /* How one page follows another (see components/ui/PageMotion.tsx). The new
    page is there at once; only the change is soft. */
 
-.bd-public-header {
+[data-site-header] {
   view-transition-name: site-header;
+}
+
+[data-site-tabs] {
+  view-transition-name: site-tabs;
 }
 
 /* Taps reach the new page while the old one still fades. */
@@ -10,17 +14,20 @@
   pointer-events: none;
 }
 
-/* The header is the same on every page and stays where it is. */
-::view-transition-group(site-header) {
+/* The header and the bar at the bottom of a phone stay where they are. */
+::view-transition-group(site-header),
+::view-transition-group(site-tabs) {
   z-index: 1;
   animation: none;
 }
 
-::view-transition-old(site-header) {
+::view-transition-old(site-header),
+::view-transition-old(site-tabs) {
   display: none;
 }
 
-::view-transition-new(site-header) {
+::view-transition-new(site-header),
+::view-transition-new(site-tabs) {
   animation: none;
 }
 

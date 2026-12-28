@@ -11,12 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import {
-  translatePhrase,
-  translations,
-  type Language,
-  type TranslationKey,
-} from "../lib/i18n";
+import { translatePhrase, type Language } from "../lib/i18n";
 import { leavePlace, returnToPlace } from "../lib/keptPlace";
 import {
   readChosenLanguage,
@@ -29,7 +24,6 @@ import { useSitePath } from "../lib/useSitePath";
 type LanguageContextValue = {
   language: Language;
   setLanguage: (language: Language) => void;
-  t: (key: TranslationKey) => string;
 };
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
@@ -228,7 +222,6 @@ export function LanguageProvider({
     () => ({
       language,
       setLanguage: saveLanguage,
-      t: (key) => translations[language][key] || translations.en[key],
     }),
     [language],
   );

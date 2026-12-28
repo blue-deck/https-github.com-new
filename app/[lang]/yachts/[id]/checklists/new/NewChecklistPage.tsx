@@ -115,7 +115,7 @@ const copy = {
     cancel: "Vazgeç",
     send: "Listeyi gönder",
     sent: (name: string) =>
-      `Liste gönderildi. ${name} listeyi My Deck sayfasında görür.`,
+      `Liste gönderildi. ${name} listeyi Güvertem sayfasında görür.`,
     whoMissing: "Kimin yapacağını seçin.",
     tasksMissing: "En az bir görev ekleyin.",
     photoFailed:

@@ -8,7 +8,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { PublicFooter } from "../components/PublicSiteChrome";
+import { SiteFooter } from "../components/site/SiteFooter";
 import { useLanguage } from "../components/LanguageProvider";
 import { parsePublicJobCards, type PublicJobCard } from "./jobs/job-data";
 import { useJobListingViewer } from "./jobs/JobListingAction";
@@ -290,7 +290,7 @@ export default function HomePageClient({ heroFontClassName, blogTranslations }: 
         <HomePageSections language={language} viewer={jobViewer} blogTranslations={blogTranslations} />
       </main>
 
-      <PublicFooter />
+      <SiteFooter />
     </div>
   );
 }

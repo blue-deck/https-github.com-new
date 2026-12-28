@@ -1,7 +1,6 @@
 .layout {
   display: grid;
   gap: 28px;
-  padding-block: 32px 80px;
 }
 
 .topics {
@@ -15,7 +14,7 @@
 
 .form {
   min-width: 0;
-  scroll-margin-top: 96px;
+  scroll-margin-top: 20px;
 }
 
 .others {
@@ -91,12 +90,11 @@
 @media (min-width: 1024px) {
   .layout {
     grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
-    gap: 40px;
-    padding-block: 44px 96px;
+    gap: 32px;
   }
   .form {
     position: sticky;
-    top: 104px;
+    top: 28px;
     align-self: start;
   }
 }

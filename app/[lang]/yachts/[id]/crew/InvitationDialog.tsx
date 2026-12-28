@@ -31,7 +31,7 @@ const copy = {
   },
   tr: {
     pending: (day: string) =>
-      `Davet My Deck sayfasında bekliyor ve ${day} tarihine kadar kabul edilebilir. Bağlantıyı örneğin WhatsApp’tan da paylaşabilirsiniz.`,
+      `Davet Güvertem sayfasında bekliyor ve ${day} tarihine kadar kabul edilebilir. Bağlantıyı örneğin WhatsApp’tan da paylaşabilirsiniz.`,
     expired:
       "Süresi içinde yanıt gelmedi. 14 gün daha vermek için daveti yeniden gönderin.",
     declined:

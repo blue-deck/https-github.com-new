@@ -57,7 +57,7 @@ const labels = {
     log: "Yat günlüğü",
     entries: (count: number) => `${count} kayıt`,
     entry: "Kayıt",
-    logFooter: "BlueDeck My Deck çalışma günlüğü.",
+    logFooter: "BlueDeck Güvertem çalışma günlüğü.",
     page: (page: number, total: number) => `Sayfa ${page} / ${total}`,
   },
 } as const;

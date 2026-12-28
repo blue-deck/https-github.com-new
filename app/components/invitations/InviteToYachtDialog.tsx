@@ -38,7 +38,7 @@ const copy = {
   },
   tr: {
     title: (name: string) => `Yata ekle: ${name}`,
-    text: "My Deck sayfasında bir davet alır; kabul edince yatın ekibinde olur.",
+    text: "Güvertem sayfasında bir davet alır; kabul edince yatın ekibinde olur.",
     yacht: "Yat",
     choose: "Seçin",
     yachtMissing: "Bir yat seçin.",

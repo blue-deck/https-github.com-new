@@ -569,7 +569,7 @@ test("a job post shows every requirement in the language of the page", () => {
     language: "tr",
     props: { jobId, initialJob },
     mocks: {
-      "app/components/PublicSiteChrome.tsx": { PublicFooter: () => null },
+      "app/components/site/SiteFooter.tsx": { SiteFooter: () => null },
     },
   });
   const text = readable(html);

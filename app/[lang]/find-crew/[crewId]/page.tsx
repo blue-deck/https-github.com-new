@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PublicFooter } from "../../../components/PublicSiteChrome";
+import { SiteFooter } from "../../../components/site/SiteFooter";
 import { getDiscoverableCrew } from "../../../lib/findCrewData";
 import {
   languageOf,
@@ -51,7 +51,7 @@ export default async function FindCrewProfilePage({
         <PublicCrewProfile profile={profile} />
       </main>
 
-      <PublicFooter />
+      <SiteFooter />
     </div>
   );
 }

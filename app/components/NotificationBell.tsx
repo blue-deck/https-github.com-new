@@ -35,7 +35,13 @@ const copy = {
  * The way to everything new, on every page of a member. It also keeps the
  * rest of the site and the device up to date about it.
  */
-export function NotificationBell({ userId }: { userId: string }) {
+export function NotificationBell({
+  userId,
+  className,
+}: {
+  userId: string;
+  className?: string;
+}) {
   const pathname = useSitePath();
   const c = copy[useLanguage().language];
   const overview = useMemberData<UnreadOverview>(
@@ -56,7 +62,7 @@ export function NotificationBell({ userId }: { userId: string }) {
       href="/notifications"
       aria-label={count ? `${c.title}, ${c.news(count)}` : c.title}
       aria-current={pathname === "/notifications" ? "page" : undefined}
-      className="bd-focus bd-site-account-trigger bd-site-bell"
+      className={className}
       data-i18n-ignore
     >
       <Bell aria-hidden />
