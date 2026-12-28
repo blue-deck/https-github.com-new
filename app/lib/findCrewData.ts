@@ -52,6 +52,7 @@ import { profilePhotoLimit } from "./crewPhotos";
 import { translatePhrase } from "./i18n";
 import { canUseCrewWorkspace } from "./marketplaceCapabilities";
 import { crewPhotoLink, photoLink } from "./photoLinksServer";
+import { placeWords } from "./places";
 import {
   getPublicCrewDiscoverySettings,
   normalizePublicCrewId,
@@ -629,6 +630,7 @@ function toCrewSearchRecord(
   // Kept in English, but looked for in the language of the member.
   const searchText = [
     preview.displayName,
+    placeWords(preview.location),
     ...described,
     ...described.map((value) => translatePhrase(value, "tr")),
     ...departments,

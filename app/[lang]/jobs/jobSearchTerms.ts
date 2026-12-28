@@ -9,6 +9,7 @@ import {
   type PublicJobCard,
 } from "../../lib/jobPosts";
 import { formatJobSalary } from "../../lib/jobSalary";
+import { placeLabel } from "../../lib/places";
 import {
   parsePublicJobSearchParams,
   publicJobSearchParams,
@@ -105,7 +106,9 @@ export function jobSearchParts(
   return [
     ...each("positions", (value) => positionLabel(value, language)),
     ...each("departments", (value) => departmentLabel(value, language)),
-    ...one("location", filters.location, { location: "" }),
+    ...one("location", placeLabel(filters.location, language), {
+      location: "",
+    }),
     ...each("employmentTypes", (value) =>
       formatJobEmploymentType(value, language),
     ),

@@ -2,6 +2,7 @@
 
 import { MapPin } from "lucide-react";
 import { useState } from "react";
+import { placeLabel } from "../lib/places";
 import { useLocationSuggestions } from "../lib/useLocationSuggestions";
 import { useLanguage } from "./LanguageProvider";
 import { Combobox } from "./ui/Combobox";
@@ -24,17 +25,22 @@ export function LocationField({
   onChange: (location: string) => void;
   disabled?: boolean;
 }) {
-  const c = copy[useLanguage().language];
+  const { language } = useLanguage();
+  const c = copy[language];
   // A place that is already there needs no suggestions until it is changed.
   const [typing, setTyping] = useState(false);
   const { suggestions, searching } = useLocationSuggestions(value, typing);
   return (
     <Combobox
       control={control}
-      value={value}
+      // Kept in English, but read in the language of the page.
+      value={typing ? value : placeLabel(value, language)}
       placeholder={c.placeholder}
       mark={<MapPin size={17} />}
-      options={suggestions}
+      options={suggestions.map((place) => ({
+        ...place,
+        label: placeLabel(place.label, language),
+      }))}
       message={searching ? c.searching : ""}
       maxLength={120}
       disabled={disabled}

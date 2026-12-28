@@ -17,6 +17,7 @@ import type { CrewCv, CrewExperience } from "../../../lib/crewProfile";
 import { formatDay } from "../../../lib/dates";
 import { translatePhrase } from "../../../lib/i18n";
 import type { Language } from "../../../lib/languages";
+import { placeLabel } from "../../../lib/places";
 import { positionLabel } from "../../../lib/yachtLabels";
 
 const copy = {
@@ -99,7 +100,10 @@ export function cvContent(cv: CrewCv, language: Language) {
     name: cv.name,
     position: positionLabel(cv.position, language) || labels.anyPosition,
     photo: cv.photo,
-    contacts: contactsOf({ ...cv, place: cv.location }),
+    contacts: contactsOf({
+      ...cv,
+      place: placeLabel(cv.location, language),
+    }),
     about: { title: c.about, text: cv.about },
     work: work.filter(({ places }) => places.length),
     documents: {
@@ -138,7 +142,10 @@ function place(experience: CrewExperience, language: Language) {
     name: experience.name,
     position: positionLabel(experience.position, language),
     time: experienceTime(experience, language),
-    details: [yachtDetails(experience, language), experience.location]
+    details: [
+      yachtDetails(experience, language),
+      placeLabel(experience.location, language),
+    ]
       .filter(Boolean)
       .join(" · "),
     duties: experience.duties,

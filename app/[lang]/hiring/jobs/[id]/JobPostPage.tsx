@@ -53,6 +53,7 @@ import {
   refreshMemberData,
   useMemberData,
 } from "../../../../lib/memberApi";
+import { placeLabel } from "../../../../lib/places";
 import { positionLabel } from "../../../../lib/yachtLabels";
 import { JobPostMissing } from "../JobPostMissing";
 import { JobPostApplications } from "./JobPostApplications";
@@ -153,7 +154,10 @@ export function JobPostPage({ jobId }: { jobId: string }) {
         title={job ? positionLabel(job.position, language) : c.fallbackTitle}
         description={
           job
-            ? [formatJobListingNumber(job.listingNumber), job.location]
+            ? [
+                formatJobListingNumber(job.listingNumber),
+                placeLabel(job.location, language),
+              ]
                 .filter(Boolean)
                 .join(" · ")
             : undefined

@@ -642,6 +642,22 @@ test("uses OR within a category, AND between categories, inclusive ranges, and f
   );
 });
 
+test("a job is found by its place in English and in Turkish", () => {
+  const found = (filters) =>
+    matchesPublicJobSearch(sampleJob(), {
+      ...createDefaultPublicJobSearchFilters(),
+      ...filters,
+    });
+  for (const place of ["Greece", "Yunanistan", "athens yunan", "ATHENS"]) {
+    assert.equal(found({ query: place }), true, place);
+  }
+  for (const place of ["Greece", "yunan", "Athens, Yunanistan", "ath"]) {
+    assert.equal(found({ location: place }), true, place);
+  }
+  assert.equal(found({ query: "Hırvatistan" }), false);
+  assert.equal(found({ location: "Croatia" }), false);
+});
+
 test("a job is found under every spelling of its position", () => {
   const search = (position) => {
     const parsed = parsePublicJobSearchParams(

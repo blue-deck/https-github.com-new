@@ -518,6 +518,13 @@ nav + nav > .menu {
   }
 }
 
+/* Folded phones: the menu says it as well. */
+@media (max-width: 319px) {
+  .logIn {
+    display: none;
+  }
+}
+
 @media print {
   .header,
   .tabs,

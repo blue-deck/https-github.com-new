@@ -148,7 +148,7 @@ test("a job card shows what the employer has filled in and nothing else", () => 
   );
   assert.equal(
     card({}, "en"),
-    "Stewardess Göcek, Türkiye Seasonal Motor yacht · 45 m Charter Starts 1 May 2027 Couple or team €2,500 – €3,000 / month Posted 3 Apr 2026",
+    "Stewardess Göcek, Turkey Seasonal Motor yacht · 45 m Charter Starts 1 May 2027 Couple or team €2,500 – €3,000 / month Posted 3 Apr 2026",
   );
   assert.equal(
     card({

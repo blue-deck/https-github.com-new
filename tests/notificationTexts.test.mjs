@@ -107,6 +107,9 @@ test("a text says what really happened", () => {
   assert.doesNotMatch(says("checklist_assigned", { day: undefined }), /due/);
   assert.doesNotMatch(says("crew_invited", { position: undefined }), / as /);
   assert.match(says("job_match", { location: undefined }), /Stewardess$/);
+  const place = { location: "Bodrum, Turkey" };
+  assert.match(says("job_match", place), /, Bodrum, Turkey$/);
+  assert.match(says("job_match", place, "tr"), /, Bodrum, Türkiye$/);
   // On the server it may still be the day before.
   assert.doesNotMatch(says("job_ending"), /\d|Jan/);
 });

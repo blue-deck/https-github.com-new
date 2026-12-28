@@ -29,6 +29,7 @@ import { confirmAction, notify } from "../../../lib/feedback";
 import { formatJobListingNumber } from "../../../lib/jobPosts";
 import { isMarketplaceAccountRole } from "../../../lib/marketplaceCapabilities";
 import { memberApi, refreshMemberData } from "../../../lib/memberApi";
+import { placeLabel } from "../../../lib/places";
 import {
   reportReasonLabel,
   reportSubjectLabel,
@@ -378,7 +379,10 @@ function Reported({ report }: { report: AdminReport }) {
                 ? ""
                 : positionLabel(content.position || "", language),
           },
-          { label: c.location, value: content.location },
+          {
+            label: c.location,
+            value: placeLabel(content.location || "", language),
+          },
         ]}
       />
       {content.text ? <WrittenText>{content.text}</WrittenText> : null}
