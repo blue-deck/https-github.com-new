@@ -8,6 +8,7 @@ import {
   isJobTeamCouple,
   type PublicJobCard,
 } from "../../lib/jobPosts";
+import { formatJobSalary } from "../../lib/jobSalary";
 import {
   parsePublicJobSearchParams,
   publicJobSearchParams,
@@ -16,7 +17,6 @@ import {
 import { publicJobSearchTaxonomy } from "../../lib/publicJobSearchConfig";
 import type { SearchPage } from "../../lib/searchList";
 import { departmentLabel, positionLabel } from "../../lib/yachtLabels";
-import { formatJobSalary } from "./job-data";
 
 /** What the address of the page asks for; null when it makes no sense. */
 export function readJobSearch(params: URLSearchParams) {

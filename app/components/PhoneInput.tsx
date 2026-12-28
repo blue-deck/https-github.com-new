@@ -2,17 +2,11 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Phone } from "lucide-react";
-import { blueDeckCountries, type BlueDeckCountry } from "../lib/countries";
-
-function countryFromValue(value: string) {
-  const normalized = value.trim();
-  if (!normalized) return null;
-  return (
-    [...blueDeckCountries]
-      .sort((a, b) => b.dial.length - a.dial.length)
-      .find((country) => normalized.startsWith(country.dial)) || null
-  );
-}
+import {
+  blueDeckCountries,
+  countryOfPhone,
+  type BlueDeckCountry,
+} from "../lib/countries";
 
 function localNumberFromValue(value: string, country: BlueDeckCountry | null) {
   let local = value.trim();
@@ -52,7 +46,7 @@ export function PhoneInput({
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
   const [manualCountry, setManualCountry] = useState<BlueDeckCountry | null>(null);
-  const country = countryFromValue(value) || manualCountry;
+  const country = countryOfPhone(value, manualCountry);
   const localNumber = localNumberFromValue(value, country);
   const profileVariant = variant === "profile";
   const filteredCountries = blueDeckCountries

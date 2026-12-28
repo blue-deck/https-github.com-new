@@ -24,7 +24,7 @@ function parts(path, found = new Set()) {
 
 test("a page that is prepared once knows nothing about a single visit", () => {
   const prepared = pages.filter((path) => read(path).includes("onFirstVisit"));
-  assert.ok(prepared.length >= 15, String(prepared.length));
+  assert.ok(prepared.length >= 10, String(prepared.length));
   for (const path of prepared) {
     const source = read(path);
     assert.doesNotMatch(

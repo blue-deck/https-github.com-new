@@ -450,8 +450,8 @@ test("people are searched by what they tell in their profile", () => {
   assert.deepEqual(start, [
     ["", "Fark etmez"],
     ["Available", "Müsait"],
-    ["In 1 week", "1 hafta içinde"],
-    ["In 1 month", "1 ay içinde"],
+    ["In 1 week", "1 hafta içinde müsait"],
+    ["In 1 month", "1 ay içinde müsait"],
     ["Open to offers", "Tekliflere açık"],
   ]);
   assert.deepEqual(

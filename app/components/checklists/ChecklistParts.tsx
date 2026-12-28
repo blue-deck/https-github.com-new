@@ -11,11 +11,10 @@ import {
 } from "../../lib/checklists";
 import { formatShortDay } from "../../lib/dates";
 import type { Language } from "../../lib/i18n";
-import { photoInSize } from "../../lib/photoSizes";
-import { AccessibleImageLightbox } from "../AccessibleImageLightbox";
 import { useLanguage } from "../LanguageProvider";
 import { Pill, type Tone } from "../ui/Card";
 import { Photo } from "../ui/Photo";
+import { PhotoViewer } from "../ui/Photos";
 import styles from "./checklists.module.css";
 
 const repeats: Record<ChecklistFrequency, Record<Language, string>> = {
@@ -66,44 +65,34 @@ export function DuePill({
 
 /** The reference and proof photo of a task; a tap shows them large. */
 export function TaskPhotos({ task }: { task: ChecklistTaskRecord }) {
-  const { language } = useLanguage();
-  const tr = language === "tr";
-  const [open, setOpen] = useState<{ source: string; label: string } | null>(
-    null,
-  );
+  const tr = useLanguage().language === "tr";
+  const [open, setOpen] = useState<number | null>(null);
   const photos = [
-    {
-      source: task.beforePhoto,
-      label: tr ? "Örnek fotoğraf" : "Reference",
-    },
-    {
-      source: task.afterPhoto,
-      label: tr ? "Kanıt fotoğrafı" : "Proof",
-    },
-  ].filter((photo) => photo.source);
+    { link: task.beforePhoto, label: tr ? "Örnek fotoğraf" : "Reference" },
+    { link: task.afterPhoto, label: tr ? "Kanıt fotoğrafı" : "Proof" },
+  ].filter(({ link }) => link);
   if (!photos.length) return null;
   return (
     <div className={styles.photos}>
-      {photos.map((photo) => (
+      {photos.map(({ link, label }, index) => (
         <button
-          key={photo.label}
+          key={label}
           type="button"
           className={styles.photo}
-          onClick={() => setOpen(photo)}
-          aria-label={`${photo.label}: ${task.text}`}
+          aria-label={`${label}: ${task.text}`}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(index)}
         >
-          <Photo link={photo.source} lazy>
+          <Photo link={link} lazy>
             <ImageOff aria-hidden />
           </Photo>
-          <span>{photo.label}</span>
+          <span>{label}</span>
         </button>
       ))}
-      {open ? (
-        <AccessibleImageLightbox
-          source={photoInSize(open.source, "large")}
-          imageAlt={`${open.label}: ${task.text}`}
-          dialogLabel={open.label}
-          closeLabel={tr ? "Kapat" : "Close"}
+      {open !== null ? (
+        <PhotoViewer
+          photos={photos}
+          first={open}
           onClose={() => setOpen(null)}
         />
       ) : null}

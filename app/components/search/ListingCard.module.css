@@ -98,29 +98,6 @@
   object-fit: cover;
 }
 
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.facts li {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #33495f;
-  font-size: 13px;
-  font-weight: 550;
-  line-height: 1.5;
-}
-.facts li[data-tone="success"] {
-  background: var(--bluedeck-success-bg);
-  color: var(--bluedeck-success-ink);
-}
-.facts li[data-tone="warning"] {
-  background: var(--bluedeck-pending-bg);
-  color: var(--bluedeck-pending-ink);
-}
-
 .foot {
   display: flex;
   align-items: baseline;

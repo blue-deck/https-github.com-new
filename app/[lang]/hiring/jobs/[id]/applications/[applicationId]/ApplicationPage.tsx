@@ -12,11 +12,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { CrewPortalAccessLink } from "../../../../../../components/CrewPortalAccessLink";
-import { CrewProfileView } from "../../../../../../components/CrewCandidatePresentation";
-import { crewAvailabilityLabel } from "../../../../../../components/crewProfileTexts";
+import { CrewProfileView } from "../../../../../../components/CrewProfileView";
 import { InviteToYachtDialog } from "../../../../../../components/invitations/InviteToYachtDialog";
 import { useLanguage } from "../../../../../../components/LanguageProvider";
+import { OpenCvButton } from "../../../../../../components/OpenCvButton";
 import { BlockedNote } from "../../../../../../components/safety/BlockedNote";
 import { MessageButton } from "../../../../../../components/safety/MessageButton";
 import { SafetyActions } from "../../../../../../components/safety/SafetyActions";
@@ -71,9 +70,7 @@ const copy = {
     title: "Application",
     job: "Job post",
     sent: "Applied on",
-    available: "Can start",
     note: "Note from the applicant",
-    cv: "Open CV",
     noCv: "This CV cannot be opened at the moment.",
     write: "Send a message",
     blocked: "You blocked this person. You cannot write to each other.",
@@ -123,9 +120,7 @@ const copy = {
     title: "Başvuru",
     job: "İlan",
     sent: "Başvuru tarihi",
-    available: "İşe başlayabilir",
     note: "Adayın notu",
-    cv: "CV’yi aç",
     noCv: "Bu CV şu anda açılamıyor.",
     write: "Mesaj gönder",
     blocked: "Bu kişiyi engellediniz. Birbirinize yazamazsınız.",
@@ -227,12 +222,6 @@ export function ApplicationPage({
         view={data}
         candidate={candidate}
         memberId={shownMember}
-        availability={
-          (!left &&
-            data.application.members.find((person) => person.id === shownMember)
-              ?.candidate.availabilityStatus) ||
-          ""
-        }
         address={address}
         waiting={status === "submitted" && !settled}
         onChanged={(result) =>
@@ -301,9 +290,14 @@ export function ApplicationPage({
           ) : candidate ? (
             <CrewProfileView
               key={shownMember}
-              profile={candidate}
+              profile={{
+                ...candidate,
+                availabilityStatus: data.application.members.find(
+                  (person) => person.id === shownMember,
+                )?.candidate.availabilityStatus,
+              }}
               personal={candidate}
-              actions={decision}
+              side={decision}
             />
           ) : other.error ? (
             <ErrorState onRetry={() => void other.reload()} />
@@ -320,7 +314,6 @@ function Decision({
   view: { job, application },
   candidate,
   memberId,
-  availability,
   address,
   waiting,
   onChanged,
@@ -328,7 +321,6 @@ function Decision({
   view: View;
   candidate: View["candidate"];
   memberId: string;
-  availability: string;
   address: string;
   /** The application is just being marked as seen. */
   waiting: boolean;
@@ -436,12 +428,6 @@ function Decision({
                   ),
                 },
                 { label: c.sent, value: formatMoment(submittedAt, language) },
-                {
-                  label: c.available,
-                  value: availability
-                    ? crewAvailabilityLabel(availability, language)
-                    : "",
-                },
               ]}
             />
             {coverNote ? (
@@ -454,19 +440,12 @@ function Decision({
             ) : (
               <>
                 <ActionRow>
-                  {candidate.portalAvailable && candidate.publicCrewId ? (
-                    <CrewPortalAccessLink
-                      publicCrewId={candidate.publicCrewId}
-                      returnCrewId={candidate.publicCrewId}
-                    >
-                      {c.cv}
-                    </CrewPortalAccessLink>
+                  {candidate.publicCrewId ? (
+                    <OpenCvButton crewId={candidate.publicCrewId} />
                   ) : null}
                   <MessageButton subject={subject}>{c.write}</MessageButton>
                 </ActionRow>
-                {candidate.portalAvailable ? null : (
-                  <CardHint>{c.noCv}</CardHint>
-                )}
+                {candidate.publicCrewId ? null : <CardHint>{c.noCv}</CardHint>}
               </>
             )}
           </Stack>

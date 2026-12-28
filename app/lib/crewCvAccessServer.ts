@@ -21,11 +21,11 @@ const uuidPattern =
 const applicationLookupLimit = 500;
 
 /**
- * The single decision for opening a full Crew Portal / CV (/crew/ID and
- * /crew/ID/gallery, their API and their CV-only media).
+ * The single decision for opening a full CV (/crew/ID, its API and the media
+ * that only a CV shows).
  *
  * - No verified session: the visitor is sent to create an account.
- * - The crew member always sees their own portal and CV.
+ * - The crew member always sees their own CV.
  * - A platform administrator (app_metadata.bluedeck_admin) always has access.
  * - An employer keeps access to a candidate who applied to one of the
  *   employer's own job posts, while that application is not withdrawn and

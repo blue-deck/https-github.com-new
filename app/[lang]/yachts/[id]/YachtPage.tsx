@@ -20,10 +20,7 @@ import { Page, PageHeader, Stack } from "../../../components/ui/Page";
 import { Banner } from "../../../components/ui/Photo";
 import { Loading } from "../../../components/ui/State";
 import { localDay } from "../../../lib/checklists";
-import {
-  countryNameForLanguage,
-  countryOptionFromCode,
-} from "../../../lib/countries";
+import { formatCountryWithFlag } from "../../../lib/countries";
 import { notify } from "../../../lib/feedback";
 import { formatJobYachtType } from "../../../lib/jobPosts";
 import { refreshMemberData, useMemberData } from "../../../lib/memberApi";
@@ -144,13 +141,10 @@ export function YachtPage() {
 
   const { yacht, summary } = data;
   const base = `/yachts/${yachtId}`;
-  const country = countryOptionFromCode(yacht.flag);
   const description = [
     yacht.yachtType ? formatJobYachtType(yacht.yachtType, language) : "",
     yacht.model || "",
-    country
-      ? `${country.flag} ${countryNameForLanguage(country, language)}`
-      : yacht.flag || "",
+    formatCountryWithFlag(yacht.flag || "", language),
   ]
     .filter(Boolean)
     .join(" · ");

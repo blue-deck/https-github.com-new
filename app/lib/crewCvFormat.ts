@@ -8,16 +8,8 @@ export type CrewCvDocumentData = {
   documents: CrewCvRow[];
   experiences: CrewCvRow[];
   references: CrewCvRow[];
-};
-
-export type CrewPortalGalleryPhoto = {
-  id: string;
-  imageUrl: string;
-};
-
-export type CrewPortalGalleryData = {
-  profile: CrewCvRow;
-  photos: CrewPortalGalleryPhoto[];
+  /** All photos, the ones on the profile first. */
+  photos: string[];
 };
 
 export const experienceMetadataPrefix = "__BLUDECK_EXPERIENCE_META__";

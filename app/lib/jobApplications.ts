@@ -43,7 +43,6 @@ export type EmployerJobApplicationCandidate = {
   nationality: string;
   availabilityStatus: CrewAvailabilityStatus;
   experienceYears: number;
-  cvCompletionPercent: number;
   premiumProfile: boolean;
 };
 
@@ -102,11 +101,9 @@ export type EmployerJobApplicationDetails = {
     }>;
     galleryPhotos: string[];
     referenceCount: number;
-    documentCount: number;
     experienceYears: number;
+    /** Empty when there is no CV to open. */
     publicCrewId: string;
-    portalAvailable: boolean;
-    cvCompletionPercent: number;
     premiumProfile: boolean;
   };
 };

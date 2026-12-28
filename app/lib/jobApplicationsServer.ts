@@ -451,18 +451,11 @@ export async function loadApplicationCandidateDetails(
             ? candidate.reference_count
             : null,
         ),
-        documentCount: safeCandidateCount(
-          typeof candidate.document_count === "number"
-            ? candidate.document_count
-            : null,
-        ),
         experienceYears: snapshotExperienceYears(
           candidate.experience_years,
           experiences,
         ),
         publicCrewId: portalCrewId,
-        portalAvailable: Boolean(portalCrewId),
-        cvCompletionPercent: completionPercent,
         premiumProfile: isPremiumCrewProfile(completionPercent),
       },
     },
@@ -805,7 +798,6 @@ function employerMemberFromSnapshot(
         notesAtApplication: snapshot ? cleanText(profile.notes) : undefined,
       }),
       experienceYears: crewExperienceYears(experiences),
-      cvCompletionPercent: completionPercent,
       premiumProfile: isPremiumCrewProfile(completionPercent),
     },
   };

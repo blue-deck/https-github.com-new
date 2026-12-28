@@ -304,6 +304,41 @@
   min-width: 0;
 }
 
+.columns {
+  display: grid;
+  gap: 22px;
+}
+.columns > * {
+  min-width: 0;
+}
+.columnsMain:not(:has(> .stack > *)) {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .columns {
+    grid-template: "head side" auto "main side" 1fr / minmax(0, 1fr) 340px;
+  }
+  .columnsHead {
+    grid-area: head;
+  }
+  .columnsMain {
+    grid-area: main;
+  }
+  .columnsSide {
+    align-self: start;
+    grid-area: side;
+  }
+  .columnsSide .stack > .actionRow > * {
+    flex: 1 1 auto;
+  }
+}
+@media (min-width: 1000px) and (min-height: 700px) {
+  .columnsSide[data-stays] {
+    position: sticky;
+    top: 22px;
+  }
+}
+
 .actionRow {
   display: flex;
   flex-wrap: wrap;
@@ -549,18 +584,23 @@ button.row:hover {
   font-size: 13px;
 }
 
+/* A wide card has room for two next to each other. The line above the first
+   ones is cut off. */
 .facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 0 40px;
   margin: 0;
+  clip-path: inset(1px -6px -6px);
 }
 .facts > div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 18px;
-  min-height: 46px;
+  min-height: 47px;
+  margin-top: -1px;
   padding: 11px 0;
-}
-.facts > div + div {
   border-top: 1px solid var(--bluedeck-hairline);
 }
 .facts dt {
@@ -590,6 +630,11 @@ button.row:hover {
   text-underline-offset: 4px;
 }
 
+.tagGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 20px 40px;
+}
 .tagsLabel {
   color: var(--bluedeck-muted);
   font-size: 14px;
@@ -1439,6 +1484,47 @@ button.row:hover {
 .dialog[data-placement="side"][open] {
   animation-name: menuIn;
 }
+/* Photos, as large as the screen lets them be. */
+.dialog[data-size="photos"] {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border-width: 0;
+  border-radius: 0;
+  background: var(--bluedeck-header-surface);
+  color: #fff;
+}
+.dialog[data-size="photos"] > .dialogHeader {
+  align-items: center;
+  padding: calc(8px + var(--safe-area-top)) 14px 8px 20px;
+}
+.dialog[data-size="photos"] > .dialogHeader h2 {
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.dialog[data-size="photos"] > .dialogHeader > .iconButton {
+  margin: 0;
+}
+.dialog[data-size="photos"] > .dialogBody {
+  overflow: hidden;
+  padding: 0;
+}
+.dialog[data-size="photos"] .iconButton {
+  color: #dfe9f1;
+}
+.dialog[data-size="photos"] .iconButton:hover:not(:disabled) {
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
+}
+.dialog[data-size="photos"] .iconButton:disabled {
+  opacity: 0.35;
+}
+.dialog[data-size="photos"] :focus-visible {
+  outline-color: var(--bluedeck-accent-on-dark) !important;
+}
 .dialog[open] {
   display: flex;
   flex-direction: column;
@@ -1585,7 +1671,8 @@ button.row:hover {
   .headerActions > .iconButton {
     flex: 0 0 auto;
   }
-  .stack {
+  .stack,
+  .columns {
     gap: 16px;
   }
   .cardHeader {

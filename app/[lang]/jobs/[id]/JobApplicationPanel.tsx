@@ -2,18 +2,24 @@
 
 import { LogIn, Send, Undo2 } from "lucide-react";
 import { useId, useState } from "react";
+import { useLanguage } from "../../../components/LanguageProvider";
 import { BlockedNote } from "../../../components/safety/BlockedNote";
 import { SafetyActions } from "../../../components/safety/SafetyActions";
 import { useOwnBlock } from "../../../components/safety/useBlocking";
 import { Button, ButtonLink } from "../../../components/ui/Button";
-import { CardHint, Facts, Pill } from "../../../components/ui/Card";
-import { Field, Fields, FormError, Segments } from "../../../components/ui/Form";
+import { CardFooter, CardHint, Facts, Pill } from "../../../components/ui/Card";
+import {
+  Field,
+  Fields,
+  FormError,
+  Segments,
+} from "../../../components/ui/Form";
 import { Stack } from "../../../components/ui/Page";
 import { Loading, Note } from "../../../components/ui/State";
 import { useAccountAccess } from "../../../lib/accountAccess";
 import { formatMoment } from "../../../lib/dates";
 import { notify } from "../../../lib/feedback";
-import { translatePhrase, type Language } from "../../../lib/i18n";
+import { translatePhrase } from "../../../lib/i18n";
 import {
   canWithdrawJobApplication,
   type OwnJobApplication,
@@ -27,11 +33,11 @@ import {
 } from "../../../lib/memberApi";
 import { positionLabel } from "../../../lib/yachtLabels";
 import { useWithdrawApplication } from "../useWithdrawApplication";
+import styles from "./job.module.css";
 
 const copy = {
   en: {
     signIn: "Log in to apply",
-    newHere: "New to BlueDeck?",
     signUp: "Create a crew account",
     loadError: "Your application could not be loaded.",
     retry: "Try again",
@@ -61,7 +67,6 @@ const copy = {
   },
   tr: {
     signIn: "Başvurmak için giriş yap",
-    newHere: "BlueDeck’te yeni misiniz?",
     signUp: "Mürettebat hesabı aç",
     loadError: "Başvurunuz yüklenemedi.",
     retry: "Yeniden dene",
@@ -109,13 +114,8 @@ const applicationAddress = (jobId: string) =>
   `/api/jobs/${encodeURIComponent(jobId)}/application`;
 
 /** On a phone the application stands below the whole text; this leads there. */
-export function ApplyShortcut({
-  jobId,
-  language,
-}: {
-  jobId: string;
-  language: Language;
-}) {
+export function ApplyShortcut({ jobId }: { jobId: string }) {
+  const { language } = useLanguage();
   const account = useAccountAccess();
   const { data } = useMemberData<OwnApplication>(
     account.status === "ready" ? applicationAddress(jobId) : null,
@@ -123,7 +123,7 @@ export function ApplyShortcut({
   const open =
     account.status === "signed-out" || (data?.eligible && !data.application);
   return open ? (
-    <div className="lg:hidden">
+    <div className={styles.shortcut}>
       <ButtonLink href="#apply" tone="primary" wide icon={Send}>
         {copy[language].apply}
       </ButtonLink>
@@ -131,7 +131,7 @@ export function ApplyShortcut({
   ) : null;
 }
 
-/** Below the job post: report it, or never meet this employer again. */
+/** Report the job post, or never meet this employer again. */
 export function JobSafety({ jobId }: { jobId: string }) {
   const account = useAccountAccess();
   const { data } = useMemberData<OwnApplication>(
@@ -142,19 +142,15 @@ export function JobSafety({ jobId }: { jobId: string }) {
   // The own job post needs neither.
   const others = data ? !data.ownJob : account.status === "signed-out";
   return others ? (
-    <SafetyActions subject={subject} blocked={Boolean(blockId)} />
+    <CardFooter>
+      <SafetyActions subject={subject} blocked={Boolean(blockId)} />
+    </CardFooter>
   ) : null;
 }
 
 /** Apply for a job post, or see what became of the application. */
-export function JobApplicationPanel({
-  jobId,
-  language,
-}: {
-  jobId: string;
-  language: Language;
-}) {
-  const c = copy[language];
+export function JobApplicationPanel({ jobId }: { jobId: string }) {
+  const c = copy[useLanguage().language];
   const account = useAccountAccess();
   const address = applicationAddress(jobId);
   const { data, error, reload } = useMemberData<OwnApplication>(
@@ -174,15 +170,9 @@ export function JobApplicationPanel({
         >
           {c.signIn}
         </ButtonLink>
-        <CardHint>
-          {c.newHere}{" "}
-          <a
-            href={`/signup/crew?next=${page}`}
-            className="bd-focus font-bold text-cyan-800 underline underline-offset-4"
-          >
-            {c.signUp}
-          </a>
-        </CardHint>
+        <ButtonLink href={`/signup/crew?next=${page}`} wide>
+          {c.signUp}
+        </ButtonLink>
       </Stack>
     );
   }
@@ -210,7 +200,6 @@ export function JobApplicationPanel({
       <SentApplication
         application={data.application}
         canWithdraw={data.canWithdraw}
-        language={language}
       />
     );
   }
@@ -219,7 +208,6 @@ export function JobApplicationPanel({
       <ApplicationForm
         address={address}
         partners={data.teamApplicationAllowed ? data.teamMembers : []}
-        language={language}
       />
     );
   }
@@ -259,12 +247,11 @@ export function JobApplicationPanel({
 function SentApplication({
   application,
   canWithdraw,
-  language,
 }: {
   application: OwnJobApplication;
   canWithdraw: boolean;
-  language: Language;
 }) {
+  const { language } = useLanguage();
   const c = copy[language];
   const status = applicantApplicationLabel(application.status, language);
   const { withdraw, withdrawing } = useWithdrawApplication();
@@ -306,12 +293,11 @@ function SentApplication({
 function ApplicationForm({
   address,
   partners,
-  language,
 }: {
   address: string;
   partners: OwnApplication["teamMembers"];
-  language: Language;
 }) {
+  const { language } = useLanguage();
   const c = copy[language];
   const hintId = useId();
   const [coverNote, setCoverNote] = useState("");

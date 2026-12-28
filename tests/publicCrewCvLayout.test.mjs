@@ -27,16 +27,14 @@ test("public crew CV uses the full mobile width with a readable layout and prese
   assert.match(cvMarkup, /className="bd-cv-standalone-references grid grid-cols-2 gap-3"/);
   assert.match(styles, /\.bd-cv-scale-wrap-mobile-readable \.bd-cv-scale-content \{\s*width: 100% !important;\s*transform: none !important;/);
   assert.match(styles, /\.bd-cv-scale-wrap-mobile-readable #bluedeck-cv \.bd-cv-standalone-references \{\s*grid-template-columns: minmax\(0, 1fr\);/);
-  assert.match(styles, /\.bd-cv-public-page \{\s*padding: 0 env\(safe-area-inset-right, 0px\) max\(1\.5rem, env\(safe-area-inset-bottom, 0px\)\) env\(safe-area-inset-left, 0px\);/);
 });
 
-test("public CV and QR entry show the crew name with a return link and simple branding", async () => {
+test("the CV shows the crew name with simple branding", async () => {
   const page = await source("app/[lang]/crew/[crewId]/CrewCvDocument.tsx");
   const projection = await source("app/lib/publicCrewCv.ts");
 
   assert.match(projection, /full_name: redactPublicContactDetails\(profile\.full_name, 120\) \|\| "Crew Member"/);
-  assert.doesNotMatch(page, /maskedPersonName|bd-cv-public-toolbar|Public profile opened from Crew ID QR|YACHT-OS/);
-  assert.match(page, /<CrewBackLink href=\{`\/crew\/\$\{encodeURIComponent\(publicCrewId\)\}\/gallery`\}/);
+  assert.doesNotMatch(page, /maskedPersonName|YACHT-OS/);
   assert.match(page, />Crew CV<\/p>/);
 });
 

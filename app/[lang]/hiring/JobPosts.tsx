@@ -19,7 +19,12 @@ import {
   type Tone,
 } from "../../components/ui/Card";
 import { Page, PageHeader, Stack } from "../../components/ui/Page";
-import { EmptyState, ErrorState, Loading, Note } from "../../components/ui/State";
+import {
+  EmptyState,
+  ErrorState,
+  Loading,
+  Note,
+} from "../../components/ui/State";
 import { useShowMore } from "../../components/ui/useShowMore";
 import { formatShortDay } from "../../lib/dates";
 import type { Language } from "../../lib/i18n";

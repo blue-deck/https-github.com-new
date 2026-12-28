@@ -1,0 +1,48 @@
+.terms strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--bluedeck-ink);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.terms p {
+  color: var(--bluedeck-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* On a phone the application stands below the whole text. */
+.shortcut {
+  width: 100%;
+}
+@media (min-width: 561px) {
+  .shortcut {
+    width: auto;
+  }
+}
+@media (min-width: 1000px) {
+  .shortcut {
+    display: none;
+  }
+}
+
+.apply {
+  scroll-margin-top: 16px;
+  outline: none;
+}
+
+.text {
+  overflow-wrap: anywhere;
+  color: #33495f;
+  font-size: 15px;
+  line-height: 1.75;
+  white-space: pre-line;
+}
+
+.list h3 {
+  margin-bottom: 12px;
+  color: var(--bluedeck-muted);
+  font-size: 14px;
+  font-weight: 650;
+}

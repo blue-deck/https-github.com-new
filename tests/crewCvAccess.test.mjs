@@ -273,8 +273,8 @@ function loadRoute({ tables, listed = true } = {}) {
         documents: [],
         experiences: [],
         references: [],
+        photos: [],
       }),
-      loadCrewPortalGallery: async () => ({ profile: { full_name: profile.full_name }, photos: [] }),
     },
   });
 }
@@ -298,7 +298,7 @@ test("route: no session, invalid and expired tokens get 401 signup without perso
   for (const options of [{}, { token: "not-a-real-token" }, { token: "expired-token" }, { header: "Basic abc" }]) {
     const result = await call(route, options);
     assert.equal(result.status, 401);
-    assert.equal(result.body.access, "signup");
+    assert.equal(result.body.code, "signup");
     assert.match(result.cache, /no-store/);
     assertNoPersonalData(result);
   }
@@ -307,10 +307,10 @@ test("route: no session, invalid and expired tokens get 401 signup without perso
 test("route: members, other crew and other employers get 403 pricing without personal data", async () => {
   const route = loadRoute();
   for (const token of ["token-member", "token-other-crew", "token-other-employer"]) {
-    for (const view of ["access", "cv", "gallery"]) {
+    for (const view of ["access", "cv"]) {
       const result = await call(route, { token, view });
       assert.equal(result.status, 403, `${token} ${view}`);
-      assert.equal(result.body.access, "pricing");
+      assert.equal(result.body.code, "pricing");
       assert.match(result.cache, /no-store/);
       assertNoPersonalData(result);
     }
@@ -340,7 +340,7 @@ test("route: withdrawn application turns the employer away", async () => {
 test("route: a member who chose Not available still opens their own CV, and so does the employer they applied to", async () => {
   const route = loadRoute({ listed: false });
   for (const token of ["token-owner", "token-employer", "token-admin"]) {
-    for (const view of ["access", "cv", "gallery"]) {
+    for (const view of ["access", "cv"]) {
       assert.equal((await call(route, { token, view })).status, 200, `${token} ${view}`);
     }
   }
@@ -360,15 +360,44 @@ test("route: everyone else is told that a hidden member does not exist", async (
 test("route: unknown crew and bad views reveal nothing", async () => {
   const route = loadRoute();
   assert.equal((await call(route, { token: "token-admin", id: "BD-MISSING" })).status, 404);
-  assert.equal((await call(route, { token: "token-admin", view: "everything" })).status, 400);
+  for (const view of ["everything", "gallery", ""]) {
+    assert.equal((await call(route, { token: "token-admin", view })).status, 400, view);
+  }
 });
 
-test("client: denied answers lead to signup with the Find Crew return path, or to pricing", () => {
+test("client: a visitor opens an account and comes back to the profile", () => {
   const client = loadModule("app/lib/crewCvClient.ts");
-  const signup = client.interpretCrewCvResponse(401, { ok: false, access: "signup" });
-  assert.equal(client.crewCvRedirectPath(signup, "BD-12 AB"), "/signup?next=%2Ffind-crew%2FBD-12%2520AB");
-  assert.equal(new URLSearchParams(client.crewCvRedirectPath(signup, crewId).split("?")[1]).get("next"), `/find-crew/${crewId}`);
-  const pricing = client.interpretCrewCvResponse(403, { ok: false, access: "pricing" });
-  assert.equal(client.crewCvRedirectPath(pricing, crewId), "/pricing");
-  assert.equal(client.crewCvRedirectPath(client.interpretCrewCvResponse(503, {}), crewId), "");
+  const path = client.crewCvSignupPath("BD-12 AB");
+  assert.equal(path, "/signup?next=%2Ffind-crew%2FBD-12%2520AB");
+  assert.equal(new URLSearchParams(path.split("?")[1]).get("next"), "/find-crew/BD-12%20AB");
+  assert.equal(client.crewCvPath("BD-12 AB"), "/crew/BD-12%20AB");
+  assert.equal(client.crewCvApiPath(crewId, "access"), `/api/crew/${crewId}/cv?view=access`);
+});
+
+test("client: the way back from a CV leads to where it was opened", (t) => {
+  const client = loadModule("app/lib/crewCvClient.ts");
+  const kept = new Map();
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.sessionStorage;
+  });
+  globalThis.window = { location: { pathname: "/hiring/jobs/1/applications/2" } };
+  globalThis.sessionStorage = {
+    getItem: (name) => kept.get(name) ?? null,
+    setItem: (name, value) => void kept.set(name, value),
+  };
+  assert.equal(client.cvOpenedFrom(crewId), "");
+  client.noteCvOpenedHere(crewId);
+  assert.equal(client.cvOpenedFrom(crewId), "/hiring/jobs/1/applications/2");
+  // The CV of somebody else was opened in another way.
+  assert.equal(client.cvOpenedFrom("BD-OTHER"), "");
+  kept.set("bluedeck.cv-opened-from", "not json");
+  assert.equal(client.cvOpenedFrom(crewId), "");
+  // A browser that keeps nothing still opens the CV.
+  globalThis.sessionStorage = {
+    getItem: () => { throw new Error("denied"); },
+    setItem: () => { throw new Error("denied"); },
+  };
+  client.noteCvOpenedHere(crewId);
+  assert.equal(client.cvOpenedFrom(crewId), "");
 });

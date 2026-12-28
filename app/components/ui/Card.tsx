@@ -218,23 +218,25 @@ export function Facts({
 
 /** Short words that belong together, such as the skills of a person. */
 export function Tags({
-  label,
-  items,
+  groups,
 }: {
-  label: string;
-  items: readonly string[];
+  groups: ReadonlyArray<{ label: string; items: readonly string[] }>;
 }) {
   const id = useId();
   return (
-    <div>
-      <h3 id={id} className={styles.tagsLabel}>
-        {label}
-      </h3>
-      <ul className={styles.tags} aria-labelledby={id}>
-        {items.map((item, index) => (
-          <li key={`${item}-${index}`}>{item}</li>
-        ))}
-      </ul>
+    <div className={styles.tagGroups}>
+      {groups.map(({ label, items }, group) => (
+        <div key={label}>
+          <h3 id={`${id}-${group}`} className={styles.tagsLabel}>
+            {label}
+          </h3>
+          <ul className={styles.tags} aria-labelledby={`${id}-${group}`}>
+            {items.map((item, index) => (
+              <li key={`${item}-${index}`}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   );
 }

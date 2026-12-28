@@ -91,7 +91,7 @@ test("a crew search is told in words, in both languages", () => {
   assert.deepEqual(labels(crew.crewSearchParts(filters, "tr")), [
     "Kaptan",
     "Şef",
-    "1 hafta içinde",
+    "1 hafta içinde müsait",
     "🇹🇷 Türkiye",
     "Yatta 3+ yıl",
     "Eksiksiz profil",
@@ -106,7 +106,7 @@ test("a crew search is told in words, in both languages", () => {
   assert.deepEqual(labels(crew.crewSearchParts(filters, "en")), [
     "Captain",
     "Chef",
-    "In 1 week",
+    "Available in 1 week",
     "🇹🇷 Turkey",
     "3+ years on yachts",
     "Complete profile",
@@ -178,8 +178,9 @@ test("a country has the name it has in the language of the page", () => {
     "🇫🇷 France",
     "🇬🇧 United Kingdom",
   ]);
-  assert.equal(crew.nationalityLabel("China", "tr"), "🇨🇳 Çin");
-  assert.equal(crew.nationalityLabel("Indian", "tr"), "🇮🇳 Hindistan");
+  const { nationalityLabel } = loadModule("app/components/crewProfileTexts.ts");
+  assert.equal(nationalityLabel("China", "tr"), "🇨🇳 Çin");
+  assert.equal(nationalityLabel("Indian", "tr"), "🇮🇳 Hindistan");
 });
 
 test("without a salary the list is not in the order of salaries any more", () => {

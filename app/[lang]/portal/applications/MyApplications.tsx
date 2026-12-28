@@ -24,7 +24,6 @@ import {
   Note,
 } from "../../../components/ui/State";
 import { useShowMore } from "../../../components/ui/useShowMore";
-import { formatJobSalary } from "../../jobs/job-data";
 import { formatDay, formatMoment } from "../../../lib/dates";
 import { translatePhrase, type Language } from "../../../lib/i18n";
 import { canWithdrawJobApplication } from "../../../lib/jobApplications";
@@ -36,6 +35,7 @@ import {
   formatJobEmploymentType,
   formatJobListingNumber,
 } from "../../../lib/jobPosts";
+import { formatJobSalary } from "../../../lib/jobSalary";
 import { memberApiMessage, useMemberData } from "../../../lib/memberApi";
 import type {
   MyJobApplication,

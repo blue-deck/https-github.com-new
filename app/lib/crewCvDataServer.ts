@@ -7,21 +7,15 @@ import {
   text,
   type CrewCvDocumentData,
   type CrewCvRow as Row,
-  type CrewPortalGalleryData,
 } from "./crewCvFormat";
 import { cvCertificates } from "./crewCertificates";
 import type { EligiblePublicCrewContext } from "./findCrewData";
 import { crewPhotoLink } from "./photoLinksServer";
 import { cleanCvContactText, projectPublicCrewCvProfile } from "./publicCrewCv";
-import {
-  publicStringArray,
-  redactPublicContactDetails,
-} from "./publicCrewSafety";
+import { redactPublicContactDetails } from "./publicCrewSafety";
 
-export type { CrewCvDocumentData, CrewPortalGalleryData };
-
-// Full Crew Portal / CV data. Callers must have passed canViewCrewCv first:
-// this includes the crew member's full name, birth date and contact details.
+// The full CV. Callers must have passed canViewCrewCv first: this includes the
+// crew member's full name, birth date, contact details and all their photos.
 
 export type CrewCvRelease = {
   // Only set from crewCvReleasesDateOfBirth (canViewCrewCv basis allowlist).
@@ -36,7 +30,7 @@ export async function loadCrewCvDocument(
   const profile = context.profile as Row;
 
   const profileId = String(profile.id);
-  const [documentRes, experienceResult, referenceRes] = await Promise.all([
+  const [documentRes, experienceResult, referenceRes, photoRes] = await Promise.all([
     serviceClient
       .from("crew_documents")
       .select("id,document_type,category,issuer,expiry_date,no_expiry")
@@ -52,9 +46,23 @@ export async function loadCrewCvDocument(
       .eq("show_on_cv", true)
       .order("created_at", { ascending: false })
       .limit(500),
+    serviceClient
+      .from("crew_portfolio_photos")
+      .select("image_url")
+      .eq("crew_profile_id", profileId)
+      .order("show_on_profile", { ascending: false })
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .limit(100),
   ]);
 
-  if (documentRes.error || experienceResult.error || referenceRes.error) {
+  if (
+    documentRes.error ||
+    experienceResult.error ||
+    referenceRes.error ||
+    photoRes.error
+  ) {
     return null;
   }
 
@@ -96,6 +104,13 @@ export async function loadCrewCvDocument(
       vessel: redactPublicContactDetails(reference.vessel, 160),
       company: redactPublicContactDetails(reference.company, 160),
     })),
+    photos: (photoRes.data || [])
+      .map((photo) =>
+        crewPhotoLink(photo.image_url, [profileId, profile.user_id], {
+          brief: true,
+        }),
+      )
+      .filter(Boolean),
   };
 }
 
@@ -195,55 +210,5 @@ function publicExperienceRow(row: Row, ownerIds: unknown[]): Row {
       4_000,
     ),
     photo_url: crewPhotoLink(row.photo_url, ownerIds, { brief: true }),
-  };
-}
-
-export async function loadCrewPortalGallery(
-  context: EligiblePublicCrewContext,
-): Promise<CrewPortalGalleryData | null> {
-  const { crewId: cleanCrewId, serviceClient } = context;
-  const profile = context.profile as Row;
-
-  const { data: photos, error: photosError } = await serviceClient
-    .from("crew_portfolio_photos")
-    .select("id,image_url")
-    .eq("crew_profile_id", String(profile.id))
-    .order("show_on_profile", { ascending: false })
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: true })
-    .limit(100);
-
-  if (photosError) return null;
-
-  return {
-    profile: {
-      public_crew_id: cleanCrewId,
-      full_name: redactPublicContactDetails(profile.full_name, 120) || "Crew Member",
-      profile_photo_url: crewPhotoLink(
-        profile.profile_photo_url,
-        [profile.id, profile.user_id],
-        { brief: true },
-      ),
-      current_position: redactPublicContactDetails(
-        profile.current_position,
-        120,
-      ),
-      current_positions: publicStringArray(
-        profile.current_positions,
-        18,
-        120,
-      ),
-    },
-    photos: (photos || [])
-      .map((photo) => ({
-        id: text(photo as Row, "id"),
-        imageUrl: crewPhotoLink(
-          photo.image_url,
-          [profile.id, profile.user_id],
-          { brief: true },
-        ),
-      }))
-      .filter((photo) => photo.imageUrl),
   };
 }

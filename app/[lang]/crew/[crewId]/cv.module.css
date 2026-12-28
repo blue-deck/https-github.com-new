@@ -1,0 +1,27 @@
+/* As wide as the CV itself. */
+.sheet {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.bar > a:first-child {
+  margin-bottom: 0;
+}
+
+.photos {
+  margin-top: 22px;
+  scroll-margin-top: 16px;
+  outline: none;
+}
+@media (max-width: 767px) {
+  .photos {
+    margin-top: 16px;
+  }
+}

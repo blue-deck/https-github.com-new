@@ -325,7 +325,6 @@ test("a CV claims nothing the crew member did not write", () => {
     "app/[lang]/crew/[crewId]/CrewCvDocument.tsx",
     {
       "app/components/BlueDeckLogo.tsx": { BlueDeckMark: () => null },
-      "app/components/CrewBackLink.tsx": { CrewBackLink: () => null },
       "app/components/CvScaleFrame.tsx": {
         CvScaleFrame: ({ children }) => children,
       },
@@ -340,6 +339,7 @@ test("a CV claims nothing the crew member did not write", () => {
           documents: [],
           experiences: [],
           references: [],
+          photos: [],
         },
       }),
     );
