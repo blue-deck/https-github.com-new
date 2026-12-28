@@ -71,7 +71,7 @@ export type JobAlert = {
 export type NotificationSettings = {
   topicsOff: NotificationTopic[];
   byEmail: boolean;
-  /** False while BlueDeck has no service that sends e-mails. */
+  /** False while BlueDeck has no service that sends emails. */
   sendsEmail: boolean;
   onThisDevice: boolean;
   jobAlerts: JobAlert[];

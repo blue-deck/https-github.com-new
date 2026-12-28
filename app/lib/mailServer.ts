@@ -6,8 +6,8 @@ import { absoluteSiteUrl } from "./site";
 import { positionLabel } from "./yachtLabels";
 
 /**
- * E-mails go out through Brevo, the service that also sends the sign-up
- * e-mails. An administrator enters the key on the page for it.
+ * Emails go out through Brevo, the service that also sends the sign-up
+ * emails. An administrator enters the key on the page for it.
  */
 
 export type Mail = {
@@ -17,7 +17,7 @@ export type Mail = {
   text: string;
 };
 
-/** "refused": this e-mail can never be sent. "later": try once more. */
+/** "refused": this email can never be sent. "later": try once more. */
 export type MailResult = {
   result: "sent" | "refused" | "later";
   /** What the service says about it, for the administrator. */
@@ -71,7 +71,7 @@ export async function sendMail(
 
 export type MailLine = { title: string; body: string; link: string };
 
-/** One e-mail about one or several things. */
+/** One email about one or several things. */
 export function memberMail(
   news: MailLine[],
   language: Language,
@@ -157,16 +157,16 @@ const copy = {
     several: (count: number) => `${count} things are new on BlueDeck`,
     open: "Open",
     see: "See the invitation",
-    why: "You get this e-mail because something waits for you on BlueDeck.",
-    change: "Change which e-mails you get",
+    why: "You get this email because something waits for you on BlueDeck.",
+    change: "Change which emails you get",
     invitation: "You are invited to join a yacht on BlueDeck",
     invited: (name: string, yacht: string) =>
       `${name} invites you to join ${yacht}`,
     position: (position: string) => `Position: ${position}.`,
     about:
-      "BlueDeck is where yacht captains and crew work together. Create an account with this e-mail address to answer.",
+      "BlueDeck is where yacht captains and crew work together. Create an account with this email address to answer.",
     unexpected:
-      "If you do not know who invited you, you can ignore this e-mail.",
+      "If you do not know who invited you, you can ignore this email.",
   },
   tr: {
     several: (count: number) => `BlueDeck'te ${count} yeni bildiriminiz var`,

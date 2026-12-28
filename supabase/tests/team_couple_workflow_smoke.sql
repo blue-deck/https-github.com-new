@@ -801,19 +801,11 @@ begin
     raise exception 'Team member snapshot retention was not shortened.';
   end if;
 
-  perform set_config('request.jwt.claim.role', 'authenticated', true);
-  perform set_config('request.jwt.claim.sub', crew_b::text, true);
-  perform set_config(
-    'request.jwt.claims',
-    jsonb_build_object('role', 'authenticated', 'sub', crew_b)::text,
-    true
-  );
-  -- Submit-first half of the media race: once the snapshot commits its logical
-  -- write boundary, the same authenticated owner path is reported as locked.
-  if not public.bluedeck_job_application_media_path_locked(
+  -- The photo of the other person in the application is kept as well.
+  if not public.bluedeck_crew_photo_is_used(
     crew_b::text || '/bravo-avatar.jpg'
   ) then
-    raise exception 'A secondary member media snapshot path was not locked.';
+    raise exception 'The photo of the second applicant is not kept.';
   end if;
 
   -- A retained secondary snapshot must not block account erasure. The live

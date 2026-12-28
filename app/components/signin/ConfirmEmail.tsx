@@ -21,7 +21,7 @@ import { useMembersGoOn } from "./SignInPage";
 
 const copy = {
   en: {
-    title: "Confirm your e-mail address",
+    title: "Confirm your email address",
     text: (email: string) =>
       `We sent a link to ${email}. Your account is ready as soon as you open it.`,
     waitingTitle: "One step is left",

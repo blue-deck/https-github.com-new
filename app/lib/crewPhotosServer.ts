@@ -64,20 +64,12 @@ export async function removeCrewPhotoFile(
     resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL),
   );
   if (!path) return;
-  const using = (table: string, column: string) =>
-    service.from(table).select("id").eq(column, path).limit(1);
-  const [application, ...records] = await Promise.all([
-    service.rpc("bluedeck_job_application_media_path_locked", {
-      p_storage_path: path,
-    }),
-    using("crew_profiles", "profile_photo_url"),
-    using("crew_experiences", "photo_url"),
-    using("crew_portfolio_photos", "image_url"),
-  ]);
-  const failure = [application, ...records].find(({ error }) => error)?.error;
-  if (failure) return logPhotoFailure("file_not_checked", failure);
-  if (application.data === true) return;
-  if (records.some(({ data }) => data?.length)) return;
+  const used = await service.rpc("bluedeck_crew_photo_is_used", {
+    p_name: path,
+  });
+  if (used.error) return logPhotoFailure("file_not_checked", used.error);
+  // Only a clear no takes a file away; the nightly job finds what is left.
+  if (used.data !== false) return;
   const { error } = await service.storage
     .from(crewPortfolioBucket)
     .remove([path]);

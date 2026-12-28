@@ -48,7 +48,7 @@ const copy = {
     reported: "Reported person",
     reporter: "Reporting person",
     name: "Name",
-    email: "E-mail",
+    email: "Email",
     type: "Account",
     administrator: "Administrator",
     count: "Reports about this person",

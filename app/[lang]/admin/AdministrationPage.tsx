@@ -21,7 +21,7 @@ const copy = {
     yachtsText: "All yachts with their captains; pause invitations",
     blog: "Blog",
     blogText: "Write and publish articles",
-    mails: "E-mail notifications",
+    mails: "Email notifications",
     mailsText: "The service that sends them; switch it on and off",
     errors: "Site errors",
     errorsText: "Where something broke on the site",

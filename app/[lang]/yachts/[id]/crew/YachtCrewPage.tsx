@@ -40,7 +40,7 @@ const copy = {
       "BlueDeck has paused your invitations. Your crew and checklists keep working. Please contact us if you have questions.",
     emptyTitle: "Nobody on board yet",
     emptyText:
-      "Invite your crew by Crew ID or e-mail. Once they accept, you can give them checklists and see when their papers expire.",
+      "Invite your crew by Crew ID or email. Once they accept, you can give them checklists and see when their papers expire.",
     waiting: (day: string) => `Waiting until ${day}`,
     expired: "Not answered",
     declined: "Declined",
@@ -111,7 +111,9 @@ export function YachtCrewPage() {
       <PageHeader
         title={c.title}
         back={{ href: `/yachts/${yachtId}`, label: data.yacht.name || c.yacht }}
-        actions={!paused && data.members.length ? inviteButton("primary") : null}
+        actions={
+          !paused && data.members.length ? inviteButton("primary") : null
+        }
       />
       <Stack>
         {paused ? (
@@ -218,7 +220,5 @@ function PaperWarning({ member }: { member: YachtCrewMember }) {
       </Pill>
     );
   }
-  return state === "soon" ? (
-    <Pill tone="warning">{c.paperSoon}</Pill>
-  ) : null;
+  return state === "soon" ? <Pill tone="warning">{c.paperSoon}</Pill> : null;
 }

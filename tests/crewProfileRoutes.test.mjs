@@ -31,6 +31,10 @@ function office({
   fail,
   files,
 } = {}) {
+  const say = {
+    bluedeck_crew_photo_is_used: { data: false, error: null },
+    ...answers,
+  };
   const database = fakeDatabase(
     {
       crew_profiles: [
@@ -96,7 +100,7 @@ function office({
       fail,
       files,
       unique: { crew_documents: "id" },
-      onRpc: (name) => answers[name] || { data: null, error: null },
+      onRpc: (name) => say[name] || { data: null, error: null },
     },
   );
   const later = [];
@@ -347,8 +351,12 @@ test("work elsewhere has no details of a yacht", async () => {
 
 test("a new photo takes the place of the one before", async () => {
   // A photo that something else still shows stays where it is.
-  const shared = `${profileId}/deck.webp`;
-  const desk = office({ answers: savedExperience(shared) });
+  const desk = office({
+    answers: {
+      ...savedExperience(`${profileId}/deck.webp`),
+      bluedeck_crew_photo_is_used: saved,
+    },
+  });
   const { database } = desk;
   const form = formOf(work(), { photo: await photo() });
   await desk.experience("PUT", experienceId, form);

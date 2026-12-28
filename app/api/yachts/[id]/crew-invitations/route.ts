@@ -14,7 +14,7 @@ type RouteContext = { params: Promise<{ id: string }> };
 
 const allowedFields = new Set(["crewId", "email", "position"]);
 
-/** Invites one person by Crew ID or by e-mail address. */
+/** Invites one person by Crew ID or by email address. */
 export async function POST(request: Request, context: RouteContext) {
   const owner = await authenticateYachtOwner(
     request,
@@ -84,7 +84,7 @@ export async function POST(request: Request, context: RouteContext) {
     {
       ok: true,
       invitation: { id: text(data?.id), link },
-      // Somebody without an account hears of it only by e-mail or from the
+      // Somebody without an account hears of it only by email or from the
       // captain. Whether this address has one stays unsaid.
       sendsEmails: await sendsEmails(service),
     },

@@ -7,7 +7,10 @@ import { useLanguage } from "../../components/LanguageProvider";
 import { Button } from "../../components/ui/Button";
 import { Dialog } from "../../components/ui/Dialog";
 import { Field, Fields, FormError } from "../../components/ui/Form";
-import { PasswordInput, PasswordRules } from "../../components/ui/PasswordInput";
+import {
+  PasswordInput,
+  PasswordRules,
+} from "../../components/ui/PasswordInput";
 import { Note } from "../../components/ui/State";
 import { notify } from "../../lib/feedback";
 import { isStrongPassword } from "../../lib/passwordRules";
@@ -19,7 +22,7 @@ const copy = {
     present: "Current password",
     forgot: "Forgot your password?",
     next: "New password",
-    code: "Code from the e-mail",
+    code: "Code from the email",
     codeTitle: "One more step",
     codeText: (email: string) =>
       `You logged in more than a day ago. For your safety we sent a code to ${email}.`,
@@ -30,7 +33,7 @@ const copy = {
     saved: "Your password was changed. Your other devices were logged out.",
     presentMissing: "Enter your current password.",
     weak: "The new password does not meet every point yet.",
-    codeMissing: "Enter the code from the e-mail.",
+    codeMissing: "Enter the code from the email.",
     guessable: "This password is easy to guess. Choose another one.",
     presentWrong: "Your current password is not correct.",
     same: "The new password must be different from the current one.",

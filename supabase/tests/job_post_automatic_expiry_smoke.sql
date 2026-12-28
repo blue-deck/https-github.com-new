@@ -381,7 +381,7 @@ begin
   end if;
 
   begin
-    perform public.bluedeck_submit_job_application(
+    perform public.bluedeck_submit_job_application_v2(
       due_job_id,
       crew_id,
       'This due application must never be stored.'

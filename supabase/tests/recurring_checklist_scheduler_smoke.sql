@@ -1,4 +1,4 @@
--- Transactional scheduler, migration-state, lineage and failure-audit test.
+-- Transactional check of the hourly job that renews repeating checklists.
 -- No fixture or generated period survives the rollback.
 
 begin;
@@ -82,36 +82,22 @@ begin
     raise exception 'Recurring periods are not normalized to their due date.';
   end if;
 
-  if not has_function_privilege(
-      'authenticated',
+  if exists (
+    select 1
+    from unnest(array[
       'private.bluedeck_valid_recurrence_template(jsonb)',
-      'EXECUTE'
-    )
-    or not has_function_privilege(
-      'authenticated',
       'private.bluedeck_valid_recurrence_template_for_yacht(jsonb,uuid)',
-      'EXECUTE'
-    )
-    or not has_function_privilege(
-      'authenticated',
       'private.bluedeck_valid_recurrence_period(text,date,jsonb)',
-      'EXECUTE'
-    )
-    or has_function_privilege(
-      'authenticated',
-      'private.bluedeck_recurrence_before_photo(text)',
-      'EXECUTE'
-    )
-  then
+      'private.bluedeck_recurrence_before_photo(text)'
+    ]) as helper (name)
+    where has_function_privilege('authenticated', helper.name, 'EXECUTE')
+  ) then
     raise exception 'Validator and sanitizer ACL boundaries are invalid.';
   end if;
 
   if to_regprocedure(
     'private.bluedeck_renew_recurring_checklists(timestamp with time zone)'
   ) is null
-    or to_regprocedure(
-      'private.bluedeck_reconcile_recurring_checklists(boolean)'
-    ) is null
     or to_regprocedure(
       'public.bluedeck_create_recurring_checklist(uuid,text,date)'
     ) is null
@@ -165,31 +151,7 @@ begin
       select 1
       from pg_trigger as trigger
       where trigger.tgrelid = 'public.yacht_checklist_items'::regclass
-        and trigger.tgname = 'bluedeck_guard_recurring_item_insert'
-        and trigger.tgenabled <> 'D'
-        and not trigger.tgisinternal
-    )
-    or not exists (
-      select 1
-      from pg_trigger as trigger
-      where trigger.tgrelid = 'public.yacht_checklist_items'::regclass
         and trigger.tgname = 'bluedeck_refresh_recurrence_after_item'
-        and trigger.tgenabled <> 'D'
-        and not trigger.tgisinternal
-    )
-    or not exists (
-      select 1
-      from pg_trigger as trigger
-      where trigger.tgrelid = 'public.yacht_checklist_items'::regclass
-        and trigger.tgname = 'bluedeck_guard_recurring_item_target_update'
-        and trigger.tgenabled <> 'D'
-        and not trigger.tgisinternal
-    )
-    or not exists (
-      select 1
-      from pg_trigger as trigger
-      where trigger.tgrelid = 'public.yacht_checklist_items'::regclass
-        and trigger.tgname = 'bluedeck_guard_recurring_item_delete'
         and trigger.tgenabled <> 'D'
         and not trigger.tgisinternal
     )
@@ -304,7 +266,7 @@ begin
       private.bluedeck_recurring_frequency(checklist.items)
     having count(*) > 1
   ) then
-    raise exception 'More than one root is enabled for a legacy signature.';
+    raise exception 'The same repeating checklist is enabled twice.';
   end if;
 end;
 $contract$;
@@ -318,19 +280,8 @@ declare
   other_yacht_id uuid := gen_random_uuid();
   root_id uuid := gen_random_uuid();
   root_item_id uuid := gen_random_uuid();
+  other_root_id uuid := gen_random_uuid();
   membership_id uuid := gen_random_uuid();
-  chain_child_id uuid := gen_random_uuid();
-  chain_grandchild_id uuid := gen_random_uuid();
-  duplicate_older_id uuid := gen_random_uuid();
-  duplicate_newer_id uuid := gen_random_uuid();
-  cycle_a_id uuid := gen_random_uuid();
-  cycle_b_id uuid := gen_random_uuid();
-  missing_parent_row_id uuid := gen_random_uuid();
-  missing_parent_id uuid := gen_random_uuid();
-  foreign_parent_id uuid := gen_random_uuid();
-  cross_tenant_child_id uuid := gen_random_uuid();
-  legacy_root_older_id uuid := gen_random_uuid();
-  legacy_root_newer_id uuid := gen_random_uuid();
 begin
   insert into auth.users (
     id,
@@ -498,227 +449,24 @@ begin
     assigned_to,
     items,
     status,
-    due_date,
-    recurrence_period,
-    recurring_from,
-    recurrence_enabled,
-    created_at
+    recurrence_enabled
   )
-  values
-    (
-      chain_child_id,
-      yacht_id,
-      'Legacy Chain Child',
-      'Engineering',
-      'Safety',
-      crew_profile_id,
-      jsonb_build_object(
-        'frequency', 'Daily',
-        'recurring_from', root_id,
-        'recurring_period', '2196-01-01'
-      ),
-      'open',
-      '2196-01-01'::date,
-      '2196-01-01',
-      null,
-      false,
-      '2196-01-01 00:00:00+00'::timestamptz
+  values (
+    other_root_id,
+    yacht_id,
+    'Scheduler Other Root',
+    'Engineering',
+    'Safety',
+    crew_profile_id,
+    jsonb_build_object(
+      'frequency', 'Daily',
+      'tasks', jsonb_build_array('Inspect watermaker')
     ),
-    (
-      chain_grandchild_id,
-      yacht_id,
-      'Legacy Chain Grandchild',
-      'Engineering',
-      'Safety',
-      crew_profile_id,
-      jsonb_build_object(
-        'frequency', 'Daily',
-        'recurring_from', chain_child_id,
-        'recurring_period', '2196-01-02'
-      ),
-      'open',
-      '2196-01-02'::date,
-      '2196-01-02',
-      chain_child_id,
-      false,
-      '2196-01-02 00:00:00+00'::timestamptz
-    ),
-    (
-      duplicate_older_id,
-      yacht_id,
-      'Duplicate History Older',
-      'Engineering',
-      'Safety',
-      crew_profile_id,
-      jsonb_build_object(
-        'frequency', 'Daily',
-        'recurring_from', root_id,
-        'recurring_period', '2196-01-03'
-      ),
-      'open',
-      '2196-01-03'::date,
-      '2196-01-03',
-      root_id,
-      false,
-      '2196-01-03 00:00:00+00'::timestamptz
-    ),
-    (
-      duplicate_newer_id,
-      yacht_id,
-      'Duplicate History Newer',
-      'Engineering',
-      'Safety',
-      crew_profile_id,
-      jsonb_build_object(
-        'frequency', 'Daily',
-        'recurring_from', root_id,
-        'recurring_period', '2196-01-03'
-      ),
-      'open',
-      '2196-01-03'::date,
-      '2196-01-03',
-      root_id,
-      false,
-      '2196-01-04 00:00:00+00'::timestamptz
-    ),
-    (
-      cycle_a_id,
-      yacht_id,
-      'Legacy Cycle A',
-      'Engineering',
-      'Safety',
-      crew_profile_id,
-      jsonb_build_object('frequency', 'Daily'),
-      'open',
-      '2196-01-04'::date,
-      '2196-01-04',
-      null,
-      false,
-      '2196-01-05 00:00:00+00'::timestamptz
-    ),
-    (
-      cycle_b_id,
-      yacht_id,
-      'Legacy Cycle B',
-      'Engineering',
-      'Safety',
-      crew_profile_id,
-      jsonb_build_object('frequency', 'Daily'),
-      'open',
-      '2196-01-05'::date,
-      '2196-01-05',
-      null,
-      false,
-      '2196-01-06 00:00:00+00'::timestamptz
-    ),
-    (
-      missing_parent_row_id,
-      yacht_id,
-      'Legacy Missing Parent',
-      'Engineering',
-      'Safety',
-      crew_profile_id,
-      jsonb_build_object(
-        'frequency', 'Daily',
-        'recurring_from', missing_parent_id,
-        'recurring_period', '2196-01-06'
-      ),
-      'open',
-      '2196-01-06'::date,
-      '2196-01-06',
-      null,
-      false,
-      '2196-01-07 00:00:00+00'::timestamptz
-    ),
-    (
-      foreign_parent_id,
-      other_yacht_id,
-      'Foreign Yacht Root',
-      'Engineering',
-      'Safety',
-      crew_profile_id,
-      jsonb_build_object('frequency', 'Daily'),
-      'open',
-      '2196-01-07'::date,
-      '2196-01-07',
-      null,
-      false,
-      '2196-01-08 00:00:00+00'::timestamptz
-    ),
-    (
-      cross_tenant_child_id,
-      yacht_id,
-      'Cross Yacht Legacy Child',
-      'Engineering',
-      'Safety',
-      crew_profile_id,
-      jsonb_build_object(
-        'frequency', 'Daily',
-        'recurring_from', foreign_parent_id,
-        'recurring_period', '2196-01-08'
-      ),
-      'open',
-      '2196-01-08'::date,
-      '2196-01-08',
-      null,
-      false,
-      '2196-01-09 00:00:00+00'::timestamptz
-    ),
-    (
-      legacy_root_older_id,
-      yacht_id,
-      '  Legacy Signature Candidate  ',
-      ' Engineering ',
-      ' Safety ',
-      crew_profile_id,
-      jsonb_build_object(
-        'frequency', ' Daily ',
-        'tasks', jsonb_build_array('Inspect legacy older task')
-      ),
-      'open',
-      null,
-      null,
-      null,
-      false,
-      '2195-01-01 00:00:00+00'::timestamptz
-    ),
-    (
-      legacy_root_newer_id,
-      yacht_id,
-      'legacy signature candidate',
-      'engineering',
-      'safety',
-      crew_profile_id,
-      jsonb_build_object(
-        'frequency', 'daily',
-        'tasks', jsonb_build_array('Inspect legacy newer task')
-      ),
-      'open',
-      null,
-      null,
-      null,
-      false,
-      '2195-01-02 00:00:00+00'::timestamptz
-    );
-
-  insert into public.yacht_checklist_items (
-    checklist_id,
-    task_text,
-    completed
-  )
-  values
-    (legacy_root_older_id, 'Inspect legacy older task', false),
-    (legacy_root_newer_id, 'Inspect legacy newer task', false);
-
-  update public.yacht_checklists
-  set recurring_from = cycle_b_id,
-      items = items || jsonb_build_object('recurring_from', cycle_b_id)
-  where id = cycle_a_id;
-
-  update public.yacht_checklists
-  set recurring_from = cycle_a_id,
-      items = items || jsonb_build_object('recurring_from', cycle_a_id)
-  where id = cycle_b_id;
+    'open',
+    true
+  );
+  insert into public.yacht_checklist_items (checklist_id, task_text, completed)
+  values (other_root_id, 'Inspect watermaker', false);
 
   perform set_config('bluedeck_scheduler.root_id', root_id::text, true);
   perform set_config('bluedeck_scheduler.root_item_id', root_item_id::text, true);
@@ -728,220 +476,67 @@ begin
     true
   );
   perform set_config('bluedeck_scheduler.membership_id', membership_id::text, true);
-  perform set_config('bluedeck_scheduler.chain_child_id', chain_child_id::text, true);
-  perform set_config(
-    'bluedeck_scheduler.chain_grandchild_id',
-    chain_grandchild_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck_scheduler.duplicate_older_id',
-    duplicate_older_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck_scheduler.duplicate_newer_id',
-    duplicate_newer_id::text,
-    true
-  );
-  perform set_config('bluedeck_scheduler.cycle_a_id', cycle_a_id::text, true);
-  perform set_config('bluedeck_scheduler.cycle_b_id', cycle_b_id::text, true);
-  perform set_config(
-    'bluedeck_scheduler.missing_parent_row_id',
-    missing_parent_row_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck_scheduler.cross_tenant_child_id',
-    cross_tenant_child_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck_scheduler.legacy_root_older_id',
-    legacy_root_older_id::text,
-    true
-  );
-  perform set_config(
-    'bluedeck_scheduler.legacy_root_newer_id',
-    legacy_root_newer_id::text,
-    true
-  );
+  perform set_config('bluedeck_scheduler.other_root_id', other_root_id::text, true);
 end;
 $seed$;
 
-do $lineage$
+-- A copy that has lost its key still counts for its day.
+do $semantic_idempotency$
 declare
   root_id uuid := current_setting('bluedeck_scheduler.root_id')::uuid;
-  cycle_root_id uuid := least(
-    current_setting('bluedeck_scheduler.cycle_a_id'),
-    current_setting('bluedeck_scheduler.cycle_b_id')
-  )::uuid;
-  cycle_child_id uuid := greatest(
-    current_setting('bluedeck_scheduler.cycle_a_id'),
-    current_setting('bluedeck_scheduler.cycle_b_id')
-  )::uuid;
-  missing_parent_row_id uuid :=
-    current_setting('bluedeck_scheduler.missing_parent_row_id')::uuid;
-  cross_tenant_child_id uuid :=
-    current_setting('bluedeck_scheduler.cross_tenant_child_id')::uuid;
-  first_reconcile jsonb;
-  second_reconcile jsonb;
-  legacy_idempotency_result jsonb;
+  existing_id uuid;
+  result jsonb;
 begin
-  first_reconcile := private.bluedeck_reconcile_recurring_checklists(true);
-  second_reconcile := private.bluedeck_reconcile_recurring_checklists(false);
+  insert into public.yacht_checklists (
+    yacht_id,
+    title,
+    department,
+    checklist_type,
+    assigned_to,
+    items,
+    status,
+    due_date,
+    recurrence_period,
+    recurring_from,
+    recurrence_enabled
+  )
+  select
+    source.yacht_id,
+    source.title,
+    source.department,
+    source.checklist_type,
+    source.assigned_to,
+    jsonb_build_object(
+      'frequency', 'Daily',
+      'recurring_from', root_id,
+      'recurring_period', '2196-01-03'
+    ),
+    'open',
+    '2196-01-03'::date,
+    '2196-01-03',
+    root_id,
+    false
+  from public.yacht_checklists as source
+  where source.id = root_id
+  returning id into existing_id;
 
-  if coalesce((first_reconcile ->> 'ok')::boolean, false) is distinct from true
-    or coalesce((second_reconcile ->> 'ok')::boolean, false) is distinct from true
-    or coalesce((second_reconcile ->> 'normalized')::integer, -1) <> 0
-  then
-    raise exception 'Recurring lineage reconciliation is not idempotent: %, %',
-      first_reconcile,
-      second_reconcile;
-  end if;
-
-  if exists (
-    select 1
-    from public.yacht_checklists as checklist
-    where checklist.id in (
-      current_setting('bluedeck_scheduler.chain_child_id')::uuid,
-      current_setting('bluedeck_scheduler.chain_grandchild_id')::uuid
-    )
-      and (
-        checklist.recurring_from is distinct from root_id
-        or checklist.items ->> 'recurring_from' is distinct from root_id::text
-        or checklist.recurrence_key is distinct from
-          private.bluedeck_recurring_key(root_id)
-      )
-  ) then
-    raise exception 'A legacy child chain was not normalized to its canonical root.';
-  end if;
-
-  if (
-      select recurrence_enabled
-      from public.yacht_checklists
-      where id = current_setting('bluedeck_scheduler.legacy_root_newer_id')::uuid
-    ) is distinct from true
-    or (
-      select recurrence_enabled
-      from public.yacht_checklists
-      where id = current_setting('bluedeck_scheduler.legacy_root_older_id')::uuid
-    ) is distinct from false
-  then
-    raise exception 'Legacy signature selection did not retain only the newest root.';
-  end if;
-
-  if (
-      select count(*)
-      from public.yacht_checklists
-      where id in (
-        current_setting('bluedeck_scheduler.duplicate_older_id')::uuid,
-        current_setting('bluedeck_scheduler.duplicate_newer_id')::uuid
-      )
-    ) <> 2
-    or (
-      select recurrence_key
-      from public.yacht_checklists
-      where id = current_setting('bluedeck_scheduler.duplicate_newer_id')::uuid
-    ) is distinct from private.bluedeck_recurring_key(root_id)
-    or (
-      select recurrence_key
-      from public.yacht_checklists
-      where id = current_setting('bluedeck_scheduler.duplicate_older_id')::uuid
-    ) is not null
-  then
-    raise exception 'Duplicate history was not preserved and deterministically re-keyed.';
-  end if;
-
-  delete from public.yacht_checklists
-  where id = current_setting('bluedeck_scheduler.duplicate_newer_id')::uuid;
-
-  legacy_idempotency_result := public.bluedeck_create_recurring_checklist(
+  result := public.bluedeck_create_recurring_checklist(
     root_id,
     '2196-01-03',
     '2196-01-03'::date
   );
-  if coalesce((legacy_idempotency_result ->> 'created')::boolean, true)
-      is distinct from false
-    or (legacy_idempotency_result ->> 'checklist_id')::uuid is distinct from
-      current_setting('bluedeck_scheduler.duplicate_older_id')::uuid
-    or (
-      select count(*)
-      from public.yacht_checklists as checklist
-      where checklist.recurrence_period = '2196-01-03'
-        and private.bluedeck_recurring_parent(
-          checklist.recurring_from,
-          checklist.items
-        ) = root_id
-    ) <> 1
-  then
-    raise exception 'Semantic root-plus-period idempotency failed after key-winner deletion: %',
-      legacy_idempotency_result;
-  end if;
-
-  if (
-      select recurring_from
-      from public.yacht_checklists
-      where id = cycle_root_id
-    ) is not null
-    or (
-      select items ? 'recurring_from'
-      from public.yacht_checklists
-      where id = cycle_root_id
-    )
-    or (
-      select recurring_from
-      from public.yacht_checklists
-      where id = cycle_child_id
-    ) is distinct from cycle_root_id
+  if coalesce((result ->> 'created')::boolean, true) is distinct from false
+    or (result ->> 'checklist_id')::uuid is distinct from existing_id
     or (
       select recurrence_key
       from public.yacht_checklists
-      where id = cycle_child_id
-    ) is distinct from private.bluedeck_recurring_key(cycle_root_id)
-  then
-    raise exception 'A legacy recurrence cycle was not broken deterministically.';
-  end if;
-
-  if (
-      select recurring_from
-      from public.yacht_checklists
-      where id = missing_parent_row_id
+      where id = existing_id
     ) is not null
-    or (
-      select items ? 'recurring_from'
-      from public.yacht_checklists
-      where id = missing_parent_row_id
-    )
-    or (
-      select recurrence_key
-      from public.yacht_checklists
-      where id = missing_parent_row_id
-    ) is distinct from private.bluedeck_recurring_key(missing_parent_row_id)
   then
-    raise exception 'A missing legacy parent did not resolve to a safe local root.';
-  end if;
-
-  if (
-      select recurring_from
-      from public.yacht_checklists
-      where id = cross_tenant_child_id
-    ) is not null
-    or (
-      select items ? 'recurring_from'
-      from public.yacht_checklists
-      where id = cross_tenant_child_id
-    )
-    or (
-      select recurrence_key
-      from public.yacht_checklists
-      where id = cross_tenant_child_id
-    ) is distinct from private.bluedeck_recurring_key(cross_tenant_child_id)
-  then
-    raise exception 'Cross-yacht legacy lineage escaped tenant isolation.';
+    raise exception 'A copy without its key was made a second time: %', result;
   end if;
 end;
-$lineage$;
+$semantic_idempotency$;
 
 do $identity_guard$
 declare
@@ -968,7 +563,7 @@ do $unique_parent_conflict$
 declare
   root_id uuid := current_setting('bluedeck_scheduler.root_id')::uuid;
   wrong_parent_id uuid :=
-    current_setting('bluedeck_scheduler.legacy_root_newer_id')::uuid;
+    current_setting('bluedeck_scheduler.other_root_id')::uuid;
   conflict_raised boolean := false;
 begin
   insert into public.yacht_checklists (

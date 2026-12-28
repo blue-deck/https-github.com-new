@@ -140,7 +140,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "profiles",
         title: "Mürettebat profilleri",
         paragraphs: [
-          "E-postası onaylı bir Crew veya Captain hesabı kullandığınızda, uygunluk durumunuz “Müsait değil” olmadığı sürece profiliniz kısaltılmış adınızla Mürettebat Bul listesinde yer alır. Bu, iş başvurularınızı etkilemez.",
+          "E-postası onaylı bir mürettebat veya kaptan hesabı kullandığınızda, müsaitlik durumunuz “Müsait değil” olmadığı sürece profiliniz kısaltılmış adınızla Mürettebat Bul listesinde yer alır. Bu, iş başvurularınızı etkilemez.",
           "CV’nizin tamamını yalnızca siz, başvurduğunuz işverenler ve BlueDeck yöneticileri açabilir. Her birinin neleri görebildiği Gizlilik Politikası’nda yazar. Profilinize eklediğiniz her fotoğraf ve bilgi için gerekli hakka sahip olmak sizin sorumluluğunuzdadır.",
         ],
       },

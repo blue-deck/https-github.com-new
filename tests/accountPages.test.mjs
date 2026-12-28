@@ -80,7 +80,7 @@ const away = Object.assign(new Error("Failed to fetch"), {
   status: 0,
 });
 
-/** A link from an e-mail, with what the sign-in service makes of it. */
+/** A link from an email, with what the sign-in service makes of it. */
 function open(
   address,
   {

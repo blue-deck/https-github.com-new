@@ -31,7 +31,7 @@ const copy = {
     saved: "Position saved.",
     onBoardSince: "On board since",
     nationality: "Nationality",
-    email: "E-mail",
+    email: "Email",
     phone: "Phone",
     papers: "Documents valid until",
     write: "Send a message",

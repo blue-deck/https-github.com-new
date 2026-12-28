@@ -24,7 +24,7 @@ const copy: Record<"en" | "tr", Record<Outcome, Texts> & { wait: string }> = {
     wait: "One moment…",
     activated: {
       title: "Your account is active",
-      text: "Log in with your e-mail address and password.",
+      text: "Log in with your email address and password.",
       action: "Log in",
     },
     link_expired: {
@@ -39,7 +39,7 @@ const copy: Record<"en" | "tr", Record<Outcome, Texts> & { wait: string }> = {
     },
     email_changed: {
       title: "Your new address works",
-      text: "Log in with the new e-mail address from now on. Your password stays the same.",
+      text: "Log in with the new email address from now on. Your password stays the same.",
       action: "Continue",
     },
     email_link_expired: {
@@ -97,7 +97,7 @@ const icons: Record<Outcome, LucideIcon> = {
   unreachable: WifiOff,
 };
 
-/** Opened from an e-mail: says what the link did and what comes next. */
+/** Opened from an email: says what the link did and what comes next. */
 export function ConfirmLink() {
   const { language } = useLanguage();
   const c = copy[language];

@@ -74,7 +74,7 @@ begin
     )
     or has_function_privilege(
       'authenticated',
-      'public.bluedeck_submit_job_application(uuid,uuid,text)',
+      'public.bluedeck_submit_job_application_v2(uuid,uuid,text,boolean)',
       'execute'
     )
     or has_function_privilege(
@@ -99,7 +99,7 @@ begin
     )
     or not has_function_privilege(
       'service_role',
-      'public.bluedeck_submit_job_application(uuid,uuid,text)',
+      'public.bluedeck_submit_job_application_v2(uuid,uuid,text,boolean)',
       'execute'
     )
     or not has_function_privilege(
@@ -374,9 +374,10 @@ begin
   set raw_user_meta_data = raw_user_meta_data || '{"role":"owner"}'::jsonb
   where id = crew_a;
 
-  perform set_config('request.jwt.claim.sub', crew_a::text, true);
-  perform set_config('request.jwt.claim.role', 'authenticated', true);
   begin
+    perform set_config('request.jwt.claim.sub', crew_a::text, true);
+    perform set_config('request.jwt.claim.role', 'authenticated', true);
+    set local role authenticated;
     update public.profiles
     set role = 'owner'
     where id = crew_a;
@@ -384,7 +385,6 @@ begin
     when insufficient_privilege then
       profile_escalation_rejected := true;
   end;
-  perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('request.jwt.claim.role', 'service_role', true);
 
   if not profile_escalation_rejected
@@ -465,11 +465,11 @@ begin
 
   -- Captain Workspace yacht authority remains its own capability and must not
   -- grant authority over recruitment listings.
-  if not public.bluedeck_can_manage_yacht_marketplace(owner_a, yacht_a)
-    or not public.bluedeck_can_manage_yacht_marketplace(captain_a, yacht_a)
-    or not public.bluedeck_can_manage_yacht_marketplace(management_a, yacht_a)
-    or public.bluedeck_can_manage_yacht_marketplace(crew_a, yacht_a)
-    or public.bluedeck_can_manage_yacht_marketplace(owner_b, yacht_a)
+  if not private.bluedeck_has_yacht_publisher_authority(owner_a, yacht_a)
+    or not private.bluedeck_has_yacht_publisher_authority(captain_a, yacht_a)
+    or not private.bluedeck_has_yacht_publisher_authority(management_a, yacht_a)
+    or private.bluedeck_has_yacht_publisher_authority(crew_a, yacht_a)
+    or private.bluedeck_has_yacht_publisher_authority(owner_b, yacht_a)
   then
     raise exception 'Captain Workspace yacht authority matrix failed.';
   end if;
@@ -669,7 +669,7 @@ begin
 
   select *
   into captain_application
-  from public.bluedeck_submit_job_application(
+  from public.bluedeck_submit_job_application_v2(
     job_a,
     captain_a,
     'Captain Workspace membership must not block this independent application.'
@@ -683,7 +683,7 @@ begin
 
   select *
   into application_a
-  from public.bluedeck_submit_job_application(
+  from public.bluedeck_submit_job_application_v2(
     job_a,
     crew_a,
     'I am available for the advertised start date.'
@@ -699,7 +699,7 @@ begin
   end if;
 
   begin
-    perform public.bluedeck_submit_job_application(job_a, crew_a, 'Duplicate');
+    perform public.bluedeck_submit_job_application_v2(job_a, crew_a, 'Duplicate');
   exception
     when unique_violation then
       duplicate_rejected := true;
@@ -709,7 +709,7 @@ begin
   end if;
 
   begin
-    perform public.bluedeck_submit_job_application(
+    perform public.bluedeck_submit_job_application_v2(
       job_a,
       owner_a,
       'Owner accounts must not apply.'
@@ -723,7 +723,7 @@ begin
   end if;
 
   begin
-    perform public.bluedeck_submit_job_application(
+    perform public.bluedeck_submit_job_application_v2(
       job_a,
       management_a,
       'Management accounts must not apply.'
@@ -737,7 +737,7 @@ begin
   end if;
 
   begin
-    perform public.bluedeck_submit_job_application(
+    perform public.bluedeck_submit_job_application_v2(
       job_a,
       crew_b,
       repeat('x', 2001)
@@ -794,7 +794,7 @@ begin
   end if;
 
   begin
-    perform public.bluedeck_list_job_applications(owner_b, job_a);
+    perform public.bluedeck_job_applications_page(owner_b, job_a);
   exception
     when insufficient_privilege then
       isolated_list_rejected := true;
@@ -805,8 +805,10 @@ begin
 
   select count(*)
   into result_count
-  from public.bluedeck_list_job_applications(crew_a, job_a)
-  where id = application_a.id;
+  from public.job_applications
+  where id = application_a.id
+    and applicant_user_id = crew_a
+    and job_post_id = job_a;
   if result_count <> 1 then
     raise exception 'Applicant could not read their own application.';
   end if;
@@ -847,13 +849,16 @@ begin
   )::integer <> 1
     or exists (
       select 1
-      from public.bluedeck_list_job_applications(owner_a, job_a)
-      where id = withdrawn_application_id
+      from pg_catalog.jsonb_array_elements(
+        public.bluedeck_job_applications_page(owner_a, job_a) -> 'rows'
+      ) as shown (application)
+      where shown.application ->> 'id' = withdrawn_application_id::text
     )
     or not exists (
       select 1
-      from public.bluedeck_list_job_applications(crew_a, job_a)
+      from public.job_applications
       where id = withdrawn_application_id
+        and applicant_user_id = crew_a
         and status = 'withdrawn'
     )
   then
@@ -884,7 +889,7 @@ begin
   end if;
 
   select * into application_a
-  from public.bluedeck_submit_job_application(
+  from public.bluedeck_submit_job_application_v2(
     job_a,
     crew_a,
     'This is a fresh application after withdrawal.'
@@ -915,7 +920,7 @@ begin
 
   select *
   into application_b
-  from public.bluedeck_submit_job_application(
+  from public.bluedeck_submit_job_application_v2(
     job_b,
     crew_b,
     'Available for the advertised permanent position.'
@@ -976,7 +981,7 @@ begin
   returning id into captain_job;
 
   begin
-    perform public.bluedeck_submit_job_application(
+    perform public.bluedeck_submit_job_application_v2(
       captain_job,
       captain_a,
       'A creator must not apply to their own independently owned listing.'
@@ -1133,7 +1138,7 @@ begin
   end if;
 
   begin
-    perform public.bluedeck_list_job_applications(owner_a, job_a);
+    perform public.bluedeck_job_applications_page(owner_a, job_a);
   exception
     when insufficient_privilege then
       suspended_publisher_list_rejected := true;

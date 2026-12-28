@@ -1,5 +1,18 @@
 begin;
 
+-- Whether this invitation is among those the site shows to this person.
+create function pg_temp.is_invited(p_person uuid, p_invitation jsonb)
+returns boolean
+language sql as $$
+  select exists (
+    select 1
+    from public.bluedeck_list_crew_invitations(p_person) as shown
+    inner join public.crew_invitations as invitation
+      on invitation.token = shown.token
+    where invitation.id = (p_invitation ->> 'id')::uuid
+  );
+$$;
+
 do $test$
 declare
   issuer_id uuid := gen_random_uuid();
@@ -218,7 +231,7 @@ begin
   if not private.bluedeck_is_active_account() then
     raise exception 'Attacker fixture did not have a ready password session.';
   end if;
-  if private.bluedeck_is_own_invitation((invitation ->> 'id')::uuid) then
+  if pg_temp.is_invited(attacker_id, invitation) then
     raise exception 'Attacker can read a victim email invitation.';
   end if;
   select public.bluedeck_accept_crew_invitation(
@@ -467,9 +480,7 @@ begin
   if not private.bluedeck_is_active_account() then
     raise exception 'Replacement fixture did not have a ready password session.';
   end if;
-  if private.bluedeck_is_own_invitation(
-    (deletion_invitation ->> 'id')::uuid
-  ) then
+  if pg_temp.is_invited(replacement_id, deletion_invitation) then
     raise exception 'Replacement email account inherited deleted-account history.';
   end if;
   select public.bluedeck_accept_crew_invitation(
@@ -555,9 +566,7 @@ begin
   if not private.bluedeck_is_active_account() then
     raise exception 'Pre-account fixture did not have a ready password session.';
   end if;
-  if not private.bluedeck_is_own_invitation(
-    (reissued_invitation ->> 'id')::uuid
-  ) then
+  if not pg_temp.is_invited(preaccount_id, reissued_invitation) then
     raise exception 'Bound pre-account invitation was not visible to its owner.';
   end if;
 
@@ -607,9 +616,7 @@ begin
   if not private.bluedeck_is_active_account() then
     raise exception 'Pre-account replacement fixture did not have a ready password session.';
   end if;
-  if private.bluedeck_is_own_invitation(
-    (reissued_invitation ->> 'id')::uuid
-  ) then
+  if pg_temp.is_invited(preaccount_replacement_id, reissued_invitation) then
     raise exception 'Pre-account invitation history was inherited after deletion.';
   end if;
 

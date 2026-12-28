@@ -67,7 +67,7 @@ const facts: Texts = {
   jobNumber: ["Job post number", "İlan numarası"],
   name: ["Name", "Ad"],
   crewId: ["Crew ID", "Crew ID"],
-  email: ["E-mail address", "E-posta adresi"],
+  email: ["Email address", "E-posta adresi"],
   phone: ["Phone", "Telefon"],
   type: ["Type", "Tür"],
   task: ["Task", "Görev"],
@@ -75,7 +75,6 @@ const facts: Texts = {
   yacht: ["Yacht", "Yat"],
   workplace: ["Workplace", "İş yeri"],
   role: ["Role", "Görevi"],
-  company: ["Company", "Şirket"],
   topic: ["Subject", "Konu"],
   writtenBy: ["Written by", "Yazan"],
   message: ["Message", "Mesaj"],
@@ -89,7 +88,6 @@ const facts: Texts = {
   workPreferences: ["Work preferences", "Çalışma tercihleri"],
   employmentType: ["Contract", "Çalışma türü"],
   category: ["Category", "Kategori"],
-  number: ["Number", "Numara"],
   issuer: ["Issued by", "Veren kurum"],
   issuedOn: ["Issued on", "Veriliş tarihi"],
   expiresOn: ["Valid until", "Geçerlilik sonu"],
@@ -97,7 +95,6 @@ const facts: Texts = {
   location: ["Location", "Konum"],
   nationality: ["Nationality", "Uyruk"],
   dateOfBirth: ["Date of birth", "Doğum tarihi"],
-  placeOfBirth: ["Place of birth", "Doğum yeri"],
   gender: ["Gender", "Cinsiyet"],
   maritalStatus: ["Marital status", "Medeni durum"],
   heightCm: ["Height (cm)", "Boy (cm)"],
@@ -108,17 +105,6 @@ const facts: Texts = {
   skills: ["Skills", "Beceriler"],
   characteristics: ["Strengths", "Güçlü yönler"],
   summary: ["Professional summary", "Profesyonel özet"],
-  passportNumber: ["Passport number", "Pasaport numarası"],
-  passportExpiry: ["Passport valid until", "Pasaport geçerliliği"],
-  seamanBookExpiry: [
-    "Seaman’s book valid until",
-    "Gemiadamı cüzdanı geçerliliği",
-  ],
-  visaCountry: ["Visa", "Vize"],
-  visaExpiry: ["Visa valid until", "Vize geçerliliği"],
-  stcwExpiry: ["STCW valid until", "STCW geçerliliği"],
-  medicalExpiry: ["Medical valid until", "Sağlık belgesi geçerliliği"],
-  emergencyContact: ["Emergency contact", "Acil durumda aranacak kişi"],
   yachtType: ["Yacht type", "Yat türü"],
   yachtSize: ["Yacht size", "Yat boyu"],
   program: ["Program", "Program"],
@@ -132,12 +118,13 @@ const facts: Texts = {
   tasks: ["Tasks", "Görev sayısı"],
   description: ["Description", "Açıklama"],
   language: ["Language", "Dil"],
-  byEmail: ["By e-mail", "E-posta ile"],
+  byEmail: ["By email", "E-posta ile"],
   topicsOff: ["Switched off", "Kapatılan konular"],
   notes: ["Notes", "Notlar"],
   coverNote: ["Cover note", "Ön yazı"],
   sentWith: ["Sent together with", "Birlikte gönderilen"],
   status: ["Status", "Durum"],
+  referencesOnRequest: ["References on request", "Referanslar istek üzerine"],
   shownOnCv: ["Shown on the CV", "CV’de gösterilir"],
   shownOnProfile: ["Shown on the profile", "Profilde gösterilir"],
   photo: ["Photo", "Fotoğraf"],
@@ -212,7 +199,6 @@ const vocabulary: Record<
   department: departmentLabel,
   availability: crewAvailabilityLabel,
   nationality: countryName,
-  visaCountry: countryName,
   type: wordLabel,
   status: wordLabel,
   employmentType: (value, language) =>
@@ -247,8 +233,11 @@ const vocabulary: Record<
   ),
 };
 
+/** Facts that are only worth a line when they are so. */
+const onlyWhenTrue = new Set(["noExpiry", "referencesOnRequest"]);
+
 /** Days and moments. A date somebody typed into a text stays as it is. */
-const datedFacts = /(?:On|At|Expiry|Date)$|^(?:at|since|from|to|dateOfBirth)$/;
+const datedFacts = /(?:On|At|Date)$|^(?:at|since|from|to|dateOfBirth)$/;
 
 type Entry = Record<string, unknown>;
 
@@ -348,7 +337,7 @@ function article(entry: Entry, language: Language): string {
 
 function fact(name: string, values: unknown[], language: Language) {
   if (!values.length) return "";
-  if (name === "noExpiry" && values[0] === false) return "";
+  if (onlyWhenTrue.has(name) && values[0] === false) return "";
   let content = "";
   if (name === "photo" || name === "file") {
     content = fileLink(String(values[0]));

@@ -56,7 +56,7 @@ export const turkishMessages: Readonly<Record<string, string>> = {
     "Bağlantılar az önce gönderildi. Bir dakika bekleyip yeniden deneyin.",
   "The links could not be sent. Please try again.":
     "Bağlantılar gönderilemedi. Yeniden deneyin.",
-  "Enter a valid e-mail address.": "Geçerli bir e-posta adresi girin.",
+  "Enter a valid email address.": "Geçerli bir e-posta adresi girin.",
   "Your data could not be collected. Please try again.":
     "Verileriniz toplanamadı. Yeniden deneyin.",
   "Your dashboard could not be loaded. Please try again.":
@@ -408,7 +408,6 @@ export const turkishMessages: Readonly<Record<string, string>> = {
   "Invalid invitation request.": "Davet isteği geçerli değil.",
   "Enter a Crew ID or an email address.":
     "Bir Crew ID ya da e-posta adresi yazın.",
-  "Enter a valid email address.": "Geçerli bir e-posta adresi yazın.",
   "The invitation could not be sent. Please try again.":
     "Davet gönderilemedi. Lütfen yeniden deneyin.",
   "Inviting crew is paused. Please contact BlueDeck.":

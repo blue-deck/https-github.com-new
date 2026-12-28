@@ -123,7 +123,7 @@ test("a person without a name and an unknown kind are still readable", () => {
   });
 });
 
-test("a message shows its words on the device but not in an e-mail", () => {
+test("a message shows its words on the device but not in an email", () => {
   const conversation = { name: "Kaan Demir", count: 2, text: "Yarın 09:00" };
   assert.deepEqual(messageText(conversation, "tr"), {
     title: "Kaan Demir",

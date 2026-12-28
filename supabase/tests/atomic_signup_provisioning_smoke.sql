@@ -141,10 +141,6 @@ begin
     'public.bluedeck_provision_signup_account(uuid,text,text,text,text)',
     'EXECUTE'
   ) or has_function_privilege(
-    'authenticated',
-    'public.bluedeck_fail_signup_provisioning(uuid,text)',
-    'EXECUTE'
-  ) or has_function_privilege(
     'anon',
     'public.bluedeck_account_is_ready(uuid)',
     'EXECUTE'

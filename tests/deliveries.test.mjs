@@ -131,7 +131,7 @@ test("every device and address is told once, and what worked is crossed off", as
   const mails = post.sent
     .filter(({ address }) => address.includes("brevo"))
     .map(({ body }) => JSON.parse(body));
-  // Everything that waits for a person comes in one e-mail.
+  // Everything that waits for a person comes in one email.
   assert.equal(mails.length, 2);
   const [one] = mails;
   assert.equal(one.subject, "BlueDeck'te 2 yeni bildiriminiz var");

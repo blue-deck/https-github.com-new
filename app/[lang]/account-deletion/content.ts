@@ -27,7 +27,7 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
         title: "If you cannot log in",
         paragraphs: [
           "Set a new password with “Forgot your password?” on the login page.",
-          "If that does not work, write to info@bluedeck.app from the e-mail address of your account and ask us to delete it. We do so within 30 days.",
+          "If that does not work, write to info@bluedeck.app from the email address of your account and ask us to delete it. We do so within 30 days.",
         ],
       },
       {
@@ -35,7 +35,7 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
         title: "What is deleted",
         paragraphs: ["All of this is deleted at once and for good:"],
         bullets: [
-          "Account: your name, e-mail address, phone number and login.",
+          "Account: your name, email address, phone number and login.",
           "Profile: your CV, experience, references, documents, photos and availability.",
           "Work: your applications, invitations, places on board, team links, and saved jobs and crew.",
           "Yachts and job posts you manage: with crew lists, checklists, documents and the applications you received.",
@@ -90,7 +90,7 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
         paragraphs: ["Bunların tamamı hemen ve kalıcı olarak silinir:"],
         bullets: [
           "Hesap: adınız, e-posta adresiniz, telefon numaranız ve giriş bilgileriniz.",
-          "Profil: CV’niz, deneyiminiz, referanslarınız, belgeleriniz, fotoğraflarınız ve uygunluk durumunuz.",
+          "Profil: CV’niz, deneyiminiz, referanslarınız, belgeleriniz, fotoğraflarınız ve müsaitlik durumunuz.",
           "İş: başvurularınız, davetleriniz, yattaki görevleriniz, ekip bağlantılarınız, kaydettiğiniz ilanlar ve mürettebat.",
           "Yönettiğiniz yatlar ve ilanlar: ekip listeleri, kontrol listeleri, belgeler ve aldığınız başvurularla birlikte.",
           "Mesajlar: diğer üyelerle yazışmalarınız ve BlueDeck’e yazdıklarınız.",

@@ -19,16 +19,11 @@ begin
   if not (select relrowsecurity from pg_class where oid = 'public.yachts'::regclass) then
     raise exception 'Yacht RLS must remain enabled';
   end if;
-  if (select count(*) from pg_policies where schemaname='public' and tablename='yachts'
-    and policyname in ('bluedeck_yachts_select_authorized','bluedeck_yachts_insert_owner',
-      'bluedeck_yachts_update_owner')) <> 3 then
-    raise exception 'Existing yacht ownership/access policies must remain intact';
-  end if;
-  -- A yacht is deleted only by the server, together with its files.
-  if exists (select 1 from pg_policies where schemaname='public' and tablename='yachts'
-      and cmd in ('DELETE', 'ALL'))
-    or has_table_privilege('authenticated', 'public.yachts', 'DELETE') then
-    raise exception 'Members must not delete a yacht row directly';
+  -- Only the server reads and changes yachts, and deletes them with their files.
+  if exists (select 1 from pg_policies where schemaname='public' and tablename='yachts')
+    or has_table_privilege('authenticated', 'public.yachts',
+      'SELECT, INSERT, UPDATE, DELETE') then
+    raise exception 'Members must not touch a yacht row directly';
   end if;
   if not exists(select 1 from pg_trigger where tgrelid='public.yachts'::regclass
     and tgname='yachts_zz_bluedeck_resource_quota') then

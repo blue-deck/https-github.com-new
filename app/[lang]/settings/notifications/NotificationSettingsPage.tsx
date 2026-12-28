@@ -45,7 +45,7 @@ const copy = {
         "On an iPhone, put BlueDeck on your home screen first: tap Share in Safari, then “Add to Home Screen”.",
       unsupported: "This browser cannot receive notifications.",
     },
-    email: "By e-mail",
+    email: "By email",
     emailText: "For what you have not seen after a while.",
     what: "What you hear about",
     topics: {

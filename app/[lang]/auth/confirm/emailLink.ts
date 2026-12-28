@@ -4,7 +4,7 @@ import { isAuthServiceFailure } from "../../../lib/authSessionErrors";
 import { safeInternalPath } from "../../../lib/site";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 
-/** Where somebody stands after opening a link from an e-mail. */
+/** Where somebody stands after opening a link from an email. */
 export type ConfirmResult = {
   outcome:
     | "activated"
@@ -19,7 +19,7 @@ export type ConfirmResult = {
 
 /**
  * Uses the link this page was opened with. What it proves is thrown away
- * afterwards: opening an e-mail never logs anybody in.
+ * afterwards: opening an email never logs anybody in.
  */
 export async function confirmLink(address: {
   search: string;

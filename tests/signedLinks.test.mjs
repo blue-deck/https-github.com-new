@@ -92,31 +92,23 @@ test("every record gets the link to its own file", async (t) => {
   assert.deepEqual(noted, []);
 });
 
-test("photos belong to the people who are asked for", async (t) => {
-  const { signCrewPortfolioReferences, signCrewPortfolioReference, ...rest } =
-    storage(t);
-  const values = Array.from({ length: 150 }, (_, i) => `${owner}/${i}.jpg`);
-  const links = await signCrewPortfolioReferences(
-    rest.client,
-    [...values, `${other}/a.jpg`],
-    [owner],
+test("many files are asked for in parts", async (t) => {
+  const { resolvePrivateStorageUrls, client, asked } = storage(t);
+  const links = await resolvePrivateStorageUrls(
+    client,
+    Array.from({ length: 150 }, (_, i) => ({
+      value: `${owner}/${i}.pdf`,
+      defaultBucket: "documents",
+      allowedBuckets: ["documents"],
+    })),
     address,
   );
+  assert.equal(links.at(-1), `documents:${owner}/149.pdf`);
   assert.equal(links.filter(Boolean).length, 150);
-  assert.equal(links.at(-1), "");
   assert.deepEqual(
-    rest.asked.map(({ paths }) => paths.length),
+    asked.map(({ paths }) => paths.length),
     [100, 50],
   );
-  const link = await signCrewPortfolioReference(
-    rest.client,
-    `${other}/a.jpg`,
-    [],
-    address,
-    300,
-  );
-  assert.equal(link, `crew-portfolio:${other}/a.jpg`);
-  assert.equal(rest.asked.at(-1).seconds, 300);
 });
 
 test("without the storage the page still opens, and it is written down", async (t) => {
@@ -138,16 +130,21 @@ test("without the storage the page still opens, and it is written down", async (
 
 test("a storage that does not answer holds nobody up", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { signCrewPortfolioReference, client, noted } = storage(t, {
-    silent: ["crew-portfolio"],
+  const { resolvePrivateStorageUrls, client, noted } = storage(t, {
+    silent: ["documents"],
   });
-  const asked = signCrewPortfolioReference(
+  const asked = resolvePrivateStorageUrls(
     client,
-    `${owner}/me.jpg`,
-    [owner],
+    [
+      {
+        value: `${owner}/a.pdf`,
+        defaultBucket: "documents",
+        allowedBuckets: ["documents"],
+      },
+    ],
     address,
   );
   t.mock.timers.tick(4_000);
-  assert.equal(await asked, "");
+  assert.deepEqual(await asked, [""]);
   assert.deepEqual(noted, ["files: links_not_made"]);
 });

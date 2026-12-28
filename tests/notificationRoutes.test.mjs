@@ -242,7 +242,7 @@ test("the first device makes the keys of BlueDeck, every other one uses them", a
 
   const next = await ask("GET");
   assert.equal(next.calls.length, 1);
-  // The private key and the one for e-mails never leave the server.
+  // The private key and the one for emails never leave the server.
   assert.deepEqual(Object.keys(next).sort(), ["calls", "key", "ok", "status"]);
 });
 
@@ -331,7 +331,7 @@ test("a member removes only the own saved search", async () => {
   assert.deepEqual([wrong.status, wrong.calls], [400, []]);
 });
 
-test("the key for e-mails is kept only once an e-mail has arrived with it", async (t) => {
+test("the key for emails is kept only once an email has arrived with it", async (t) => {
   quiet(t);
   const key = "xkeysib-0123456789abcdef0123456789";
   const mails = [];

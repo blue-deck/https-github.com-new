@@ -59,7 +59,7 @@ export function keepingNextPage(path: string, next: string) {
 let address = "";
 
 /**
- * The e-mail address typed on one of these pages, so that nobody types it a
+ * The email address typed on one of these pages, so that nobody types it a
  * second time on the next one. A reload forgets it.
  */
 export function typedEmail() {

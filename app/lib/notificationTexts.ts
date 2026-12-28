@@ -4,7 +4,7 @@ import type { Language } from "./languages";
 import type { NotificationFacts, NotificationKind } from "./notifications";
 import { positionLabel } from "./yachtLabels";
 
-/** The same words on the page, on the lock screen and in an e-mail. */
+/** The same words on the page, on the lock screen and in an email. */
 export type NotificationText = { title: string; body: string };
 
 type Words = (
@@ -279,7 +279,7 @@ export function messageText(
   };
 }
 
-/** In an e-mail nobody reads somebody else's words by accident. */
+/** In an email nobody reads somebody else's words by accident. */
 export function messagesWaitingText(
   conversation: { name: string; count: number },
   language: Language,

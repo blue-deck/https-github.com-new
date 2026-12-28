@@ -14,11 +14,11 @@ import { memberApi, MemberApiError } from "../../../../lib/memberApi";
 const copy = {
   en: {
     title: "Invite crew",
-    text: "Ask for the Crew ID, or use the e-mail address of the BlueDeck account.",
-    recipient: "Crew ID or e-mail",
+    text: "Ask for the Crew ID, or use the email address of the BlueDeck account.",
+    recipient: "Crew ID or email",
     recipientHint:
       "Everybody finds their own Crew ID on their dashboard, for example 4C352B4B.",
-    recipientMissing: "Enter a Crew ID or an e-mail address.",
+    recipientMissing: "Enter a Crew ID or an email address.",
     position: "Position on this yacht",
     positionMissing: "Choose a position.",
     cancel: "Cancel",
@@ -27,10 +27,10 @@ const copy = {
     sentText: (recipient: string) =>
       `${recipient} finds the invitation in My Deck and can accept it for 14 days.`,
     sentByEmail: (recipient: string) =>
-      `${recipient} hears of it by e-mail or on BlueDeck and can accept it for 14 days.`,
+      `${recipient} hears of it by email or on BlueDeck and can accept it for 14 days.`,
     share: "You can also share the link yourself, for example on WhatsApp.",
     shareToo:
-      "BlueDeck does not send e-mails yet. Share the link as well: without a BlueDeck account this person hears nothing.",
+      "BlueDeck does not send emails yet. Share the link as well: without a BlueDeck account this person hears nothing.",
     copyLink: "Copy link",
     copied: "Link copied",
     another: "Invite another",

@@ -38,7 +38,7 @@ import { AdministratorsOnly } from "../AdministratorsOnly";
 const copy = {
   en: {
     title: "Support messages",
-    text: "What people write on the support page. You answer by e-mail.",
+    text: "What people write on the support page. You answer by email.",
     back: "Administration",
     show: "Show",
     inbox: "Inbox",
@@ -48,7 +48,7 @@ const copy = {
     noneText: "When somebody writes to support, it appears here.",
     noneArchived: "The archive is empty",
     more: "Older messages",
-    email: "E-mail",
+    email: "Email",
     move: "Archive",
     moveBack: "Move to inbox",
     moved: "The message is in the archive.",
