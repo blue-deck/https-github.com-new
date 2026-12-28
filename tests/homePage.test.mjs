@@ -34,10 +34,8 @@ const article = {
   title: "Yatta ilk işiniz",
   description: "Nereden başlamalı?",
   image: "/media/guides/yacht-career-v1.webp",
-  imageAlt: "",
   minutes: 4,
   date: "3 Nisan 2026",
-  publishedAt: "2026-04-03T10:00:00Z",
 };
 const nothingNew = { jobs: [], posts: { en: [], tr: [] } };
 const picture = {
@@ -220,7 +218,7 @@ test("owners and managers start with the crew, everybody else with jobs", () => 
 });
 
 /** Prepares the page with what the database answers. */
-function prepare({ found, published }) {
+function prepare({ found, articles }) {
   const asked = [];
   const { homePageContent } = loadModule("app/lib/homePageServer.ts", {
     "app/lib/publicJobSearchServer.ts": {
@@ -229,9 +227,11 @@ function prepare({ found, published }) {
         return found;
       },
     },
-    "app/[lang]/blog/_components/published-guides.ts": {
-      getPublishedPosts: async () => published,
-      publishedSummaries: (posts) => ({ en: posts, tr: posts }),
+    "app/lib/blogPagesServer.ts": {
+      blogArticles: async (maximum) => {
+        asked.push(maximum);
+        return articles;
+      },
     },
   });
   return { asked, content: homePageContent() };
@@ -240,21 +240,21 @@ function prepare({ found, published }) {
 test("the page is prepared with the three newest posts and articles", async () => {
   const { asked, content } = prepare({
     found: { ok: true, jobs: [job] },
-    published: [1, 2, 3, 4],
+    articles: { en: [], tr: [article] },
   });
   assert.deepEqual(await content, {
     jobs: [job],
-    posts: { en: [1, 2, 3], tr: [1, 2, 3] },
+    posts: { en: [], tr: [article] },
   });
   // Nobody in particular looks at it: the same page goes to everybody.
-  assert.deepEqual(asked, [[3, null]]);
+  assert.deepEqual(asked, [[3, null], 3]);
 });
 
 test("a page that cannot be renewed stays as it is", async (t) => {
   const told = t.mock.method(console, "warn", () => {}).mock;
   const broken = {
     found: { ok: false, status: 503, error: "unavailable" },
-    published: [],
+    articles: nothingNew.posts,
   };
   await assert.rejects(prepare(broken).content, /unavailable/);
   assert.equal(told.callCount(), 0);

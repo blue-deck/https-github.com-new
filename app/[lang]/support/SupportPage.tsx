@@ -1,8 +1,7 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import Link from "next/link";
 import { useLanguage } from "../../components/LanguageProvider";
+import { Questions } from "../../components/site/blocks";
 import { PublicPage } from "../../components/site/PublicPage";
 import { Card } from "../../components/ui/Card";
 import { supportTopics } from "./questions";
@@ -30,16 +29,7 @@ export function SupportPage({ siteKey }: { siteKey: string }) {
         <div className={styles.topics}>
           {supportTopics[language].map((topic) => (
             <Card key={topic.id} title={topic.title}>
-              {topic.questions.map(({ question, answer, link }) => (
-                <details key={question} className={styles.question}>
-                  <summary>
-                    {question}
-                    <ChevronDown size={18} aria-hidden />
-                  </summary>
-                  <p>{answer}</p>
-                  {link ? <Link href={link.href}>{link.label}</Link> : null}
-                </details>
-              ))}
+              <Questions items={topic.questions} />
             </Card>
           ))}
         </div>

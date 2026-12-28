@@ -1,5 +1,3 @@
-import type { Guide } from "../[lang]/blog/_components/guide-data";
-
 export type BlogLanguage = "en" | "tr";
 export type BlogCategoryId = "career" | "cv-profile" | "onboard-life";
 export type BlogSection = { id: string; title: string; paragraphs: string[]; bullets?: string[] };
@@ -19,14 +17,25 @@ export type BlogPost = {
   publishedAt: string | null; publishedUpdatedAt: string | null;
   createdAt: string; updatedAt: string; version: number;
 };
-export type BlogGuide = Guide & { author: string; seoTitle: string; seoDescription: string; language: BlogLanguage };
+/** An article as it stands in a list. */
+export type ArticleSummary = {
+  slug: string; categoryId: BlogCategoryId; category: string;
+  title: string; description: string; image: string;
+  minutes: number; date: string;
+};
+/** An article in one language: the one asked for, or the only one there is. */
+export type Article = ArticleSummary & BlogTranslation & {
+  author: string; publishedAt: string; language: BlogLanguage;
+};
 export const BLOG_IMAGE_MAX_BYTES = 4 * 1024 * 1024;
 export const BLOG_DOCUMENT_MAX_BYTES = 256 * 1024;
 export const BLOG_CATEGORIES: BlogCategoryId[] = ["career", "cv-profile", "onboard-life"];
-const categories = {
-  en: { career: "Career", "cv-profile": "CV & Profile", "onboard-life": "Life on board" },
-  tr: { career: "Kariyer", "cv-profile": "CV & Profil", "onboard-life": "Teknede yaşam" },
+export const blogCategoryNames = {
+  en: { career: "Career", "cv-profile": "CV and profile", "onboard-life": "Life on board" },
+  tr: { career: "Kariyer", "cv-profile": "CV ve profil", "onboard-life": "Teknede yaşam" },
 };
+
+export const blogHref = (slug: string) => `/blog/${slug}`;
 
 export function createEmptyBlogTranslation(): BlogTranslation {
   return { title: "", description: "", imageAlt: "", takeaway: "", sections: [], checklist: [],
@@ -110,13 +119,18 @@ export function validateBlogDocument(input: unknown, forPublish = false):
   return { ok: true, document: { slug, categoryId: input.categoryId as BlogCategoryId, coverImage, author, content } };
 }
 
-export function blogDocumentToGuide(document: BlogDocument, language: BlogLanguage, publishedAt: string | null): BlogGuide {
+export function articleIn(document: BlogDocument, language: BlogLanguage, publishedAt: string | null): Article {
   const actualLanguage = document.content[language] ? language : document.content.en ? "en" : "tr";
   const content = document.content[actualLanguage] ?? createEmptyBlogTranslation();
   const words = [content.title, content.description, content.takeaway, ...content.sections.flatMap((section) => [section.title, ...section.paragraphs, ...(section.bullets ?? [])]), ...content.checklist].join(" ").trim().split(/\s+/).length;
   const published = publishedAt && Number.isFinite(Date.parse(publishedAt)) ? publishedAt : "";
-  return { ...content, slug: document.slug, categoryId: document.categoryId, category: categories[actualLanguage][document.categoryId],
+  return { ...content, slug: document.slug, categoryId: document.categoryId, category: blogCategoryNames[actualLanguage][document.categoryId],
     image: document.coverImage, minutes: Math.max(1, Math.ceil(words / 200)),
     publishedAt: published, date: published ? new Date(published).toLocaleDateString(actualLanguage === "tr" ? "tr-TR" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" }) : "",
     author: document.author || "BlueDeck Blog", language: actualLanguage };
+}
+
+/** What a list shows; the text of an article is not sent along. */
+export function articleSummary({ slug, categoryId, category, title, description, image, minutes, date }: Article): ArticleSummary {
+  return { slug, categoryId, category, title, description, image, minutes, date };
 }

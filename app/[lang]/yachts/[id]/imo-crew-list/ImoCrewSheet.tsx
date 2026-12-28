@@ -99,7 +99,7 @@ const voyageBands: VoyageField[][] = [
 const crewLabel = ({ key, label }: { key: CrewKey; label: string }) =>
   crewLabels[key] || label.replace(/^\d+\.\s*/, "");
 const memberName = (index: number, language: Language) =>
-  `${language === "tr" ? "Personel" : "Crew member"} ${index + 1}`;
+  `${language === "tr" ? "Mürettebat" : "Crew member"} ${index + 1}`;
 
 /** Every cell in reading order, for going through them one by one. */
 export function sheetCells(

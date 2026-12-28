@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { BLUEDECK_SITE_URL } from "./lib/site";
-import { guideBase, guideHref } from "./[lang]/blog/_components/guide-index";
-import { getPublishedPosts } from "./[lang]/blog/_components/published-guides";
+import { blogHref } from "./lib/blog";
+import { blogAddresses } from "./lib/blogPagesServer";
 
 export const dynamic = "force-dynamic";
 
@@ -19,18 +19,18 @@ const publicRoutes = [
 ] as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const posts = await getPublishedPosts();
+  const articles = await blogAddresses();
   return [...publicRoutes.map((route) => ({
     url: `${BLUEDECK_SITE_URL}${route.path}`,
     changeFrequency: route.changeFrequency,
     priority: route.priority,
   })), {
-    url: `${BLUEDECK_SITE_URL}${guideBase}`,
+    url: `${BLUEDECK_SITE_URL}/blog`,
     changeFrequency: "weekly",
     priority: 0.75,
-  }, ...posts.filter((post) => post.published).map((post) => ({
-    url: `${BLUEDECK_SITE_URL}${guideHref(post.published!.slug)}`,
-    lastModified: post.publishedUpdatedAt ?? post.publishedAt ?? undefined,
+  }, ...articles.map(({ slug, changedAt }) => ({
+    url: `${BLUEDECK_SITE_URL}${blogHref(slug)}`,
+    lastModified: changedAt,
     changeFrequency: "monthly" as const,
     priority: 0.65,
   }))];

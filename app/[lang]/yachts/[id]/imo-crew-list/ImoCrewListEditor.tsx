@@ -36,6 +36,7 @@ import { useSavedCrewList, type LoadedCrewList } from "./useSavedCrewList";
 
 const copy = {
   en: {
+    title: "IMO crew list",
     yacht: "Yacht",
     add: "Add crew",
     preview: "Preview",
@@ -70,8 +71,9 @@ const copy = {
       "The PDF could not be prepared. Check your connection and try again.",
   },
   tr: {
+    title: "IMO mürettebat listesi",
     yacht: "Yat",
-    add: "Personel ekle",
+    add: "Kişi ekle",
     preview: "Önizleme",
     download: "PDF indir",
     prepared: "Yatınızın ve yattaki ekibin bilgileriyle dolduruldu.",
@@ -89,7 +91,7 @@ const copy = {
     blanks: (names: string) =>
       `Burada boş duran bazı bilgiler BlueDeck profilinde var: ${names}.`,
     fillIn: "Boşlukları doldur",
-    crewMember: "Personel",
+    crewMember: "Mürettebat",
     undo: "Son çıkarmayı geri al",
     leaveTitle: "Bu sayfadan çıkılsın mı?",
     leaveText: "Son değişiklikleriniz henüz kaydedilemedi, çıkarsanız kaybolur.",
@@ -279,7 +281,7 @@ export default function ImoCrewListEditor({
   return (
     <Page width="full">
       <PageHeader
-        title="IMO Crew List"
+        title={c.title}
         description={
           list.problem ? null : <span role="status">{status}</span>
         }

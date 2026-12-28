@@ -1,60 +1,162 @@
 "use client";
 
-import { Check } from "lucide-react";
+import {
+  Check,
+  ClipboardCheck,
+  FileText,
+  FolderOpen,
+  Mail,
+  TriangleAlert,
+  Users,
+} from "lucide-react";
 import Image from "next/image";
+import type { ReactNode } from "react";
 import { useLanguage } from "../LanguageProvider";
+import { initialsOf, Pill, Row, Rows } from "../ui/Card";
 import { Progress } from "../ui/State";
 import styles from "./previews.module.css";
 
+// Small pictures of BlueDeck for those who do not know it yet, drawn with the
+// parts of the real pages. When a page changes, so does its picture here.
+
 const copy = {
   en: {
-    picture:
-      "A checklist in Yacht-OS: two of three tasks are done, with a photo from before and one from after",
-    title: "Exterior morning washdown",
-    about: "Deck · Every day",
-    done: "2 of 3 done",
-    tasks: [
-      "Teak rinsed and squeegeed",
-      "Stainless wiped and checked",
-      "Glass and rails cleaned",
-    ],
-    before: "Before",
-    after: "After",
+    checklist: {
+      picture:
+        "A checklist in Yacht-OS: two of three tasks are done, with a photo from before and one from after",
+      title: "Exterior morning washdown",
+      about: "Deck · Every day",
+      done: "2 of 3 done",
+      tasks: [
+        "Teak rinsed and squeegeed",
+        "Stainless wiped and checked",
+        "Glass and rails cleaned",
+      ],
+      before: "Before",
+      after: "After",
+    },
+    yacht: {
+      picture:
+        "The page of a yacht in Yacht-OS: six people on board, three open checklists, twelve documents and the IMO crew list",
+      about: "Motor yacht · 🇲🇹 Malta",
+      crew: "Crew",
+      onBoard: "6 people on board",
+      checklists: "Checklists",
+      open: "3 open",
+      documents: "Documents",
+      stored: "12 documents",
+      soon: "1 expires soon",
+      imo: "IMO crew list",
+      ready: "Filled in from your crew, ready to print",
+    },
+    crew: {
+      picture:
+        "The crew of a yacht: three people with their positions, one of them with papers that expire soon, and an invitation",
+      title: "On board",
+      people: ["Chief Stewardess", "Bosun", "Chef"],
+      soon: "Papers expire soon",
+      invited: "Deckhand · Invitation sent",
+    },
+    documents: {
+      picture:
+        "The documents of a yacht: one has expired, one expires soon and one is valid",
+      title: "Documents",
+      names: [
+        ["Radio licence", "Licences and certificates"],
+        ["Hull insurance", "Insurance"],
+        ["Certificate of registry", "Yacht papers · Crew can see it"],
+      ],
+      states: ["Expired", "3 weeks left", "Valid"],
+    },
+    imo: "The IMO crew list of a yacht, filled in with the names, ranks and nationalities of its crew",
   },
   tr: {
-    picture:
-      "Yacht-OS’ta bir kontrol listesi: üç görevin ikisi tamam, öncesi ve sonrası fotoğraflarıyla",
-    title: "Sabah dış güverte yıkaması",
-    about: "Güverte · Her gün",
-    done: "3 görevden 2’si tamam",
-    tasks: [
-      "Tik güverte durulandı ve suyu çekildi",
-      "Paslanmaz yüzeyler silindi ve kontrol edildi",
-      "Camlar ve korkuluklar temizlendi",
-    ],
-    before: "Öncesi",
-    after: "Sonrası",
+    checklist: {
+      picture:
+        "Yacht-OS’ta bir kontrol listesi: üç görevin ikisi tamam, öncesi ve sonrası fotoğraflarıyla",
+      title: "Sabah dış güverte yıkaması",
+      about: "Güverte · Her gün",
+      done: "3 görevden 2’si tamam",
+      tasks: [
+        "Tik güverte durulandı ve suyu çekildi",
+        "Paslanmaz yüzeyler silindi ve kontrol edildi",
+        "Camlar ve korkuluklar temizlendi",
+      ],
+      before: "Öncesi",
+      after: "Sonrası",
+    },
+    yacht: {
+      picture:
+        "Yacht-OS’ta bir yatın sayfası: yatta altı kişi, üç açık kontrol listesi, on iki belge ve IMO mürettebat listesi",
+      about: "Motor yat · 🇲🇹 Malta",
+      crew: "Mürettebat",
+      onBoard: "Yatta 6 kişi",
+      checklists: "Kontrol listeleri",
+      open: "3 açık liste",
+      documents: "Belgeler",
+      stored: "12 belge",
+      soon: "1’i yakında doluyor",
+      imo: "IMO mürettebat listesi",
+      ready: "Ekibinizden doldurulur, çıktıya hazır",
+    },
+    crew: {
+      picture:
+        "Bir yatın ekibi: pozisyonlarıyla üç kişi, birinin belgesi yakında doluyor, bir de davet",
+      title: "Yattakiler",
+      people: ["Baş Hostes", "Lostromo", "Şef"],
+      soon: "Belgesi yakında doluyor",
+      invited: "Gemici · Davet gönderildi",
+    },
+    documents: {
+      picture:
+        "Bir yatın belgeleri: birinin süresi doldu, biri yakında doluyor, biri geçerli",
+      title: "Belgeler",
+      names: [
+        ["Telsiz ruhsatı", "Ruhsat ve sertifika"],
+        ["Tekne sigortası", "Sigorta"],
+        ["Bayrak tasdiknamesi", "Yat evrakı · Ekip görüyor"],
+      ],
+      states: ["Süresi doldu", "3 hafta kaldı", "Geçerli"],
+    },
+    imo: "Bir yatın IMO mürettebat listesi; ekibin adları, görevleri ve uyruklarıyla dolu",
   },
 };
 
-/** What a checklist on board looks like. A picture, nothing to press. */
+const people = ["Elif Kaya", "Can Aydın", "Marco Rossi"];
+
+/** A picture: nothing to press, and one sentence for those who cannot see it. */
+function Preview({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="img" aria-label={label} className={styles.preview}>
+      {children}
+    </div>
+  );
+}
+
+function Head({ title, about }: { title: string; about?: string }) {
+  return (
+    <div className={styles.head}>
+      <strong>{title}</strong>
+      {about ? <span>{about}</span> : null}
+    </div>
+  );
+}
+
+/** What a checklist on board looks like. */
 export function ChecklistPreview() {
-  const c = copy[useLanguage().language];
+  const c = copy[useLanguage().language].checklist;
   const photos = [
     { file: "yacht-os-proof-before-v2", name: c.before },
     { file: "yacht-os-proof-after-v1", name: c.after },
   ];
   return (
-    <div role="img" aria-label={c.picture} className={styles.preview}>
-      <div className={styles.head}>
-        <strong>{c.title}</strong>
-        <span>{c.about}</span>
-      </div>
+    <Preview label={c.picture}>
+      <Head title={c.title} about={c.about} />
       <div className={styles.progress}>
         <span>{c.done}</span>
         <Progress done={2} total={3} label={c.done} />
       </div>
-      <ul>
+      <ul className={styles.tasks}>
         {c.tasks.map((task, index) => (
           <li key={task} data-done={index < 2 || undefined}>
             <span>
@@ -78,6 +180,139 @@ export function ChecklistPreview() {
           </span>
         ))}
       </div>
-    </div>
+    </Preview>
+  );
+}
+
+/** What the page of a yacht looks like. */
+export function YachtPreview() {
+  const c = copy[useLanguage().language].yacht;
+  return (
+    <Preview label={c.picture}>
+      <Image
+        className={styles.yacht}
+        src="/media/bluedeck-yacht-hero-v2.webp"
+        alt=""
+        width={1672}
+        height={941}
+        sizes="(max-width: 520px) 100vw, 460px"
+        preload
+      />
+      <Head title="M/Y Aurora" about={c.about} />
+      <Rows>
+        <Row icon={Users} title={c.crew} detail={c.onBoard} />
+        <Row icon={ClipboardCheck} title={c.checklists} detail={c.open} />
+        <Row
+          icon={FolderOpen}
+          title={c.documents}
+          detail={c.stored}
+          trailing={<Pill tone="warning">{c.soon}</Pill>}
+        />
+        <Row icon={FileText} title={c.imo} detail={c.ready} />
+      </Rows>
+    </Preview>
+  );
+}
+
+/** What the crew of a yacht looks like. */
+export function CrewPreview() {
+  const c = copy[useLanguage().language].crew;
+  return (
+    <Preview label={c.picture}>
+      <Head title={c.title} />
+      <Rows>
+        {people.map((name, index) => (
+          <Row
+            key={name}
+            initials={initialsOf(name)}
+            title={name}
+            detail={c.people[index]}
+            trailing={index === 1 ? <Pill tone="warning">{c.soon}</Pill> : null}
+          />
+        ))}
+        <Row icon={Mail} tone="neutral" title="7C41B9E2" detail={c.invited} />
+      </Rows>
+    </Preview>
+  );
+}
+
+/** What the documents of a yacht look like. */
+export function DocumentsPreview() {
+  const c = copy[useLanguage().language].documents;
+  const tones = ["danger", "warning", "neutral"] as const;
+  return (
+    <Preview label={c.picture}>
+      <Head title={c.title} />
+      <Rows>
+        {c.names.map(([title, detail], index) => (
+          <Row
+            key={title}
+            icon={FileText}
+            tone={index < 2 ? tones[index] : undefined}
+            title={title}
+            detail={detail}
+            trailing={
+              <Pill
+                tone={tones[index]}
+                icon={index === 0 ? TriangleAlert : undefined}
+              >
+                {c.states[index]}
+              </Pill>
+            }
+          />
+        ))}
+      </Rows>
+    </Preview>
+  );
+}
+
+/** What the IMO crew list looks like. The form itself is always English. */
+export function CrewListPreview() {
+  const { imo } = copy[useLanguage().language];
+  const crew = [
+    ["Kaan Demir", "Master", "Turkey"],
+    ["Elif Kaya", "Chief Stewardess", "Turkey"],
+    ["Can Aydın", "Bosun", "Turkey"],
+    ["Marco Rossi", "Chef", "Italy"],
+  ];
+  return (
+    <Preview label={imo}>
+      <div className={styles.form}>
+        <div>
+          <strong>CREW LIST</strong>
+          <span>IMO FAL Form 5</span>
+        </div>
+        <dl>
+          <div>
+            <dt>1.1 Name of ship</dt>
+            <dd>M/Y Aurora</dd>
+          </div>
+          <div>
+            <dt>4. Flag State of ship</dt>
+            <dd>Malta</dd>
+          </div>
+        </dl>
+        <table>
+          <thead>
+            <tr>
+              <th>6. No.</th>
+              <th>7. Full name</th>
+              <th>8. Rank or rating</th>
+              <th>9. Nationality</th>
+            </tr>
+          </thead>
+          <tbody>
+            {crew.map((person, index) => (
+              <tr key={person[0]}>
+                <td>{index + 1}</td>
+                {person.map((value, column) => (
+                  <td key={column}>{value}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Preview>
   );
 }

@@ -8,8 +8,8 @@ import { useLanguage } from "../../../components/LanguageProvider";
 import { confirmAction } from "../../../lib/feedback";
 import { supabase } from "../../../lib/supabase";
 import { useUnsavedChangesGuard } from "../../../lib/useUnsavedChangesGuard";
-import { BLOG_IMAGE_MAX_BYTES, blogDocumentToGuide, blogSlug, createEmptyBlogDocument, createEmptyBlogTranslation, validateBlogDocument, type BlogDocument, type BlogLanguage, type BlogPost, type BlogTranslation } from "../../../lib/blog";
-import { GuideArticle } from "../../blog/_components/GuideArticle";
+import { articleIn, BLOG_IMAGE_MAX_BYTES, blogSlug, createEmptyBlogDocument, createEmptyBlogTranslation, validateBlogDocument, type BlogDocument, type BlogLanguage, type BlogPost, type BlogTranslation } from "../../../lib/blog";
+import { ArticleView } from "../../blog/ArticleView";
 import { blogAdminCopy } from "./blog-copy";
 import styles from "./studio.module.css";
 
@@ -136,7 +136,6 @@ export function BlogStudioPage() {
   const archived = selected?.status === "archived";
   const activeContent = document?.content[contentLanguage];
   const previewContent = document ? translationOf(document, contentLanguage) : undefined;
-  const previewTranslations = document ? { en: blogDocumentToGuide(document, "en", selected?.publishedAt ?? null), tr: blogDocumentToGuide(document, "tr", selected?.publishedAt ?? null) } : null;
   const liveChanges = !!selected?.published && JSON.stringify(document) !== JSON.stringify(selected.published);
   const dateFormat = new Intl.DateTimeFormat(locale === "tr" ? "tr-TR" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
   const searchText = search.trim().toLocaleLowerCase(locale);
@@ -358,7 +357,7 @@ export function BlogStudioPage() {
 
             {view === "preview" ? <div className={styles.previewShell}>
               <p className={styles.previewNote}><Eye aria-hidden />{text.previewHint}</p>
-              {previewTranslations && previewContent ? <GuideArticle translations={previewTranslations} updatedAt={selected?.publishedUpdatedAt} preview previewLanguage={contentLanguage} /> : <div className={styles.empty}><FileText aria-hidden /><p>{text.previewEmpty}</p></div>}
+              {document && previewContent ? <ArticleView article={articleIn(document, contentLanguage, selected?.publishedAt ?? null)} /> : <div className={styles.empty}><FileText aria-hidden /><p>{text.previewEmpty}</p></div>}
             </div> : <fieldset className={styles.editorFieldset} disabled={!!busy || archived} key={`${selectedId || "new"}-${editorRevision}`}>
               <div className={styles.editorGrid}>
                 <div className={styles.editorMain}>

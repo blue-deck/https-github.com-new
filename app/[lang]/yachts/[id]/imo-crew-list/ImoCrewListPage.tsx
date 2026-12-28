@@ -23,7 +23,9 @@ export function ImoCrewListPage() {
         ) : (
           <>
             <PageHeader
-              title="IMO Crew List"
+              title={
+                language === "tr" ? "IMO mürettebat listesi" : "IMO crew list"
+              }
               back={{
                 href: `/yachts/${yachtId}`,
                 label: language === "tr" ? "Yat" : "Yacht",

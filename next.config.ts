@@ -99,6 +99,26 @@ const nextConfig: NextConfig = {
         destination: "/support",
         permanent: true,
       },
+      // Yacht-OS and the blog had other names, the first articles too.
+      ...["/services", "/management"].map((source) => ({
+        source,
+        destination: "/yacht-os",
+        permanent: true,
+      })),
+      ...[
+        ["ilk-yat-isine-hazirlik", "first-yacht-job"],
+        ["crew-cv-hazirlama", "yacht-crew-cv"],
+        ["teknede-ilk-hafta", "first-week-onboard"],
+      ].map(([former, slug]) => ({
+        source: `/guides/${former}`,
+        destination: `/blog/${slug}`,
+        permanent: true,
+      })),
+      {
+        source: "/guides/:path*",
+        destination: "/blog/:path*",
+        permanent: true,
+      },
       // Opening an account has its own pages now.
       {
         source: "/login",
@@ -216,10 +236,6 @@ const nextConfig: NextConfig = {
           { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
           { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
         ],
-      },
-      {
-        source: "/management/:path*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
       },
     ];
   },

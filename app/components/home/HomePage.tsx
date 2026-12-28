@@ -5,14 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BlogCards } from "../../[lang]/blog/BlogCards";
-import type { GuideSummary } from "../../[lang]/blog/_components/guide-index";
 import { JobCard } from "../../[lang]/jobs/JobCard";
 import { useAccountAccess } from "../../lib/accountAccess";
+import type { ArticleSummary } from "../../lib/blog";
 import type { PublicJobCard } from "../../lib/jobPosts";
 import type { Language } from "../../lib/languages";
 import { useMemberData } from "../../lib/memberApi";
 import { useLanguage } from "../LanguageProvider";
-import { ClosingCall } from "../site/blocks";
+import { ClosingCall, Showcase } from "../site/blocks";
 import { ChecklistPreview } from "../site/previews";
 import { SiteFooter } from "../site/SiteFooter";
 import { ButtonLink } from "../ui/Button";
@@ -125,7 +125,7 @@ export function HomePage({
   displayFont,
 }: {
   jobs: PublicJobCard[];
-  posts: Record<Language, GuideSummary[]>;
+  posts: Record<Language, ArticleSummary[]>;
   /** The class that brings the font of the headline. */
   displayFont?: string;
 }) {
@@ -138,19 +138,20 @@ export function HomePage({
         <div className={styles.sections}>
           <NewJobs jobs={jobs} />
           <Ways />
-          <section className={styles.yachtOs} data-on-dark>
-            <div>
-              <h2>{c.yacht.title}</h2>
-              <p>{c.yacht.text}</p>
+          <Showcase
+            title={c.yacht.title}
+            text={c.yacht.text}
+            action={
               <ButtonLink href="/yacht-os" tone="primary">
                 {c.yacht.open}
               </ButtonLink>
-            </div>
+            }
+          >
             <ChecklistPreview />
-          </section>
+          </Showcase>
           {posts[language].length ? (
             <Section title={c.posts} href="/blog" more={c.allPosts}>
-              <BlogCards posts={posts[language]} />
+              <BlogCards articles={posts[language]} />
             </Section>
           ) : null}
           <Section title={c.trustTitle} href="/trust" more={c.more}>

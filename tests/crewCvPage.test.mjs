@@ -28,7 +28,6 @@ function opened(who, answer = async () => ({ data: cv })) {
     "next/navigation": { useRouter: () => router },
     "app/lib/signedInUser.ts": { useSignedInUser: () => world.user },
     "app/lib/memberApi.ts": {
-      askToLogIn: () => world.led.push("log in"),
       memberApi: (path) => {
         world.asked.push(path);
         return answer(MemberApiError);
@@ -53,11 +52,12 @@ test("the CV is asked for once it is known who is there", async () => {
   assert.deepEqual([world.asked, world.led], [[address], []]);
 });
 
-test("a visitor opens an account first, and nothing is asked for", async () => {
+test("for a visitor nothing is asked, and the page counts as a member's", async () => {
   const { asked, led } = opened("");
   await settle();
-  assert.deepEqual(led, [`/signup?next=%2Ffind-crew%2F${crewId}`]);
-  assert.deepEqual(asked, []);
+  assert.deepEqual([asked, led], [[], []]);
+  const { isMemberPage } = loadModule("app/lib/memberPages.ts", {});
+  assert.equal(isMemberPage(`/crew/${crewId}`), true);
 });
 
 test("a member without access learns how it opens", async () => {
@@ -95,7 +95,6 @@ test("logging out in another window takes the CV off the screen", async () => {
   world.user = "";
   world.page.again();
   assert.equal(world.page.now.cv, undefined);
-  assert.deepEqual(world.led, ["log in"]);
 });
 
 test("an answer that comes after leaving changes nothing", async () => {

@@ -115,7 +115,7 @@
 .sections > * {
   min-width: 0;
 }
-.sections h2 {
+:is(.head, .way) h2 {
   color: var(--bluedeck-ink);
   font-size: 25px;
   font-weight: 700;
@@ -194,28 +194,6 @@
   line-height: 1.6;
 }
 
-.yachtOs {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
-  align-items: center;
-  gap: 40px 56px;
-  padding: 52px 56px;
-  border-radius: 24px;
-  background: linear-gradient(135deg, #052440 30%, #0c4a6b);
-}
-.yachtOs h2 {
-  color: #fff;
-  font-size: clamp(26px, 3vw, 36px);
-  line-height: 1.2;
-}
-.yachtOs p {
-  max-width: 40ch;
-  margin: 14px 0 26px;
-  color: #cbd8e6;
-  font-size: 17px;
-  line-height: 1.6;
-}
-
 .trust {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
@@ -254,13 +232,6 @@
 }
 
 /* Smaller screens ---------------------------------------------------------- */
-
-@media (max-width: 899px) {
-  .yachtOs {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 40px;
-  }
-}
 
 @media (max-width: 767px) {
   /* The words above the yacht, and the search below it. */
@@ -325,7 +296,7 @@
     gap: 44px;
     padding: 34px 16px 52px;
   }
-  .sections h2 {
+  :is(.head, .way) h2 {
     font-size: 22px;
   }
   .ways {
@@ -336,10 +307,6 @@
   }
   .way > div > :last-child {
     align-self: stretch;
-  }
-  .yachtOs {
-    padding: 28px 18px 18px;
-    border-radius: 20px;
   }
 }
 

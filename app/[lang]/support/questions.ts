@@ -1,13 +1,10 @@
+import type { Question } from "../../components/site/blocks";
 import type { Language } from "../../lib/i18n";
 
 export type SupportTopic = {
   id: string;
   title: string;
-  questions: Array<{
-    question: string;
-    answer: string;
-    link?: { href: string; label: string };
-  }>;
+  questions: Question[];
 };
 
 // Short answers to what people ask most. They name buttons and pages: when one

@@ -151,6 +151,7 @@
 .textButton.danger { color: #a56961; }
 .textButton.danger:hover { color: #9f4037; }
 .previewShell { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: white; }
+.previewShell > article { max-width: 808px; margin: 0 auto; padding: 34px 24px 48px; }
 .previewNote { display: flex; align-items: center; justify-content: center; gap: 10px; background: #edf4f5; border-bottom: 1px solid #dfe9ed; margin: 0; padding: 15px 22px; font-size: 11px; line-height: 1.7; color: #6d8793; }
 .previewNote > svg { width: 15px; height: 15px; flex-shrink: 0; }
 .page button:disabled, .editorFieldset:disabled :is(input, textarea, select, button) { opacity: .5; cursor: not-allowed; }

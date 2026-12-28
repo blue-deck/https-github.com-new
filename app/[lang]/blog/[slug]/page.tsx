@@ -1,55 +1,86 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { languageOf, type PageParams } from "../../../lib/pageMetadata";
+import { blogHref, type Article } from "../../../lib/blog";
+import { blogArticle } from "../../../lib/blogPagesServer";
+import {
+  languageOf,
+  onFirstVisit,
+  publicMetadata,
+  type PageParams,
+} from "../../../lib/pageMetadata";
 import { absoluteSiteUrl } from "../../../lib/site";
-import { GuideArticle } from "../_components/GuideArticle";
-import { guideHref } from "../_components/guide-index";
-import { getPublishedPost, getPublishedPosts, publishedGuide, publishedSummaries } from "../_components/published-guides";
+import { ArticlePage } from "./ArticlePage";
 
-export const dynamic = "force-dynamic";
+// Prepared when somebody opens an article for the first time; a change
+// renews it, see pageRenewal.
+export const dynamic = "force-static";
+export const revalidate = 300;
+export const generateStaticParams = onFirstVisit;
 
-type Props = PageParams<{ slug: string }>;
+type Params = PageParams<{ slug: string }>;
 
-export async function generateMetadata(page: Props): Promise<Metadata> {
-  const { slug } = await page.params;
-  const post = await getPublishedPost(slug);
-  if (!post) notFound();
-  const guide = publishedGuide(post, await languageOf(page));
-  const title = guide.seoTitle || `${guide.title} | BlueDeck Blog`;
-  const description = guide.seoDescription || guide.description;
+async function opened(page: Params) {
+  const found = await blogArticle((await page.params).slug);
+  if (!found) notFound();
+  return { ...found, read: found.article[await languageOf(page)] };
+}
+
+export async function generateMetadata(page: Params): Promise<Metadata> {
+  const { read, updatedAt } = await opened(page);
+  const metadata = publicMetadata(blogHref(read.slug), read.language, {
+    title: read.seoTitle || `${read.title} | BlueDeck Blog`,
+    description: read.seoDescription || read.description,
+  });
+  const images = [{ url: read.image, alt: read.imageAlt }];
   return {
-    title,
-    description,
-    alternates: { canonical: guideHref(slug) },
+    ...metadata,
     openGraph: {
-      title, description, url: guideHref(slug), siteName: "BlueDeck",
-      type: "article", locale: guide.language === "tr" ? "tr_TR" : "en_US", publishedTime: guide.publishedAt,
-      modifiedTime: post.publishedUpdatedAt ?? guide.publishedAt, authors: [guide.author], section: guide.category,
-      images: [{ url: guide.image, alt: guide.imageAlt }],
+      ...metadata.openGraph,
+      type: "article",
+      publishedTime: read.publishedAt,
+      modifiedTime: updatedAt ?? read.publishedAt,
+      authors: [read.author],
+      section: read.category,
+      images,
     },
-    twitter: { card: "summary_large_image", title, description, images: [guide.image] },
+    twitter: { ...metadata.twitter, images },
   };
 }
 
-export default async function GuidePage({ params }: Props) {
-  const { slug } = await params;
-  const [post, posts] = await Promise.all([getPublishedPost(slug), getPublishedPosts()]);
-  if (!post) notFound();
-  const guide = publishedGuide(post, "en");
-  const turkishGuide = publishedGuide(post, "tr");
-  const related = posts.filter((item) => item.id !== post.id).slice(0, 2);
-  const article = {
+export default async function BlogArticlePage(page: Params) {
+  const { read, article, others, updatedAt } = await opened(page);
+  return (
+    <>
+      <ArticlePage article={article} others={others} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: forSearch(read, updatedAt) }}
+      />
+    </>
+  );
+}
+
+/** What search engines read about the article. */
+function forSearch(article: Article, updatedAt: string | null) {
+  const itself = article.author === "BlueDeck Blog";
+  return JSON.stringify({
     "@context": "https://schema.org",
     "@type": "BlogPosting",
-    headline: guide.title,
-    description: guide.description,
-    image: guide.image.startsWith("https://") ? guide.image : absoluteSiteUrl(guide.image),
-    datePublished: guide.publishedAt,
-    dateModified: post.publishedUpdatedAt ?? guide.publishedAt,
-    author: { "@type": guide.author === "BlueDeck Blog" ? "Organization" : "Person", name: guide.author },
-    publisher: { "@type": "Organization", name: "BlueDeck", url: absoluteSiteUrl() },
-    mainEntityOfPage: absoluteSiteUrl(guideHref(slug)),
-    inLanguage: guide.language,
-  };
-  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(article).replace(/</g, "\\u003c") }} /><GuideArticle translations={{ en: guide, tr: turkishGuide }} relatedTranslations={publishedSummaries(related)} updatedAt={post.publishedUpdatedAt} /></>;
+    headline: article.title,
+    description: article.description,
+    image: new URL(article.image, absoluteSiteUrl()).href,
+    datePublished: article.publishedAt,
+    dateModified: updatedAt ?? article.publishedAt,
+    author: {
+      "@type": itself ? "Organization" : "Person",
+      name: article.author,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "BlueDeck",
+      url: absoluteSiteUrl(),
+    },
+    mainEntityOfPage: absoluteSiteUrl(blogHref(article.slug)),
+    inLanguage: article.language,
+  }).replace(/</g, "\\u003c");
 }
