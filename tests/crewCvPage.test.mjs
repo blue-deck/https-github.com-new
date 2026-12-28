@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { cvOf, sailor } from "./helpers/crewProfiles.mjs";
 import { settle } from "./helpers/device.mjs";
 import { signedIn } from "./helpers/drawing.mjs";
 import { partsOf, stage } from "./helpers/hooks.mjs";
@@ -7,16 +8,10 @@ import { loadModule } from "./helpers/loadModule.mjs";
 
 const crewId = "3A77719F";
 const address = `/api/crew/${crewId}/cv?view=cv`;
-const cv = {
-  profile: { full_name: "Mert Işık" },
-  documents: [],
-  experiences: [],
-  references: [],
-  photos: [],
-};
+const cv = cvOf(sailor);
 
 /** The CV as somebody opens it; `answer` is what the server says. */
-function opened(who, answer = async () => ({ data: cv })) {
+function opened(who, answer = async () => ({ cv })) {
   const { react, show } = stage();
   const { MemberApiError } = loadModule("app/lib/memberApi.ts", {
     "app/lib/supabase.ts": { supabase: {} },
@@ -75,7 +70,7 @@ test("a CV that is gone and a lost connection are told apart", async () => {
   let broken = true;
   const lost = opened("elif", async (MemberApiError) => {
     if (broken) throw new MemberApiError("Lost", 0, "");
-    return { data: cv };
+    return { cv };
   });
   await settle();
   assert.equal(lost.page.now.problem, "lost");
@@ -101,20 +96,26 @@ test("an answer that comes after leaving changes nothing", async () => {
   let answer;
   const world = opened("mert", () => new Promise((done) => (answer = done)));
   world.page.leave();
-  answer({ data: cv });
+  answer({ cv });
   await settle();
   assert.equal(world.page.now.cv, undefined);
 });
 
-/** The parts of the page around the CV. */
+/**
+ * The page around the CV; `part(name)` is what it has given to a part of it.
+ * `makePdf` is what happens instead of drawing the PDF.
+ */
 function page({
   from = "",
   account,
   photos = [],
   language = "en",
   state,
+  makePdf = async () => {},
 } = {}) {
   const { react, show } = stage();
+  const said = [];
+  const pdfs = [];
   const { CrewCvPage } = loadModule("app/[lang]/crew/[crewId]/CrewCvPage.tsx", {
     react,
     "next/link": { __esModule: true, default: "a", useLinkStatus: () => ({}) },
@@ -125,13 +126,28 @@ function page({
     "app/lib/accountAccess.ts": { useAccountAccess: () => account || {} },
     "app/lib/crewCvClient.ts": { cvOpenedFrom: () => from },
     "app/lib/memberApi.ts": {},
+    "app/lib/browserErrors.ts": {
+      noteBrowserError: (error) => said.push(error.message),
+    },
+    "app/lib/feedback.ts": { notify: { error: (text) => said.push(text) } },
     "app/[lang]/crew/[crewId]/useCrewCv.ts": {
       useCrewCv: () => state || { cv: { ...cv, photos } },
     },
+    "app/[lang]/crew/[crewId]/cvPdf.ts": {
+      saveCvPdf: async (...given) => {
+        pdfs.push(given);
+        await makePdf();
+      },
+    },
   });
-  const drawn = show(() => CrewCvPage({ crewId }));
-  return (name) =>
-    partsOf(drawn.now).find(({ type }) => (type.name || type) === name)?.props;
+  // The bar above an opened CV and the CV itself are a part of their own.
+  const outer = show(() => CrewCvPage({ crewId }));
+  const named = (list, name) =>
+    list.find(({ type }) => (type.name || type) === name);
+  const opened = named(partsOf(outer.now), "OpenedCv");
+  const inner = opened && show(() => opened.type(opened.props));
+  const part = (name) => named(partsOf([outer.now, inner?.now]), name)?.props;
+  return Object.assign(part, { said, pdfs });
 }
 const wayBack = (options) => {
   const { href, label } = page(options)("BackLink");
@@ -184,5 +200,54 @@ test("while the CV is not there, the page says why", () => {
   const lost = page({ state: { problem: "lost", retry: () => (again += 1) } });
   lost("ErrorState").onRetry();
   assert.equal(again, 1);
-  assert.equal(lost("CrewCvDocument"), undefined);
+  assert.equal(lost("CvSheet"), undefined);
+});
+
+test("whoever sends a CV on chooses its language", () => {
+  const view = page({ language: "tr" });
+  const { options, value, onChange } = view("Segments");
+  assert.deepEqual(
+    options.map(({ label, lang }) => [label, lang]),
+    [
+      ["English", "en"],
+      ["Türkçe", "tr"],
+    ],
+  );
+  assert.equal(value, "tr");
+  assert.equal(view("CvSheet").content.position, "Gemici");
+  onChange("en");
+  assert.equal(view("CvSheet").content.position, "Deckhand");
+  assert.equal(view("CvSheet").language, "en");
+  // Only the CV changes, not the page around it.
+  assert.equal(view("Button").children, "PDF indir");
+});
+
+test("the PDF is made in the language of the CV", async () => {
+  let ready;
+  const view = page({ makePdf: () => new Promise((done) => (ready = done)) });
+  view("Segments").onChange("tr");
+  view("Button").onClick();
+  assert.equal(view("Button").pending, true);
+  await settle();
+  const [[given, language]] = view.pdfs;
+  assert.deepEqual([given.name, language], ["Mert Işık", "tr"]);
+  ready();
+  await settle();
+  assert.equal(view("Button").pending, false);
+  assert.deepEqual(view.said, []);
+});
+
+test("a PDF that cannot be made is said and noted", async () => {
+  const view = page({
+    makePdf: async () => {
+      throw new Error("no font");
+    },
+  });
+  view("Button").onClick();
+  await settle();
+  assert.equal(view("Button").pending, false);
+  assert.deepEqual(view.said, [
+    "no font",
+    "The PDF could not be made. Check your connection and try again.",
+  ]);
 });

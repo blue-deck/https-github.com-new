@@ -33,6 +33,22 @@ export function formatMonth(month: string, language: Language) {
   }).format(time);
 }
 
+/** From one month to another: Mar 2024 – Oct 2025. Without an end it goes on. */
+export function formatPeriod(start: string, end: string, language: Language) {
+  const month = new Intl.DateTimeFormat(locales[language], {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const from = month.format(Date.parse(`${start.slice(0, 7)}-15`));
+  const until = end
+    ? month.format(Date.parse(`${end.slice(0, 7)}-15`))
+    : language === "tr"
+      ? "devam ediyor"
+      : "present";
+  return from === until ? from : `${from} – ${until}`;
+}
+
 /** For narrow places: the year only when it is not the current one. */
 export function formatShortDay(
   day: string | null | undefined,

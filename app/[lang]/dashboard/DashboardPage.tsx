@@ -6,10 +6,10 @@ import { InvitationOffer } from "../../components/invitations/InvitationOffer";
 import { TeamRequestOffer } from "../../components/invitations/TeamRequestOffer";
 import { useLanguage } from "../../components/LanguageProvider";
 import { OwnPhoto } from "../../components/OwnPhoto";
+import { ProfileHiddenNote } from "../../components/ProfileHiddenNote";
 import { memberAreas } from "../../components/site/areas";
-import { ButtonLink } from "../../components/ui/Button";
 import { Page, Stack } from "../../components/ui/Page";
-import { ErrorState, Note } from "../../components/ui/State";
+import { ErrorState } from "../../components/ui/State";
 import { useCopy } from "../../components/ui/useCopy";
 import {
   refreshAccountAccess,
@@ -32,19 +32,11 @@ const copy = {
     title: "Dashboard",
     copyId: (crewId: string) => `Copy your Crew ID ${crewId}`,
     copied: "Copied",
-    hiddenTitle: "Your profile is not shown at the moment",
-    hiddenText:
-      "BlueDeck took it out of Find Crew after checking a report. Write to us if you think this is a mistake.",
-    support: "Contact support",
   },
   tr: {
     title: "Panel",
     copyId: (crewId: string) => `Crew ID’nizi kopyalayın: ${crewId}`,
     copied: "Kopyalandı",
-    hiddenTitle: "Profiliniz şu anda gösterilmiyor",
-    hiddenText:
-      "BlueDeck bir şikâyeti inceledikten sonra profilinizi Mürettebat Bul’dan kaldırdı. Bir yanlışlık olduğunu düşünüyorsanız bize yazın.",
-    support: "Desteğe yazın",
   },
 } as const;
 
@@ -90,17 +82,7 @@ export function DashboardPage() {
           )}
         </header>
         {ready && account.capabilities.profileHidden ? (
-          <Note
-            tone="warning"
-            title={c.hiddenTitle}
-            actions={
-              <ButtonLink href="/support" size="small">
-                {c.support}
-              </ButtonLink>
-            }
-          >
-            {c.hiddenText}
-          </Note>
+          <ProfileHiddenNote />
         ) : null}
         {data?.invitations?.map((invitation) => (
           <InvitationOffer key={invitation.token} invitation={invitation} />

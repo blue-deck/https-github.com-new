@@ -9,6 +9,8 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { confirmAction } from "../../lib/feedback";
+import { leaveQuestion } from "../../lib/leaveQuestion";
 import { holdPageScroll } from "../../lib/pageScroll";
 import { useLanguage } from "../LanguageProvider";
 import { IconButton } from "./Button";
@@ -29,6 +31,7 @@ export function Dialog({
   placement = "center",
   role,
   busy = false,
+  unsaved = false,
   translated = true,
   onClose,
   onSubmit,
@@ -45,6 +48,9 @@ export function Dialog({
   role?: "alertdialog";
   /** While something is being saved the window stays open. */
   busy?: boolean;
+  /** Something was entered that would be lost: whoever leaves is asked first.
+      A button in the footer that gives it up closes the window at once. */
+  unsaved?: boolean;
   /** False when the texts still go through the shared phrase dictionary. */
   translated?: boolean;
   onClose: () => void;
@@ -88,6 +94,29 @@ export function Dialog({
     }
   }, [busy]);
 
+  const askingRef = useRef(false);
+  async function leave() {
+    if (busy || askingRef.current) return;
+    if (unsaved) {
+      askingRef.current = true;
+      const given = await confirmAction(leaveQuestion[language]);
+      askingRef.current = false;
+      if (!given) return;
+    }
+    onClose();
+  }
+
+  useEffect(() => {
+    if (!unsaved) return;
+    // Whoever reloads or closes the page is asked by the browser.
+    const ask = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [unsaved]);
+
   const content = (
     <>
       {children ? <div className={styles.dialogBody}>{children}</div> : null}
@@ -110,7 +139,7 @@ export function Dialog({
       onCancel={(event) => {
         if (event.target !== event.currentTarget) return;
         event.preventDefault();
-        if (!busy) onClose();
+        void leave();
       }}
       onClose={(event) => {
         // Pressing Esc again closes a window without asking first.
@@ -118,8 +147,8 @@ export function Dialog({
         if (event.target !== dialog || dialog.open || !dialog.isConnected) {
           return;
         }
-        if (busy) dialog.showModal();
-        else onClose();
+        if (busy || unsaved) dialog.showModal();
+        void leave();
       }}
       onKeyDown={(event) => {
         // This window can stand inside the form of another one. The Enter key
@@ -131,14 +160,14 @@ export function Dialog({
         }
       }}
       onMouseDown={(event) => {
-        if (busy || event.target !== event.currentTarget) return;
+        if (event.target !== event.currentTarget) return;
         const area = event.currentTarget.getBoundingClientRect();
         const outside =
           event.clientX < area.left ||
           event.clientX > area.right ||
           event.clientY < area.top ||
           event.clientY > area.bottom;
-        if (outside) onClose();
+        if (outside) void leave();
       }}
     >
       <div className={styles.dialogHeader}>
@@ -151,7 +180,7 @@ export function Dialog({
           icon={X}
           label={language === "tr" ? "Kapat" : "Close"}
           disabled={busy}
-          onClick={onClose}
+          onClick={() => void leave()}
         />
       </div>
       {onSubmit ? (

@@ -5,56 +5,20 @@ import {
   crewPortfolioBucket,
   normalizeCrewPortfolioStoragePath,
 } from "./crewPortfolioStorage";
+import { authenticateCrewMember } from "./crewMemberServer";
 import type { CrewPhotos } from "./crewPhotos";
-import { loadOwnCrewProfile, type OwnCrewProfile } from "./crewWorkspaceServer";
-import { loadMarketplaceEntitlement } from "./marketplaceEntitlementsServer";
-import {
-  apiFailure,
-  authenticateMember,
-  memberRateLimit,
-  type MemberRequest,
-} from "./memberRequestServer";
+import type { OwnCrewProfile } from "./crewWorkspaceServer";
 import { crewPhotoLink } from "./photoLinksServer";
 import { noteFailure } from "./siteErrorsServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 
-type PhotoOwner = MemberRequest & { profile: OwnCrewProfile };
-
 /** The signed-in member whose photos these are, or the answer to send. */
-export async function authenticatePhotoOwner(
-  request: Request,
-): Promise<PhotoOwner | { response: Response }> {
-  const member = await authenticateMember(request);
-  if ("response" in member) return member;
-  const limited = memberRateLimit(
-    `crew-photos:${member.user.id}`,
-    120,
-    600_000,
-  );
-  if (limited) return { response: limited };
-
-  try {
-    const [account, profile] = await Promise.all([
-      loadMarketplaceEntitlement(member.service, member.user.id),
-      loadOwnCrewProfile(member.service, member.user.id),
-    ]);
-    if (!account.ok) throw account.error;
-    if (!profile || !account.entitlement?.canUseCrewWorkspace) {
-      return {
-        response: apiFailure(
-          "Only crew and captain accounts have a photo gallery.",
-          403,
-          "crew_only",
-        ),
-      };
-    }
-    return { ...member, profile };
-  } catch (error) {
-    logPhotoFailure("owner_not_loaded", error);
-    return {
-      response: apiFailure("Your photos could not be loaded.", 500),
-    };
-  }
+export function authenticatePhotoOwner(request: Request) {
+  return authenticateCrewMember(request, {
+    area: "crew-photos",
+    crewOnly: "Only crew and captain accounts have a photo gallery.",
+    notLoaded: "Your photos could not be loaded.",
+  });
 }
 
 /** All photos of a member: first the ones on the profile, in their order. */

@@ -1,0 +1,36 @@
+/* A detail nobody has entered yet. */
+.missing {
+  color: var(--bluedeck-muted);
+  font-weight: 450;
+}
+
+/* A field that can be taken away stands beside the button for it. */
+.withRemoval {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.withRemoval:has([data-invalid]) {
+  align-items: center;
+}
+
+.reference {
+  padding: 14px 16px 18px;
+  border: 1px solid var(--bluedeck-hairline);
+  border-radius: 12px;
+  background: #fafcfd;
+}
+.referenceHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.referenceHead h3 {
+  overflow-wrap: anywhere;
+  color: var(--bluedeck-ink);
+  font-size: 14px;
+  font-weight: 650;
+}

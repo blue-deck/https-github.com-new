@@ -23,7 +23,6 @@ import {
 } from "./crewCandidateDataServer";
 import {
   calculateCrewProfileCompletion,
-  countExperienceReferences,
   crewExperienceBreakdown,
   crewExperienceYears,
   isPremiumCrewProfile,
@@ -33,6 +32,7 @@ import {
   parseCrewDiscoverySettings,
   type CrewDiscoverySettings,
 } from "./crewDiscovery";
+import { countExperienceReferences } from "./crewExperienceReferences";
 import {
   crewExperienceMatchesFilters,
   crewPositionsMatchFilters,
@@ -907,12 +907,10 @@ export async function loadDiscoverableCrewPersonalDetails(
 ): Promise<CrewPersonalDetails | null> {
   const context = await loadEligiblePublicCrewContext(crewId);
   if (!context) return null;
-  const { account, profile: row } = context;
+  const row = context.profile;
   const identity = text(row.full_name).slice(0, 120);
   return {
-    gender:
-      identitySafeProfileField(row.gender, identity, 60) ||
-      identitySafeProfileField(account.user_metadata?.gender, identity, 60),
+    gender: identitySafeProfileField(row.gender, identity, 60),
     maritalStatus: identitySafeProfileField(row.marital_status, identity, 16),
     heightCm: safeCandidateMeasurement(row.height_cm, 80, 260),
     weightKg: safeCandidateMeasurement(row.weight_kg, 20, 400),

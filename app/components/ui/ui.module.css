@@ -528,6 +528,7 @@ button.row:hover {
   height: 42px;
   flex-shrink: 0;
   place-items: center;
+  overflow: hidden;
   border-radius: 12px;
   background: var(--bluedeck-tint);
   color: #14708a;
@@ -535,7 +536,6 @@ button.row:hover {
   font-weight: 700;
 }
 .rowLeading[data-shape="round"] {
-  overflow: hidden;
   border-radius: 50%;
 }
 .rowLeading img {

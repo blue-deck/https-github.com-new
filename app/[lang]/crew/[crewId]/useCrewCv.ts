@@ -3,13 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { crewCvApiPath, crewCvPricingPath } from "../../../lib/crewCvClient";
-import type { CrewCvDocumentData } from "../../../lib/crewCvFormat";
+import type { CrewCv } from "../../../lib/crewProfile";
 import { memberApi, type MemberApiError } from "../../../lib/memberApi";
 import { useSignedInUser } from "../../../lib/signedInUser";
 
 type Answer = {
   key: string;
-  cv?: CrewCvDocumentData;
+  cv?: CrewCv;
   problem?: "gone" | "lost";
 };
 
@@ -28,9 +28,9 @@ export function useCrewCv(crewId: string) {
   useEffect(() => {
     if (!key) return;
     let shown = true;
-    memberApi<{ data: CrewCvDocumentData }>(crewCvApiPath(crewId, "cv")).then(
-      ({ data }) => {
-        if (shown) setAnswer({ key, cv: data });
+    memberApi<{ cv: CrewCv }>(crewCvApiPath(crewId, "cv")).then(
+      ({ cv }) => {
+        if (shown) setAnswer({ key, cv });
       },
       ({ code, status }: MemberApiError) => {
         if (!shown) return;

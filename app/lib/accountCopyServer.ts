@@ -1,11 +1,8 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import {
-  otherWorkExperienceMarker,
-  splitExperienceDescription,
-} from "./crewCvFormat";
 import { parseCrewDiscoverySettings } from "./crewDiscovery";
+import { otherWorkExperienceMarker } from "./crewExperience";
 import type { MemberBlock } from "./memberSubjects";
 import type { ConversationOccasion, Message } from "./messages";
 
@@ -69,21 +66,13 @@ function readableProfile({ notes, ...profile }: Record<string, unknown>) {
   };
 }
 
-/** Older entries keep the details of the yacht inside the description. */
+/** Work that was not on a yacht carries a mark in place of its type. */
 function readableWork({ yacht, ...work }: Record<string, unknown>) {
-  const { description, meta } = splitExperienceDescription(
-    text(work.description),
-  );
-  const yachtType = work.yachtType || meta.yacht_type || null;
-  const ashore = yachtType === otherWorkExperienceMarker;
+  const ashore = work.yachtType === otherWorkExperienceMarker;
   return {
     [ashore ? "workplace" : "yacht"]: yacht,
     ...work,
-    yachtType: ashore ? null : yachtType,
-    yachtSize: work.yachtSize || meta.yacht_size || null,
-    program: work.program || meta.yacht_program || null,
-    location: work.location || meta.location || null,
-    description,
+    yachtType: ashore ? null : work.yachtType,
   };
 }
 

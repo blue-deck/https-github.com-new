@@ -3,6 +3,7 @@ import {
   countryWithFlag,
 } from "../lib/countries";
 import { translatePhrase, type Language } from "../lib/i18n";
+import { jobOptionLabel } from "../lib/jobLabels";
 
 const availabilities: Record<string, Record<Language, string>> = {
   Available: { en: "Available", tr: "Müsait" },
@@ -23,6 +24,15 @@ export function nationalityLabel(value: string, language: Language) {
   return country
     ? countryWithFlag(country, language)
     : translatePhrase(value, language);
+}
+
+/** A choice from one of the lists of a profile, such as a skill or a region. */
+export function crewChoiceLabel(value: string, language: Language) {
+  const length = value.match(/^(\d+)m(?:-(\d+)m|\+)$/);
+  if (!length) return jobOptionLabel(value, language);
+  const [, from, to] = length;
+  if (to) return `${from}–${to} m`;
+  return language === "tr" ? `${from} m üzeri` : `Over ${from} m`;
 }
 
 /** The texts around a crew profile, in Find Crew and in an application. */

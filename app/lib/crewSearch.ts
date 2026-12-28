@@ -312,11 +312,6 @@ export function crewSearchParams(filters: CrewSearchFilters) {
   return params;
 }
 
-export function crewSearchFilterCount(filters: CrewSearchFilters) {
-  const params = crewSearchParams(filters);
-  return Array.from(params.keys()).length;
-}
-
 export function crewSearchFingerprintInput(filters: CrewSearchFilters) {
   return crewSearchParams(filters).toString();
 }

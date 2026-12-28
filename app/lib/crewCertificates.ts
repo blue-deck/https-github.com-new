@@ -1,18 +1,18 @@
-/** Papers and certificates of a crew member. */
+/** A paper of a crew member as it stands on the CV. */
+export type CvCertificate = {
+  name: string;
+  /** A calendar day; "" when nobody entered it. */
+  validUntil: string;
+  neverExpires: boolean;
+};
 
-export type CrewCertificate = {
-  id?: string;
-  document_type: string;
-  category: string;
-  issuer: string;
-  issue_date: string;
-  expiry_date: string;
-  no_expiry: boolean;
-  show_on_cv: boolean;
-  /** A temporary link to the stored file, only for its owner. */
-  file_url: string;
-  has_file?: boolean;
-  notes: string;
+/** The same paper for the person it belongs to. */
+export type CrewCertificate = CvCertificate & {
+  id: string;
+  onCv: boolean;
+  hasFile: boolean;
+  /** A temporary link to the file; "" without one. */
+  file: string;
 };
 
 /** What fits on the CV. */
@@ -227,43 +227,28 @@ export function certificateCategory(type: string) {
     : "";
 }
 
-type ListedPaper = {
-  document_type?: string | null;
-  category?: string | null;
-  expiry_date?: string | null;
-  no_expiry?: boolean | null;
-};
-
 /** The papers that go on the CV, in its order. */
-export function cvCertificates<T extends ListedPaper>(
+export function cvCertificates<T extends CvCertificate>(
   certificates: readonly T[],
 ) {
   return sortCertificates(certificates).slice(0, maximumCvCertificates);
 }
 
 /** Passport, visa, seaman's book and licences first, then what expires first. */
-export function sortCertificates<T extends ListedPaper>(
+export function sortCertificates<T extends CvCertificate>(
   certificates: readonly T[],
 ) {
   return [...certificates].sort(
     (first, second) =>
       importance(first) - importance(second) ||
       expiryTime(first) - expiryTime(second) ||
-      (first.document_type || "").localeCompare(
-        second.document_type || "",
-        "en",
-        { sensitivity: "base" },
-      ),
+      first.name.localeCompare(second.name, "en", { sensitivity: "base" }),
   );
 }
 
-function importance(certificate: ListedPaper) {
-  const type = plain(certificate.document_type);
-  const category = plain(
-    certificate.category ||
-      certificateCategory(certificate.document_type || ""),
-  );
-  const both = `${type} ${category}`;
+function importance({ name }: CvCertificate) {
+  const category = plain(certificateCategory(name));
+  const both = `${plain(name)} ${category}`;
   if (/\bpassport\b/.test(both)) return 0;
   if (/\bschengen\b/.test(both)) return 1;
   if (/\b(seaman|seafarer|discharge)\b/.test(both)) return 2;
@@ -278,16 +263,14 @@ function importance(certificate: ListedPaper) {
   return 10;
 }
 
-function expiryTime(certificate: ListedPaper) {
-  if (certificate.no_expiry || !certificate.expiry_date) {
-    return Number.MAX_SAFE_INTEGER;
-  }
-  const time = Date.parse(certificate.expiry_date);
-  return Number.isFinite(time) ? time : Number.MAX_SAFE_INTEGER - 1;
+function expiryTime({ neverExpires, validUntil }: CvCertificate) {
+  return neverExpires || !validUntil
+    ? Number.MAX_SAFE_INTEGER
+    : Date.parse(validUntil);
 }
 
-function plain(value: string | null | undefined) {
-  return (value || "")
+function plain(value: string) {
+  return value
     .trim()
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")

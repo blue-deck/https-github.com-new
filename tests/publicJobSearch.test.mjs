@@ -22,7 +22,6 @@ const {
   createDefaultPublicJobSearchFilters,
   decodePublicJobSearchCursor,
   encodePublicJobSearchCursor,
-  hasPublicJobSearchFilters,
   matchesPublicJobSearch,
   parsePublicJobSearchParams,
   publicJobSearchAnchor,
@@ -54,7 +53,6 @@ test("default salary units stay inactive until the salary filter is used", () =>
   assert.equal(params.has("salaryCurrency"), false);
   assert.equal(params.has("salaryPeriod"), false);
   assert.equal(params.has("yachtProgram"), false);
-  assert.equal(hasPublicJobSearchFilters(defaults), false);
   assert.equal(
     matchesPublicJobSearch(
       sampleJob({
@@ -148,7 +146,6 @@ test("yacht program is a scalar filter with shared values and labels", () => {
       publicJobSearchParams(parsed.filters).toString(),
       `yachtProgram=${yachtProgram}`,
     );
-    assert.equal(hasPublicJobSearchFilters(parsed.filters), true);
   }
 });
 

@@ -9,7 +9,6 @@ export type BlueDeckCountry = {
   countryEn: string;
   countryTr: string;
   nationality: string;
-  dial: string;
   independent: boolean;
   inEurope: boolean;
 };
@@ -33,47 +32,20 @@ function flagOf(code: string) {
 }
 
 export const nationalityOptions: BlueDeckNationalityOption[] = countryList
-  .map(
-    ([code, country, countryTr, nationality, dial, independent, inEurope]) => {
-      const countryEn = code === "TR" ? "Turkey" : asciiCountryName(country);
-      return {
-        flag: flagOf(code),
-        code,
-        country,
-        countryEn,
-        countryTr,
-        nationality: nationality || countryEn,
-        dial,
-        independent: independent === 1,
-        inEurope: inEurope === 1,
-      };
-    },
-  )
+  .map(([code, country, countryTr, nationality, independent, inEurope]) => {
+    const countryEn = code === "TR" ? "Turkey" : asciiCountryName(country);
+    return {
+      flag: flagOf(code),
+      code,
+      country,
+      countryEn,
+      countryTr,
+      nationality: nationality || countryEn,
+      independent: independent === 1,
+      inEurope: inEurope === 1,
+    };
+  })
   .sort((a, b) => sortBlueDeckCountries(a, b, "en"));
-
-export const blueDeckCountries: BlueDeckCountry[] = nationalityOptions.filter(
-  (country) => country.dial,
-);
-
-const countriesByDialCode = [...blueDeckCountries].sort(
-  (a, b) =>
-    b.dial.length - a.dial.length ||
-    Number(b.independent) - Number(a.independent),
-);
-
-/**
- * The country of a phone number. Some have the same code: then it is the one
- * that was chosen, or the main one, such as the United Kingdom and not Jersey.
- */
-export function countryOfPhone(
-  number: string,
-  chosen: BlueDeckCountry | null = null,
-) {
-  const value = number.trim();
-  const fits = (country: BlueDeckCountry) => value.startsWith(country.dial);
-  if (chosen && (!value || fits(chosen))) return chosen;
-  return (value && countriesByDialCode.find(fits)) || chosen;
-}
 
 export const nationalityFilterValues = Array.from(
   new Set(

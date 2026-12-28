@@ -39,6 +39,7 @@ import {
 import { confirmAction, notify } from "../../../../../lib/feedback";
 import { translatePhrase } from "../../../../../lib/i18n";
 import type { Language } from "../../../../../lib/languages";
+import { leaveQuestion } from "../../../../../lib/leaveQuestion";
 import {
   changeMemberData,
   memberApi,
@@ -68,10 +69,6 @@ const copy = {
     save: "Save",
     preview: "Save and preview",
     saved: "Article saved.",
-    leaveTitle: "Leave without saving?",
-    leaveText: "What you typed here will be lost.",
-    leave: "Leave",
-    stay: "Stay here",
   },
   tr: {
     about: "Kapak ve konu",
@@ -91,10 +88,6 @@ const copy = {
     save: "Kaydet",
     preview: "Kaydet ve önizle",
     saved: "Yazı kaydedildi.",
-    leaveTitle: "Kaydetmeden çıkılsın mı?",
-    leaveText: "Burada yazdıklarınız kaybolacak.",
-    leave: "Çık",
-    stay: "Burada kal",
   },
 } as const;
 
@@ -138,12 +131,7 @@ export function ArticleEditor({ article }: { article: AdminArticle }) {
     setCover(article.document.coverImage);
   }
 
-  useUnsavedChangesGuard(dirty && saving !== "leave", {
-    title: c.leaveTitle,
-    message: c.leaveText,
-    confirmLabel: c.leave,
-    cancelLabel: c.stay,
-  });
+  useUnsavedChangesGuard(dirty && saving !== "leave", leaveQuestion[language]);
 
   const text = form.content[written];
   const other = articleLanguages.find(({ value }) => value !== written)?.value;

@@ -1,8 +1,8 @@
 .photo {
   position: relative;
   display: grid;
-  width: 88px;
-  height: 88px;
+  width: var(--own-photo-size, 88px);
+  height: var(--own-photo-size, 88px);
   flex-shrink: 0;
   place-items: center;
   border: 0;

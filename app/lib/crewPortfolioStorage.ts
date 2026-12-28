@@ -1,4 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { parsePrivateStorageReference } from "./privateStorageUrls";
 
 export const crewPortfolioBucket = "crew-portfolio";
@@ -38,31 +37,4 @@ export function normalizeCrewPortfolioStoragePath(
   }
 
   return parsed.path;
-}
-
-/**
- * A temporary link to one's own photo, made in the browser with one's own
- * rights. The server makes its links in signedLinksServer.ts.
- */
-export async function signCrewPortfolioReference(
-  client: SupabaseClient,
-  value: unknown,
-  ownerIds: readonly unknown[],
-  configuredSupabaseUrl: string,
-) {
-  const path = normalizeCrewPortfolioStoragePath(
-    value,
-    ownerIds,
-    configuredSupabaseUrl,
-  );
-  if (!path) return "";
-  try {
-    const { data } = await client.storage
-      .from(crewPortfolioBucket)
-      .createSignedUrl(path, 60 * 60);
-    return data?.signedUrl || "";
-  } catch {
-    // Never fall back to a permanent address: these photos are not public.
-    return "";
-  }
 }

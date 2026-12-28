@@ -62,6 +62,11 @@ export function stage() {
       });
     },
     useLayoutEffect: (effect, needs) => hooks.useEffect(effect, needs),
+    useImperativeHandle(ref, make, needs) {
+      hooks.useEffect(() => {
+        if (ref) ref.current = make();
+      }, needs);
+    },
     useSyncExternalStore(subscribe, read) {
       const { draw } = drawn;
       hooks.useEffect(() => subscribe(draw), [subscribe]);

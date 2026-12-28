@@ -1,14 +1,10 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import test from "node:test";
-import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { fakeDatabase, loadModule } from "./helpers/loadModule.mjs";
 
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const requireDependency = createRequire(import.meta.url);
 
 const crewUserId = "10000000-0000-4000-8000-000000000001";
 const crewProfileId = "10000000-0000-4000-8000-000000000002";
@@ -318,50 +314,6 @@ test("a sent Team/Couple invite keeps the invited person anonymous", () => {
     accountRole: "crew",
     invitedAt: "2026-08-11T08:30:00.000Z",
   });
-});
-
-test("a CV claims nothing the crew member did not write", () => {
-  const { CrewCvDocument } = loadModule(
-    "app/[lang]/crew/[crewId]/CrewCvDocument.tsx",
-    {
-      "app/components/BlueDeckLogo.tsx": { BlueDeckMark: () => null },
-      "app/components/CvScaleFrame.tsx": {
-        CvScaleFrame: ({ children }) => children,
-      },
-      "lucide-react": requireDependency("lucide-react"),
-    },
-  );
-  const render = (bio) =>
-    renderToStaticMarkup(
-      React.createElement(CrewCvDocument, {
-        cv: {
-          profile: { ...crewRow, bio },
-          documents: [],
-          experiences: [],
-          references: [],
-          photos: [],
-        },
-      }),
-    );
-  const empty = render("");
-  assert.doesNotMatch(empty, /verified|About Me|looking for a professional/i);
-  assert.match(empty, /BlueDeck Crew Profile/);
-  assert.match(
-    render("Ten years at sea."),
-    /About Me[\s\S]*Ten years at sea\./,
-  );
-
-  for (const path of [
-    "app/[lang]/profile/page.tsx",
-    "app/lib/cvPdfDownload.ts",
-    "app/[lang]/crew/[crewId]/CrewCvDocument.tsx",
-  ]) {
-    assert.doesNotMatch(
-      read(path),
-      /verified (?:crew|profile|yacht|BlueDeck)|I am a \$\{/i,
-      path,
-    );
-  }
 });
 
 test("both languages of the legal pages say the same and match the product", () => {

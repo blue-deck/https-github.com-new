@@ -3,7 +3,7 @@ import {
   canViewCrewCv,
   crewCvReleasesDateOfBirth,
 } from "../../../../lib/crewCvAccessServer";
-import { loadCrewCvDocument } from "../../../../lib/crewCvDataServer";
+import { loadCrewCv } from "../../../../lib/crewProfileServer";
 import { authenticatedEmployerClients } from "../../../../lib/employerAccessServer";
 import { loadCrewCvContext } from "../../../../lib/findCrewData";
 import { privateNextResponse } from "../../../../lib/privateApiResponse";
@@ -100,11 +100,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   try {
-    const data = await loadCrewCvDocument(crew, {
+    const cv = await loadCrewCv(crew, {
       dateOfBirth: crewCvReleasesDateOfBirth(access),
     });
-    if (!data) return unavailable();
-    return privateNextResponse.json({ ok: true, access: "allowed", data });
+    return privateNextResponse.json({ ok: true, access: "allowed", cv });
   } catch (error) {
     noteFailure("crew-cv", "cv_not_loaded", error);
     return unavailable();

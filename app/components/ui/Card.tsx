@@ -86,7 +86,7 @@ type RowProps = {
   icon?: LucideIcon;
   /** Initials of a person instead of an icon. */
   initials?: string;
-  /** The photo of a person; without one, or if it is lost, the initials. */
+  /** Stands in their place, unless there is none or it is lost. */
   photo?: string;
   tone?: Tone;
   title: ReactNode;
@@ -118,13 +118,9 @@ export function Row({
           data-tone={tone}
           aria-hidden
         >
-          {Icon ? (
-            <Icon size={20} strokeWidth={1.8} />
-          ) : (
-            <Photo link={photo} lazy>
-              {initials}
-            </Photo>
-          )}
+          <Photo link={photo} lazy>
+            {Icon ? <Icon size={20} strokeWidth={1.8} /> : initials}
+          </Photo>
         </span>
       ) : null}
       <span className={styles.rowMain}>

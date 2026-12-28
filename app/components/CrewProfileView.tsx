@@ -7,7 +7,11 @@ import { translatePhrase } from "../lib/i18n";
 import type { EmployerJobApplicationDetails } from "../lib/jobApplications";
 import { positionLabel } from "../lib/yachtLabels";
 import { crewFacts, type DescribedCrew } from "./crewFacts";
-import { crewProfileTexts, nationalityLabel } from "./crewProfileTexts";
+import {
+  crewChoiceLabel,
+  crewProfileTexts,
+  nationalityLabel,
+} from "./crewProfileTexts";
 import { useLanguage } from "./LanguageProvider";
 import { ListingHead } from "./search/ListingHead";
 import { Card, CardBody, Facts, Tags, WrittenText } from "./ui/Card";
@@ -99,7 +103,10 @@ export function CrewProfileView({
     { label: c.preferredLocations, items: profile.preferredLocations },
   ]
     .filter((group) => group.items.length)
-    .map(({ label, items }) => ({ label, items: items.map(own) }));
+    .map(({ label, items }) => ({
+      label,
+      items: items.map((item) => crewChoiceLabel(item, language)),
+    }));
 
   return (
     <>
