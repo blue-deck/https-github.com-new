@@ -65,6 +65,67 @@ language sql as $$
   select public.bluedeck_open_account(p_person) ->> 'photo';
 $$;
 
+-- A photo of the first dashboard: it stands in the data of the sign-in.
+create function pg_temp.on_dashboard(p_person uuid, p_name text) returns text
+language plpgsql as $$
+declare
+  file text := pg_temp.file(p_person || '/dashboard-1-' || p_name || '.jpg');
+begin
+  update auth.users
+  set raw_user_meta_data = raw_user_meta_data || jsonb_build_object(
+    'avatar_url', file,
+    'avatar_path', file,
+    'avatar_cleanup_paths', '',
+    'phone', '+90'
+  )
+  where id = p_person;
+  return file;
+end;
+$$;
+
+create function pg_temp.dashboard_forgot(p_person uuid, p_name text)
+returns boolean
+language sql as $$
+  select raw_user_meta_data ->> 'full_name' = p_name
+    and raw_user_meta_data ->> 'phone' = '+90'
+    and not raw_user_meta_data
+      ?| array['avatar_url', 'avatar_path', 'avatar_cleanup_paths']
+  from auth.users
+  where id = p_person;
+$$;
+
+-- As the browser of the member does it on the profile page.
+create function pg_temp.write_photo(p_person uuid, p_photo text) returns void
+language plpgsql as $$
+declare
+  session_id uuid := gen_random_uuid();
+begin
+  insert into auth.sessions (id, user_id, created_at, updated_at)
+  values (session_id, p_person, now(), now());
+  perform set_config('request.jwt.claim.sub', p_person::text, true);
+  perform set_config(
+    'request.jwt.claims',
+    jsonb_build_object(
+      'sub', p_person,
+      'role', 'authenticated',
+      'session_id', session_id,
+      'amr', jsonb_build_array(jsonb_build_object('method', 'password'))
+    )::text,
+    true
+  );
+  set local role authenticated;
+  update public.crew_profiles
+  set profile_photo_url = p_photo
+  where user_id = p_person;
+  if not found then
+    raise exception 'The member may not write the own profile';
+  end if;
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+end;
+$$;
+
 -- 1. The own account ---------------------------------------------------------
 
 do $check$
@@ -139,50 +200,84 @@ begin
 end;
 $check$;
 
--- Who had a photo only on the dashboard keeps seeing it until the next one.
+-- An owner who had a photo only on the dashboard keeps seeing it until the
+-- next one.
 do $check$
 declare
-  crew uuid := pg_temp.account('crew', 'Cem Ay');
-  old_file text := pg_temp.file(crew || '/dashboard-1-old.jpg');
-  new_file text := pg_temp.file(crew || '/dashboard-2-new.jpg');
+  owner_account uuid := pg_temp.account('owner', 'Cem Ay');
+  old_file text := pg_temp.on_dashboard(owner_account, 'old');
+  new_file text := pg_temp.file(owner_account || '/dashboard-2-new.jpg');
 begin
-  update auth.users
-  set raw_user_meta_data = raw_user_meta_data || jsonb_build_object(
-    'avatar_url', old_file,
-    'avatar_path', old_file,
-    'avatar_cleanup_paths', '',
-    'phone', '+90'
-  )
-  where id = crew;
-
   perform pg_temp.expect(
-    pg_temp.photo_of(crew) = old_file
+    pg_temp.photo_of(owner_account) = old_file
       and (
         select coalesce(profile_photo_url, '')
         from public.crew_profiles
-        where user_id = crew
+        where user_id = owner_account
       ) = '',
     'The old photo of the dashboard is gone, or everybody sees it now'
   );
-  perform public.bluedeck_change_own_photo(crew, new_file);
+  perform public.bluedeck_change_own_photo(owner_account, new_file);
   perform pg_temp.expect(
-    pg_temp.photo_of(crew) = new_file,
+    pg_temp.photo_of(owner_account) = new_file,
     'The new photo did not take the place of the old one'
   );
   perform pg_temp.expect(
-    (
-      select raw_user_meta_data ->> 'full_name' = 'Cem Ay'
-        and raw_user_meta_data ->> 'phone' = '+90'
-        and not raw_user_meta_data
-          ?| array['avatar_url', 'avatar_path', 'avatar_cleanup_paths']
-      from auth.users
-      where id = crew
-    ),
+    pg_temp.dashboard_forgot(owner_account, 'Cem Ay'),
     'The old photo is still written down, or something else is lost'
   );
   perform pg_temp.expect(
     not private.bluedeck_portfolio_file_is_used(old_file),
     'The file of the old photo stays for ever'
+  );
+
+  perform pg_temp.on_dashboard(owner_account, 'older');
+  perform public.bluedeck_change_own_photo(owner_account, null);
+  perform pg_temp.on_dashboard(owner_account, 'oldest');
+  perform public.bluedeck_change_own_photo(owner_account, null);
+  perform pg_temp.expect(
+    pg_temp.photo_of(owner_account) = ''
+      and pg_temp.dashboard_forgot(owner_account, 'Cem Ay'),
+    'An owner could not take the old photo of the dashboard away'
+  );
+end;
+$check$;
+
+-- Crew see the photo that others see, never the one of the old dashboard. On
+-- the profile page they write the profile themselves.
+do $check$
+declare
+  crew uuid := pg_temp.account('crew', 'Cem Ay');
+  old_file text := pg_temp.on_dashboard(crew, 'old');
+  new_file text := pg_temp.file(crew || '/dashboard-2-new.jpg');
+begin
+  perform pg_temp.expect(
+    pg_temp.photo_of(crew) = '',
+    'A photo that nobody else sees is shown as the photo of the profile'
+  );
+
+  perform pg_temp.write_photo(crew, new_file);
+  perform pg_temp.expect(
+    pg_temp.photo_of(crew) = new_file
+      and pg_temp.dashboard_forgot(crew, 'Cem Ay')
+      and not private.bluedeck_portfolio_file_is_used(old_file),
+    'The profile page left the old photo of the dashboard behind'
+  );
+
+  -- Something else on the profile was changed.
+  perform pg_temp.on_dashboard(crew, 'another');
+  perform pg_temp.write_photo(crew, new_file);
+  perform pg_temp.expect(
+    not pg_temp.dashboard_forgot(crew, 'Cem Ay'),
+    'The old photo was forgotten although no photo was changed'
+  );
+
+  perform pg_temp.write_photo(crew, '');
+  perform pg_temp.expect(
+    pg_temp.photo_of(crew) = ''
+      and pg_temp.dashboard_forgot(crew, 'Cem Ay')
+      and not private.bluedeck_portfolio_file_is_used(new_file),
+    'A photo that was removed on the profile page came back'
   );
 end;
 $check$;
@@ -330,6 +425,11 @@ begin
     )
       and not has_function_privilege(
         'authenticated', 'private.bluedeck_purge_site_errors()', 'execute'
+      )
+      and not has_function_privilege(
+        'authenticated',
+        'private.bluedeck_forget_dashboard_photo(uuid)',
+        'execute'
       ),
     'An inner function can be called from outside'
   );

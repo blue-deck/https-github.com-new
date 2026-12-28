@@ -15,6 +15,8 @@ import { noteFailure } from "./siteErrorsServer";
 // Long enough to read a page or open a document without reloading it.
 const readingSeconds = 60 * 60;
 const filesAtOnce = 100;
+// A page without its photos is better than no page.
+const patienceSeconds = 4;
 
 /**
  * Temporary links to files that are not public, in the same order. Without
@@ -38,9 +40,14 @@ async function signFiles(
       const paths = [...found];
       for (let start = 0; start < paths.length; start += filesAtOnce) {
         try {
-          const { data, error } = await client.storage
-            .from(bucket)
-            .createSignedUrls(paths.slice(start, start + filesAtOnce), seconds);
+          const { data, error } = await withPatience(
+            client.storage
+              .from(bucket)
+              .createSignedUrls(
+                paths.slice(start, start + filesAtOnce),
+                seconds,
+              ),
+          );
           if (error) throw error;
           for (const { path, signedUrl } of data) {
             if (path && signedUrl) links.set(`${bucket}/${path}`, signedUrl);
@@ -54,6 +61,23 @@ async function signFiles(
   return files.map(
     (file) => (file && links.get(`${file.bucket}/${file.path}`)) || "",
   );
+}
+
+async function withPatience<Answer>(asked: Promise<Answer>) {
+  let clock: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      asked,
+      new Promise<never>((_, giveUp) => {
+        clock = setTimeout(
+          () => giveUp(new Error("The files did not answer in time.")),
+          patienceSeconds * 1_000,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(clock);
+  }
 }
 
 /** Links to what records say about their files. */

@@ -389,6 +389,38 @@ test("what no page and no route catches is written down by the framework", async
   ]);
 });
 
+test("the answer to a broken page does not wait for the list", async (t) => {
+  const hosting = Symbol.for("@next/request-context");
+  t.after(() => delete globalThis[hosting]);
+  let written;
+  const noteServerError = () => new Promise((done) => (written = done));
+  const { onRequestError } = loadModule("instrumentation.ts", {
+    "app/lib/siteErrorsServer.ts": { noteServerError },
+  });
+  const about = { routePath: "/jobs" };
+
+  // Vercel keeps the program awake for what it is given.
+  const kept = [];
+  globalThis[hosting] = { get: () => ({ waitUntil: (w) => kept.push(w) }) };
+  await onRequestError(new Error("x"), {}, about);
+  assert.equal(kept.length, 1);
+  let over = false;
+  void kept[0].then(() => (over = true));
+  await new Promise(setImmediate);
+  assert.equal(over, false);
+  written();
+  await kept[0];
+
+  // Anywhere else there is only the time until the answer.
+  globalThis[hosting] = { get: () => undefined };
+  written = undefined;
+  const waits = onRequestError(new Error("x"), {}, about);
+  while (!written) await new Promise(setImmediate);
+  written();
+  await waits;
+  assert.equal(kept.length, 1);
+});
+
 test("the list survives when everything fails at once", async (t) => {
   const calls = [];
   let answer = async () => ({ error: null });
@@ -441,9 +473,14 @@ test("the list survives when everything fails at once", async (t) => {
     throw new Error("fetch failed");
   };
   for (let time = 0; time < 100; time += 1) {
-    await saveSiteError("server", report);
+    await saveSiteError("browser", report);
   }
   assert.equal(calls.length, 60);
+  // What browsers send leaves the room of the server alone.
+  for (let time = 0; time < 100; time += 1) {
+    await saveSiteError("server", report);
+  }
+  assert.equal(calls.length, 120);
 });
 
 // The addresses ---------------------------------------------------------------

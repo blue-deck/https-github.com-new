@@ -12,11 +12,12 @@ export async function saveSiteError(
 ) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  // When everything fails at once, a few lines a second tell enough.
+  // When everything fails at once, a few lines a second tell enough. What
+  // browsers send never uses up the room of the server.
   if (
     !url ||
     !serviceKey ||
-    !consumeRequestRateLimit("site-errors:save", 60, 60 * 1_000).allowed
+    !consumeRequestRateLimit(`site-errors:save:${side}`, 60, 60 * 1_000).allowed
   ) {
     return;
   }

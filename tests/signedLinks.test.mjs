@@ -6,8 +6,11 @@ const address = "https://example.supabase.co";
 const owner = "50000000-0000-4000-8000-000000000005";
 const other = "60000000-0000-4000-8000-000000000006";
 
-/** A storage without the `missing` files, and what BlueDeck asks it for. */
-function storage(t, { missing = [], broken = [] } = {}) {
+/**
+ * A storage without the `missing` files, and what BlueDeck asks it for. A
+ * `silent` one takes the question and never answers.
+ */
+function storage(t, { missing = [], broken = [], silent = [] } = {}) {
   t.mock.method(console, "error", () => {});
   const asked = [];
   const noted = [];
@@ -16,6 +19,7 @@ function storage(t, { missing = [], broken = [] } = {}) {
       from: (bucket) => ({
         async createSignedUrls(paths, seconds) {
           asked.push({ bucket, paths, seconds });
+          if (silent.includes(bucket)) return new Promise(() => {});
           if (broken.includes(bucket)) {
             return { data: null, error: { status: 503, message: "Busy" } };
           }
@@ -130,4 +134,20 @@ test("without the storage the page still opens, and it is written down", async (
   );
   assert.deepEqual(links, ["", `yacht-documents:${owner}/a.pdf`]);
   assert.deepEqual(noted, ["files: links_not_made (503)"]);
+});
+
+test("a storage that does not answer holds nobody up", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { signCrewPortfolioReference, client, noted } = storage(t, {
+    silent: ["crew-portfolio"],
+  });
+  const asked = signCrewPortfolioReference(
+    client,
+    `${owner}/me.jpg`,
+    [owner],
+    address,
+  );
+  t.mock.timers.tick(4_000);
+  assert.equal(await asked, "");
+  assert.deepEqual(noted, ["files: links_not_made"]);
 });

@@ -111,6 +111,7 @@ export async function POST(request: NextRequest) {
     return loginError(code, code === "rate_limited" ? 429 : 400);
   }
   if (!data.session?.access_token || !data.session.refresh_token) {
+    noteFailure("login", "no_session");
     return loginError("service_unavailable", 503);
   }
 
@@ -119,7 +120,13 @@ export async function POST(request: NextRequest) {
     authClient: supabase,
     serviceClient,
   });
-  if (!account.ok) return loginError("service_unavailable", 503);
+  if (!account.ok) {
+    // The password was right. The other reasons are noted where they arise.
+    if (account.reason === "invalid_session") {
+      noteFailure("login", "session_refused", account.cause);
+    }
+    return loginError("service_unavailable", 503);
+  }
 
   return NextResponse.json({
     ok: true,

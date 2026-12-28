@@ -12,6 +12,7 @@ const origin = "https://www.bluedeck.app";
 // Supabase responses. Origin, body, CAPTCHA and rate-limit guards remain real.
 function harness(options = {}) {
   const events = [];
+  const noted = [];
   const cache = new Map();
   const user = { id: "11111111-1111-4111-8111-111111111111" };
   const authClient = { auth: {
@@ -55,7 +56,9 @@ function harness(options = {}) {
     }).outputText);
     const requireLocal = (specifier) => {
       if (specifier === "server-only") return {};
-      if (specifier.endsWith("/siteErrorStore")) return { saveSiteError: async () => {} };
+      if (specifier.endsWith("/siteErrorStore")) return {
+        saveSiteError: async (_side, { place, message }) => { noted.push(`${place}: ${message}`); },
+      };
       if (specifier === "next/server") return { NextResponse: { json: Response.json } };
       if (specifier === "@supabase/supabase-js") return { createClient(_url, key) {
         return key === "service" ? serviceClient : authClient;
@@ -68,7 +71,7 @@ function harness(options = {}) {
     );
     return loaded.exports;
   }
-  return { ...load(new URL("../app/api/auth/login/route.ts", import.meta.url)), events };
+  return { ...load(new URL("../app/api/auth/login/route.ts", import.meta.url)), events, noted };
 }
 
 function loginRequest() {
@@ -96,11 +99,17 @@ test("a finished account is asked about once", async () => {
 });
 
 test("login never returns tokens for failed setup or revoked sessions", async () => {
-  for (const options of [{ ready: false, recover: false }, { ready: false, recoveryError: true }, { live: false }]) {
+  for (const [options, trace] of [
+    [{ ready: false, recover: false }, "sign-in: account_not_ready"],
+    [{ ready: false, recoveryError: true }, "sign-in: account_not_checked (PGRST002)"],
+    [{ live: false }, "login: session_refused"],
+  ]) {
     const api = harness(options);
     const response = await api.POST(loginRequest());
     assert.equal(response.status, 503);
     assert.deepEqual(await response.json(), { ok: false, error: "Login failed.", code: "service_unavailable" });
+    // The password was right: somebody has to be able to find out why.
+    assert.deepEqual(api.noted, [trace]);
   }
 });
 

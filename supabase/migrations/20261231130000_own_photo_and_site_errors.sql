@@ -30,11 +30,14 @@ as $function$
       ''
     ),
     'name', private.bluedeck_person_name(account.id),
-    -- Whoever only ever had a photo on the dashboard still sees it, and nobody
-    -- else does. The next photo takes its place (see below).
+    -- Crew and captains see the photo that others see of them. An owner or a
+    -- company may still have the one of the old dashboard until the next one.
     'photo', coalesce(
       nullif(btrim(crew.profile_photo_url), ''),
-      nullif(btrim(account.raw_user_meta_data ->> 'avatar_url'), ''),
+      case
+        when entitlement.account_role in ('owner', 'management')
+          then nullif(btrim(account.raw_user_meta_data ->> 'avatar_url'), '')
+      end,
       ''
     ),
     'profileId', crew.id,
@@ -68,6 +71,42 @@ $function$;
 
 -- 2. The own photo ----------------------------------------------------------
 
+-- What the old dashboard kept. As long as it stands there its file counts as
+-- used and is never removed.
+create function private.bluedeck_forget_dashboard_photo(p_user_id uuid)
+returns void
+language sql
+security definer
+set search_path to ''
+as $function$
+  update auth.users
+  set raw_user_meta_data = raw_user_meta_data
+        - array['avatar_url', 'avatar_path', 'avatar_cleanup_paths'],
+      updated_at = statement_timestamp()
+  where id = p_user_id
+    and raw_user_meta_data
+      ?| array['avatar_url', 'avatar_path', 'avatar_cleanup_paths'];
+$function$;
+
+-- The profile page writes the profile itself.
+create function private.bluedeck_follow_profile_photo()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+begin
+  perform private.bluedeck_forget_dashboard_photo(new.user_id);
+  return null;
+end;
+$function$;
+
+create trigger crew_profiles_follow_photo
+after update of profile_photo_url on public.crew_profiles
+for each row
+when (old.profile_photo_url is distinct from new.profile_photo_url)
+execute function private.bluedeck_follow_profile_photo();
+
 -- An empty path takes the photo away. A file that nothing shows any more is
 -- removed by the nightly job; a sent application keeps the one it came with.
 create function public.bluedeck_change_own_photo(p_user_id uuid, p_path text)
@@ -99,13 +138,8 @@ begin
     return false;
   end if;
 
-  update auth.users
-  set raw_user_meta_data = raw_user_meta_data
-        - array['avatar_url', 'avatar_path', 'avatar_cleanup_paths'],
-      updated_at = statement_timestamp()
-  where id = p_user_id
-    and raw_user_meta_data
-      ?| array['avatar_url', 'avatar_path', 'avatar_cleanup_paths'];
+  -- Also when the profile had no photo before and has none now.
+  perform private.bluedeck_forget_dashboard_photo(p_user_id);
   return true;
 end;
 $function$;
@@ -170,15 +204,20 @@ begin
   end if;
 
   -- Somebody could make up new ones without end. The oldest make room, but
-  -- what a browser tells never takes the place of what the server knows.
-  delete from private.bluedeck_site_errors as known
-  where known.id in (
-    select older.id
-    from private.bluedeck_site_errors as older
-    where older.side = p_side
-    order by older.last_at desc, older.id
-    offset 249
-  );
+  -- what a browser tells never takes the place of what the server knows. One
+  -- at a time: several would wait for each other's rows for ever.
+  if pg_try_advisory_xact_lock(
+    hashtextextended('bluedeck_site_errors', 0)
+  ) then
+    delete from private.bluedeck_site_errors as known
+    where known.id in (
+      select older.id
+      from private.bluedeck_site_errors as older
+      where older.side = p_side
+      order by older.last_at desc, older.id
+      offset 249
+    );
+  end if;
   insert into private.bluedeck_site_errors (
     fingerprint, side, place, message, detail, build
   )
@@ -271,6 +310,7 @@ as $function$
 declare
   purged integer;
 begin
+  perform pg_advisory_xact_lock(hashtextextended('bluedeck_site_errors', 0));
   delete from private.bluedeck_site_errors as known
   where known.last_at < statement_timestamp() - interval '30 days';
   get diagnostics purged = row_count;
@@ -298,6 +338,8 @@ $schedule$;
 
 revoke all on function
   private.bluedeck_account_overview(uuid),
+  private.bluedeck_forget_dashboard_photo(uuid),
+  private.bluedeck_follow_profile_photo(),
   private.bluedeck_purge_site_errors()
   from public, anon, authenticated, service_role;
 

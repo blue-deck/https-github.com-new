@@ -45,6 +45,8 @@ const copy = {
     first: "Finish this first",
     hidden:
       "Your profile, CV, photos and documents are kept, but nobody sees them until you change back.",
+    shown:
+      "You get a crew profile that others can find in Find Crew. Your photo is shown there too.",
     cancel: "Cancel",
     save: "Change",
     saved: "Your account type was changed.",
@@ -76,6 +78,8 @@ const copy = {
     first: "Önce bunları tamamlayın",
     hidden:
       "Profiliniz, CV’niz, fotoğraflarınız ve belgeleriniz saklanır ama yeniden eski türe dönene kadar kimse göremez.",
+    shown:
+      "Başkalarının Mürettebat Bul’da bulabileceği bir profiliniz olur. Fotoğrafınız da orada görünür.",
     cancel: "Vazgeç",
     save: "Değiştir",
     saved: "Hesap türünüz değiştirildi.",
@@ -124,8 +128,8 @@ export function AccountTypeDialog({
 
   const sameType = role === account.role;
   const obstacles = accountTypeObstacles(account.role, role, account.ties);
-  const losesProfile =
-    canUseCrewWorkspace(account.role) && !canUseCrewWorkspace(role);
+  const hadProfile = canUseCrewWorkspace(account.role);
+  const getsProfile = canUseCrewWorkspace(role);
   const unchanged =
     sameType && position === canonicalPosition(account.position);
 
@@ -231,7 +235,9 @@ export function AccountTypeDialog({
                 />
               )}
             </Field>
-            {losesProfile ? <Note tone="info">{c.hidden}</Note> : null}
+            {hadProfile === getsProfile ? null : (
+              <Note tone="info">{getsProfile ? c.shown : c.hidden}</Note>
+            )}
           </>
         )}
         <FormError message={problem} />

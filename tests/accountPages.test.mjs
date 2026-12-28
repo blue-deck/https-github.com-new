@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buttons, drawing, links, readable } from "./helpers/drawing.mjs";
+import { stage } from "./helpers/hooks.mjs";
 import { loadModule } from "./helpers/loadModule.mjs";
 
 const { accountTypeObstacles } = loadModule("app/lib/accountSettings.ts");
@@ -245,6 +246,45 @@ test("the account types explain themselves", () => {
   assert.match(html, /<button[^>]*type="submit"[^>]*disabled/);
   // The position is offered under the name it is listed by.
   assert.match(html, /<option value="Chief Steward\/ess" selected="">/);
+});
+
+test("another account type says what becomes of the profile", () => {
+  const says = (from, to) => {
+    const { react, show } = stage();
+    const { AccountTypeDialog } = loadModule(
+      "app/settings/AccountTypeDialog.tsx",
+      {
+        react,
+        "app/components/LanguageProvider.tsx": {
+          useLanguage: () => ({ language: "en" }),
+        },
+        "app/lib/supabase.ts": { supabase: {} },
+      },
+    );
+    const dialog = show(() =>
+      AccountTypeDialog({
+        account: { ...crew, role: from },
+        onClose() {},
+        onChanged() {},
+      }),
+    );
+    const all = (node) =>
+      Array.isArray(node)
+        ? node.flatMap(all)
+        : node?.props
+          ? [node, ...all(node.props.children)]
+          : [];
+    all(dialog.now)
+      .find(({ props }) => props.options)
+      .props.onChange(to);
+    const note = all(dialog.now).find(({ props }) => props.tone === "info");
+    return note?.props.children;
+  };
+  assert.match(says("owner", "crew"), /find in Find Crew.*Your photo/);
+  assert.match(says("management", "captain"), /find in Find Crew/);
+  assert.match(says("crew", "owner"), /nobody sees them/);
+  assert.equal(says("crew", "captain"), undefined);
+  assert.equal(says("owner", "management"), undefined);
 });
 
 test("a new address that waits can be asked for again", () => {
