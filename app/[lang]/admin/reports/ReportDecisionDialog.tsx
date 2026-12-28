@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useLanguage } from "../../../components/LanguageProvider";
 import { Button } from "../../../components/ui/Button";
-import { CardHint, Facts } from "../../../components/ui/Card";
+import { CardHint, Facts, WrittenText } from "../../../components/ui/Card";
 import { Dialog } from "../../../components/ui/Dialog";
 import {
   Field,
@@ -33,7 +33,10 @@ import {
   memberApiMessage,
   refreshMemberData,
 } from "../../../lib/memberApi";
-import { reportReasonLabel, reportSubjectLabel } from "../../../lib/reportLabels";
+import {
+  reportReasonLabel,
+  reportSubjectLabel,
+} from "../../../lib/reportLabels";
 import { positionLabel } from "../../../lib/yachtLabels";
 import styles from "./reports.module.css";
 
@@ -236,7 +239,7 @@ export function ReportDecisionDialog({
       <Fields>
         {report.note ? (
           <Note tone="neutral" title={c.note}>
-            <p className={styles.text}>{report.note}</p>
+            <WrittenText>{report.note}</WrittenText>
           </Note>
         ) : null}
         <FieldGroup label={c.seen}>
@@ -382,7 +385,7 @@ function Reported({ report }: { report: AdminReport }) {
           { label: c.location, value: content.location },
         ]}
       />
-      {content.text ? <p className={styles.text}>{content.text}</p> : null}
+      {content.text ? <WrittenText>{content.text}</WrittenText> : null}
       {content.messages ? (
         <ol className={styles.messages}>
           {content.messages.map((message, index) => (

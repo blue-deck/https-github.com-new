@@ -1,16 +1,16 @@
 import "server-only";
 
+type Refusal = {
+  ok: false;
+  error: "content-type" | "invalid" | "too-large";
+};
+
 export type LimitedJsonObjectResult =
-  | { ok: true; value: Record<string, unknown> }
-  | { ok: false; error: "content-type" | "invalid" | "too-large" };
+  { ok: true; value: Record<string, unknown> } | Refusal;
 
 const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
 
-/**
- * Reads a JSON object without ever buffering more than `maximumBytes`.
- * Content-Length is only an early rejection hint; the streamed byte count is
- * the authoritative limit for chunked and dishonest requests.
- */
+/** Reads a JSON object without ever keeping more than `maximumBytes`. */
 export async function readLimitedJsonObject(
   request: Request,
   maximumBytes: number,
@@ -23,32 +23,69 @@ export async function readLimitedJsonObjectDetailed(
   request: Request,
   maximumBytes: number,
 ): Promise<LimitedJsonObjectResult> {
-  const mediaType = (request.headers.get("content-type") || "")
+  if (mediaType(request) !== "application/json") {
+    return { ok: false, error: "content-type" };
+  }
+  const body = await readLimitedBytes(request, maximumBytes);
+  if (!body.ok) return body;
+  try {
+    const value: unknown = JSON.parse(utf8Decoder.decode(body.bytes));
+    if (isPlainRecord(value)) return { ok: true, value };
+  } catch {
+    // It is no JSON at all.
+  }
+  return { ok: false, error: "invalid" };
+}
+
+/** Reads a form with a file in the same careful way. */
+export async function readLimitedForm(
+  request: Request,
+  maximumBytes: number,
+): Promise<{ ok: true; form: FormData } | Refusal> {
+  if (mediaType(request) !== "multipart/form-data") {
+    return { ok: false, error: "content-type" };
+  }
+  const body = await readLimitedBytes(request, maximumBytes);
+  if (!body.ok) return body;
+  try {
+    // The mark between the fields stands in the header.
+    const headers = {
+      "content-type": request.headers.get("content-type") || "",
+    };
+    const form = await new Response(body.bytes, { headers }).formData();
+    return { ok: true, form };
+  } catch {
+    return { ok: false, error: "invalid" };
+  }
+}
+
+function mediaType(request: Request) {
+  return (request.headers.get("content-type") || "")
     .split(";", 1)[0]
     .trim()
     .toLowerCase();
-  if (mediaType !== "application/json") {
-    return { ok: false, error: "content-type" };
-  }
+}
 
-  const contentLengthHeader = request.headers.get("content-length");
-  if (contentLengthHeader !== null) {
-    const contentLength = Number(contentLengthHeader);
-    if (
-      !Number.isSafeInteger(contentLength) ||
-      contentLength < 0 ||
-      contentLength > maximumBytes
-    ) {
+/**
+ * Content-Length is only an early rejection hint; the streamed byte count is
+ * the authoritative limit for chunked and dishonest requests.
+ */
+async function readLimitedBytes(
+  request: Request,
+  maximumBytes: number,
+): Promise<{ ok: true; bytes: Uint8Array<ArrayBuffer> } | Refusal> {
+  const announced = request.headers.get("content-length");
+  if (announced !== null) {
+    const size = Number(announced);
+    if (!Number.isSafeInteger(size) || size < 0 || size > maximumBytes) {
       return { ok: false, error: "too-large" };
     }
   }
-
   if (!request.body) return { ok: false, error: "invalid" };
 
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
-
   try {
     while (true) {
       const { done, value } = await reader.read();
@@ -57,7 +94,9 @@ export async function readLimitedJsonObjectDetailed(
 
       totalBytes += value.byteLength;
       if (totalBytes > maximumBytes) {
-        await reader.cancel("request body limit exceeded").catch(() => undefined);
+        await reader
+          .cancel("request body limit exceeded")
+          .catch(() => undefined);
         return { ok: false, error: "too-large" };
       }
       chunks.push(value);
@@ -67,7 +106,6 @@ export async function readLimitedJsonObjectDetailed(
   } finally {
     reader.releaseLock();
   }
-
   if (totalBytes === 0) return { ok: false, error: "invalid" };
 
   const bytes = new Uint8Array(totalBytes);
@@ -76,14 +114,7 @@ export async function readLimitedJsonObjectDetailed(
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-
-  try {
-    const value: unknown = JSON.parse(utf8Decoder.decode(bytes));
-    if (!isPlainRecord(value)) return { ok: false, error: "invalid" };
-    return { ok: true, value };
-  } catch {
-    return { ok: false, error: "invalid" };
-  }
+  return { ok: true, bytes };
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {

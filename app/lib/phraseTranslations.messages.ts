@@ -93,7 +93,6 @@ export const messageTurkishPhrases: Record<string, string> = {
   // Yacht, crew and checklists
   "Yacht not found.": "Yat bulunamadı.",
   "Yacht access could not be verified.": "Yata erişiminiz doğrulanamadı.",
-  "Yacht details are required.": "Yat bilgilerini girin.",
   "Yacht workspace is temporarily unavailable.": "Yat alanına şu an ulaşılamıyor.",
   "Choose a yacht flag.": "Yatın bayrağını seçin.",
   "Choose a yacht type.": "Yat türünü seçin.",
@@ -406,7 +405,12 @@ export const messageTurkishPhrases: Record<string, string> = {
   "This page is for BlueDeck administrators.": "Bu sayfa BlueDeck yöneticileri içindir.",
   "This could not be completed. Please try again.": "İşlem tamamlanamadı. Lütfen yeniden deneyin.",
   "Write a short reason first.": "Önce kısa bir neden yazın.",
-  "Contact inbox access could not be verified.": "Mesajlara erişiminiz doğrulanamadı.",
-  "Platform administrator access could not be verified.": "Yönetici yetkisi doğrulanamadı.",
+  "This request is not allowed.": "Bu istek kabul edilmedi.",
+  "This article no longer exists.": "Bu yazı artık yok.",
+  "This article was changed in another window. Reload the page and try again.": "Bu yazı başka bir pencerede değiştirildi. Sayfayı yenileyip yeniden deneyin.",
+  "Another article already has this address. Choose another one.": "Bu adres başka bir yazıda kullanılıyor. Başka bir adres yazın.",
+  "This article is not complete yet.": "Bu yazı henüz tamamlanmadı.",
+  "This article is too long. Make two articles out of it.": "Bu yazı çok uzun. İki ayrı yazıya bölün.",
+  "This photo is too small for a cover. Choose one that is at least 800 pixels wide.": "Bu fotoğraf kapak için çok küçük. En az 800 piksel genişliğinde bir fotoğraf seçin.",
   "Platform administrator access is required.": "Bunun için yönetici yetkisi gerekir.",
 };

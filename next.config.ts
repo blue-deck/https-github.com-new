@@ -60,7 +60,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/yachts": ["./node_modules/@img/sharp-*/lib/**/*"],
     "/api/yachts/*": ["./node_modules/@img/sharp-*/lib/**/*"],
-    "/api/admin/blog/media": ["./node_modules/@img/sharp-*/lib/**/*"],
+    "/api/admin/blog/*": ["./node_modules/@img/sharp-*/lib/**/*"],
     "/api/photos/*": ["./node_modules/@img/sharp-*/lib/**/*"],
   },
   images: {
@@ -69,7 +69,12 @@ const nextConfig: NextConfig = {
       protocol: "https",
       hostname: "onftggrmmpvvwgxxzywo.supabase.co",
       pathname: "/storage/v1/object/public/blog-media/**",
-    }],
+    },
+    // A cover that was uploaded to the backend on this computer.
+    ...(localBackendSource
+      ? [new URL("/storage/v1/object/public/blog-media/**", localBackendSource)]
+      : [])],
+    dangerouslyAllowLocalIP: Boolean(localBackendSource),
   },
   async redirects() {
     return [

@@ -1,11 +1,6 @@
 import { isBlueDeckCountryCode } from "./countries";
 import { isJobYachtType, type JobYachtType } from "./jobPosts";
 
-export const maximumYachtPhotoBytes = 4 * 1024 * 1024;
-export const yachtPhotoMimeTypes = [
-  "image/jpeg", "image/png", "image/webp", "image/avif",
-] as const;
-
 export type YachtWorkspaceCard = {
   id: string;
   name: string;

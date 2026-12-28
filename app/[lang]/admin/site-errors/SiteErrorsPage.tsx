@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  CircleCheck,
-  LockKeyhole,
-  MonitorSmartphone,
-  Server,
-} from "lucide-react";
+import { CircleCheck, MonitorSmartphone, Server } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "../../../components/LanguageProvider";
 import { Card, Pill, Row, Rows } from "../../../components/ui/Card";
@@ -14,6 +9,7 @@ import { EmptyState, ErrorState, Loading } from "../../../components/ui/State";
 import { formatMoment } from "../../../lib/dates";
 import { useMemberData } from "../../../lib/memberApi";
 import type { SiteError } from "../../../lib/siteErrors";
+import { AdministratorsOnly } from "../AdministratorsOnly";
 import { SiteErrorDialog } from "./SiteErrorDialog";
 
 const copy = {
@@ -21,7 +17,6 @@ const copy = {
     title: "Site errors",
     text: "When a page or a step breaks, it appears here. It never says who met it. Entries are deleted after 30 days.",
     back: "Administration",
-    denied: "This page is for BlueDeck administrators",
     none: "Nothing is broken",
     noneText: "No errors were recorded within the last 30 days.",
     times: (count: number) => `${count} times`,
@@ -30,7 +25,6 @@ const copy = {
     title: "Site hataları",
     text: "Bir sayfa veya işlem bozulduğunda burada görünür. Kimin başına geldiği yazılmaz. Kayıtlar 30 gün sonra silinir.",
     back: "Yönetim",
-    denied: "Bu sayfa BlueDeck yöneticileri içindir",
     none: "Bozuk bir şey yok",
     noneText: "Son 30 günde kaydedilen hata yok.",
     times: (count: number) => `${count} kez`,
@@ -55,7 +49,7 @@ export function SiteErrorsPage() {
         back={{ href: "/admin", label: c.back }}
       />
       {error?.status === 403 ? (
-        <EmptyState icon={LockKeyhole} title={c.denied} />
+        <AdministratorsOnly />
       ) : !data ? (
         error ? (
           <ErrorState onRetry={() => void reload()} />

@@ -13,6 +13,7 @@ import {
   Pill,
   Row,
   Rows,
+  WrittenText,
 } from "../../../components/ui/Card";
 import { Dialog } from "../../../components/ui/Dialog";
 import { Segments } from "../../../components/ui/Form";
@@ -382,7 +383,7 @@ function ApplicationDialog({
         />
         {application.coverNote ? (
           <Note tone="neutral" title={c.note}>
-            <p style={{ whiteSpace: "pre-line" }}>{application.coverNote}</p>
+            <WrittenText>{application.coverNote}</WrittenText>
           </Note>
         ) : null}
         {canWithdraw && !application.isOwn ? (

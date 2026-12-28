@@ -5,7 +5,6 @@ import {
   ClipboardCheck,
   Flag,
   IdCard,
-  LockKeyhole,
   MailQuestion,
   MessageCircle,
   UserRound,
@@ -28,7 +27,11 @@ import { formatMoment } from "../../../lib/dates";
 import type { Language } from "../../../lib/i18n";
 import { useMemberData } from "../../../lib/memberApi";
 import type { SubjectKind } from "../../../lib/memberSubjects";
-import { reportReasonLabel, reportSubjectLabel } from "../../../lib/reportLabels";
+import {
+  reportReasonLabel,
+  reportSubjectLabel,
+} from "../../../lib/reportLabels";
+import { AdministratorsOnly } from "../AdministratorsOnly";
 import { ReportDecisionDialog } from "./ReportDecisionDialog";
 
 const copy = {
@@ -36,7 +39,6 @@ const copy = {
     title: "Reports",
     text: "What members report about profiles, job posts and messages. Decide within one day.",
     back: "Administration",
-    denied: "This page is for BlueDeck administrators",
     show: "Show",
     open: "Open",
     closed: "Decided",
@@ -51,7 +53,6 @@ const copy = {
     title: "Şikâyetler",
     text: "Üyelerin profil, ilan ve mesajlar hakkındaki şikâyetleri. Bir gün içinde karar verin.",
     back: "Yönetim",
-    denied: "Bu sayfa BlueDeck yöneticileri içindir",
     show: "Gösterilecek liste",
     open: "Açık",
     closed: "Kapanan",
@@ -107,7 +108,7 @@ export function AdminReportsPage() {
         back={{ href: "/admin", label: c.back }}
       />
       {error?.status === 403 ? (
-        <EmptyState icon={LockKeyhole} title={c.denied} />
+        <AdministratorsOnly />
       ) : (
         <Stack>
           <Segments

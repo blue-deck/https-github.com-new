@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { blogHref, type Article } from "../../../lib/blog";
+import { blogAuthor, blogHref, type Article } from "../../../lib/blog";
 import { blogArticle } from "../../../lib/blogPagesServer";
 import {
   languageOf,
@@ -38,7 +38,7 @@ export async function generateMetadata(page: Params): Promise<Metadata> {
       ...metadata.openGraph,
       type: "article",
       publishedTime: read.publishedAt,
-      modifiedTime: updatedAt ?? read.publishedAt,
+      modifiedTime: updatedAt,
       authors: [read.author],
       section: read.category,
       images,
@@ -61,8 +61,8 @@ export default async function BlogArticlePage(page: Params) {
 }
 
 /** What search engines read about the article. */
-function forSearch(article: Article, updatedAt: string | null) {
-  const itself = article.author === "BlueDeck Blog";
+function forSearch(article: Article, updatedAt: string) {
+  const itself = article.author === blogAuthor;
   return JSON.stringify({
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -70,7 +70,7 @@ function forSearch(article: Article, updatedAt: string | null) {
     description: article.description,
     image: new URL(article.image, absoluteSiteUrl()).href,
     datePublished: article.publishedAt,
-    dateModified: updatedAt ?? article.publishedAt,
+    dateModified: updatedAt,
     author: {
       "@type": itself ? "Organization" : "Person",
       name: article.author,

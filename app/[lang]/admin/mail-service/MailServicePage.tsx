@@ -1,6 +1,5 @@
 "use client";
 
-import { LockKeyhole } from "lucide-react";
 import { useState } from "react";
 import { useLanguage } from "../../../components/LanguageProvider";
 import { Button, ExternalButton } from "../../../components/ui/Button";
@@ -12,12 +11,7 @@ import {
   FormError,
 } from "../../../components/ui/Form";
 import { Page, PageHeader, Stack } from "../../../components/ui/Page";
-import {
-  EmptyState,
-  ErrorState,
-  Loading,
-  Note,
-} from "../../../components/ui/State";
+import { ErrorState, Loading, Note } from "../../../components/ui/State";
 import { confirmAction, notify } from "../../../lib/feedback";
 import { translatePhrase } from "../../../lib/i18n";
 import {
@@ -26,6 +20,7 @@ import {
   memberApiMessage,
   useMemberData,
 } from "../../../lib/memberApi";
+import { AdministratorsOnly } from "../AdministratorsOnly";
 import styles from "./mail-service.module.css";
 
 const copy = {
@@ -33,7 +28,6 @@ const copy = {
     title: "E-mail notifications",
     text: "BlueDeck also tells its members by e-mail about what they have not seen yet.",
     back: "Administration",
-    denied: "This page is for BlueDeck administrators",
     active: "E-mails are being sent",
     activeText:
       "Members who have not seen something after a while get an e-mail. Everybody can switch it off in the settings.",
@@ -66,7 +60,6 @@ const copy = {
     title: "E-posta bildirimleri",
     text: "BlueDeck, üyelerine henüz görmedikleri gelişmeleri e-posta ile de haber verir.",
     back: "Yönetim",
-    denied: "Bu sayfa BlueDeck yöneticileri içindir",
     active: "E-postalar gönderiliyor",
     activeText:
       "Bir gelişmeyi bir süre görmeyen üyeye e-posta gider. Herkes bunu ayarlardan kapatabilir.",
@@ -132,7 +125,7 @@ export function MailServicePage() {
         back={{ href: "/admin", label: c.back }}
       />
       {error?.status === 403 ? (
-        <EmptyState icon={LockKeyhole} title={c.denied} />
+        <AdministratorsOnly />
       ) : !data ? (
         error ? (
           <ErrorState onRetry={() => void reload()} />

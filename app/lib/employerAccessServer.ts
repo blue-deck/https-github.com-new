@@ -6,7 +6,6 @@ import {
   type User,
 } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
-import { isPlatformAdmin } from "./employerAccess";
 import { authenticateActiveBearer } from "./activeBearerServer";
 import { noteFailure } from "./siteErrorsServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
@@ -14,10 +13,6 @@ import { resolveSupabaseUrl } from "./supabaseConfig";
 type EmployerClients = {
   user: User;
   serviceClient: SupabaseClient;
-};
-
-type AdminEmployerClients = EmployerClients & {
-  adminUser: User;
 };
 
 type ClientFailure = {
@@ -33,7 +28,7 @@ export async function authenticatedEmployerClients(
   const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceRoleKey) {
-    logEmployerAccessError("configuration_missing");
+    noteFailure("employer-access", "configuration_missing");
     return {
       error: "Employer access is temporarily unavailable.",
       status: 503,
@@ -65,65 +60,12 @@ export async function authenticatedEmployerClients(
 
     return { user: authenticated.user, serviceClient };
   } catch (error) {
-    logEmployerAccessError("authentication_failed", error);
+    noteFailure("employer-access", "authentication_failed", error);
     return {
       error: "Login session could not be verified.",
       status: 503,
     };
   }
-}
-
-export async function adminEmployerClients(
-  request: NextRequest,
-): Promise<AdminEmployerClients | ClientFailure> {
-  const clients = await authenticatedEmployerClients(request);
-  if ("error" in clients) return clients;
-
-  try {
-    const freshAdminResponse =
-      await clients.serviceClient.auth.admin.getUserById(clients.user.id);
-    const adminUser = freshAdminResponse.data.user;
-
-    if (freshAdminResponse.error) {
-      logEmployerAccessError(
-        "administrator_lookup_failed",
-        freshAdminResponse.error,
-        { actorUserId: clients.user.id },
-      );
-      return {
-        error: "Platform administrator access could not be verified.",
-        status: 503,
-      };
-    }
-
-    if (
-      !adminUser ||
-      !isPlatformAdmin(adminUser.app_metadata as Record<string, unknown>)
-    ) {
-      return {
-        error: "Platform administrator access is required.",
-        status: 403,
-      };
-    }
-
-    return { ...clients, adminUser };
-  } catch (error) {
-    logEmployerAccessError("administrator_verification_failed", error, {
-      actorUserId: clients.user.id,
-    });
-    return {
-      error: "Platform administrator access could not be verified.",
-      status: 503,
-    };
-  }
-}
-
-function logEmployerAccessError(
-  event: string,
-  error?: unknown,
-  context: Record<string, string | number | boolean | null | undefined> = {},
-) {
-  noteFailure("employer-access", event, error, context);
 }
 
 export function isUuid(value: string) {

@@ -1,8 +1,11 @@
 import { memberPage } from "../../../lib/pageMetadata";
-import { BlogStudioPage } from "./BlogStudioPage";
+import { AdminBlogPage } from "./AdminBlogPage";
 
-export const generateMetadata = memberPage({ en: "Blog", tr: "Blog" });
+export const generateMetadata = memberPage({
+  en: "Blog administration",
+  tr: "Blog yönetimi",
+});
 
-export default function Page() {
-  return <BlogStudioPage />;
+export default function BlogAdministrationPage() {
+  return <AdminBlogPage />;
 }

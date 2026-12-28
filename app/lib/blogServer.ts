@@ -1,72 +1,83 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
-import type { NextRequest } from "next/server";
 import { cache } from "react";
-import { contactInboxClients } from "./contactInboxServer";
-import { isRecord } from "./employerAccessServer";
+import type { BlogDocument } from "./blog";
+import { isBlogSlug, readBlogDocument } from "./blogDocument";
 import { noteFailure } from "./siteErrorsServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
-import { validateBlogDocument, type BlogPost } from "./blog";
-import { privateNextResponse } from "./privateApiResponse";
-import { consumeRequestRateLimit } from "./requestRateLimitServer";
 
-export const blogSelect = "id,slug,status,draft,published,published_at,published_updated_at,created_at,updated_at,version";
-const publicSelect = "id,slug,status,published,published_at,published_updated_at,created_at,version";
-export async function blogAdminClients(request: NextRequest) {
-  const clients = await contactInboxClients(request);
-  if ("error" in clients) return { ...clients, error: clients.status === 403 ? "Blog administration is restricted to the site owner." : clients.error };
-  return clients;
-}
-export function blogPostFromRow(value: unknown, publicOnly = false): BlogPost | null {
-  if (!isRecord(value) || typeof value.id !== "string" || !["draft", "published", "archived"].includes(String(value.status)) ||
-      typeof value.version !== "number" || !Number.isSafeInteger(value.version) || value.version < 1 ||
-      typeof value.created_at !== "string") return null;
-  const draft = validateBlogDocument(publicOnly ? value.published : value.draft);
-  const published = value.published ? validateBlogDocument(value.published, true) : null;
-  if (!draft.ok || (published && !published.ok)) return null;
-  return { id: value.id, status: value.status as BlogPost["status"], draft: draft.document,
-    published: published?.ok ? published.document : null,
-    publishedAt: typeof value.published_at === "string" ? value.published_at : null,
-    publishedUpdatedAt: typeof value.published_updated_at === "string" ? value.published_updated_at : null,
-    createdAt: value.created_at,
-    updatedAt: publicOnly ? String(value.published_updated_at ?? value.created_at) : String(value.updated_at), version: value.version };
-}
-function publicClient() {
+/** An article as its readers see it. */
+export type PublishedArticle = {
+  id: string;
+  document: BlogDocument;
+  publishedAt: string;
+  updatedAt: string;
+};
+
+type Row = {
+  id: string;
+  published: unknown;
+  published_at: string;
+  published_updated_at: string;
+};
+
+const columns = "id,published,published_at,published_updated_at";
+
+/** Only what is published; the working copies are for the administrators. */
+function publishedArticles() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) throw new Error("Blog storage is unavailable.");
-  return createClient(resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL), key, {
+  const url = resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
-  });
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+    },
+  })
+    .from("blog_posts")
+    .select(columns)
+    .eq("status", "published")
+    .abortSignal(AbortSignal.timeout(8_000))
+    .retry(false);
 }
-// React cache only deduplicates within this render; it never retains a stale publication.
-export const getPublishedBlogPosts = cache(async (): Promise<BlogPost[]> => {
-  const result = await publicClient().from("blog_posts").select(publicSelect).eq("status", "published")
-    .order("published_at", { ascending: false }).order("id", { ascending: false })
-    .limit(1000).abortSignal(AbortSignal.timeout(8_000)).retry(false);
-  if (result.error || !Array.isArray(result.data)) throw new Error("Blog articles could not be loaded.", { cause: result.error });
-  const posts = result.data.map((row) => blogPostFromRow(row, true));
-  if (posts.some((post) => !post)) throw new Error("A blog article could not be read.");
-  return posts as BlogPost[];
+
+// Within one page the same question is asked once; nothing is kept longer.
+
+/** All articles, the newest first. */
+export const getPublishedBlogPosts = cache(async () => {
+  const { data, error } = await publishedArticles()
+    .order("published_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(1000);
+  if (error) {
+    throw new Error("Blog articles could not be loaded.", { cause: error });
+  }
+  return (data as Row[]).map(fromRow).filter((article) => article !== null);
 });
-export const getPublishedBlogPost = cache(async (slug: string): Promise<BlogPost | null> => {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 100) return null;
-  const result = await publicClient().from("blog_posts").select(publicSelect).eq("status", "published").eq("slug", slug)
-    .abortSignal(AbortSignal.timeout(8_000)).retry(false).maybeSingle();
-  if (result.error) throw new Error("The blog article could not be loaded.", { cause: result.error });
-  if (!result.data) return null;
-  const post = blogPostFromRow(result.data, true);
-  if (!post) throw new Error("A blog article could not be read.");
-  return post;
+
+export const getPublishedBlogPost = cache(async (slug: string) => {
+  if (!isBlogSlug(slug)) return null;
+  const { data, error } = await publishedArticles()
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error) {
+    throw new Error("The blog article could not be loaded.", { cause: error });
+  }
+  return data ? fromRow(data as Row) : null;
 });
-/** With a `cause` something of BlueDeck failed, and the administrators read of it. */
-export function blogFailure(error: string, status: number, cause?: unknown) {
-  if (cause) noteFailure("blog", error, cause);
-  return privateNextResponse.json({ ok: false, error }, { status });
-}
-export function blogRateLimit(action: string, userId: string, maximum = 120) {
-  const result = consumeRequestRateLimit(`blog:${action}:${userId}`, maximum, 10 * 60 * 1000);
-  return result.allowed ? null : privateNextResponse.json({ ok: false, error: "Too many blog requests. Please try again shortly." },
-    { status: 429, headers: { "Retry-After": String(result.retryAfterSeconds) } });
+
+/** One article that cannot be read does not take the others with it. */
+function fromRow(row: Row): PublishedArticle | null {
+  const document = readBlogDocument(row.published);
+  if (!document) {
+    noteFailure("blog", "article_not_readable", undefined, { id: row.id });
+    return null;
+  }
+  return {
+    id: row.id,
+    document,
+    publishedAt: row.published_at,
+    updatedAt: row.published_updated_at,
+  };
 }

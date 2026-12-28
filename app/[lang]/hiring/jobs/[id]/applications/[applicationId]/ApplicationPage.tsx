@@ -28,6 +28,7 @@ import {
   CardHint,
   Facts,
   Pill,
+  WrittenText,
 } from "../../../../../../components/ui/Card";
 import { Segments } from "../../../../../../components/ui/Form";
 import {
@@ -432,7 +433,7 @@ function Decision({
             />
             {coverNote ? (
               <Note tone="neutral" title={c.note}>
-                <p style={{ whiteSpace: "pre-line" }}>{coverNote}</p>
+                <WrittenText>{coverNote}</WrittenText>
               </Note>
             ) : null}
             {left ? null : blockId ? (
