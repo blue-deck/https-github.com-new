@@ -19,7 +19,7 @@ import { pageExists } from "./helpers/pages.mjs";
 const read = (path) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-const { supportTopics } = loadModule("app/support/questions.ts");
+const { supportTopics } = loadModule("app/[lang]/support/questions.ts");
 
 test("both languages answer the same questions", () => {
   const outline = (language) =>
@@ -49,7 +49,7 @@ const support = (language, account, answers) => {
   const page = drawing({ language, account, answers });
   return {
     page,
-    html: page.draw("app/support/SupportPage.tsx", "SupportPage", {
+    html: page.draw("app/[lang]/support/SupportPage.tsx", "SupportPage", {
       siteKey: "key",
     }),
   };

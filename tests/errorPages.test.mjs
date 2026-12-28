@@ -15,18 +15,18 @@ function missing(path, { language = "en", user = "" } = {}) {
 }
 
 test("a page that is not there says so and shows the way on", () => {
-  const visitor = missing("app/not-found.tsx");
+  const visitor = missing("app/[lang]/not-found.tsx");
   assert.match(readable(visitor), /This page was not found/);
   assert.deepEqual(links(visitor), [["Go to the home page", "/"]]);
-  const member = missing("app/not-found.tsx", { language: "tr", user: "1" });
+  const member = missing("app/[lang]/not-found.tsx", { language: "tr", user: "1" });
   assert.match(readable(member), /Bu sayfa bulunamadı/);
   assert.deepEqual(links(member), [["Panele git", "/dashboard"]]);
 
   // Links to job posts are passed on; the post may be closed by then.
-  const job = missing("app/jobs/[id]/not-found.tsx", { language: "tr" });
+  const job = missing("app/[lang]/jobs/[id]/not-found.tsx", { language: "tr" });
   assert.match(readable(job), /Bu ilan artık yayında değil/);
   assert.deepEqual(links(job), [["Tüm ilanları gör", "/jobs"]]);
-  const profile = missing("app/find-crew/[crewId]/not-found.tsx", {
+  const profile = missing("app/[lang]/find-crew/[crewId]/not-found.tsx", {
     user: "1",
   });
   assert.match(readable(profile), /This profile is not visible/);
@@ -38,7 +38,7 @@ function broken(error, language = "en") {
   const { react, show } = stage();
   const done = [];
   const noted = [];
-  const { default: ErrorPage } = loadModule("app/error.tsx", {
+  const { default: ErrorPage } = loadModule("app/[lang]/error.tsx", {
     react,
     "next/link": {
       __esModule: true,

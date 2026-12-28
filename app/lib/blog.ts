@@ -1,4 +1,4 @@
-import type { Guide } from "../blog/_components/guide-data";
+import type { Guide } from "../[lang]/blog/_components/guide-data";
 
 export type BlogLanguage = "en" | "tr";
 export type BlogCategoryId = "career" | "cv-profile" | "onboard-life";

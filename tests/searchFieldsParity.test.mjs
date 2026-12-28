@@ -36,7 +36,7 @@ function loadFields(language, { statefulHome = false } = {}) {
       // The callback tests drive just the homepage controller with persistent
       // state/ref slots. Field rendering above still uses React's real hooks;
       // browser coverage verifies the DOM lifecycle and responsive presentation.
-      if (statefulHome && specifier === "react" && file.pathname.endsWith("/app/DesktopHomeSearch.tsx")) {
+      if (statefulHome && specifier === "react" && file.pathname.endsWith("/DesktopHomeSearch.tsx")) {
         return {
           ...requireDependency("react"),
           useId: () => "home-search-fixture",
@@ -93,14 +93,14 @@ function loadFields(language, { statefulHome = false } = {}) {
   return {
     jobs: load(new URL("app/components/JobSearchFields.tsx", root)),
     crew: load(new URL("app/components/CrewSearchFields.tsx", root)),
-    home: () => load(new URL("app/DesktopHomeSearch.tsx", root)).DesktopHomeSearch,
+    home: () => load(new URL("app/[lang]/DesktopHomeSearch.tsx", root)).DesktopHomeSearch,
     elements,
     navigations,
     renderHomeController() {
       assert.equal(statefulHome, true);
       elements.length = 0;
       homeHookCursor = 0;
-      const HomeSearch = load(new URL("app/DesktopHomeSearch.tsx", root)).DesktopHomeSearch;
+      const HomeSearch = load(new URL("app/[lang]/DesktopHomeSearch.tsx", root)).DesktopHomeSearch;
       HomeSearch({ language });
     },
     render(Component, props) {

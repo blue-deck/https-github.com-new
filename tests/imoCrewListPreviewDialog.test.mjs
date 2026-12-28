@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import ts from "typescript";
 
-const source = new URL("../app/yachts/[id]/imo-crew-list/ImoCrewListPreviewDialog.tsx", import.meta.url);
+const source = new URL("../app/[lang]/yachts/[id]/imo-crew-list/ImoCrewListPreviewDialog.tsx", import.meta.url);
 const compiled = ts.transpileModule(await readFile(source, "utf8"), {
   fileName: source.pathname,
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },

@@ -53,7 +53,7 @@ const switches = (html) =>
 
 const notifications = (answers, { language = "tr", state = "on" } = {}) =>
   drawing({ language, answers, mocks: device(state) }).draw(
-    "app/notifications/Notifications.tsx",
+    "app/[lang]/notifications/Notifications.tsx",
     "Notifications",
   );
 
@@ -186,7 +186,7 @@ const settingsPage = (
     answers: answer ? { [settings]: answer } : {},
     mocks: device(state),
   }).draw(
-    "app/settings/notifications/NotificationSettingsPage.tsx",
+    "app/[lang]/settings/notifications/NotificationSettingsPage.tsx",
     "NotificationSettingsPage",
   );
 
@@ -260,7 +260,7 @@ test("the job page offers to tell about new posts", () => {
       answers: answer ? { [settings]: answer } : {},
       mocks: device("on"),
     });
-    const html = page.draw("app/jobs/JobAlertOffer.tsx", "JobAlertOffer", {
+    const html = page.draw("app/[lang]/jobs/JobAlertOffer.tsx", "JobAlertOffer", {
       filters: search,
     });
     return { html, texts: buttons(html), requested: page.requested };
@@ -301,7 +301,7 @@ test("an administrator sees whether e-mails go out", () => {
       language: "tr",
       account: signedIn("owner"),
       answers: { [address]: answer },
-    }).draw("app/admin/mail-service/MailServicePage.tsx", "MailServicePage");
+    }).draw("app/[lang]/admin/mail-service/MailServicePage.tsx", "MailServicePage");
   const off = page({ active: false });
   assert.match(readable(off), /Şu anda e-posta gönderilmiyor/);
   assert.deepEqual(buttons(off), ["Dene ve aç"]);

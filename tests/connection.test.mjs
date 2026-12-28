@@ -28,8 +28,8 @@ function bridge(t, { language = "en", screen = {}, ...given } = {}) {
         }),
       },
       "app/lib/saving.ts": saving,
-      "app/messages/outbox.ts": { resumeSending: () => did.push("send") },
-      "app/messages/unsent.ts": {
+      "app/[lang]/messages/outbox.ts": { resumeSending: () => did.push("send") },
+      "app/[lang]/messages/unsent.ts": {
         tidyUnsent: (user) => did.push(`tidy ${user}`),
       },
     },

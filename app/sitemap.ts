@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { BLUEDECK_SITE_URL } from "./lib/site";
-import { guideBase, guideHref } from "./blog/_components/guide-index";
-import { getPublishedPosts } from "./blog/_components/published-guides";
+import { guideBase, guideHref } from "./[lang]/blog/_components/guide-index";
+import { getPublishedPosts } from "./[lang]/blog/_components/published-guides";
 
 export const dynamic = "force-dynamic";
 

@@ -429,9 +429,10 @@ test("photos: a hidden member's photos open only for the people who may open the
 });
 
 test("CV and portal pages send an HTML shell, never crew data or names in metadata", () => {
-  for (const path of ["app/crew/[crewId]/page.tsx", "app/crew/[crewId]/gallery/page.tsx"]) {
+  for (const path of ["app/[lang]/crew/[crewId]/page.tsx", "app/[lang]/crew/[crewId]/gallery/page.tsx"]) {
     const page = readFileSync(new URL(path, root), "utf8");
-    assert.doesNotMatch(page, /generateMetadata|loadEligiblePublicCrewContext|serviceClient|full_name/);
+    assert.match(page, /generateMetadata = memberPage\(\{/);
+    assert.doesNotMatch(page, /loadEligiblePublicCrewContext|serviceClient|full_name/);
   }
 });
 
@@ -463,7 +464,7 @@ test("route: owner and administrator receive the date of birth, the applicant's 
 });
 
 test("pricing lists full CV access without the date of birth in EN and TR", () => {
-  const pricing = readFileSync(new URL("app/pricing/page.tsx", root), "utf8");
+  const pricing = readFileSync(new URL("app/[lang]/pricing/page.tsx", root), "utf8");
   assert.match(pricing, /"The complete Crew CV with full name and personal details",/);
   assert.match(pricing, /"Tam ad ve kişisel bilgilerle eksiksiz Crew CV",/);
   assert.doesNotMatch(pricing, /date of birth|doğum tarihi/i);

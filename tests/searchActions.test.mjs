@@ -4,8 +4,8 @@ import { partsOf, stage } from "./helpers/hooks.mjs";
 import { loadModule } from "./helpers/loadModule.mjs";
 
 const files = {
-  "/jobs": ["app/jobs/JobSearch.tsx", "JobSearch"],
-  "/find-crew": ["app/find-crew/CrewSearch.tsx", "CrewSearch"],
+  "/jobs": ["app/[lang]/jobs/JobSearch.tsx", "JobSearch"],
+  "/find-crew": ["app/[lang]/find-crew/CrewSearch.tsx", "CrewSearch"],
 };
 const surroundings = {
   "next/link": { __esModule: true, default: "a" },

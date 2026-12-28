@@ -59,7 +59,7 @@ test("find crew excludes Not available from filters while My Profile keeps it", 
       new URL("../app/lib/crewSearchRequest.ts", import.meta.url),
       "utf8",
     ),
-    readFile(new URL("../app/profile/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/[lang]/profile/page.tsx", import.meta.url), "utf8"),
   ]);
 
   assert.deepEqual([...crewAvailabilityStatuses], [
@@ -599,7 +599,7 @@ test("rejects unsupported minimum yacht experience options", () => {
 test("a job post can ask for every kind of experience that can be searched", async () => {
   const [editor, searchContract, dataSource] = await Promise.all([
     readFile(
-      new URL("../app/hiring/jobs/JobPostEditor.tsx", import.meta.url),
+      new URL("../app/[lang]/hiring/jobs/JobPostEditor.tsx", import.meta.url),
       "utf8",
     ),
     readFile(

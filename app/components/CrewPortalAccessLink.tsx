@@ -7,7 +7,7 @@ import {
   crewCvSignupPath,
   crewPortalPath,
 } from "../lib/crewCvClient";
-import { crewCvAuthorization, requestCrewCv } from "../crew/useCrewCvAccess";
+import { crewCvAuthorization, requestCrewCv } from "../[lang]/crew/useCrewCvAccess";
 import { ButtonLink, ExternalButton, type ButtonTone } from "./ui/Button";
 
 type PortalAccess = "checking" | "signup" | "pricing" | "allowed";

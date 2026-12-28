@@ -35,6 +35,11 @@ test("a place is a kind of page, never the page of somebody", () => {
     ["/invitations/Zk3-_abcDEF#x", "/invitations/…"],
     ["/api/messages/[conversationId]", "/api/messages/[conversationId]"],
     ["/jobs/%C5%9Fef", "/jobs/…"],
+    // The page is the same in both languages.
+    ["/[lang]/jobs/[id]", "/jobs/[id]"],
+    ["/[lang]", "/"],
+    ["/tr/settings", "/settings"],
+    ["/trips", "/trips"],
   ]) {
     assert.equal(errorPlace(path), place);
   }
@@ -351,7 +356,11 @@ test("what no page and no route catches is written down by the framework", async
   await onRequestError(
     error,
     { path: "/jobs/6f0c?note=Mert", method: "GET", headers: { cookie: "x" } },
-    { routePath: "/jobs/[id]", routerKind: "App Router", routeType: "render" },
+    {
+      routePath: "/[lang]/jobs/[id]",
+      routerKind: "App Router",
+      routeType: "render",
+    },
   );
   await noteServerError("a text", "/api/jobs");
   const reason = { code: "57014", message: "canceling statement" };
@@ -638,7 +647,7 @@ test("the list says what broke, where and how often", () => {
       answers: { "/api/admin/site-errors": answer },
     });
     const html = drawPage(
-      "app/admin/site-errors/SiteErrorsPage.tsx",
+      "app/[lang]/admin/site-errors/SiteErrorsPage.tsx",
       "SiteErrorsPage",
     );
     return { html, text: readable(html), MemberApiError };
@@ -665,7 +674,7 @@ test("an entry can be copied, and taken off the list", async () => {
   const told = [];
   let failing = false;
   const { SiteErrorDialog } = loadModule(
-    "app/admin/site-errors/SiteErrorDialog.tsx",
+    "app/[lang]/admin/site-errors/SiteErrorDialog.tsx",
     {
       react,
       "app/components/LanguageProvider.tsx": {

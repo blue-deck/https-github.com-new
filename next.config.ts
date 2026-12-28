@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
+import {
+  languageRedirects,
+  languageRewrites,
+} from "./app/lib/languageAddresses";
 import { resolveLocalDevelopmentUrl } from "./app/lib/supabaseConfig";
 
 // Empty in every production build; see resolveLocalDevelopmentUrl.
@@ -126,11 +130,7 @@ const nextConfig: NextConfig = {
         destination: "/yachts/:id/documents",
         permanent: false,
       },
-      {
-        source: "/language-trial/:language(en|tr)/:path*",
-        destination: "/language-trial/:path*",
-        permanent: false,
-      },
+      ...languageRedirects(),
       {
         source: "/:path*",
         has: [{ type: "host", value: "bluedeck.app" }],
@@ -139,44 +139,8 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // One address, answered in the language somebody has chosen, otherwise in
-  // the one of their browser. For now only for the trial.
   async rewrites() {
-    const source = "/language-trial/:path*";
-    const chosen = (value: string) =>
-      ({ type: "cookie", key: "language", value }) as const;
-    const turkishBrowser = {
-      type: "header",
-      key: "accept-language",
-      value: "[Tt][Rr](?:[-,;].*)?",
-    } as const;
-    return {
-      beforeFiles: [
-        {
-          source,
-          has: [chosen("tr")],
-          destination: "/language-trial/tr/:path*",
-        },
-        {
-          source,
-          has: [chosen("en")],
-          destination: "/language-trial/en/:path*",
-        },
-        {
-          source,
-          has: [turkishBrowser],
-          missing: [chosen("en|tr")],
-          destination: "/language-trial/tr/:path*",
-        },
-        {
-          source,
-          missing: [chosen("en|tr"), turkishBrowser],
-          destination: "/language-trial/en/:path*",
-        },
-      ],
-      afterFiles: [],
-      fallback: [],
-    };
+    return languageRewrites();
   },
   async headers() {
     return [

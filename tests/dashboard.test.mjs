@@ -20,7 +20,7 @@ function dashboard(account, { answers = {}, language = "en" } = {}) {
     answers,
     mocks: { "next/image": { __esModule: true, default: () => null } },
   });
-  const html = draw("app/dashboard/page.tsx", "default");
+  const html = draw("app/[lang]/dashboard/DashboardPage.tsx", "DashboardPage");
   return {
     html,
     text: readable(html),

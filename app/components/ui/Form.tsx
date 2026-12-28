@@ -311,7 +311,13 @@ export function Segments<T extends string>({
   onChange,
 }: {
   label: string;
-  options: ReadonlyArray<{ value: T; label: string; count?: number }>;
+  options: ReadonlyArray<{
+    value: T;
+    label: string;
+    count?: number;
+    /** When the label is written in a language of its own. */
+    lang?: string;
+  }>;
   value: T;
   onChange: (value: T) => void;
 }) {
@@ -321,6 +327,7 @@ export function Segments<T extends string>({
         <button
           key={option.value}
           type="button"
+          lang={option.lang}
           className={styles.segment}
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}

@@ -11,8 +11,8 @@ async function source(path) {
 test("every place in the app is searched the same way", async () => {
   const [filters, editor, form, locationSearch, combobox, places, jobFields] =
     await Promise.all([
-      source("app/jobs/JobFilters.tsx"),
-      source("app/hiring/jobs/JobPostEditor.tsx"),
+      source("app/[lang]/jobs/JobFilters.tsx"),
+      source("app/[lang]/hiring/jobs/JobPostEditor.tsx"),
       source("app/components/LocationField.tsx"),
       source("app/components/LocationSearchField.tsx"),
       source("app/components/ui/useCombobox.ts"),
@@ -74,7 +74,7 @@ test("published requirements remain searchable job data without structured filte
 test("the use of a yacht has the same choices in the form and in the search", async () => {
   const [jobPosts, editor, config] = await Promise.all([
     source("app/lib/jobPosts.ts"),
-    source("app/hiring/jobs/JobPostEditor.tsx"),
+    source("app/[lang]/hiring/jobs/JobPostEditor.tsx"),
     source("app/lib/publicJobSearchConfig.ts"),
   ]);
 
@@ -134,7 +134,7 @@ test("minimum yacht experience remains job data but is not a public job filter",
 
 test("Find Jobs and the job form share currencies", async () => {
   const [editor, config] = await Promise.all([
-    source("app/hiring/jobs/JobPostEditor.tsx"),
+    source("app/[lang]/hiring/jobs/JobPostEditor.tsx"),
     source("app/lib/publicJobSearchConfig.ts"),
   ]);
 
@@ -145,7 +145,7 @@ test("Find Jobs and the job form share currencies", async () => {
 
 test("Find Jobs and the job form share salary periods", async () => {
   const [editor, config] = await Promise.all([
-    source("app/hiring/jobs/JobPostEditor.tsx"),
+    source("app/[lang]/hiring/jobs/JobPostEditor.tsx"),
     source("app/lib/publicJobSearchConfig.ts"),
   ]);
 
@@ -179,8 +179,8 @@ test("multi-select filters are exclusive and dismiss on outside click or Escape"
 
 test("Team/Couple stays a binary filter while Any listings match either choice", async () => {
   const [card, detail, search, config] = await Promise.all([
-    source("app/jobs/PublicJobListingCard.tsx"),
-    source("app/jobs/[id]/JobDetailClient.tsx"),
+    source("app/[lang]/jobs/PublicJobListingCard.tsx"),
+    source("app/[lang]/jobs/[id]/JobDetailClient.tsx"),
     source("app/lib/publicJobSearch.ts"),
     source("app/lib/publicJobSearchConfig.ts"),
   ]);
@@ -242,8 +242,8 @@ test("Yacht program is mapped through public cards and renders above Start", asy
       source("app/lib/jobPostsServer.ts"),
       source("app/lib/publicJobSearch.ts"),
       source("app/lib/publicJobSearchServer.ts"),
-      source("app/jobs/job-data.ts"),
-      source("app/jobs/PublicJobListingCard.tsx"),
+      source("app/[lang]/jobs/job-data.ts"),
+      source("app/[lang]/jobs/PublicJobListingCard.tsx"),
     ]);
 
   const publicCard = jobPosts.slice(
@@ -302,7 +302,7 @@ test("expensive job searches are IP limited and always return no-store responses
 });
 
 test("public card hydration rejects malformed identities, dates, and salary metadata", async () => {
-  const parser = await source("app/jobs/job-data.ts");
+  const parser = await source("app/[lang]/jobs/job-data.ts");
 
   assert.match(parser, /canonicalUuidPattern\.test\(id\)/);
   assert.match(parser, /validTimestamp\(publishedAt\)/);

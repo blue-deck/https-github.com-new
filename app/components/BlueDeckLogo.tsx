@@ -2,13 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useLanguage } from "./LanguageProvider";
 
 type BlueDeckLogoLinkProps = {
   href?: string;
   className?: string;
   imageClassName?: string;
   priority?: boolean;
-  label?: string;
 };
 
 type BlueDeckMarkProps = {
@@ -22,12 +22,12 @@ export function BlueDeckLogoLink({
   className = "",
   imageClassName = "",
   priority = false,
-  label = "BlueDeck home",
 }: BlueDeckLogoLinkProps) {
+  const { language } = useLanguage();
   return (
     <Link
       href={href}
-      aria-label={label}
+      aria-label={language === "tr" ? "BlueDeck ana sayfası" : "BlueDeck home"}
       className={`bd-focus inline-flex items-center overflow-hidden bg-transparent ${className}`}
     >
       <Image

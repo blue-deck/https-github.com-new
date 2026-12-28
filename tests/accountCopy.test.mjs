@@ -260,7 +260,7 @@ test("the archive opens in every program", async () => {
 
 /** Packs a copy; `unreachable` names a file that cannot be fetched. */
 async function pack(t, language, unreachable = "nothing") {
-  const { packAccountCopy } = loadModule("app/settings/accountCopy.ts");
+  const { packAccountCopy } = loadModule("app/[lang]/settings/accountCopy.ts");
   const file = (name, extension) => ({
     url: `https://signed.example/${name}`,
     extension,
@@ -336,7 +336,7 @@ test("a file that cannot be fetched is counted, not hidden", async (t) => {
 });
 
 test("the page in the copy reads like the site and runs no code", async () => {
-  const { accountCopyPage } = loadModule("app/settings/accountCopyPage.ts");
+  const { accountCopyPage } = loadModule("app/[lang]/settings/accountCopyPage.ts");
   const { loadAccountCopy } = loadModule("app/lib/accountCopyServer.ts");
   const data = await loadAccountCopy(
     fakeDatabase({}, { onRpc: () => ({ data: everything(), error: null }) }),
@@ -387,7 +387,7 @@ test("the page in the copy reads like the site and runs no code", async () => {
 test("the window says how far the copy is", () => {
   const show = (state, language = "tr") =>
     drawing({ language }).draw(
-      "app/settings/AccountCopyDialog.tsx",
+      "app/[lang]/settings/AccountCopyDialog.tsx",
       "AccountCopyDialog",
       { state, onStart() {}, onSave() {}, onClose() {} },
     );

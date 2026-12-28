@@ -105,7 +105,7 @@ test("a blocked profile only offers to end the block", () => {
         "/api/find-crew/saved": { crew: [], hidden: 0 },
       },
     }).draw(
-      "app/find-crew/[crewId]/PublicCrewProfile.tsx",
+      "app/[lang]/find-crew/[crewId]/PublicCrewProfile.tsx",
       "PublicCrewProfile",
       { profile },
     );
@@ -128,7 +128,7 @@ test("a blocked profile only offers to end the block", () => {
 test("no question about blocks leaves the page while there are none", () => {
   const made = drawing({ account: signedIn("captain") });
   made.draw(
-    "app/find-crew/[crewId]/PublicCrewProfile.tsx",
+    "app/[lang]/find-crew/[crewId]/PublicCrewProfile.tsx",
     "PublicCrewProfile",
     { profile },
   );
@@ -146,7 +146,7 @@ test("nobody applies to an employer they blocked", () => {
       team: null,
     },
   });
-  const path = "app/jobs/[id]/JobApplicationPanel.tsx";
+  const path = "app/[lang]/jobs/[id]/JobApplicationPanel.tsx";
   const blocked = drawing({
     language: "tr",
     account: cautious("crew"),
@@ -182,7 +182,7 @@ test("the settings list everybody who is blocked, as they were met", () => {
       language,
       account: cautious("crew"),
       answers: { "/api/blocks": { blocks } },
-    }).draw("app/settings/BlockedPeopleDialog.tsx", "BlockedPeopleDialog", {
+    }).draw("app/[lang]/settings/BlockedPeopleDialog.tsx", "BlockedPeopleDialog", {
       onClose() {},
     });
   const html = dialog([
@@ -239,7 +239,7 @@ const report = (change = {}) => ({
 
 function decision(change, language = "en") {
   return drawing({ language, account: signedIn("owner") }).draw(
-    "app/admin/reports/ReportDecisionDialog.tsx",
+    "app/[lang]/admin/reports/ReportDecisionDialog.tsx",
     "ReportDecisionDialog",
     { report: report(change), onClose() {} },
   );
@@ -340,14 +340,14 @@ test("a measure can be taken back while it is in force", () => {
 });
 
 test("the reports page lists what waits, for administrators only", () => {
-  const path = "app/admin/reports/page.tsx";
+  const path = "app/[lang]/admin/reports/AdminReportsPage.tsx";
   const address = "/api/admin/reports?status=open";
   const page = (answer) =>
     drawing({
       language: "tr",
       account: signedIn("owner"),
       answers: { [address]: answer },
-    }).draw(path, "default");
+    }).draw(path, "AdminReportsPage");
   const text = readable(page({ reports: [report()], more: true }));
   assert.match(text, /Yanlış bilgi veya sahte profil Profil · Mert Işık ·/);
   assert.match(text, /En yeni 100 şikâyet/);
@@ -365,7 +365,7 @@ test("the dashboard says what is new", () => {
   const part = (name, answers = {}) =>
     readable(
       drawing({ account: signedIn("owner"), answers }).draw(
-        "app/dashboard/DashboardMessages.tsx",
+        "app/[lang]/dashboard/DashboardMessages.tsx",
         name,
       ),
     );

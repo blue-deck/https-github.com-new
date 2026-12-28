@@ -6,11 +6,11 @@ const root = new URL("../", import.meta.url);
 
 test("the pages behind the dashboard lead back to it", async () => {
   for (const path of [
-    "app/yachts/page.tsx",
-    "app/crew/tasks/page.tsx",
-    "app/admin/page.tsx",
-    "app/portal/applications/MyApplications.tsx",
-    "app/hiring/JobPosts.tsx",
+    "app/[lang]/yachts/YachtsPage.tsx",
+    "app/[lang]/crew/tasks/MyDeckPage.tsx",
+    "app/[lang]/admin/AdministrationPage.tsx",
+    "app/[lang]/portal/applications/MyApplications.tsx",
+    "app/[lang]/hiring/JobPosts.tsx",
   ]) {
     const source = await readFile(new URL(path, root), "utf8");
     assert.match(

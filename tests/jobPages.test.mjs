@@ -48,7 +48,7 @@ function page(path, name, { props, refused, ...options } = {}) {
 }
 
 test("the own job posts are grouped by what can be done with them", () => {
-  const html = page("app/hiring/JobPosts.tsx", "JobPosts", {
+  const html = page("app/[lang]/hiring/JobPosts.tsx", "JobPosts", {
     language: "tr",
     answers: {
       [posts]: {
@@ -93,7 +93,7 @@ test("the own job posts are grouped by what can be done with them", () => {
 
 test("an account that cannot post is told why, and gets no button for it", () => {
   const list = (capabilities) =>
-    page("app/hiring/JobPosts.tsx", "JobPosts", {
+    page("app/[lang]/hiring/JobPosts.tsx", "JobPosts", {
       answers: { [posts]: { capabilities, jobs: [], applications: {} } },
     });
   const crew = list({ canPostJobs: false, postingStatus: "enabled" });
@@ -111,7 +111,7 @@ test("an account that cannot post is told why, and gets no button for it", () =>
 });
 
 test("a list that could not be read offers another attempt", () => {
-  const html = page("app/hiring/JobPosts.tsx", "JobPosts", {
+  const html = page("app/[lang]/hiring/JobPosts.tsx", "JobPosts", {
     refused: { [posts]: [500, "failed"] },
   });
   assert.deepEqual(buttons(html), ["Try again"]);
@@ -119,7 +119,7 @@ test("a list that could not be read offers another attempt", () => {
 });
 
 function postPage(row, { deletable = false, language = "en", ...more } = {}) {
-  return page("app/hiring/jobs/[id]/JobPostPage.tsx", "JobPostPage", {
+  return page("app/[lang]/hiring/jobs/[id]/JobPostPage.tsx", "JobPostPage", {
     language,
     props: { jobId },
     answers: { [post]: { job: job(row), deletable }, ...more.answers },
@@ -176,7 +176,7 @@ test("a job post says until when it is online", () => {
 });
 
 test("a job post of somebody else is a page that does not exist", () => {
-  const html = page("app/hiring/jobs/[id]/JobPostPage.tsx", "JobPostPage", {
+  const html = page("app/[lang]/hiring/jobs/[id]/JobPostPage.tsx", "JobPostPage", {
     props: { jobId },
     refused: { [post]: [404, "job_not_found"] },
   });
@@ -212,7 +212,7 @@ test("applications are listed with their state and lead to the person", () => {
   const applications = `${post}/applications`;
   const list = (answer) =>
     page(
-      "app/hiring/jobs/[id]/JobPostApplications.tsx",
+      "app/[lang]/hiring/jobs/[id]/JobPostApplications.tsx",
       "JobPostApplications",
       {
         language: "tr",
@@ -284,7 +284,7 @@ function applicationPage(change, { language = "en", availability } = {}) {
     visibleTattoos: "",
   };
   return page(
-    "app/hiring/jobs/[id]/applications/[applicationId]/ApplicationPage.tsx",
+    "app/[lang]/hiring/jobs/[id]/applications/[applicationId]/ApplicationPage.tsx",
     "ApplicationPage",
     {
       language,
@@ -350,7 +350,7 @@ test("an application shows the note, the CV and the personal details", () => {
 
 test("a withdrawn application is explained instead of an empty page", () => {
   const html = page(
-    "app/hiring/jobs/[id]/applications/[applicationId]/ApplicationPage.tsx",
+    "app/[lang]/hiring/jobs/[id]/applications/[applicationId]/ApplicationPage.tsx",
     "ApplicationPage",
     {
       props: { jobId, applicationId },
@@ -384,7 +384,7 @@ const mine = (change = {}, jobChange = {}) => ({
 });
 
 function myApplications(applications, { saved = [], ...options } = {}) {
-  return page("app/portal/applications/MyApplications.tsx", "MyApplications", {
+  return page("app/[lang]/portal/applications/MyApplications.tsx", "MyApplications", {
     account: signedIn("crew"),
     props: { startsWithSaved: false, ...options.props },
     answers: {
@@ -463,7 +463,7 @@ const own = (change = {}) => ({
 });
 
 function panel(answer, { account = signedIn("crew"), ...options } = {}) {
-  return page("app/jobs/[id]/JobApplicationPanel.tsx", "JobApplicationPanel", {
+  return page("app/[lang]/jobs/[id]/JobApplicationPanel.tsx", "JobApplicationPanel", {
     account,
     props: { jobId, language: options.language || "en" },
     answers: answer ? { [`/api/jobs/${jobId}/application`]: answer } : {},
@@ -534,7 +534,7 @@ test("a team is offered only where there is somebody to apply with", () => {
 test("the way to the form on a phone is there for those who can use it", () => {
   const shortcut = (answer, account = signedIn("crew")) =>
     links(
-      page("app/jobs/[id]/JobApplicationPanel.tsx", "ApplyShortcut", {
+      page("app/[lang]/jobs/[id]/JobApplicationPanel.tsx", "ApplyShortcut", {
         account,
         props: { jobId, language: "en" },
         answers: answer ? { [`/api/jobs/${jobId}/application`]: answer } : {},
@@ -550,7 +550,7 @@ test("the way to the form on a phone is there for those who can use it", () => {
 });
 
 test("a job post shows every requirement in the language of the page", () => {
-  const { parsePublicJob } = loadModule("app/jobs/job-data.ts");
+  const { parsePublicJob } = loadModule("app/[lang]/jobs/job-data.ts");
   const initialJob = parsePublicJob(
     JSON.parse(
       JSON.stringify(
@@ -565,7 +565,7 @@ test("a job post shows every requirement in the language of the page", () => {
       ),
     ),
   );
-  const html = page("app/jobs/[id]/JobDetailClient.tsx", "JobDetailClient", {
+  const html = page("app/[lang]/jobs/[id]/JobDetailClient.tsx", "JobDetailClient", {
     language: "tr",
     props: { jobId, initialJob },
     mocks: {
@@ -608,7 +608,7 @@ test("saving is offered to those who have such a list, and to visitors", () => {
 });
 
 test("saved crew stay a private list, with those who left counted", () => {
-  const path = "app/find-crew/saved/SavedCrew.tsx";
+  const path = "app/[lang]/find-crew/saved/SavedCrew.tsx";
   const list = (answer) =>
     page(path, "SavedCrew", {
       language: "tr",

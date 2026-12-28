@@ -9,7 +9,7 @@ async function source(path) {
 }
 
 test("public crew CV uses the full mobile width with a readable layout and preserves the desktop composition", async () => {
-  const page = await source("app/crew/[crewId]/CrewCvDocument.tsx");
+  const page = await source("app/[lang]/crew/[crewId]/CrewCvDocument.tsx");
   const styles = await source("app/globals.css");
   const cvMarkup = page.slice(
     page.indexOf("<CvScaleFrame responsiveOnMobile>"),
@@ -31,7 +31,7 @@ test("public crew CV uses the full mobile width with a readable layout and prese
 });
 
 test("public CV and QR entry show the crew name with a return link and simple branding", async () => {
-  const page = await source("app/crew/[crewId]/CrewCvDocument.tsx");
+  const page = await source("app/[lang]/crew/[crewId]/CrewCvDocument.tsx");
   const projection = await source("app/lib/publicCrewCv.ts");
 
   assert.match(projection, /full_name: redactPublicContactDetails\(profile\.full_name, 120\) \|\| "Crew Member"/);
@@ -41,7 +41,7 @@ test("public CV and QR entry show the crew name with a return link and simple br
 });
 
 test("public crew CV separates yacht and other experience without exposing internal markers", async () => {
-  const page = await source("app/crew/[crewId]/CrewCvDocument.tsx");
+  const page = await source("app/[lang]/crew/[crewId]/CrewCvDocument.tsx");
   const loader = await source("app/lib/crewCvDataServer.ts");
   const experienceLoader = loader.slice(
     loader.indexOf("async function loadPublicCvExperienceRows"),
@@ -65,7 +65,7 @@ test("public crew CV separates yacht and other experience without exposing inter
 });
 
 test("profile snapshots report yacht and other experience independently", async () => {
-  const profile = await source("app/profile/page.tsx");
+  const profile = await source("app/[lang]/profile/page.tsx");
 
   assert.match(
     profile,
@@ -98,7 +98,7 @@ test("fixed CV frames scale the 980px design instead of reflowing it", async () 
 });
 
 test("profile preview and short PDFs preserve the complete CV", async () => {
-  const profile = await source("app/profile/page.tsx");
+  const profile = await source("app/[lang]/profile/page.tsx");
 
   assert.match(profile, /className="bd-cv-main p-8 print:p-7"/);
   assert.match(

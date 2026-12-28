@@ -100,11 +100,15 @@ export async function forgetAnswer(userId: string, address: string) {
  * in the answers. It stays the same until BlueDeck is renewed.
  */
 export async function keepPage(userId: string, pathname: string) {
+  // The worker answers with the page later. During a first visit it may still
+  // be on its way, and a page that was quicker does not belong to it.
+  const worker = navigator.serviceWorker;
   if (
-    !keepsCopies(userId) ||
+    !worker ||
     !isMemberPage(pathname) ||
     pathname.startsWith("/admin") ||
-    !navigator.serviceWorker?.controller
+    !(await worker.ready) ||
+    !keepsCopies(userId)
   ) {
     return;
   }

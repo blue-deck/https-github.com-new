@@ -95,7 +95,7 @@ function list(answer, language = "en") {
     account: signedIn("captain"),
     answers: { "/api/messages?show=30": answer },
   });
-  return made.draw("app/messages/Messages.tsx", "Messages");
+  return made.draw("app/[lang]/messages/Messages.tsx", "Messages");
 }
 
 test("the list names the person, the matter and what is new", () => {
@@ -156,7 +156,7 @@ test("the list says which conversation has a message that was not sent", () => {
       },
     },
     mocks: {
-      "app/messages/outbox.ts": {
+      "app/[lang]/messages/outbox.ts": {
         useOutgoingMessages: (conversation) =>
           conversation === id
             ? [
@@ -167,7 +167,7 @@ test("the list says which conversation has a message that was not sent", () => {
       },
     },
   });
-  const text = readable(draw("app/messages/Messages.tsx", "Messages"));
+  const text = readable(draw("app/[lang]/messages/Messages.tsx", "Messages"));
   assert.match(text, /Mert Işık Gönderilmedi: Tomorrow at nine Gemici/);
   assert.match(text, /Elif Kaya When can we talk\? Gemici/);
 });
@@ -198,7 +198,7 @@ function conversation(change = {}, language = "en") {
       },
     },
   });
-  return made.draw("app/messages/ConversationPage.tsx", "ConversationPage", {
+  return made.draw("app/[lang]/messages/ConversationPage.tsx", "ConversationPage", {
     id,
   });
 }
@@ -250,7 +250,7 @@ test("one button sends everything that waits again", () => {
   });
   const draw = (...waiting) =>
     drawing({ account: signedIn("crew") }).draw(
-      "app/messages/MessageList.tsx",
+      "app/[lang]/messages/MessageList.tsx",
       "MessageList",
       {
         name: "Mert Işık",
@@ -303,7 +303,7 @@ test("a conversation of somebody else is not found", () => {
         language: "tr",
         account: signedIn("crew"),
         answers: { [address]: error },
-      }).draw("app/messages/ConversationPage.tsx", "ConversationPage", { id }),
+      }).draw("app/[lang]/messages/ConversationPage.tsx", "ConversationPage", { id }),
     );
   const missing = draw(new made.MemberApiError("Gone", 404, "not_found"));
   assert.match(missing, /Bu mesajlaşma bulunamadı/);
@@ -330,7 +330,7 @@ function outbox() {
     },
   };
   const memberApi = loadModule("app/lib/memberApi.ts", nobody);
-  const box = loadModule("app/messages/outbox.ts", {
+  const box = loadModule("app/[lang]/messages/outbox.ts", {
     ...nobody,
     react: {
       // Reads the store the way a component would.
@@ -505,7 +505,7 @@ function ownDevice(t, given) {
     Object.keys(device.storage).filter((name) => name.includes("unsent"));
   /** BlueDeck is opened (again); the memory of the visit before is gone. */
   const visit = () => {
-    const box = device.open("app/messages/outbox.ts");
+    const box = device.open("app/[lang]/messages/outbox.ts");
     const shown = box.show(() => box.useOutgoingMessages(id));
     const waiting = () =>
       shown.now.map(({ text, problem }) => [text, Boolean(problem)]);
@@ -607,7 +607,7 @@ test("what was written goes with its writer", async (t) => {
   before.sendMessage(id, "Hello");
   before.keepDraft(id, "And then");
   await settle();
-  const { tidyUnsent } = device.open("app/messages/unsent.ts");
+  const { tidyUnsent } = device.open("app/[lang]/messages/unsent.ts");
   tidyUnsent(mert);
   assert.equal(kept().length, 2);
 

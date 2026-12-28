@@ -1,20 +1,11 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
-import ts from "typescript";
 import { yachtPositionTitles } from "../app/lib/yachtOperations.ts";
+import { loadModule } from "./helpers/loadModule.mjs";
 
-const asModule = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
-const compile = (path) => ts.transpileModule(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-let i18n = compile("app/lib/i18n.ts");
-for (const name of ["generated", "messages", "reviewed"]) {
-  i18n = i18n.replace(`"./phraseTranslations.${name}"`, JSON.stringify(asModule(compile(`app/lib/phraseTranslations.${name}.ts`))));
-}
-const { translatePhrase } = await import(asModule(i18n));
-const { reviewedTurkishPhrases } = await import(asModule(compile("app/lib/phraseTranslations.reviewed.ts")));
-const { messageTurkishPhrases } = await import(asModule(compile("app/lib/phraseTranslations.messages.ts")));
+const { translatePhrase } = loadModule("app/lib/i18n.ts");
+const { reviewedTurkishPhrases } = loadModule("app/lib/phraseTranslations.reviewed.ts");
+const { messageTurkishPhrases } = loadModule("app/lib/phraseTranslations.messages.ts");
 
 test("reviewed phrases override the generated dictionary", () => {
   for (const [phrase, turkish] of Object.entries(reviewedTurkishPhrases)) {

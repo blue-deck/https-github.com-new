@@ -1,4 +1,4 @@
-import type { JobListingViewer } from "../jobs/JobListingAction";
+import type { JobListingViewer } from "../[lang]/jobs/JobListingAction";
 
 const crewProfileDestination = "/profile#cv-studio";
 const hiringDestination = "/hiring";

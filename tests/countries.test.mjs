@@ -83,7 +83,7 @@ test("country values are unique for new profiles and recognize legacy demonyms",
 
 test("My Profile keeps the country and not how it was typed", async () => {
   const profilePage = await readFile(
-    new URL("../app/profile/page.tsx", import.meta.url),
+    new URL("../app/[lang]/profile/page.tsx", import.meta.url),
     "utf8",
   );
   assert.match(profilePage, /<NationalitySearchField/);

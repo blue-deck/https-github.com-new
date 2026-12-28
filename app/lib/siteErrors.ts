@@ -2,6 +2,8 @@
 // never for whom. A browser cleans its report before it sends it. The server
 // cleans it once more, because anybody can send anything.
 
+import { sitePath } from "./languageAddresses";
+
 export type SiteErrorReport = {
   /** The kind of page, or the part of the server. */
   place: string;
@@ -30,7 +32,8 @@ const readLimit = 2_000;
 export function errorPlace(path: string) {
   const [pathname] = path.split(/[?#]/, 1);
   return (
-    pathname
+    // Every page is there once in each language: /[lang]/yachts/[id].
+    sitePath(pathname.replace(/^\/\[lang\](?=\/|$)/, ""))
       .split("/")
       .slice(0, 12)
       .map((part) => (isKnownWord(part) ? part : "…"))

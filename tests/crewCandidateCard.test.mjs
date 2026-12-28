@@ -105,7 +105,7 @@ function cssRule(styles, selector) {
 test("directory cards use a porcelain surface with a navy profile action", async () => {
   const [styles, jobStyles] = await Promise.all([
     source("app/components/CrewCandidateCard.module.css"),
-    source("app/jobs/PublicJobListingCard.module.css"),
+    source("app/[lang]/jobs/PublicJobListingCard.module.css"),
   ]);
   const outer = cssRule(styles, ".card");
   const header = cssRule(styles, ".header");

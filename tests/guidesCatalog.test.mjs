@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { access } from "node:fs/promises";
 import test from "node:test";
-import { guideBase, guideHref, guideSummaries as guides, getGuideSummaries, legacyGuideSlugs } from "../app/blog/_components/guide-index.ts";
+import { guideBase, guideHref, guideSummaries as guides, getGuideSummaries, legacyGuideSlugs } from "../app/[lang]/blog/_components/guide-index.ts";
 import { blogDocumentToGuide, createEmptyBlogTranslation } from "../app/lib/blog.ts";
 
 test("seed article URLs and dates are valid and unique", () => {

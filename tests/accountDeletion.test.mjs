@@ -154,7 +154,7 @@ const account = (role, yachts = 0) => ({
 
 const question = (language, role, yachts) =>
   drawing({ language }).draw(
-    "app/settings/DeleteAccountDialog.tsx",
+    "app/[lang]/settings/DeleteAccountDialog.tsx",
     "DeleteAccountDialog",
     { account: account(role, yachts), onCopy() {}, onClose() {} },
   );
@@ -186,7 +186,7 @@ test("who deletes an account reads first what goes with it", () => {
 test("the page after the deletion says goodbye without a login", () => {
   const page = drawing({ language: "tr" });
   const html = page.draw(
-    "app/account-deleted/AccountDeleted.tsx",
+    "app/[lang]/account-deleted/AccountDeleted.tsx",
     "AccountDeleted",
   );
   assert.match(readable(html), /Hesabınız silindi/);
@@ -196,7 +196,7 @@ test("the page after the deletion says goodbye without a login", () => {
 
 test("the public page names the buttons that exist", () => {
   const { accountDeletionContent } = loadModule(
-    "app/account-deletion/content.ts",
+    "app/[lang]/account-deletion/content.ts",
   );
   for (const language of ["en", "tr"]) {
     const site = drawing({
@@ -204,8 +204,8 @@ test("the public page names the buttons that exist", () => {
       answers: { "/api/account": account("crew") },
     });
     const known = [
-      site.draw("app/settings/AccountSettings.tsx", "AccountSettings"),
-      site.draw("app/login/LoginForm.tsx", "LoginForm", { siteKey: "" }),
+      site.draw("app/[lang]/settings/AccountSettings.tsx", "AccountSettings"),
+      site.draw("app/[lang]/login/LoginForm.tsx", "LoginForm", { siteKey: "" }),
     ]
       .map(readable)
       .join(" ");
