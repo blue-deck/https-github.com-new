@@ -4,11 +4,11 @@ import { Send } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "../components/LanguageProvider";
-import { TurnstileWidget } from "../components/TurnstileWidget";
 import { Button } from "../components/ui/Button";
 import { Card, CardBody, CardHint } from "../components/ui/Card";
 import { Field, Fields, FormActions, FormError } from "../components/ui/Form";
 import { Loading, Note } from "../components/ui/State";
+import { useSecurityCheck } from "../components/useSecurityCheck";
 import { useAccountAccess } from "../lib/accountAccess";
 import type { AccountSettings } from "../lib/accountSettings";
 import {
@@ -45,11 +45,6 @@ const copy = {
       message: "Write your message.",
       language: "",
     },
-    check: "Please complete the security check.",
-    checkFailed:
-      "The security check could not be loaded. Reload the page or write us an e-mail.",
-    checkAgain: "Try the security check again",
-    checking: "Trying again. One moment please.",
     tooMany: "Too many attempts. Please try again later.",
     failed:
       "Your message could not be sent. Please try again or write to info@bluedeck.app.",
@@ -75,18 +70,13 @@ const copy = {
       message: "Mesajınızı yazın.",
       language: "",
     },
-    check: "Lütfen güvenlik doğrulamasını tamamlayın.",
-    checkFailed:
-      "Güvenlik doğrulaması yüklenemedi. Sayfayı yenileyin veya bize e-posta gönderin.",
-    checkAgain: "Güvenlik doğrulamasını yeniden dene",
-    checking: "Yeniden deneniyor. Lütfen biraz bekleyin.",
     tooMany: "Çok fazla deneme yapıldı. Lütfen daha sonra yeniden deneyin.",
     failed:
       "Mesajınız gönderilemedi. Yeniden deneyin veya info@bluedeck.app adresine yazın.",
   },
 } as const;
 
-type Problem = "" | "check" | "checkFailed" | "tooMany" | "failed";
+type Problem = "" | "check" | "tooMany" | "failed";
 
 /** A member writes a subject and a message; a visitor also says who writes. */
 export function SupportForm({ siteKey }: { siteKey: string }) {
@@ -108,10 +98,7 @@ export function SupportForm({ siteKey }: { siteKey: string }) {
   const [refusal, setRefusal] = useState("");
   const [sending, setSending] = useState(false);
   const [sentFrom, setSentFrom] = useState("");
-  // The security check loads other people's code: only for who really writes.
-  const [started, setStarted] = useState(false);
-  const [checkToken, setCheckToken] = useState("");
-  const [checkRound, setCheckRound] = useState(0);
+  const check = useSecurityCheck(siteKey, "contact");
 
   async function send(event: FormEvent) {
     event.preventDefault();
@@ -133,10 +120,6 @@ export function SupportForm({ siteKey }: { siteKey: string }) {
         ?.focus();
       return;
     }
-    if (!member && !checkToken) {
-      setProblem(siteKey ? "check" : "checkFailed");
-      return;
-    }
 
     setSending(true);
     if (member) {
@@ -151,18 +134,17 @@ export function SupportForm({ siteKey }: { siteKey: string }) {
         setRefusal(memberApiMessage(error));
       }
     } else {
-      const failure = await sendAsVisitor({
-        ...form.value,
-        captchaToken: checkToken,
-      });
+      const captchaToken = await check.pass();
+      const failure =
+        captchaToken === null
+          ? "check"
+          : await sendAsVisitor({ ...form.value, captchaToken });
+      if (captchaToken) check.renew();
       setProblem(failure);
       if (!failure) {
         setSentFrom(form.value.email);
         setMessage("");
       }
-      // Every check is good for one attempt.
-      setCheckToken("");
-      setCheckRound((round) => round + 1);
     }
     setSending(false);
   }
@@ -199,7 +181,8 @@ export function SupportForm({ siteKey }: { siteKey: string }) {
             ref={formRef}
             noValidate
             onSubmit={(event) => void send(event)}
-            onFocus={() => setStarted(true)}
+            // It loads other people's code: only for who really writes.
+            onFocus={member ? undefined : check.start}
           >
             <Fields>
               {member ? null : (
@@ -277,36 +260,14 @@ export function SupportForm({ siteKey }: { siteKey: string }) {
                   />
                 )}
               </Field>
-              {started && !member && siteKey ? (
-                <TurnstileWidget
-                  key={checkRound}
-                  siteKey={siteKey}
-                  action="contact"
-                  retryLabel={c.checkAgain}
-                  retryingLabel={c.checking}
-                  onRetry={() => setProblem("")}
-                  onVerify={(token) => {
-                    setCheckToken(token);
-                    setProblem((now) =>
-                      now === "check" || now === "checkFailed" ? "" : now,
-                    );
-                  }}
-                  onExpire={() => setCheckToken("")}
-                  onError={() => {
-                    setCheckToken("");
-                    setProblem((now) =>
-                      now === "failed" || now === "tooMany"
-                        ? now
-                        : "checkFailed",
-                    );
-                  }}
-                />
-              ) : null}
+              {member ? null : check.widget}
               <FormError
                 message={
                   refusal
                     ? translatePhrase(refusal, language)
-                    : problem && c[problem]
+                    : problem === "check"
+                      ? check.failure
+                      : problem && c[problem]
                 }
               />
               <FormActions>

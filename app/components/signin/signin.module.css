@@ -1,0 +1,36 @@
+/* A member's device does not show the form while the member is sent on. The
+   mark on <html> is set before the page is drawn, see app/layout.tsx. */
+:global(html[data-member]) .page[data-leaving] {
+  visibility: hidden;
+}
+
+.below {
+  margin-top: 22px;
+  color: var(--bluedeck-muted);
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
+}
+.below a {
+  color: var(--bluedeck-accent-on-light);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Sent before the page was ready: it goes as soon as it is. */
+.page form[data-early="sent"] button[type="submit"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* People never see this field. Programs that fill in every field give
+   themselves away with it. */
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}

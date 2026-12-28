@@ -17,7 +17,7 @@ function browser(
   t,
   {
     page = "/yachts/1/crew",
-    session = { access_token: "token" },
+    session = { access_token: "token", user: { id: "mert" } },
     sessionProblem = null,
     renewed = { data: { session: null }, error: refused },
     answer,
@@ -31,6 +31,7 @@ function browser(
     location: {
       pathname: page,
       search: "?tab=waiting",
+      hash: "",
       replace: (address) => visited.push(address),
     },
   };
@@ -41,8 +42,16 @@ function browser(
     return given;
   };
   t.after(() => Object.assign(globalThis, previous));
+  const noted = [];
   const api = loadModule("app/lib/memberApi.ts", {
+    "app/lib/browserErrors.ts": {
+      noteBrowserProblem: (message) => noted.push(message),
+    },
     "app/lib/supabase.ts": {
+      readPersistedSupabaseBrowserSession: () => ({
+        expiresAt: 0,
+        userId: session?.user.id ?? "",
+      }),
       supabase: {
         auth: {
           getSession: async () => ({
@@ -53,11 +62,12 @@ function browser(
             renewals.push(true);
             return renewed;
           },
+          onAuthStateChange() {},
         },
       },
     },
   });
-  return { ...api, requests, visited, renewals };
+  return { ...api, requests, visited, renewals, noted };
 }
 
 test("a request carries the session of the member and never a cached answer", async (t) => {
@@ -84,6 +94,28 @@ test("a refusal keeps the server's text and code", async (t) => {
   assert.equal(error.status, 404);
   assert.equal(error.code, "not_found");
   assert.equal(memberApiMessage(error), "Yacht not found.");
+});
+
+test("an answer of the hosting instead of BlueDeck is written down", async (t) => {
+  let answer;
+  const { memberApi, noted } = browser(t, { answer: () => answer });
+  const ask = (path, options) =>
+    memberApi(path, options).catch(({ status }) => status);
+
+  // BlueDeck answers in its own words, also when something of it broke.
+  answer = Response.json({ ok: false, error: "No" }, { status: 500 });
+  assert.equal(await ask("/api/yachts"), 500);
+  assert.deepEqual(noted, []);
+
+  answer = new Response("FUNCTION_INVOCATION_TIMEOUT", { status: 504 });
+  const yacht = "/api/yachts/6f0c2a7e-1d1e-4a52-9d7f-0a5f3c1b2d4e/crew?x=1";
+  assert.equal(await ask(yacht), 504);
+  answer = new Response("<html>", { status: 502 });
+  assert.equal(await ask("/api/blocks", { method: "POST", body: {} }), 502);
+  assert.deepEqual(noted, [
+    "GET /api/yachts/…/crew answered 504",
+    "POST /api/blocks answered 502",
+  ]);
 });
 
 test("without a connection the member reads what to do", async (t) => {

@@ -8,6 +8,7 @@ import {
 import type { NextRequest } from "next/server";
 import { isPlatformAdmin } from "./employerAccess";
 import { authenticateActiveBearer } from "./activeBearerServer";
+import { noteFailure } from "./siteErrorsServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 
 type EmployerClients = {
@@ -59,17 +60,6 @@ export async function authenticatedEmployerClients(
       serviceClient,
     });
     if (!authenticated.ok) {
-      if (authenticated.reason === "account_not_ready") {
-        logEmployerAccessError(
-          "account_provisioning_incomplete",
-          authenticated.cause,
-        );
-      } else if (authenticated.reason === "session_check_unavailable") {
-        logEmployerAccessError(
-          "authentication_failed",
-          authenticated.cause,
-        );
-      }
       return { error: authenticated.error, status: authenticated.status };
     }
 
@@ -133,11 +123,7 @@ function logEmployerAccessError(
   error?: unknown,
   context: Record<string, string | number | boolean | null | undefined> = {},
 ) {
-  console.error("[employer-access]", {
-    event,
-    ...context,
-    error: safeError(error),
-  });
+  noteFailure("employer-access", event, error, context);
 }
 
 export function isUuid(value: string) {
@@ -160,17 +146,4 @@ function bearerToken(request: NextRequest) {
 
   const match = authorization.match(/^Bearer\s+(\S+)$/i);
   return match?.[1] || "";
-}
-
-function safeError(error: unknown) {
-  if (!error) return undefined;
-  if (error instanceof Error) {
-    return { name: error.name, message: error.message };
-  }
-  if (!isRecord(error)) return { message: String(error) };
-
-  return {
-    code: cleanText(error.code) || undefined,
-    message: cleanText(error.message) || "Unknown server error",
-  };
 }

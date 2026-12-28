@@ -3,9 +3,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   parsePrivateStorageReference,
-  resolvePrivateStorageUrls,
   type PrivateStorageReference,
 } from "./privateStorageUrls";
+import { resolvePrivateStorageUrls } from "./signedLinksServer";
 
 const crewDocumentsBucket = "crew-documents";
 

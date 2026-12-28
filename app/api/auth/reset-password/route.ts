@@ -17,6 +17,7 @@ import { privateNextResponse as NextResponse } from "../../../lib/privateApiResp
 import { readLimitedJsonObjectDetailed } from "../../../lib/requestBodyServer";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
 import { isTrustedSameOriginMutation } from "../../../lib/requestOriginServer";
+import { noteFailure } from "../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 import { getClientIp } from "../../../lib/turnstileServer";
 
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
     30,
     10 * 60 * 1_000,
   );
-  if (!ipLimit.allowed) return resetResponse(false, 429, false);
+  if (!ipLimit.allowed) return tooManyAttempts(ipLimit.retryAfterSeconds);
 
   const recoveryContext = recoveryRequestContext(request);
   if (!recoveryContext) return resetResponse(false, 403, true);
@@ -42,7 +43,12 @@ export async function GET(request: NextRequest) {
       p_session_id: recovery.sessionId,
     },
   );
-  const ready = isBound === true && !error;
+  if (error) {
+    // Nobody knows about the link right now. It can still be good.
+    noteFailure("password-recovery", "link_not_checked", error);
+    return resetResponse(false, 503, false);
+  }
+  const ready = isBound === true;
   return resetResponse(ready, ready ? 200 : 403, !ready);
 }
 
@@ -56,7 +62,7 @@ export async function POST(request: NextRequest) {
     12,
     30 * 60 * 1_000,
   );
-  if (!ipLimit.allowed) return resetResponse(false, 429, true);
+  if (!ipLimit.allowed) return tooManyAttempts(ipLimit.retryAfterSeconds);
 
   const parsedBody = await readLimitedJsonObjectDetailed(
     request,
@@ -80,7 +86,7 @@ export async function POST(request: NextRequest) {
     6,
     60 * 60 * 1_000,
   );
-  if (!userLimit.allowed) return resetResponse(false, 429, true);
+  if (!userLimit.allowed) return tooManyAttempts(userLimit.retryAfterSeconds);
 
   const processingNonce = randomUUID();
   const { data: claimed, error: claimError } = await adminSupabase.rpc(
@@ -92,8 +98,12 @@ export async function POST(request: NextRequest) {
       p_processing_nonce: processingNonce,
     },
   );
+  if (claimError) {
+    // Nothing has begun yet: the password is still the old one.
+    noteFailure("password-recovery", "not_claimed", claimError);
+    return resetResponse(false, 503, false, "not_begun");
+  }
   if (
-    claimError ||
     !isRecord(claimed) ||
     claimed.userId !== recovery.userId ||
     typeof claimed.tokenCiphertext !== "string"
@@ -155,15 +165,10 @@ export async function POST(request: NextRequest) {
       signOutError.status !== 401 &&
       signOutError.status !== 403
     ) {
-      console.error("BlueDeck password recovery session revocation failed", {
-        status: signOutError.status,
-        code: signOutError.code || "signout_failed",
-      });
+      noteFailure("password-recovery", "sessions_not_ended", signOutError);
     }
   } catch (error) {
-    console.error("BlueDeck password recovery update failed after claim", {
-      message: error instanceof Error ? error.message : "unknown_error",
-    });
+    noteFailure("password-recovery", "password_not_saved", error);
   }
 
   const { data: finished, error: finishError } = await adminSupabase.rpc(
@@ -171,10 +176,7 @@ export async function POST(request: NextRequest) {
     { p_processing_nonce: processingNonce, p_outcome: outcome },
   );
   if (finishError || finished !== true) {
-    console.error("BlueDeck password recovery finalization failed", {
-      outcome,
-      code: finishError?.code || "transaction_not_finalized",
-    });
+    noteFailure("password-recovery", "not_finished", finishError, { outcome });
   }
 
   return resetResponse(
@@ -242,15 +244,24 @@ function isValidRecoveryToken(
   );
 }
 
+/** The link stays good; only this has to wait. */
+function tooManyAttempts(retryAfterSeconds: number) {
+  return NextResponse.json(
+    { ok: false, error: "Password could not be updated.", code: "rate_limited" },
+    { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } },
+  );
+}
+
 function resetResponse(
   ok: boolean,
   status: number,
   clearSessionCookie: boolean,
+  code = "",
 ) {
   const response = NextResponse.json(
     ok
       ? { ok: true }
-      : { ok: false, error: "Password could not be updated." },
+      : { ok: false, error: "Password could not be updated.", code },
     { status },
   );
   if (clearSessionCookie) {

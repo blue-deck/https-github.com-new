@@ -4,6 +4,7 @@ import { isCanonicalUuid } from "./activeBearerClaims";
 import { apiFailure } from "./memberRequestServer";
 import { subjectKinds } from "./memberSubjects";
 import { normalizePublicCrewId } from "./publicCrewSafety";
+import { noteFailure } from "./siteErrorsServer";
 
 /** Whom a request is about, in the words of the database functions. */
 export function readMemberSubject({
@@ -69,12 +70,9 @@ export function invalidRequest() {
   return apiFailure("The request is not valid.", 400, "invalid_request");
 }
 
-/** A failure without a word about who or what it was about. */
-export function memberActionFailed(
-  event: string,
-  error: { code?: string } | null,
-) {
-  console.error("[members]", { event, code: error?.code });
+/** Writes the failure down and answers that it did not work. */
+export function memberActionFailed(event: string, error: unknown) {
+  noteFailure("members", event, error);
   return apiFailure(
     "This could not be completed. Please try again.",
     500,

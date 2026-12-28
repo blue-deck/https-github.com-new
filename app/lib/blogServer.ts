@@ -6,6 +6,7 @@ import { cache } from "react";
 import { revalidatePath } from "next/cache";
 import { contactInboxClients } from "./contactInboxServer";
 import { isRecord } from "./employerAccessServer";
+import { noteFailure } from "./siteErrorsServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 import { validateBlogDocument, type BlogPost } from "./blog";
 import { privateNextResponse } from "./privateApiResponse";
@@ -45,22 +46,24 @@ export const getPublishedBlogPosts = cache(async (): Promise<BlogPost[]> => {
   const result = await publicClient().from("blog_posts").select(publicSelect).eq("status", "published")
     .order("published_at", { ascending: false }).order("id", { ascending: false })
     .limit(1000).abortSignal(AbortSignal.timeout(8_000)).retry(false);
-  if (result.error || !Array.isArray(result.data)) throw new Error("Blog articles could not be loaded.");
+  if (result.error || !Array.isArray(result.data)) throw new Error("Blog articles could not be loaded.", { cause: result.error });
   const posts = result.data.map((row) => blogPostFromRow(row, true));
-  if (posts.some((post) => !post)) throw new Error("Blog articles could not be loaded.");
+  if (posts.some((post) => !post)) throw new Error("A blog article could not be read.");
   return posts as BlogPost[];
 });
 export const getPublishedBlogPost = cache(async (slug: string): Promise<BlogPost | null> => {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 100) return null;
   const result = await publicClient().from("blog_posts").select(publicSelect).eq("status", "published").eq("slug", slug)
     .abortSignal(AbortSignal.timeout(8_000)).retry(false).maybeSingle();
-  if (result.error) throw new Error("The blog article could not be loaded.");
+  if (result.error) throw new Error("The blog article could not be loaded.", { cause: result.error });
   if (!result.data) return null;
   const post = blogPostFromRow(result.data, true);
-  if (!post) throw new Error("The blog article could not be loaded.");
+  if (!post) throw new Error("A blog article could not be read.");
   return post;
 });
-export function blogFailure(error: string, status: number) {
+/** With a `cause` something of BlueDeck failed, and the administrators read of it. */
+export function blogFailure(error: string, status: number, cause?: unknown) {
+  if (cause) noteFailure("blog", error, cause);
   return privateNextResponse.json({ ok: false, error }, { status });
 }
 export function blogRateLimit(action: string, userId: string, maximum = 120) {
@@ -74,8 +77,8 @@ export function refreshBlogPages(slug: string) {
     revalidatePath("/blog");
     revalidatePath(`/blog/${slug}`);
     revalidatePath("/sitemap.xml");
-  } catch {
+  } catch (error) {
     // Publications are already committed. Dynamic readers still fetch fresh rows.
-    console.error("[blog] publication cache refresh unavailable");
+    noteFailure("blog", "pages_not_refreshed", error);
   }
 }

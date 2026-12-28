@@ -77,7 +77,7 @@ const turkishGuides: Guide[] = [
     ctaDescription:
       "Deneyimini, becerilerini ve kariyer hedefini aynı yerde bir araya getir.",
     ctaLabel: "Crew profilini oluştur",
-    ctaHref: "/login?mode=signup&role=crew",
+    ctaHref: "/signup/crew",
   },
   {
     ...getGuideSummary("yacht-crew-cv", "tr"),
@@ -251,7 +251,7 @@ const englishGuides: Guide[] = [
     ctaDescription:
       "Bring your experience, skills and career ambitions together in one place.",
     ctaLabel: "Create your crew profile",
-    ctaHref: "/login?mode=signup&role=crew",
+    ctaHref: "/signup/crew",
   },
   {
     ...getGuideSummary("yacht-crew-cv"),

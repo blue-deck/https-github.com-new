@@ -654,7 +654,7 @@ export function FindCrewClient({
                         />
                       ) : (
                         <Link
-                          href="/login?mode=signup&role=crew"
+                          href="/signup/crew"
                           className="bd-focus bd-primary-action mt-5 inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-black text-white transition"
                         >
                           {c.createCrewAccount}
@@ -1147,7 +1147,7 @@ const copy = {
     emptyTitle: "Henüz mürettebat profili yok",
     emptyText:
       "Mürettebat ve kaptanlar BlueDeck’e katıldıkça burada görünecek.",
-    createCrewAccount: "Mürettebat hesabı oluştur",
+    createCrewAccount: "Mürettebat hesabı aç",
     loadMore: "Daha fazla göster",
     loadingMore: "Yükleniyor…",
     loadMoreError: "Devamı yüklenemedi. Lütfen tekrar deneyin.",

@@ -10,6 +10,7 @@ import { loadOrEnsureMarketplaceEntitlement } from "./marketplaceEntitlementsSer
 import { privateNextResponse } from "./privateApiResponse";
 import { hasRefusedWords, refusedWordsMessage } from "./refusedWords";
 import { consumeRequestRateLimit } from "./requestRateLimitServer";
+import { noteFailure } from "./siteErrorsServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 import {
   isYachtPhotoPath,
@@ -211,9 +212,9 @@ async function removeYachtPhoto(service: SupabaseClient, path: string) {
 
 function databaseFailure(error: { code?: string }) {
   if (hasRefusedWords(error)) return failure(refusedWordsMessage, 400, "refused_words");
-  logFailure("yacht_database_failed", error);
   if (error.code === "54000") return failure("You can add up to 25 yachts to your workspace.", 409, "yacht_limit");
   if (error.code === "42501") return failure("You do not have permission to change this yacht.", 403, "forbidden");
+  logFailure("yacht_database_failed", error);
   return failure("Your yacht workspace could not be updated. Please try again.", 503, "unavailable");
 }
 
@@ -222,6 +223,5 @@ function failure(error: string, status: number, code: string, headers?: HeadersI
 }
 
 function logFailure(event: string, error: unknown) {
-  const code = error && typeof error === "object" && "code" in error ? String(error.code).slice(0,40) : undefined;
-  console.error("[yacht-workspace]", { event, code });
+  noteFailure("yacht-workspace", event, error);
 }

@@ -1,107 +1,92 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
+import { noteBrowserError } from "./lib/browserErrors";
 
-export default function GlobalError({
-  error,
-  unstable_retry,
-}: {
-  error: Error & { digest?: string };
-  unstable_retry: () => void;
-}) {
+const button: CSSProperties = {
+  display: "inline-flex",
+  minHeight: 46,
+  alignItems: "center",
+  border: "1px solid #c8d5e0",
+  borderRadius: 12,
+  background: "#ffffff",
+  padding: "0 20px",
+  color: "#071f3c",
+  cursor: "pointer",
+  font: "inherit",
+  fontWeight: 600,
+  textDecoration: "none",
+};
+
+/**
+ * The last resort, when not even the frame of the site can be shown. It brings
+ * its own looks and says everything in both languages.
+ */
+export default function GlobalError({ error }: { error: unknown }) {
   useEffect(() => {
-    console.error("BlueDeck global render error", error);
+    noteBrowserError(error);
   }, [error]);
 
   return (
     <html lang="en">
       <body
         style={{
+          display: "grid",
+          minHeight: "100dvh",
+          boxSizing: "border-box",
+          placeItems: "center",
           margin: 0,
-          background: "linear-gradient(145deg, #eef6fb 0%, #ffffff 52%, #e6f5f8 100%)",
-          color: "#071631",
-          fontFamily: 'Inter, "Avenir Next", "Helvetica Neue", Arial, sans-serif',
+          padding: 24,
+          background: "#f5f8fb",
+          color: "#10263f",
+          font: "16px/1.6 system-ui, sans-serif",
+          textAlign: "center",
         }}
       >
-        <title>BlueDeck | Something went wrong</title>
-        <main
-          style={{
-            display: "grid",
-            minHeight: "100dvh",
-            placeItems: "center",
-            padding: "32px",
-          }}
-        >
-          <section
+        <title>BlueDeck</title>
+        <main style={{ maxWidth: 460 }}>
+          <h1 style={{ margin: 0, fontSize: 24, lineHeight: 1.3 }}>
+            BlueDeck could not be opened
+          </h1>
+          <p style={{ margin: "8px 0 0" }}>
+            Something went wrong on our side. Please try again.
+          </p>
+          <p
+            lang="tr"
+            style={{ margin: "20px 0 0", fontSize: 20, fontWeight: 700 }}
+          >
+            BlueDeck açılamadı
+          </p>
+          <p lang="tr" style={{ margin: "8px 0 0" }}>
+            Bizim tarafımızda bir sorun oluştu. Lütfen yeniden deneyin.
+          </p>
+          <div
             style={{
-              width: "min(100%, 640px)",
-              border: "1px solid rgba(7, 22, 49, 0.12)",
-              borderRadius: "28px",
-              background: "rgba(255, 255, 255, 0.96)",
-              padding: "clamp(28px, 6vw, 56px)",
-              boxShadow: "0 28px 80px rgba(7, 22, 49, 0.12)",
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "center",
+              gap: 12,
+              marginTop: 28,
             }}
           >
-            <p
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
               style={{
-                margin: 0,
-                color: "#0e7490",
-                fontSize: "12px",
-                fontWeight: 800,
-                letterSpacing: "0.18em",
-                textTransform: "uppercase",
+                ...button,
+                borderColor: "#052440",
+                background: "#052440",
+                color: "#ffffff",
               }}
             >
-              BlueDeck
-            </p>
-            <h1 style={{ margin: "18px 0 0", fontSize: "clamp(36px, 7vw, 58px)", lineHeight: 1.05 }}>
-              BlueDeck could not open.
-            </h1>
-            <p lang="tr" style={{ margin: "10px 0 0", color: "#40566f", fontSize: "18px", fontWeight: 700 }}>
-              BlueDeck açılamadı.
-            </p>
-            <p style={{ margin: "24px 0 0", color: "#5b7088", fontSize: "16px", lineHeight: 1.7 }}>
-              A temporary problem interrupted this page. You can try again now or return to the homepage.
-              <br />
-              <span lang="tr">Geçici bir sorun sayfayı durdurdu. Şimdi tekrar deneyebilir veya ana sayfaya dönebilirsiniz.</span>
-            </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginTop: "30px" }}>
-              <button
-                type="button"
-                onClick={() => unstable_retry()}
-                style={{
-                  minHeight: "48px",
-                  border: 0,
-                  borderRadius: "14px",
-                  background: "#071631",
-                  padding: "12px 22px",
-                  color: "#ffffff",
-                  cursor: "pointer",
-                  font: "800 15px/1.2 inherit",
-                }}
-              >
-                Try again / Tekrar dene
-              </button>
-              <Link
-                href="/"
-                style={{
-                  display: "inline-flex",
-                  minHeight: "46px",
-                  alignItems: "center",
-                  border: "1px solid rgba(7, 22, 49, 0.18)",
-                  borderRadius: "14px",
-                  padding: "0 22px",
-                  color: "#071631",
-                  fontSize: "15px",
-                  fontWeight: 800,
-                  textDecoration: "none",
-                }}
-              >
-                Return home / Ana sayfaya dön
-              </Link>
-            </div>
-          </section>
+              Try again · Yeniden dene
+            </button>
+            {/* A whole new page: what is loaded now may be what is broken. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/" style={button}>
+              Home · Ana sayfa
+            </a>
+          </div>
         </main>
       </body>
     </html>

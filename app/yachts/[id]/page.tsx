@@ -16,7 +16,8 @@ import { useState } from "react";
 import { useLanguage } from "../../components/LanguageProvider";
 import { Button, TextButton } from "../../components/ui/Button";
 import { Card, Row, Rows } from "../../components/ui/Card";
-import { Banner, Page, PageHeader, Stack } from "../../components/ui/Page";
+import { Page, PageHeader, Stack } from "../../components/ui/Page";
+import { Banner } from "../../components/ui/Photo";
 import { Loading } from "../../components/ui/State";
 import { localDay } from "../../lib/checklists";
 import {
@@ -90,8 +91,7 @@ const copy = {
     edit: "Bilgileri düzenle",
     attention: "İlgilenmeniz gerekenler",
     late: (n: number) => `${n} kontrol listesi gecikti`,
-    finished: (n: number) =>
-      `Son 24 saatte ${n} kontrol listesi tamamlandı`,
+    finished: (n: number) => `Son 24 saatte ${n} kontrol listesi tamamlandı`,
     expired: (n: number) => `${n} yat belgesinin süresi doldu`,
     expiring: (n: number) => `${n} yat belgesinin süresi 3 ay içinde doluyor`,
     crewExpired: (n: number) => `${n} kişinin belgesinin süresi doldu`,
@@ -124,7 +124,7 @@ export default function YachtPage() {
   const router = useRouter();
   const { language } = useLanguage();
   const c = copy[language];
-  const { data, error, reload, change } = useMemberData<YachtOverview>(
+  const { data, error, old, reload, change } = useMemberData<YachtOverview>(
     `/api/yachts/${yachtId}?today=${localDay()}`,
     { refreshSeconds: 60 },
   );
@@ -218,14 +218,20 @@ export default function YachtPage() {
         description={description}
         back={{ href: "/yachts", label: c.back }}
         actions={
-          <Button tone="quiet" icon={Pencil} onClick={() => setEditing(true)}>
+          <Button
+            tone="quiet"
+            icon={Pencil}
+            // The form begins with these values and sends all of them back.
+            disabled={old}
+            onClick={() => setEditing(true)}
+          >
             {c.edit}
           </Button>
         }
       />
       <Stack>
         {yacht.photoUrl ? (
-          <Banner src={steadyLink(yacht.photoUrl)} alt={yacht.name} />
+          <Banner link={steadyLink(yacht.photoUrl)} alt={yacht.name} />
         ) : null}
 
         {attention.length ? (

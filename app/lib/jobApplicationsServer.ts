@@ -55,6 +55,7 @@ import {
   selectOwnedPublicCrewGallerySources,
 } from "./publicCrewSafety";
 import { readLimitedJsonObjectDetailed } from "./requestBodyServer";
+import { noteFailure } from "./siteErrorsServer";
 
 export const maximumApplicationRequestBytes = 8_192;
 export const maximumCoverNoteLength = 2_000;
@@ -1193,11 +1194,7 @@ export function logJobApplicationError(
   error?: unknown,
   context: Record<string, string | number | boolean | null | undefined> = {},
 ) {
-  console.error("[job-applications]", {
-    event,
-    ...context,
-    error: safeError(error),
-  });
+  noteFailure("job-applications", event, error, context);
 }
 
 function databaseTimestamp(value: unknown) {
@@ -1216,18 +1213,4 @@ function optionalDate(value: unknown) {
   if (value === null || value === undefined || value === "") return null;
   const text = cleanText(value);
   return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : null;
-}
-
-function safeError(error: unknown) {
-  if (!error) return undefined;
-  if (error instanceof Error) {
-    return { name: error.name, message: error.message.slice(0, 240) };
-  }
-  if (isRecord(error)) {
-    return {
-      code: cleanText(error.code).slice(0, 40),
-      message: cleanText(error.message).slice(0, 240),
-    };
-  }
-  return { message: String(error).slice(0, 240) };
 }

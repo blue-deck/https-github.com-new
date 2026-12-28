@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buttons, drawing, links, readable } from "./helpers/drawing.mjs";
+import { stage } from "./helpers/hooks.mjs";
 import { loadModule } from "./helpers/loadModule.mjs";
 
 const { accountTypeObstacles } = loadModule("app/lib/accountSettings.ts");
@@ -74,13 +75,27 @@ test("a password follows the rules of the sign-in service", () => {
   assert.equal(meetsPasswordRule("ş".repeat(37), "length"), false);
 });
 
+const away = Object.assign(new Error("Failed to fetch"), {
+  name: "AuthRetryableFetchError",
+  status: 0,
+});
+
 /** A link from an e-mail, with what the sign-in service makes of it. */
-function open(address, { amr = ["otp"], session = {}, fail = false } = {}) {
+function open(
+  address,
+  {
+    amr = ["otp"],
+    session = {},
+    fail = false,
+    problem = new Error("expired"),
+    claimsProblem = null,
+  } = {},
+) {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
   const calls = [];
   const answer = (data) =>
-    fail ? { data: {}, error: new Error("expired") } : { data, error: null };
+    fail ? { data: {}, error: problem } : { data, error: null };
   const auth = {
     verifyOtp: async (proof) => (
       calls.push(["verifyOtp", proof]),
@@ -97,7 +112,7 @@ function open(address, { amr = ["otp"], session = {}, fail = false } = {}) {
     getSession: async () => ({ data: { session: { access_token: "proof" } } }),
     getClaims: async () => ({
       data: { claims: { amr: amr.map((method) => ({ method })) } },
-      error: null,
+      error: claimsProblem,
     }),
     signOut: async (options) => calls.push(["signOut", options]),
   };
@@ -162,6 +177,83 @@ test("nothing but the link of a new account opens an account", async () => {
   }
 });
 
+test("a sign-in service that is away says nothing about the link", async () => {
+  const outcome = async (address, options) =>
+    (await open(`?next=/jobs&${address}`, options)).outcome;
+  for (const address of [
+    "token_hash=t&type=signup",
+    "code=c&type=signup",
+    "x=1#access_token=a&refresh_token=r&type=signup",
+    "token_hash=t&type=email_change",
+    "for=email#access_token=a&refresh_token=r&type=email_change",
+  ]) {
+    const lost = { fail: true, problem: away };
+    assert.equal(await outcome(address, lost), "unreachable", address);
+    assert.match(await outcome(address, { fail: true }), /link_expired$/);
+  }
+  assert.equal(
+    await outcome("token_hash=t&type=signup", { claimsProblem: away }),
+    "unreachable",
+  );
+  const { next } = await open("?next=/jobs&token_hash=t&type=signup", {
+    fail: true,
+    problem: away,
+  });
+  assert.equal(next, "/jobs");
+});
+
+test("after a lost connection the same link can be tried again", async (t) => {
+  const asked = [];
+  const addresses = [];
+  const answers = [
+    { outcome: "unreachable", next: "/jobs" },
+    { outcome: "unreachable", next: "/jobs" },
+    { outcome: "activated", next: "/jobs" },
+  ];
+  globalThis.window = {
+    location: {
+      search: "?token_hash=t",
+      hash: "#x",
+      pathname: "/auth/confirm",
+    },
+    history: { replaceState: (_state, _title, to) => addresses.push(to) },
+  };
+  t.after(() => {
+    delete globalThis.window;
+  });
+  const { react, show } = stage();
+  const { ConfirmLink } = loadModule("app/auth/confirm/ConfirmLink.tsx", {
+    react,
+    "next/link": { __esModule: true, default: "a" },
+    "app/components/LanguageProvider.tsx": {
+      useLanguage: () => ({ language: "en" }),
+    },
+    "app/auth/confirm/emailLink.ts": {
+      confirmLink: async (link) => (asked.push(link), answers.shift()),
+    },
+  });
+  const page = show(() => ConfirmLink());
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const said = () => page.now.props.children.props.children.props;
+  await settle();
+  assert.deepEqual(addresses, ["/auth/confirm"]);
+  assert.equal(said().title, "BlueDeck cannot be reached");
+  for (let time = 0; time < 2; time += 1) {
+    const { props } = said().action;
+    assert.equal(props.children, "Try again");
+    assert.equal(props.pending, false);
+    props.onClick();
+    assert.equal(said().action.props.pending, true);
+    await settle();
+  }
+  assert.equal(said().title, "Your account is active");
+  assert.equal(said().action.props.href, "/login?next=%2Fjobs");
+  assert.deepEqual(
+    asked,
+    Array(3).fill({ search: "?token_hash=t", hash: "#x" }),
+  );
+});
+
 test("a new address works once both links were opened", async () => {
   const back = "?next=/settings&for=email";
   const first = await open(
@@ -196,8 +288,8 @@ test("a link never leads to another site", async () => {
   assert.equal(next, "/dashboard");
 });
 
-const settings = (language, answer) =>
-  drawing({ language, answers: { "/api/account": answer } }).draw(
+const settings = (language, answer, old = false) =>
+  drawing({ language, old, answers: { "/api/account": answer } }).draw(
     "app/settings/AccountSettings.tsx",
     "AccountSettings",
   );
@@ -218,6 +310,16 @@ test("the settings show the account in the member's language", () => {
   );
   assert.match(english, /Confirm the new address/);
   assert.match(english, /Account type Crew · Chief Steward\/ess/);
+});
+
+test("an account type from an earlier visit is not changed", () => {
+  const type = /^Account type/;
+  assert.ok(buttons(settings("en", crew)).some((text) => type.test(text)));
+  const old = settings("en", crew, true);
+  assert.ok(!buttons(old).some((text) => type.test(text)));
+  assert.match(readable(old), /Account type Crew · Chief Steward/);
+  // What is changed on its own can be changed at any time.
+  assert.ok(buttons(old).some((text) => /^Name and surname/.test(text)));
 });
 
 test("a captain whose position is captain reads it only once", () => {
@@ -245,6 +347,45 @@ test("the account types explain themselves", () => {
   assert.match(html, /<button[^>]*type="submit"[^>]*disabled/);
   // The position is offered under the name it is listed by.
   assert.match(html, /<option value="Chief Steward\/ess" selected="">/);
+});
+
+test("another account type says what becomes of the profile", () => {
+  const says = (from, to) => {
+    const { react, show } = stage();
+    const { AccountTypeDialog } = loadModule(
+      "app/settings/AccountTypeDialog.tsx",
+      {
+        react,
+        "app/components/LanguageProvider.tsx": {
+          useLanguage: () => ({ language: "en" }),
+        },
+        "app/lib/supabase.ts": { supabase: {} },
+      },
+    );
+    const dialog = show(() =>
+      AccountTypeDialog({
+        account: { ...crew, role: from },
+        onClose() {},
+        onChanged() {},
+      }),
+    );
+    const all = (node) =>
+      Array.isArray(node)
+        ? node.flatMap(all)
+        : node?.props
+          ? [node, ...all(node.props.children)]
+          : [];
+    all(dialog.now)
+      .find(({ props }) => props.options)
+      .props.onChange(to);
+    const note = all(dialog.now).find(({ props }) => props.tone === "info");
+    return note?.props.children;
+  };
+  assert.match(says("owner", "crew"), /find in Find Crew.*Your photo/);
+  assert.match(says("management", "captain"), /find in Find Crew/);
+  assert.match(says("crew", "owner"), /nobody sees them/);
+  assert.equal(says("crew", "captain"), undefined);
+  assert.equal(says("owner", "management"), undefined);
 });
 
 test("a new address that waits can be asked for again", () => {

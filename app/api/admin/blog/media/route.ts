@@ -43,8 +43,8 @@ export async function POST(request: NextRequest) {
     } catch { return blogFailure("The image could not be read. Try another JPG, PNG or WebP file.", 400); }
     const path = `${randomUUID()}.webp`;
     const result = await clients.serviceClient.storage.from("blog-media").upload(path, output, { contentType: "image/webp", cacheControl: "31536000", upsert: false });
-    if (result.error) return blogFailure("The image could not be uploaded.", 503);
+    if (result.error) return blogFailure("The image could not be uploaded.", 503, result.error);
     const { data } = clients.serviceClient.storage.from("blog-media").getPublicUrl(path);
     return NextResponse.json({ ok: true, url: data.publicUrl });
-  } catch { return blogFailure("Image uploads are temporarily unavailable.", 503); }
+  } catch (error) { return blogFailure("Image uploads are temporarily unavailable.", 503, error); }
 }

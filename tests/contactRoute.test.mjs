@@ -47,6 +47,7 @@ function harness(options = {}) {
     }
     const require = (specifier) => {
       if (specifier === "server-only") return {};
+      if (specifier.endsWith("/siteErrorStore")) return { saveSiteError: async () => {} };
       if (specifier === "next/server") return { NextResponse: { json: Response.json } };
       if (specifier === "@supabase/supabase-js") return {
         createClient(url, key, configuration) {
@@ -235,7 +236,8 @@ test("CAPTCHA action, hostname and strict boolean success must all match", async
   }
 });
 
-test("CAPTCHA network failures and malformed responses fail closed", async () => {
+test("CAPTCHA network failures and malformed responses fail closed", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
   for (const fetch of [
     async () => { throw new Error("network secret-details"); },
     async () => new Response("unavailable", { status: 503 }),
@@ -247,6 +249,8 @@ test("CAPTCHA network failures and malformed responses fail closed", async () =>
     await expectError(await api.POST(request()), 503, "service_unavailable");
     assert.equal(api.stored.length, 0);
   }
+  // Nobody could write to BlueDeck: each of them is on record.
+  assert.equal(log.mock.callCount(), 5);
 });
 
 test("replaying a single-use CAPTCHA never causes a second stored message", async () => {
@@ -263,7 +267,8 @@ test("replaying a single-use CAPTCHA never causes a second stored message", asyn
   assert.equal(api.requests.length, 2);
 });
 
-test("database errors, network failures and missing confirmation never claim success or expose private data", async () => {
+test("database errors, network failures and missing confirmation never claim success or expose private data", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
   for (const rpc of [
     async () => { throw new Error("service-role-secret; Jane Smith jane@example.com"); },
     async () => ({ data: null, error: { code: "42P01", message: "internal schema details" } }),
@@ -277,6 +282,11 @@ test("database errors, network failures and missing confirmation never claim suc
     assert.equal(api.stored.length, 1);
     assert.equal(api.stored[0].retries, false);
   }
+  assert.equal(log.mock.callCount(), 6);
+  assert.doesNotMatch(
+    JSON.stringify(log.mock.calls.map((call) => call.arguments)),
+    /secret|jane|Private|schema|unrelated/i,
+  );
 });
 
 test("durable database sender and global limits are returned as safe rate-limit responses", async () => {

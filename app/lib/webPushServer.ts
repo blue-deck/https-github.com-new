@@ -10,6 +10,7 @@ import {
   sign,
 } from "node:crypto";
 import { BLUEDECK_SITE_URL } from "./site";
+import { noteFailure } from "./siteErrorsServer";
 
 /** Where a browser wants its messages, and the keys only it can open. */
 export type WebPushDevice = {
@@ -107,10 +108,9 @@ export async function sendWebPush(
     await response.body?.cancel();
     if (response.ok) return "sent";
     if (response.status === 404 || response.status === 410) return "gone";
-    console.error("[deliveries]", {
-      event: "push_refused",
-      service: new URL(device.endpoint).hostname,
+    noteFailure("deliveries", "push_refused", {
       status: response.status,
+      message: new URL(device.endpoint).hostname,
     });
     return "later";
   } catch {

@@ -1,125 +1,237 @@
-const CACHE_PREFIX = "bluedeck-yachtos";
-const CACHE_NAME = `${CACHE_PREFIX}-shell-v7`;
+// BlueDeck without a connection, and news for the member of this device.
+//
+// On a member's own device app/lib/deviceCopies.ts keeps the pages that were
+// open last. This worker answers with them when the network does not.
+const PAGES = "bluedeck-pages";
+const FILES = "bluedeck-files";
+// Nobody waits longer than this for a page that is already here.
+const PATIENCE = 6000;
+const PATIENCE_WHEN_SLOW = 1500;
+
+// Keep this revision aligned with app/manifest.ts when the icons change.
 const PWA_ASSET_REVISION = "2026-08-01-1";
-const OFFLINE_ICON_URL = `/app-icon-192.png?v=${PWA_ASSET_REVISION}`;
+const ICON_URL = `/app-icon-192.png?v=${PWA_ASSET_REVISION}`;
 // Phones draw this one in a single colour at the top of the screen.
 const STATUS_ICON_URL = `/app-badge-96.png?v=${PWA_ASSET_REVISION}`;
 
-const urlsToCache = [
-  OFFLINE_ICON_URL
-];
-const shellAssetUrls = new Set(urlsToCache);
-
-const OFFLINE_FALLBACK_HTML = `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#ffffff" />
-    <title>BlueDeck Offline</title>
-    <style>
-      *{box-sizing:border-box}html,body{min-height:100%;margin:0}body{display:grid;min-height:100dvh;place-items:center;background:linear-gradient(145deg,#eef9fd,#fff);padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));color:#071631;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.card{width:min(100%,520px);border:1px solid rgba(7,22,49,.12);border-radius:32px;background:rgba(255,255,255,.94);padding:36px;text-align:center;box-shadow:0 28px 80px rgba(7,22,49,.14)}img{width:96px;height:96px;border-radius:22px}h1{margin:24px 0 0;font-family:Georgia,serif;font-size:clamp(38px,10vw,56px);font-weight:400}p{margin:16px auto 0;max-width:390px;color:#5b7088;font-size:17px;line-height:1.6}button{min-width:44px;min-height:48px;margin-top:24px;border:0;border-radius:16px;background:#071631;padding:12px 24px;color:#fff;font:800 16px/1.2 inherit}
-    </style>
-  </head>
-  <body>
-    <main class="card">
-      <img src="${OFFLINE_ICON_URL}" alt="BlueDeck" />
-      <h1>BlueDeck Offline</h1>
-      <p>Connection is unavailable. Reconnect to continue with live yacht data.</p>
-      <button type="button" onclick="location.reload()">Try again</button>
-    </main>
-  </body>
-</html>`;
-
-self.addEventListener("install", function (event) {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(urlsToCache);
-    })
-  );
+self.addEventListener("install", function () {
   self.skipWaiting();
 });
 
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     Promise.all([
-      caches.keys().then(function (cacheNames) {
-        return Promise.all(
-          cacheNames
-            .filter(function (cacheName) {
-              return cacheName.startsWith(CACHE_PREFIX) && cacheName !== CACHE_NAME;
-            })
-            .map(function (cacheName) {
-              return caches.delete(cacheName);
-            })
-        );
-      }),
+      forgetOlderWorker(),
       self.registration.navigationPreload
         ? self.registration.navigationPreload.enable().catch(function () {})
-        : Promise.resolve(),
+        : undefined,
       self.clients.claim()
     ])
   );
 });
 
+/** Until 2027 the worker had a store of its own. */
+async function forgetOlderWorker() {
+  for (const name of await caches.keys()) {
+    if (name.startsWith("bluedeck-yachtos")) await caches.delete(name);
+  }
+}
+
+// What /api/ answers is private and never kept here. That is up to the page
+// itself, which knows whose device this is.
 self.addEventListener("fetch", function (event) {
   const request = event.request;
-  if (request.method !== "GET") return;
-
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  // API responses can contain account data or short-lived signed media.
-  // Never let any current or future API route enter CacheStorage.
-  if (url.pathname.startsWith("/api/")) return;
-
-  // Next.js owns the caching and invalidation of its generated assets.
-  // Intercepting these paths can mix modules from different deployments.
-  if (url.pathname.startsWith("/_next/")) return;
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      (async function () {
-        try {
-          const preloadedResponse = await event.preloadResponse;
-          return preloadedResponse || (await fetch(request));
-        } catch {
-          return new Response(OFFLINE_FALLBACK_HTML, {
-            status: 200,
-            headers: {
-              "Content-Type": "text/html; charset=utf-8",
-              "Cache-Control": "no-store"
-            }
-          });
-        }
-      })()
-    );
-    return;
-  }
-
-  const requestCacheKey = `${url.pathname}${url.search}`;
-  if (shellAssetUrls.has(requestCacheKey)) {
-    event.respondWith(
-      fetch(request, { cache: "no-cache" })
-        .then(function (networkResponse) {
-          if (!isSafeShellResponse(networkResponse)) return networkResponse;
-
-          const responseToCache = networkResponse.clone();
-          event.waitUntil(
-            caches.open(CACHE_NAME).then(function (cache) {
-              return cache.put(request, responseToCache);
-            })
-          );
-          return networkResponse;
-        })
-        .catch(function () {
-          return caches.match(request).then(function (cachedResponse) {
-            return cachedResponse || Response.error();
-          });
-        })
-    );
+    event.respondWith(showPage(event, url));
+  } else if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(showFile(event));
+  } else if (url.pathname === "/_next/image") {
+    if ((url.searchParams.get("url") || "").startsWith("/")) {
+      event.respondWith(showPicture(event));
+    }
+  } else if (
+    request.headers.has("rsc") &&
+    !request.headers.has("next-router-prefetch")
+  ) {
+    event.respondWith(showPart(event, url));
   }
 });
+
+let slowUntil = 0;
+
+/** The answer, or nothing when it does not come in time. */
+async function inTime(answer, began) {
+  const patience = Date.now() < slowUntil ? PATIENCE_WHEN_SLOW : PATIENCE;
+  const first = await Promise.race([
+    answer,
+    new Promise(function (resolve) {
+      setTimeout(resolve, patience);
+    })
+  ]);
+  // The next page does not have to find out again, unless this answer still
+  // comes soon enough. Then the next one is worth waiting for.
+  slowUntil = first ? 0 : Date.now() + 60000;
+  if (!first) {
+    answer.then(
+      function (late) {
+        if (late && Date.now() - began < PATIENCE) slowUntil = 0;
+      },
+      function () {}
+    );
+  }
+  return first;
+}
+
+async function showPage(event, url) {
+  const kept = await keptPage(url.pathname);
+  const network = loadPage(event).catch(function () {});
+  // Also when it comes too late, so that the browser does not break it off.
+  event.waitUntil(network);
+  const answer = await (kept ? inTime(network, Date.now()) : network);
+  if (answer && !(kept && answer.status >= 500)) return answer;
+  if (kept) return kept;
+
+  const dashboard = await keptPage("/dashboard");
+  if (dashboard && url.pathname === "/") {
+    return Response.redirect("/dashboard", 302);
+  }
+  return new Response(offlinePage(Boolean(dashboard)), {
+    status: 503,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy":
+        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+async function loadPage(event) {
+  return (await event.preloadResponse) || fetch(event.request);
+}
+
+/**
+ * What Next.js asks for instead of a whole page. Without it Next.js opens the
+ * page itself, and that one may be here.
+ */
+async function showPart(event, url) {
+  const began = Date.now();
+  const answer = fetch(event.request);
+  if (!(await keptPage(url.pathname))) return answer;
+  while (!(await inTime(answer, began))) {
+    // A page that opens anew breaks off what is still being saved.
+    const page = await self.clients.get(event.clientId);
+    if (!page || (await ask(page, { type: "saving" }, 500)) === false) {
+      return Response.error();
+    }
+  }
+  return answer;
+}
+
+/** The name of a file changes with what is in it, so a kept one is right. */
+async function showFile(event) {
+  return (await keptFile(event.request)) || loadFile(event);
+}
+
+/** A picture of BlueDeck keeps its name; a newer one shows the next time. */
+async function showPicture(event) {
+  const kept = await keptFile(event.request);
+  if (!kept) return loadFile(event);
+  event.waitUntil(loadFile(event).catch(function () {}));
+  return kept;
+}
+
+async function loadFile(event) {
+  const answer = await fetch(event.request);
+  // Only a device that keeps pages needs the files that belong to them.
+  if (answer.ok && (await keepsPages())) {
+    const copy = answer.clone();
+    event.waitUntil(
+      caches
+        .open(FILES)
+        .then(function (files) {
+          // The address alone, so that a newer one takes its place.
+          return files.put(event.request.url, copy);
+        })
+        .catch(function () {})
+    );
+  }
+  return answer;
+}
+
+function keptPage(pathname) {
+  return find(pathname, PAGES);
+}
+
+function keptFile(request) {
+  return find(request, FILES);
+}
+
+// A device that cannot read its own storage still has the network.
+async function find(what, store) {
+  try {
+    return await caches.match(what, { cacheName: store, ignoreVary: true });
+  } catch {
+    return undefined;
+  }
+}
+
+async function keepsPages() {
+  try {
+    return await caches.has(PAGES);
+  } catch {
+    return false;
+  }
+}
+
+/** For a page that was never open on this device. */
+function offlinePage(hasDashboard) {
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>BlueDeck</title>
+    <style>
+      *{box-sizing:border-box}
+      body{display:grid;min-height:100vh;min-height:100dvh;margin:0;padding:24px;place-items:center;background:#f5f8fb;color:#10263f;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+      main{width:100%;max-width:420px;padding:36px 24px 24px;border:1px solid #e0e8ef;border-radius:16px;background:#fff;text-align:center}
+      svg{width:40px;height:40px;fill:none;stroke:#086b78;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+      h1{margin:16px 0 8px;color:#071f3c;font-size:21px;line-height:1.3}
+      p{margin:0 0 24px;color:#5a6e84}
+      a,button{display:block;width:100%;min-height:48px;margin-top:10px;padding:12px;border:1px solid #cfdae4;border-radius:12px;background:#fff;color:#071f3c;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+      button{border-color:#052440;background:#052440;color:#fff}
+      :focus-visible{outline:3px solid #0a8ea0;outline-offset:2px}
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01M8.5 16.429a5 5 0 0 1 7 0M5 12.859a10 10 0 0 1 5.17-2.69M19 12.859a10 10 0 0 0-2.007-1.523M2 8.82a15 15 0 0 1 4.177-2.643M22 8.82a15 15 0 0 0-11.288-3.764M2 2l20 20" /></svg>
+      <h1 data-tr="Bağlantı yok">No connection</h1>
+      <p data-tr="Bu sayfa cihazınızda kayıtlı değil. Bağlantı gelince kendiliğinden açılır.">This page is not on your device. It opens by itself once you are connected.</p>
+      <button type="button" data-tr="Yeniden dene">Try again</button>
+      ${hasDashboard ? '<a href="/dashboard" data-tr="Panele git">Go to the dashboard</a>' : ""}
+    </main>
+    <script>
+      function again() { location.reload(); }
+      document.querySelector("button").onclick = again;
+      addEventListener("online", again);
+      try {
+        if (localStorage.getItem("bluedeck.language") === "tr") {
+          document.documentElement.lang = "tr";
+          document.querySelectorAll("[data-tr]").forEach(function (part) {
+            part.textContent = part.dataset.tr;
+          });
+        }
+      } catch {}
+    </script>
+  </body>
+</html>`;
+}
 
 // Something new for the member of this device. The text comes ready to read
 // from app/lib/deliveriesServer.ts.
@@ -160,7 +272,7 @@ async function showNews(news) {
   // A browser takes the permission away when a message shows nothing.
   await self.registration.showNotification(String(news.title || "BlueDeck"), {
     body: String(news.body || ""),
-    icon: OFFLINE_ICON_URL,
+    icon: ICON_URL,
     badge: STATUS_ICON_URL,
     tag: tag,
     renotify: !alreadySeen,
@@ -216,11 +328,4 @@ function ask(client, message, patience) {
 
 function isOwnPage(link) {
   return typeof link === "string" && /^\/(?![/\\])/.test(link);
-}
-
-function isSafeShellResponse(response) {
-  if (!response || !response.ok) return false;
-
-  const cacheControl = response.headers.get("Cache-Control") || "";
-  return !/\b(?:no-store|private)\b/i.test(cacheControl);
 }

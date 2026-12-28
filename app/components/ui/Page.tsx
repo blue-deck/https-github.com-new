@@ -1,18 +1,18 @@
 import { ChevronLeft } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import styles from "./ui.module.css";
 
-/** The frame of a signed-in page. Its texts bring their own translation. */
+/** The frame of a page. Its texts bring their own translation. */
 export function Page({
   children,
   width = "wide",
   busy,
 }: {
   children: ReactNode;
-  /** "full" is for a document that needs the whole screen. */
-  width?: "wide" | "narrow" | "full";
+  /** "full" is for a document that needs the whole screen, "form" for a page
+      with nothing but a short form. */
+  width?: "wide" | "narrow" | "full" | "form";
   busy?: boolean;
 }) {
   return (
@@ -59,22 +59,6 @@ export function PageHeader({
         {actions ? <div className={styles.headerActions}>{actions}</div> : null}
       </header>
     </>
-  );
-}
-
-/** A wide photo at the top of a page. The link to it is a private one. */
-export function Banner({ src, alt }: { src: string; alt: string }) {
-  return (
-    <div className={styles.banner}>
-      <Image
-        src={src}
-        alt={alt}
-        fill
-        unoptimized
-        priority
-        sizes="(max-width: 1120px) 100vw, 1120px"
-      />
-    </div>
   );
 }
 

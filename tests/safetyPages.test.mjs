@@ -376,9 +376,11 @@ test("the dashboard says what is new", () => {
   assert.match(messages(2), /2 new/);
   assert.doesNotMatch(messages(0), /new/);
   assert.doesNotMatch(part("DashboardMessages"), /new/);
-  const open = "/api/admin/reports/count";
+  const overview = "/api/admin/overview";
   assert.match(
-    part("DashboardAdministration", { [open]: { count: 1 } }),
+    part("DashboardAdministration", {
+      [overview]: { reports: 1, siteErrors: 9 },
+    }),
     /1 report(?!s)/,
   );
   assert.match(

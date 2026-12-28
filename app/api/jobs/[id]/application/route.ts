@@ -242,11 +242,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
   if (error) {
     const code = cleanText(error.code);
-    logJobApplicationError("application_submit_failed", error, {
-      actorUserId: clients.user.id,
-      jobPostId,
-      duplicate: code === "23505",
-    });
+    if (!["23505", "42501", "22023", "54000"].includes(code)) {
+      logJobApplicationError("application_submit_failed", error, {
+        actorUserId: clients.user.id,
+        jobPostId,
+      });
+    }
     return applicationResponse(
       {
         ok: false,
@@ -400,11 +401,13 @@ async function withdrawOwnApplication(
 
   if (error) {
     const code = cleanText(error.code);
-    logJobApplicationError("application_withdraw_failed", error, {
-      actorUserId: clients.user.id,
-      jobPostId,
-      applicationId: existing.id,
-    });
+    if (!["40001", "42501", "22023"].includes(code)) {
+      logJobApplicationError("application_withdraw_failed", error, {
+        actorUserId: clients.user.id,
+        jobPostId,
+        applicationId: existing.id,
+      });
+    }
     return applicationResponse(
       {
         ok: false,

@@ -1,9 +1,10 @@
 "use client";
 
-import { BellRing, Flag, Mail, NotebookPen, Ship } from "lucide-react";
+import { BellRing, Bug, Flag, Mail, NotebookPen, Ship } from "lucide-react";
 import { useLanguage } from "../components/LanguageProvider";
 import { Card, Pill, Row, Rows } from "../components/ui/Card";
 import { Page, PageHeader } from "../components/ui/Page";
+import type { AdminOverview } from "../lib/adminReports";
 import { useMemberData } from "../lib/memberApi";
 
 const copy = {
@@ -21,6 +22,8 @@ const copy = {
     blogText: "Write and publish articles",
     mails: "E-mail notifications",
     mailsText: "The service that sends them; switch it on and off",
+    errors: "Site errors",
+    errorsText: "Where something broke on the site",
   },
   tr: {
     title: "Yönetim",
@@ -36,6 +39,8 @@ const copy = {
     blogText: "Yazı yazma ve yayınlama",
     mails: "E-posta bildirimleri",
     mailsText: "E-postaları gönderen hizmet; açma ve kapatma",
+    errors: "Site hataları",
+    errorsText: "Sitede bozulan yerler",
   },
 } as const;
 
@@ -43,7 +48,7 @@ const copy = {
 export default function AdministrationPage() {
   const { language } = useLanguage();
   const c = copy[language];
-  const { data } = useMemberData<{ count: number }>("/api/admin/reports/count");
+  const { data } = useMemberData<AdminOverview>("/api/admin/overview");
   return (
     <Page width="narrow">
       <PageHeader
@@ -58,8 +63,8 @@ export default function AdministrationPage() {
             title={c.reports}
             detail={c.reportsText}
             trailing={
-              data?.count ? (
-                <Pill tone="warning">{c.open(data.count)}</Pill>
+              data?.reports ? (
+                <Pill tone="warning">{c.open(data.reports)}</Pill>
               ) : null
             }
           />
@@ -86,6 +91,15 @@ export default function AdministrationPage() {
             icon={BellRing}
             title={c.mails}
             detail={c.mailsText}
+          />
+          <Row
+            href="/admin/site-errors"
+            icon={Bug}
+            title={c.errors}
+            detail={c.errorsText}
+            trailing={
+              data?.siteErrors ? <Pill>{String(data.siteErrors)}</Pill> : null
+            }
           />
         </Rows>
       </Card>

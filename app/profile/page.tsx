@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { whileSaving } from "../lib/saving";
 import { CvStudioShell, type CvStudioTab } from "./CvStudioShell";
 import studioStyles from "./cvStudio.module.css";
 import { useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
@@ -34,7 +35,8 @@ import { useLanguage } from "../components/LanguageProvider";
 import { CertificatesPanel } from "./CertificatesPanel";
 import { NationalitySearchField } from "../components/NationalitySearchField";
 import { PhoneInput } from "../components/PhoneInput";
-import { loadAccountCapabilities } from "../lib/accountCapabilities";
+import { accountAddress, refreshAccountAccess } from "../lib/accountAccess";
+import type { AccountCapabilities } from "../lib/accountCapabilities";
 import { isExpiredAuthSession } from "../lib/authSessionErrors";
 import {
   blueDeckCountries,
@@ -64,6 +66,7 @@ import { formatCrewExperienceDuration } from "../lib/crewExperience";
 import { formatDay } from "../lib/dates";
 import { expiryState } from "../lib/expiryAlerts";
 import { translatePhrase } from "../lib/i18n";
+import { anotherAccount, askToLogIn, memberApi } from "../lib/memberApi";
 import {
   referencesForExperience,
   unlinkedExperienceReferences,
@@ -520,15 +523,13 @@ export default function ProfilePage() {
 
       if ((!user && !userError) || isExpiredAuthSession(userError)) {
         redirecting = true;
-        const nextPath = window.location.hash === "#cv-studio" ? "/profile#cv-studio" : "/profile";
-        window.location.replace(`/login?next=${encodeURIComponent(nextPath)}`);
+        askToLogIn();
         return;
       }
       if (userError) throw userError;
       if (!user?.email) throw new Error("Account session could not be loaded.");
 
-      const capabilities = await loadAccountCapabilities();
-      if (!capabilities) throw new Error("Account access could not be loaded.");
+      const capabilities = await memberApi<AccountCapabilities>(accountAddress);
       if (!capabilities.canUseCrewWorkspace) {
         redirecting = true;
         window.location.replace("/dashboard");
@@ -574,7 +575,7 @@ export default function ProfilePage() {
     } = await supabase.auth.getSession();
 
     if (!session?.access_token) {
-      window.location.href = "/login";
+      askToLogIn();
       return;
     }
 
@@ -639,7 +640,12 @@ export default function ProfilePage() {
     } = await supabase.auth.getUser();
 
     if (!user?.id) {
-      window.location.href = "/login";
+      askToLogIn();
+      return false;
+    }
+    // Somebody else has logged in in another window: this is not their profile.
+    if (user.id !== nextProfile.user_id) {
+      notify.error(anotherAccount);
       return false;
     }
 
@@ -738,6 +744,8 @@ export default function ProfilePage() {
       setProfile(normalizedProfile);
       setSavedProfile(normalizedProfile);
     }
+    // The menu shows the name and the photo.
+    refreshAccountAccess();
     return true;
   }
 
@@ -904,18 +912,18 @@ export default function ProfilePage() {
     } = await supabase.auth.getSession();
 
     if (!session?.access_token) {
-      window.location.href = "/login";
+      askToLogIn();
       return { ok: false, error: "Login session is required." };
     }
 
-    const response = await fetch("/api/crew-profile/related", {
+    const response = await whileSaving(fetch("/api/crew-profile/related", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${session.access_token}`,
       },
       body: JSON.stringify({ ...input, profileId: profile.id }),
-    });
+    }));
     const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
 
     if (!response.ok || !result?.ok) {

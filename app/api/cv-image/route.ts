@@ -1,4 +1,5 @@
 import { consumeRequestRateLimit } from "../../lib/requestRateLimitServer";
+import { noteFailure } from "../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../lib/supabaseConfig";
 import { getClientIp } from "../../lib/turnstileServer";
 import {
@@ -97,6 +98,10 @@ export async function GET(request: Request) {
     }
 
     if (!response.ok) {
+      // Below 500 the address was wrong, and anybody can ask for any.
+      if (response.status >= 500) {
+        noteFailure("crew-cv", "photo_not_delivered", response);
+      }
       return privateTextResponse("Image could not be loaded", response.status);
     }
 
@@ -138,6 +143,11 @@ export async function GET(request: Request) {
       return privateTextResponse("Invalid image data", 415);
     }
 
+    noteFailure(
+      "crew-cv",
+      "photo_not_delivered",
+      controller.signal.aborted ? "It took too long." : error,
+    );
     return privateTextResponse("Image request failed", 502);
   } finally {
     clearTimeout(timeout);

@@ -1,6 +1,46 @@
-/** Hands a finished file to the browser, which stores it in the downloads. */
-export function saveFile(file: Blob, fileName: string) {
-  const url = URL.createObjectURL(file);
+import { isIPhoneOrIPad } from "./deviceKind";
+import { confirmAction } from "./feedback";
+
+/**
+ * Hands a finished file to the member. An iPhone or iPad opens its share
+ * sheet, where the file can be kept, printed or sent; every other device
+ * downloads it. Answers false when the member did not take it.
+ */
+export async function saveFile(blob: Blob, fileName: string) {
+  const file = new File([blob], fileName, { type: blob.type });
+  if (!isIPhoneOrIPad() || !navigator.canShare?.({ files: [file] })) {
+    download(blob, fileName);
+    return true;
+  }
+  let outcome = await share(file);
+  if (outcome === "too late") {
+    const wanted = await confirmAction({
+      title: "Your file is ready",
+      message: fileName,
+      confirmLabel: "Save",
+      tone: "default",
+    });
+    if (!wanted) return false;
+    outcome = await share(file);
+  }
+  if (outcome !== "taken" && outcome !== "closed") download(blob, fileName);
+  return outcome !== "closed";
+}
+
+async function share(file: File) {
+  try {
+    await navigator.share({ files: [file] });
+    return "taken";
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "";
+    if (name === "AbortError") return "closed";
+    // It has to follow a tap closely, and some files take their time.
+    return name === "NotAllowedError" ? "too late" : "failed";
+  }
+}
+
+function download(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = fileName;

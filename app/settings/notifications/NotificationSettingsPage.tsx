@@ -99,7 +99,9 @@ export function NotificationSettingsPage() {
   const { language } = useLanguage();
   const c = copy[language];
   const { data, error, loading, reload, change } =
-    useMemberData<NotificationSettings>(notificationSettingsAddress);
+    useMemberData<NotificationSettings>(notificationSettingsAddress, {
+      confirmed: true,
+    });
   const appliesForJobs =
     useAccountAccess().capabilities?.canApplyToJobs === true;
 

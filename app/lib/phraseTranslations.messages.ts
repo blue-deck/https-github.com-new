@@ -4,6 +4,7 @@
 export const messageTurkishPhrases: Record<string, string> = {
   // Shared
   "BlueDeck could not be reached. Check your connection and try again.": "BlueDeck’e ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
+  "Another account is logged in on this device now. Please reload the page.": "Bu cihazda artık başka bir hesap açık. Lütfen sayfayı yenileyin.",
   "This service is temporarily unavailable.": "Bu hizmete şu an ulaşılamıyor.",
   "Too many requests. Please wait a moment and try again.": "Çok fazla istek gönderildi. Biraz bekleyip yeniden deneyin.",
   "Too many requests.": "Çok fazla istek gönderildi. Biraz bekleyip yeniden deneyin.",
@@ -61,7 +62,6 @@ export const messageTurkishPhrases: Record<string, string> = {
   // Crew profile and CV
   "Crew profile could not be created.": "Crew profili oluşturulamadı.",
   "Crew profile could not be loaded.": "Crew profili yüklenemedi.",
-  "Crew profile could not be reconciled.": "Crew profili hesabınızla eşleştirilemedi.",
   "Crew profile is not loaded.": "Crew profili henüz yüklenmedi.",
   "Crew profile is still loading. Please try again in a moment.": "Crew profili yükleniyor. Biraz sonra yeniden deneyin.",
   "Crew profile records could not be loaded.": "Crew profili kayıtları yüklenemedi.",
@@ -208,7 +208,6 @@ export const messageTurkishPhrases: Record<string, string> = {
   "This invitation changed while it was being accepted.": "Davet, siz kabul ederken değişti. Sayfayı yenileyip yeniden deneyin.",
   "This invitation belongs to another account.": "Bu davet başka bir hesaba ait.",
   "This invitation is already connected to another crew record.": "Bu davet zaten başka bir ekip kaydına bağlı.",
-  "Multiple legacy crew profiles require platform review.": "Hesabınızda birden fazla eski profil var. Lütfen BlueDeck desteğine yazın.",
   "Crew profile identity must be reconciled before editing.": "Profiliniz hesabınıza bağlanamadı. Sayfayı yenileyip yeniden deneyin.",
   "The crew profile request is too large.": "Göndermeye çalıştığınız profil bilgisi çok büyük.",
   "This crew profile section has reached its safe record or field limit.": "Bu bölüme ekleyebileceğiniz kayıt sınırına ulaştınız.",
@@ -343,6 +342,8 @@ export const messageTurkishPhrases: Record<string, string> = {
   "Your saved list is full. Remove an entry first.": "Kaydedilenler listeniz dolu. Önce bir kaydı çıkarın.",
 
   // Settings and photos
+  "Choose a photo.": "Bir fotoğraf seçin.",
+  "Your photo could not be saved. Please try again.": "Fotoğrafınız kaydedilemedi. Yeniden deneyin.",
   "Your settings could not be loaded.": "Ayarlarınız yüklenemedi.",
   "Enter your name and surname.": "Adınızı ve soyadınızı girin.",
   "Your name could not be saved. Please try again.": "Adınız kaydedilemedi. Yeniden deneyin.",
@@ -364,9 +365,10 @@ export const messageTurkishPhrases: Record<string, string> = {
   "This photo no longer exists.": "Bu fotoğraf artık yok.",
 
   // The copy of the data, the end of an account and support
+  "Your file is ready": "Dosyanız hazır",
   "Your data could not be collected. Please try again.": "Verileriniz toplanamadı. Yeniden deneyin.",
   "Enter your password.": "Şifrenizi girin.",
-  "This password is not right.": "Bu şifre doğru değil.",
+  "This password is not correct.": "Bu şifre doğru değil.",
   "Too many wrong passwords. Please try again in 15 minutes.": "Şifre çok kez yanlış girildi. 15 dakika sonra yeniden deneyin.",
   "This account has no password yet. Set one with “Forgot your password?”.": "Bu hesabın henüz şifresi yok. “Şifrenizi unuttunuz mu?” bağlantısıyla bir şifre belirleyin.",
   "The account of an administrator cannot be deleted here.": "Yönetici hesabı buradan silinemez.",

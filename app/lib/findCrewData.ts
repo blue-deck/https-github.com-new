@@ -57,6 +57,7 @@ import {
   safeOwnedPublicMediaUrl,
   selectOwnedPublicCrewGallerySources,
 } from "./publicCrewSafety";
+import { noteFailure } from "./siteErrorsServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 import { canonicalPosition } from "./yachtOperations";
 
@@ -294,10 +295,7 @@ async function loadAllDiscoverableCrewRows(serviceClient: SupabaseClient) {
       },
     );
     if (error) {
-      console.error(
-        "Find Crew directory page could not be loaded",
-        safeErrorMessage(error),
-      );
+      noteFailure("find-crew", "profiles_not_loaded", error);
       throw new Error("find_crew_profiles_unavailable");
     }
     if (
@@ -392,10 +390,7 @@ async function loadCrewSearchRelatedData(
       loadAcceptedTeamCoupleUserIds(serviceClient, userIds),
     ]);
   if (experienceResult.error) {
-    console.error(
-      "Find Crew experience filters could not be loaded",
-      safeErrorMessage(experienceResult.error),
-    );
+    noteFailure("find-crew", "experience_not_loaded", experienceResult.error);
     throw new Error("find_crew_profiles_unavailable");
   }
 
@@ -474,11 +469,10 @@ async function loadAcceptedTeamCoupleUserIds(
         typeof result.count !== "number" ||
         result.count > maximumTeamCoupleRelationshipsPerBatch
       ) {
-        console.error(
-          "Find Crew Team/Couple relationships could not be loaded",
-          result.error
-            ? safeErrorMessage(result.error)
-            : "team_couple_relationship_capacity_exceeded",
+        noteFailure(
+          "find-crew",
+          "teams_not_loaded",
+          result.error || { code: "too_many" },
         );
         throw new Error("find_crew_profiles_unavailable");
       }
@@ -519,10 +513,7 @@ async function loadCrewMaritalStatuses(
         ),
       );
     if (error) {
-      console.error(
-        "Find Crew marital status filters could not be loaded",
-        safeErrorMessage(error),
-      );
+      noteFailure("find-crew", "marital_status_not_loaded", error);
       throw new Error("find_crew_profiles_unavailable");
     }
     for (const row of data || []) {
@@ -565,10 +556,7 @@ async function loadCrewRelatedRows(
         .order("id", { ascending: true })
         .range(offset, offset + relatedPageSize - 1);
       if (error) {
-        console.error(
-          "Find Crew public career records could not be loaded",
-          safeErrorMessage(error),
-        );
+        noteFailure("find-crew", "career_not_loaded", error);
         throw new Error("find_crew_profiles_unavailable");
       }
       const page = (data || []) as unknown as Record<string, unknown>[];
@@ -856,10 +844,7 @@ async function loadDiscoverableCrewProfile(
     referenceResult.error ||
     experienceResult.error;
   if (relatedError) {
-    console.error(
-      "Find Crew profile details could not be loaded",
-      safeErrorMessage(relatedError),
-    );
+    noteFailure("find-crew", "profile_details_not_loaded", relatedError);
     throw new Error("find_crew_profile_details_unavailable");
   }
 
@@ -1116,7 +1101,7 @@ async function loadCrewCardGallerySources(
 
   const { data, error } = await loadProfilePhotos(serviceClient, profileId);
   if (error) {
-    console.error("Find Crew media could not be loaded", error.message);
+    noteFailure("find-crew", "photos_not_loaded", error);
     throw new Error("find_crew_media_unavailable");
   }
 
@@ -1159,10 +1144,7 @@ async function loadActiveCrewProfile(
     .limit(2);
 
   if (error) {
-    console.error(
-      "Find Crew profile could not be loaded",
-      error.message,
-    );
+    noteFailure("find-crew", "profile_not_loaded", error);
     throw new Error("find_crew_profile_unavailable");
   }
 
@@ -1184,17 +1166,14 @@ async function loadEligibleCrewAccount(
     .maybeSingle();
 
   if (entitlementError) {
-    console.error(
-      "Find Crew role could not be verified",
-      entitlementError.message,
-    );
+    noteFailure("find-crew", "role_not_loaded", entitlementError);
     throw new Error("find_crew_roles_unavailable");
   }
   if (!canUseCrewWorkspace(entitlement?.account_role)) return null;
 
   const { data, error } = await serviceClient.auth.admin.getUserById(userId);
   if (error) {
-    console.error("Find Crew account could not be verified", error.message);
+    noteFailure("find-crew", "account_not_loaded", error);
     throw new Error("find_crew_accounts_unavailable");
   }
 
@@ -1343,14 +1322,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function safeErrorMessage(error: unknown) {
-  if (error instanceof Error) return error.message.slice(0, 240);
-  if (error && typeof error === "object" && "message" in error) {
-    return text((error as { message?: unknown }).message).slice(0, 240);
-  }
-  return "Unknown database error";
 }
 
 function encodePublicCrewCursor(

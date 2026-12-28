@@ -15,7 +15,7 @@ export const crewCvPricingPath = "/pricing";
 
 export function crewCvSignupPath(crewId: string) {
   const next = `/find-crew/${encodeURIComponent(crewId)}`;
-  return `/login?mode=signup&next=${encodeURIComponent(next)}`;
+  return `/signup?next=${encodeURIComponent(next)}`;
 }
 
 export function crewPortalPath(crewId: string) {

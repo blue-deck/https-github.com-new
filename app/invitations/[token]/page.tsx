@@ -20,12 +20,12 @@ const copy = {
     toBlueDeck: "Go to BlueDeck",
     signInTitle: "You are invited to join a yacht",
     signInText: (position: string, recipient: string) =>
-      `Position: ${position}. Sign in with the account of ${recipient} to see the yacht and to answer.`,
-    signIn: "Sign in",
+      `Position: ${position}. Log in with the account of ${recipient} to see the yacht and to answer.`,
+    signIn: "Log in",
     signUp: "Create an account",
     otherTitle: "This invitation belongs to another account",
     otherText: (recipient: string) =>
-      `It was sent to ${recipient}. Sign in with that account to answer.`,
+      `It was sent to ${recipient}. Log in with that account to answer.`,
     otherAccount: "Use another account",
     acceptedTitle: "This invitation was accepted",
     acceptedText: "You will find the yacht and your checklists in My Deck.",
@@ -38,13 +38,14 @@ const copy = {
     signInText: (position: string, recipient: string) =>
       `Görev: ${position}. Yatı görmek ve yanıtlamak için ${recipient} hesabıyla giriş yapın.`,
     signIn: "Giriş yap",
-    signUp: "Hesap oluştur",
+    signUp: "Hesap aç",
     otherTitle: "Bu davet başka bir hesaba ait",
     otherText: (recipient: string) =>
       `Davet ${recipient} için gönderildi. Yanıtlamak için o hesapla giriş yapın.`,
     otherAccount: "Başka hesap kullan",
     acceptedTitle: "Bu davet kabul edildi",
-    acceptedText: "Yatı ve kontrol listelerinizi My Deck sayfasında bulursunuz.",
+    acceptedText:
+      "Yatı ve kontrol listelerinizi My Deck sayfasında bulursunuz.",
     openMyDeck: "My Deck’i aç",
   },
 } as const;
@@ -97,7 +98,8 @@ export default function InvitationPage() {
   }
 
   const { invitation } = data;
-  const signIn = `/login?next=${encodeURIComponent(`/invitations/${token}`)}`;
+  const back = `next=${encodeURIComponent(`/invitations/${token}`)}`;
+  const signIn = `/login?${back}`;
   if (invitation.yours === false) {
     return (
       <Page width="narrow">
@@ -142,9 +144,7 @@ export default function InvitationPage() {
               <ButtonLink tone="primary" href={signIn}>
                 {c.signIn}
               </ButtonLink>
-              <ButtonLink href={`${signIn}&mode=signup&role=crew`}>
-                {c.signUp}
-              </ButtonLink>
+              <ButtonLink href={`/signup/crew?${back}`}>{c.signUp}</ButtonLink>
             </>
           }
         >

@@ -3,9 +3,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   parsePrivateStorageReference,
-  resolvePrivateStorageUrls,
   type PrivateStorageReference,
 } from "./privateStorageUrls";
+import { resolvePrivateStorageUrls } from "./signedLinksServer";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 import type { YachtDocumentInput } from "./yachtDocumentRequest";
 import type { YachtDocument } from "./yachtDocuments";
@@ -46,19 +46,21 @@ export async function loadYachtDocuments(
   }));
 }
 
-/** What the captain entered as it is stored; a file only when it is new. */
+/** What the captain entered as it is stored; only what was sent. */
 export function yachtDocumentRow({
   title,
   category,
   expiryDate,
   shared,
   file,
-}: YachtDocumentInput) {
+}: Partial<YachtDocumentInput>) {
   return {
-    title,
-    category,
-    expiry_date: expiryDate,
-    visibility: shared ? "crew" : "captain",
+    ...(title === undefined ? {} : { title }),
+    ...(category === undefined ? {} : { category }),
+    ...(expiryDate === undefined ? {} : { expiry_date: expiryDate }),
+    ...(shared === undefined
+      ? {}
+      : { visibility: shared ? "crew" : "captain" }),
     ...(file ? { file_url: file.path, file_name: file.name } : {}),
   };
 }

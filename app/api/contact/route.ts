@@ -5,6 +5,7 @@ import { privateNextResponse as NextResponse } from "../../lib/privateApiRespons
 import { readLimitedJsonObjectDetailed } from "../../lib/requestBodyServer";
 import { isTrustedSameOriginMutation } from "../../lib/requestOriginServer";
 import { consumeRequestRateLimit } from "../../lib/requestRateLimitServer";
+import { noteFailure } from "../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../lib/supabaseConfig";
 import { getClientIp, isTurnstileConfigured } from "../../lib/turnstileServer";
 
@@ -50,6 +51,7 @@ export async function POST(request: Request) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!supabaseUrl || !serviceRoleKey || !isTurnstileConfigured()) {
+    noteFailure("support", "not_set_up");
     return contactError("service_unavailable", 503);
   }
 
@@ -90,17 +92,22 @@ export async function POST(request: Request) {
           return rateLimited(86400);
         }
       }
+      noteFailure("support", "message_not_saved", { code: result.error.code });
       return contactError("service_unavailable", 503);
     }
     if (
       typeof result.data !== "string" ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.data)
     ) {
+      noteFailure("support", "message_not_confirmed");
       return contactError("service_unavailable", 503);
     }
     return NextResponse.json({ ok: true });
-  } catch {
+  } catch (error) {
     // Never expose or log provider errors containing private message data.
+    noteFailure("support", "message_not_saved", {
+      code: error instanceof Error ? error.name : "",
+    });
     return contactError("service_unavailable", 503);
   }
 }

@@ -29,6 +29,10 @@
   color: var(--bluedeck-ink);
   font-weight: 600;
 }
+.entryText strong {
+  color: var(--bluedeck-danger-ink);
+  font-weight: 600;
+}
 .entryAbout {
   display: block;
   margin-top: 1px;

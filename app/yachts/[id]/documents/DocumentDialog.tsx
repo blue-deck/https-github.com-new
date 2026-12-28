@@ -80,40 +80,58 @@ const copy = {
   },
 } as const;
 
+type DocumentDetails = Pick<
+  YachtDocument,
+  "title" | "category" | "expiryDate" | "shared"
+>;
+
+function detailsOf(document: YachtDocument | null): DocumentDetails {
+  return {
+    title: document?.title || "",
+    category: document
+      ? knownDocumentCategory(document.category)
+      : yachtDocumentCategories[0],
+    expiryDate: document?.expiryDate || null,
+    shared: document?.shared || false,
+  };
+}
+
 /** Adds a document, or shows one so that it can be opened and changed. */
 export function DocumentDialog({
   yachtId,
   document,
   onClose,
   onChanged,
+  onRemoved,
 }: {
   yachtId: string;
   document: YachtDocument | null;
   onClose: () => void;
-  onChanged: () => void;
+  onChanged: (change: Partial<DocumentDetails>) => void;
+  onRemoved: () => void;
 }) {
   const { language } = useLanguage();
   const c = copy[language];
   const [file, setFile] = useState<File | null>(null);
-  const [title, setTitle] = useState(document?.title || "");
-  const [category, setCategory] = useState(
-    document
-      ? knownDocumentCategory(document.category)
-      : yachtDocumentCategories[0],
-  );
-  const [expiryDate, setExpiryDate] = useState(document?.expiryDate || "");
-  const [shared, setShared] = useState(document?.shared || false);
+  // While this window is open the document may be changed on another device.
+  const [before] = useState(() => detailsOf(document));
+  const [title, setTitle] = useState(before.title);
+  const [category, setCategory] = useState(before.category);
+  const [expiryDate, setExpiryDate] = useState(before.expiryDate || "");
+  const [shared, setShared] = useState(before.shared);
   const [busy, setBusy] = useState<"file" | "save" | "remove" | null>(null);
   const [problem, setProblem] = useState("");
   const saveWithFile = useDocumentFile("yacht", yachtId);
   const path = `/api/yachts/${yachtId}/documents`;
-  const changed =
-    !document ||
-    Boolean(file) ||
-    title !== document.title ||
-    category !== knownDocumentCategory(document.category) ||
-    expiryDate !== (document.expiryDate || "") ||
-    shared !== document.shared;
+
+  const change: Partial<DocumentDetails> = {};
+  if (title.trim() !== before.title) change.title = title.trim();
+  if (category !== before.category) change.category = category;
+  if ((expiryDate || null) !== before.expiryDate) {
+    change.expiryDate = expiryDate || null;
+  }
+  if (shared !== before.shared) change.shared = shared;
+  const changed = !document || Boolean(file) || Object.keys(change).length > 0;
 
   function choose(chosen: File) {
     setFile(chosen);
@@ -136,15 +154,12 @@ export function DocumentDialog({
         memberApi(document ? `${path}/${document.id}` : path, {
           method: document ? "PATCH" : "POST",
           body: {
-            title: title.trim(),
-            category,
-            expiryDate: expiryDate || null,
-            shared,
+            ...(document ? change : { ...before, ...change }),
             ...(file ? { path: stored, fileName: file.name } : {}),
           },
         }),
       );
-      onChanged();
+      onChanged(change);
       notify.success(c.saved);
       onClose();
     } catch (error) {
@@ -166,7 +181,7 @@ export function DocumentDialog({
     setBusy("remove");
     try {
       await memberApi(`${path}/${document.id}`, { method: "DELETE" });
-      onChanged();
+      onRemoved();
       notify.success(c.removed);
       onClose();
     } catch (error) {

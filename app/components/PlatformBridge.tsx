@@ -1,112 +1,169 @@
 "use client";
 
 import { WifiOff } from "lucide-react";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
 import { clearLegacySensitiveClientStorage } from "../lib/clientStorageSecurity";
+import { formatMoment } from "../lib/dates";
+import { keepPage, tidyCopies } from "../lib/deviceCopies";
+import { askToLogIn, confirmShownData, useAgeOfScreen } from "../lib/memberApi";
+import { isMemberPage } from "../lib/memberPages";
+import { isSaving } from "../lib/saving";
+import { useSignedInUser } from "../lib/signedInUser";
+import { resumeSending } from "../messages/outbox";
+import { tidyUnsent } from "../messages/unsent";
 import { useLanguage } from "./LanguageProvider";
 
-type IOSNavigator = Navigator & {
-  standalone?: boolean;
-};
+const copy = {
+  en: {
+    offline: "Offline",
+    slow: "Weak connection",
+    fault: "Cannot be updated right now",
+    updated: (moment: string) => `Last updated: ${moment}`,
+    wait: "You can go on once you are connected again.",
+  },
+  tr: {
+    offline: "Çevrimdışı",
+    slow: "Bağlantı zayıf",
+    fault: "Şu an güncellenemiyor",
+    updated: (moment: string) => `Son güncelleme: ${moment}`,
+    wait: "Bağlantı gelince devam edebilirsiniz.",
+  },
+} as const;
 
-function getDisplayMode() {
-  const standalone =
-    window.matchMedia("(display-mode: standalone)").matches ||
-    Boolean((window.navigator as IOSNavigator).standalone);
+/** What the page itself needs comes first. */
+const beforeKeeping = 4_000;
+const betweenAttempts = 30_000;
 
-  return standalone ? "standalone" : "browser";
-}
-
+/** Between BlueDeck and the device: the connection, and what stays here. */
 export function PlatformBridge() {
-  const { language } = useLanguage();
-  const [online, setOnline] = useState(true);
+  const pathname = usePathname() || "/";
+  const userId = useSignedInUser();
+  const forMembers = isMemberPage(pathname);
+  const sends = Boolean(userId) && forMembers;
 
   useEffect(() => {
     clearLegacySensitiveClientStorage();
+    registerServiceWorker().catch((error) => {
+      console.warn("BlueDeck could not prepare for being offline.", error);
+    });
+    const worker = navigator.serviceWorker;
+    const answer = ({ data, ports }: MessageEvent) => {
+      if (data?.type === "saving") ports[0]?.postMessage(isSaving());
+    };
+    worker?.addEventListener("message", answer);
+    return () => worker?.removeEventListener("message", answer);
   }, []);
 
   useEffect(() => {
-    const standaloneQuery = window.matchMedia("(display-mode: standalone)");
-
-    function syncPlatformState() {
-      const networkStatus = window.navigator.onLine ? "online" : "offline";
-      document.documentElement.dataset.networkStatus = networkStatus;
-      document.documentElement.dataset.displayMode = getDisplayMode();
-      setOnline(networkStatus === "online");
-    }
-
-    syncPlatformState();
-    window.addEventListener("online", syncPlatformState);
-    window.addEventListener("offline", syncPlatformState);
-    standaloneQuery.addEventListener?.("change", syncPlatformState);
-
-    return () => {
-      window.removeEventListener("online", syncPlatformState);
-      window.removeEventListener("offline", syncPlatformState);
-      standaloneQuery.removeEventListener?.("change", syncPlatformState);
-    };
-  }, []);
+    // A session can also end on the server or in another window.
+    if (userId === "" && forMembers) askToLogIn();
+  }, [userId, forMembers]);
 
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) {
-      return;
-    }
+    if (userId === null) return;
+    // At the start and whenever somebody signs in or out.
+    void tidyCopies().catch(() => {});
+    tidyUnsent(userId);
+  }, [userId]);
 
-    if (process.env.NODE_ENV !== "production") {
-      async function clearDevelopmentServiceWorkers() {
-        try {
-          const registrations = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(registrations.map((registration) => registration.unregister()));
-
-          if ("caches" in window) {
-            const cacheNames = await caches.keys();
-            await Promise.all(
-              cacheNames
-                .filter((cacheName) => cacheName.startsWith("bluedeck-yachtos"))
-                .map((cacheName) => caches.delete(cacheName)),
-            );
-          }
-        } catch (error) {
-          console.warn("BlueDeck development cache could not be cleared.", error);
-        }
-      }
-
-      void clearDevelopmentServiceWorkers();
-      return;
-    }
-
-    let active = true;
-
-    async function registerServiceWorker() {
-      try {
-        const registration = await navigator.serviceWorker.register("/sw.js", {
-          scope: "/",
-          updateViaCache: "none",
-        });
-
-        if (active) await registration.update();
-      } catch (error) {
-        console.warn("BlueDeck offline support could not be registered.", error);
-      }
-    }
-
-    void registerServiceWorker();
-
-    return () => {
-      active = false;
+  useEffect(() => {
+    if (!sends) return;
+    const resume = () => {
+      if (document.visibilityState === "visible") resumeSending();
     };
+    resume();
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [sends]);
+
+  useEffect(() => {
+    if (!userId) return;
+    const timer = window.setTimeout(() => {
+      void keepPage(userId, pathname).catch(() => {});
+    }, beforeKeeping);
+    return () => window.clearTimeout(timer);
+  }, [userId, pathname]);
+
+  useEffect(() => {
+    const installed = window.matchMedia("(display-mode: standalone)");
+    const show = () => {
+      document.documentElement.dataset.displayMode =
+        installed.matches || (navigator as IosNavigator).standalone
+          ? "standalone"
+          : "browser";
+    };
+    show();
+    installed.addEventListener("change", show);
+    return () => installed.removeEventListener("change", show);
   }, []);
 
-  if (online) return null;
+  return <ConnectionNote />;
+}
 
+type IosNavigator = Navigator & { standalone?: boolean };
+
+/** Says when the page shows what was known earlier. */
+function ConnectionNote() {
+  const { language } = useLanguage();
+  const c = copy[language];
+  const online = useSyncExternalStore(
+    watchConnection,
+    () => navigator.onLine !== false,
+    () => true,
+  );
+  const { loadedAt, unconfirmedSince, isFault } = useAgeOfScreen();
+  const waiting = online && unconfirmedSince > 0;
+
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(confirmShownData, betweenAttempts);
+    return () => window.clearInterval(timer);
+  }, [waiting]);
+
+  if (online && !waiting) return null;
+  const since = online ? unconfirmedSince : loadedAt;
   return (
-    <div className="bd-network-banner" role="status" aria-live="polite">
-      <WifiOff className="h-5 w-5 shrink-0" aria-hidden="true" />
-      <span>
-        {language === "tr"
-          ? "Çevrimdışısınız. Canlı veriler bağlantı geri gelene kadar kullanılamayabilir."
-          : "You are offline. Live data may be unavailable until the connection returns."}
-      </span>
+    <div className="bd-network-banner" role="status" data-i18n-ignore>
+      <WifiOff aria-hidden />
+      <p>
+        <strong>{!online ? c.offline : isFault ? c.fault : c.slow}</strong>{" "}
+        {since
+          ? c.updated(formatMoment(new Date(since).toISOString(), language))
+          : c.wait}
+      </p>
     </div>
   );
+}
+
+function watchConnection(listener: () => void) {
+  window.addEventListener("online", listener);
+  window.addEventListener("offline", listener);
+  return () => {
+    window.removeEventListener("online", listener);
+    window.removeEventListener("offline", listener);
+  };
+}
+
+async function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  if (process.env.NODE_ENV === "production") {
+    const registration = await navigator.serviceWorker.register("/sw.js", {
+      scope: "/",
+      updateViaCache: "none",
+    });
+    await registration.update();
+    return;
+  }
+  // A production build that ran at this address would answer for this one.
+  const left = await navigator.serviceWorker.getRegistrations();
+  if (!left.length) return;
+  await Promise.all(left.map((registration) => registration.unregister()));
+  for (const name of await caches.keys()) {
+    if (name.startsWith("bluedeck-")) await caches.delete(name);
+  }
 }

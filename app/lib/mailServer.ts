@@ -22,6 +22,8 @@ export type MailResult = {
   result: "sent" | "refused" | "later";
   /** What the service says about it, for the administrator. */
   reason: string;
+  /** What went wrong, for the log. */
+  problem?: unknown;
 };
 
 const sender = { name: "BlueDeck", email: "no-reply@bluedeck.app" };
@@ -55,15 +57,15 @@ export async function sendMail(
       answer && typeof answer === "object" && "message" in answer
         ? String(answer.message).slice(0, 300)
         : "";
-    console.error("[deliveries]", {
-      event: "mail_refused",
-      status: response.status,
-    });
-    // Only a wrong address or text stays wrong; everything else can be put
-    // right: the key, the daily limit, a failure on their side.
-    return { result: response.status === 400 ? "refused" : "later", reason };
-  } catch {
-    return { result: "later", reason: "" };
+    return {
+      // Only a wrong address or text stays wrong; everything else can be put
+      // right: the key, the daily limit, a failure on their side.
+      result: response.status === 400 ? "refused" : "later",
+      reason,
+      problem: { status: response.status, message: reason },
+    };
+  } catch (error) {
+    return { result: "later", reason: "", problem: error };
   }
 }
 

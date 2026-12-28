@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
   );
   if (databasePhase.error) {
     infrastructureFailures += 1;
-    logMaintenanceFailure("database_phase", databasePhase.error.code);
+    logMaintenanceFailure("database_phase", databasePhase.error);
   }
 
   const storageDrain = await drainStorageDeletions(
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
   );
   if (queueHealth.error) {
     infrastructureFailures += 1;
-    logMaintenanceFailure("queue_health", queueHealth.error.code);
+    logMaintenanceFailure("queue_health", queueHealth.error);
   }
 
   const failedQueueItems = readNonNegativeInteger(queueHealth.data, "failed");
@@ -99,7 +99,7 @@ async function drainStaleSignups(
     );
     if (claim.error) {
       infrastructureFailures += 1;
-      logMaintenanceFailure("signup_claim", claim.error.code);
+      logMaintenanceFailure("signup_claim", claim.error);
       break;
     }
     const rawRows = Array.isArray(claim.data) ? claim.data : [];
@@ -116,15 +116,12 @@ async function drainStaleSignups(
       try {
         const result = await serviceClient.auth.admin.deleteUser(userId, false);
         if (result.error) {
-          logMaintenanceFailure(
-            "signup_delete",
-            String(result.error.status || "unknown"),
-          );
+          logMaintenanceFailure("signup_delete", result.error);
           return false;
         }
         return true;
-      } catch {
-        logMaintenanceFailure("signup_delete", "network_error");
+      } catch (error) {
+        logMaintenanceFailure("signup_delete", error);
         return false;
       }
     });

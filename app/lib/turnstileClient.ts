@@ -3,6 +3,7 @@ export type TurnstileRenderOptions = {
   action?: string;
   theme?: "light" | "dark" | "auto";
   size?: "normal" | "compact" | "flexible";
+  appearance?: "always" | "execute" | "interaction-only";
   retry?: "auto" | "never";
   "retry-interval"?: number;
   "refresh-expired"?: "auto" | "manual" | "never";
@@ -12,6 +13,7 @@ export type TurnstileRenderOptions = {
   "timeout-callback"?: () => void;
   "error-callback"?: (code?: string) => boolean | void;
   "before-interactive-callback"?: () => void;
+  "after-interactive-callback"?: () => void;
   "unsupported-callback"?: () => void;
 };
 
@@ -83,15 +85,4 @@ export function loadTurnstile(): Promise<TurnstileApi> {
   });
 
   return scriptLoad;
-}
-
-export function plausibleTurnstileSiteKey(value: unknown) {
-  if (typeof value !== "string") return "";
-  const trimmed = value.trim();
-  return trimmed.length >= 20 &&
-    trimmed.length <= 256 &&
-    /^[A-Za-z0-9_-]+$/.test(trimmed) &&
-    !/^(placeholder|changeme|turnstile|example)/i.test(trimmed)
-    ? trimmed
-    : "";
 }

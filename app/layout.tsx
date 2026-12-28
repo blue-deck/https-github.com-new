@@ -80,13 +80,40 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
 };
 
+/**
+ * Runs before anything is painted. A form that is sent before its program has
+ * arrived waits for it, see useEarlyForm. And the pages are the same for
+ * everybody: only this device knows whether somebody is signed in on it.
+ */
+const beforeFirstPaint = `document.addEventListener("submit", (event) => {
+  const { dataset } = event.target;
+  if (dataset.early === undefined) return;
+  event.preventDefault();
+  dataset.early = "sent";
+}, true);
+try {
+  for (const name of Object.keys(localStorage)) {
+    if (/^sb-.+-auth-token$/.test(name)) {
+      document.documentElement.setAttribute("data-member", "");
+    }
+  }
+} catch {}`;
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={geistSans.variable}>
+    <html
+      lang="en"
+      className={geistSans.variable}
+      data-build={process.env.BLUEDECK_BUILD}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: beforeFirstPaint }} />
+      </head>
       <body>
         <script
           type="application/ld+json"

@@ -36,10 +36,11 @@ function deletion(answers) {
   });
   return {
     order,
-    later,
     database,
     remove: (body = { password: "Aegean-7" }, userId = member) =>
       route.POST(memberRequest("POST", { userId, body })),
+    /** Does what the route left for after its answer. */
+    finish: () => Promise.all(later.map((job) => job())),
   };
 }
 
@@ -62,7 +63,7 @@ test("an account is deleted after the right password, its files right after", as
 
   // The member does not wait for the files.
   assert.deepEqual(api.order, [check, remove]);
-  await Promise.all(api.later.map((job) => job()));
+  await api.finish();
   assert.deepEqual(api.order, [check, remove, "files"]);
 });
 
@@ -80,8 +81,8 @@ test("without the right password nothing is deleted", async (t) => {
     const response = await api.remove();
     assert.equal(response.status, status, String(code));
     assert.equal((await response.json()).code, code);
+    await api.finish();
     assert.deepEqual(api.order, [check], String(code));
-    assert.deepEqual(api.later, []);
   }
 
   for (const body of [{}, { password: "" }, { password: 7 }]) {
@@ -105,7 +106,8 @@ test("a deletion that failed is never reported as done", async (t) => {
     const response = await api.remove();
     assert.equal(response.status, status);
     assert.equal((await response.json()).ok, false);
-    assert.deepEqual(api.later, []);
+    await api.finish();
+    assert.deepEqual(api.order, [check, remove]);
   }
   // Another tab was faster.
   const gone = deletion({
@@ -196,13 +198,17 @@ test("the public page names the buttons that exist", () => {
   const { accountDeletionContent } = loadModule(
     "app/account-deletion/content.ts",
   );
-  const { translations } = loadModule("app/lib/i18n.ts");
   for (const language of ["en", "tr"]) {
-    const settings = drawing({
+    const site = drawing({
       language,
       answers: { "/api/account": account("crew") },
-    }).draw("app/settings/AccountSettings.tsx", "AccountSettings");
-    const known = `${readable(settings)} ${translations[language]["login.forgot"]}`;
+    });
+    const known = [
+      site.draw("app/settings/AccountSettings.tsx", "AccountSettings"),
+      site.draw("app/login/LoginForm.tsx", "LoginForm", { siteKey: "" }),
+    ]
+      .map(readable)
+      .join(" ");
     const named = [
       ...JSON.stringify(accountDeletionContent[language]).matchAll(
         /“([^”]+)”/g,

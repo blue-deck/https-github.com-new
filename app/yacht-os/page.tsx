@@ -123,7 +123,7 @@ export default function YachtOsPage() {
   const rootRef = useRef<HTMLElement>(null);
   const [scene, setScene, heroVisible] = useVisibleCycle(heroRef, 3, 6500, heroPaused || reduced);
   const [module, setModule, tourVisible] = useVisibleCycle(tourRef, moduleCount, 10000, tourPaused || reduced);
-  const accountHref = viewer.kind === "signed-in" ? "/dashboard" : "/login?mode=signup";
+  const accountHref = viewer.kind === "signed-in" ? "/dashboard" : "/signup";
   const accountLabel = viewer.kind === "signed-in" ? c.dashboard : c.account;
   const heroStopped = heroPaused || reduced;
   const tourStopped = tourPaused || reduced;

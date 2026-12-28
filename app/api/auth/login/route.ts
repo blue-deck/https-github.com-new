@@ -1,10 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
+import { isAuthServiceFailure } from "../../../lib/authSessionErrors";
 import { isEmailAddress } from "../../../lib/emailAddress";
 import { privateNextResponse as NextResponse } from "../../../lib/privateApiResponse";
 import { readLimitedJsonObjectDetailed } from "../../../lib/requestBodyServer";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
 import { isTrustedSameOriginMutation } from "../../../lib/requestOriginServer";
+import { noteFailure } from "../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 import { authenticateActiveBearer } from "../../../lib/activeBearerServer";
 import {
@@ -63,6 +65,7 @@ export async function POST(request: NextRequest) {
 
   const turnstileConfigured = isTurnstileConfigured();
   if (!turnstileConfigured && process.env.NODE_ENV === "production") {
+    noteFailure("login", "security_check_not_set_up");
     return loginError("service_unavailable", 503);
   }
   if (turnstileConfigured && !captchaToken) {
@@ -100,9 +103,15 @@ export async function POST(request: NextRequest) {
   }
   if (error) {
     const code = publicLoginErrorCode(error.code);
+    // Nobody should look for a mistake in their password when it was not read.
+    if (code === "invalid_credentials" && isAuthServiceFailure(error)) {
+      noteFailure("login", "no_answer", error);
+      return loginError("service_unavailable", 503);
+    }
     return loginError(code, code === "rate_limited" ? 429 : 400);
   }
   if (!data.session?.access_token || !data.session.refresh_token) {
+    noteFailure("login", "no_session");
     return loginError("service_unavailable", 503);
   }
 
@@ -112,7 +121,10 @@ export async function POST(request: NextRequest) {
     serviceClient,
   });
   if (!account.ok) {
-    console.error("[account-login]", { event: account.reason });
+    // The password was right. The other reasons are noted where they arise.
+    if (account.reason === "invalid_session") {
+      noteFailure("login", "session_refused", account.cause);
+    }
     return loginError("service_unavailable", 503);
   }
 

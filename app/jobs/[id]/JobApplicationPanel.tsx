@@ -62,7 +62,7 @@ const copy = {
   tr: {
     signIn: "Başvurmak için giriş yap",
     newHere: "BlueDeck’te yeni misiniz?",
-    signUp: "Mürettebat hesabı oluştur",
+    signUp: "Mürettebat hesabı aç",
     loadError: "Başvurunuz yüklenemedi.",
     retry: "Yeniden dene",
     how: "Kim başvuruyor",
@@ -177,7 +177,7 @@ export function JobApplicationPanel({
         <CardHint>
           {c.newHere}{" "}
           <a
-            href={`/login?mode=signup&role=crew&next=${page}`}
+            href={`/signup/crew?next=${page}`}
             className="bd-focus font-bold text-cyan-800 underline underline-offset-4"
           >
             {c.signUp}

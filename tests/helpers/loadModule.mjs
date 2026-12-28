@@ -12,11 +12,19 @@ const classNames = {
   default: new Proxy({}, { get: (_, name) => name }),
 };
 
+const unlessMocked = {
+  // Failures are written down in the database too; tests look at the log.
+  "app/lib/siteErrorStore.ts": { saveSiteError: async () => {} },
+  // Nobody has to wait for an answer that must not come too early.
+  "app/lib/evenAnswerTime.ts": { evenAnswerTime: (work) => work() },
+};
+
 /**
  * Loads an app module in Node the way the bundler would, following its own
  * imports. `mocks` replaces a package or a project path with a given object.
  */
-export function loadModule(path, mocks = {}) {
+export function loadModule(path, given = {}) {
+  const mocks = { ...unlessMocked, ...given };
   const cache = new Map();
 
   function load(file) {

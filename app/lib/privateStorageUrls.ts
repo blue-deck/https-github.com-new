@@ -1,14 +1,9 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-
-// Long enough to read a page or open a document without reloading it.
-const signedUrlLifetimeSeconds = 60 * 60;
-const signedUrlBatchSize = 100;
 const maxStorageReferenceLength = 4_096;
 const maxStoragePathLength = 1_024;
 const storageUrlPrefixes = [
-  { prefix: "/storage/v1/object/public/", isPublic: true },
-  { prefix: "/storage/v1/object/sign/", isPublic: false },
-  { prefix: "/storage/v1/object/authenticated/", isPublic: false },
+  "/storage/v1/object/public/",
+  "/storage/v1/object/sign/",
+  "/storage/v1/object/authenticated/",
 ];
 
 export type PrivateStorageReference = {
@@ -16,158 +11,18 @@ export type PrivateStorageReference = {
   defaultBucket: string;
   allowedBuckets: readonly string[];
   expectedPathOwner?: string;
-  passthroughPublicBuckets?: readonly string[];
 };
 
-export type ParsedPrivateStorageReference = {
-  bucket: string;
-  path: string;
-  usePublicUrl: boolean;
-};
-
-export async function resolvePrivateStorageUrls(
-  client: SupabaseClient,
-  references: readonly PrivateStorageReference[],
-  configuredSupabaseUrl: string,
-) {
-  const results = Array<string>(references.length).fill("");
-  const pendingByBucket = new Map<
-    string,
-    Map<string, { indexes: number[] }>
-  >();
-
-  references.forEach((reference, index) => {
-    const parsed = parsePrivateStorageReference(
-      reference,
-      configuredSupabaseUrl,
-    );
-    if (!parsed) return;
-
-    if (parsed.usePublicUrl) {
-      results[index] = client.storage
-        .from(parsed.bucket)
-        .getPublicUrl(parsed.path).data.publicUrl;
-      return;
-    }
-
-    const paths =
-      pendingByBucket.get(parsed.bucket) ||
-      new Map<string, { indexes: number[] }>();
-    const entry = paths.get(parsed.path) || { indexes: [] };
-    entry.indexes.push(index);
-    paths.set(parsed.path, entry);
-    pendingByBucket.set(parsed.bucket, paths);
-  });
-
-  await Promise.all(
-    Array.from(pendingByBucket.entries()).map(async ([bucket, pathEntries]) => {
-      const paths = Array.from(pathEntries.keys());
-      if (paths.length === 0) return;
-
-      for (let offset = 0; offset < paths.length; offset += signedUrlBatchSize) {
-        const batch = paths.slice(offset, offset + signedUrlBatchSize);
-
-        try {
-          const { data, error } = await client.storage
-            .from(bucket)
-            .createSignedUrls(batch, signedUrlLifetimeSeconds);
-
-          if (error || !data) continue;
-
-          data.forEach((signedReference) => {
-            if (!signedReference.path || !signedReference.signedUrl) return;
-            const entry = pathEntries.get(signedReference.path);
-            entry?.indexes.forEach((index) => {
-              results[index] = signedReference.signedUrl || "";
-            });
-          });
-        } catch {
-          // Keep the affected URL blank. Callers can still render the rest of
-          // the record without exposing a stale or unauthorized storage URL.
-        }
-      }
-    }),
-  );
-
-  return results;
-}
+export type StoredFile = { bucket: string; path: string };
 
 /**
- * Adds temporary links to the photos of every task and leaves what is stored
- * untouched, so a page can still tell which file it is about to replace.
+ * Which file a record means, by its path or by an old address of the storage;
+ * null when it is not one that this record may show.
  */
-export async function signChecklistTaskPhotoUrls<
-  T extends Record<string, unknown>,
->(
-  client: SupabaseClient,
-  checklists: readonly T[],
-  configuredSupabaseUrl: string,
-) {
-  const references: PrivateStorageReference[] = [];
-  const assignments: Array<(url: string) => void> = [];
-
-  const signedChecklists = checklists.map((checklist) => {
-    const yachtId = text(checklist.yacht_id);
-    const rawItems = Array.isArray(checklist.yacht_checklist_items)
-      ? checklist.yacht_checklist_items
-      : [];
-    const items = rawItems.map((rawItem) => {
-      if (!isPlainRecord(rawItem)) return rawItem;
-
-      const parsedNote = parseTaskNote(rawItem.note);
-      const notePhotos = isPlainRecord(parsedNote?.photos)
-        ? parsedNote.photos
-        : null;
-      const signedPhotos: Record<"before" | "after", string> = {
-        before: "",
-        after: "",
-      };
-
-      (["before", "after"] as const).forEach((type) => {
-        const value = firstNonEmptyString(
-          rawItem[`${type}_photo_url`],
-          parsedNote?.[`${type}_photo_url`],
-          notePhotos?.[type],
-        );
-        if (!value || !yachtId) return;
-
-        references.push({
-          value,
-          defaultBucket: "task-photos",
-          allowedBuckets: ["task-photos"],
-          expectedPathOwner: yachtId,
-        });
-        assignments.push((url) => {
-          signedPhotos[type] = url;
-        });
-      });
-
-      return {
-        ...rawItem,
-        __bluedeck_signed_photos: signedPhotos,
-      };
-    });
-
-    return {
-      ...checklist,
-      yacht_checklist_items: items,
-    };
-  });
-
-  const urls = await resolvePrivateStorageUrls(
-    client,
-    references,
-    configuredSupabaseUrl,
-  );
-  urls.forEach((url, index) => assignments[index]?.(url));
-
-  return signedChecklists;
-}
-
 export function parsePrivateStorageReference(
   reference: PrivateStorageReference,
   configuredSupabaseUrl: string,
-): ParsedPrivateStorageReference | null {
+): StoredFile | null {
   if (typeof reference.value !== "string") return null;
 
   const value = reference.value.trim();
@@ -175,7 +30,6 @@ export function parsePrivateStorageReference(
 
   let bucket = reference.defaultBucket;
   let path = value;
-  let isPublicUrl = false;
 
   try {
     const url = new URL(value);
@@ -190,20 +44,17 @@ export function parsePrivateStorageReference(
       return null;
     }
 
-    const storagePrefix = storageUrlPrefixes.find(({ prefix }) =>
-      url.pathname.startsWith(prefix),
+    const prefix = storageUrlPrefixes.find((start) =>
+      url.pathname.startsWith(start),
     );
-    if (!storagePrefix) return null;
+    if (!prefix) return null;
 
-    const storageReference = url.pathname.slice(storagePrefix.prefix.length);
+    const storageReference = url.pathname.slice(prefix.length);
     const bucketSeparator = storageReference.indexOf("/");
     if (bucketSeparator < 1) return null;
 
-    bucket = decodeStorageSegment(
-      storageReference.slice(0, bucketSeparator),
-    );
+    bucket = decodeStorageSegment(storageReference.slice(0, bucketSeparator));
     path = storageReference.slice(bucketSeparator + 1);
-    isPublicUrl = storagePrefix.isPublic;
   } catch {
     path = value.split(/[?#]/, 1)[0] || "";
     path = path.replace(new RegExp(`^/?${escapeRegExp(bucket)}/`), "");
@@ -231,29 +82,7 @@ export function parsePrivateStorageReference(
     return null;
   }
 
-  const usePublicUrl =
-    isPublicUrl &&
-    Boolean(reference.passthroughPublicBuckets?.includes(bucket));
-
-  return { bucket, path: decodedPath, usePublicUrl };
-}
-
-function firstNonEmptyString(...values: unknown[]) {
-  return values.find(
-    (value): value is string =>
-      typeof value === "string" && Boolean(value.trim()),
-  );
-}
-
-function parseTaskNote(value: unknown) {
-  if (isPlainRecord(value)) return value;
-  if (typeof value !== "string" || !value.trim()) return null;
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return isPlainRecord(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+  return { bucket, path: decodedPath };
 }
 
 function decodeStoragePath(value: string) {
@@ -278,18 +107,4 @@ function decodeStorageSegment(value: string) {
 
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(
-    value &&
-      typeof value === "object" &&
-      !Array.isArray(value) &&
-      (Object.getPrototypeOf(value) === Object.prototype ||
-        Object.getPrototypeOf(value) === null),
-  );
-}
-
-function text(value: unknown) {
-  return typeof value === "string" ? value.trim().toLowerCase() : "";
 }

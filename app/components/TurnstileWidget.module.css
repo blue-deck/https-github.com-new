@@ -1,0 +1,14 @@
+.check {
+  /* What is inside must not decide how wide the form gets. */
+  contain: inline-size;
+}
+.check > p {
+  margin-bottom: 8px;
+  color: var(--bluedeck-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.check[data-size="compact"] > div {
+  width: 150px;
+  margin-inline: auto;
+}

@@ -67,7 +67,7 @@ test("messages, blocks and reports are for members only", async () => {
     ["blocks/[blockId]", "DELETE", undefined, { blockId }],
     ["reports", "POST", { ...captain, reason: "spam" }],
     ["admin/reports", "GET"],
-    ["admin/reports/count", "GET"],
+    ["admin/overview", "GET"],
     [
       "admin/reports/[reportId]",
       "PATCH",
@@ -392,9 +392,19 @@ test("a report needs a reason and can block at the same time", async (t) => {
   );
   assert.deepEqual([half.status, half.code], [500, "not_blocked"]);
   assert.match(half.error, /report has arrived/);
-  assert.doesNotMatch(
-    JSON.stringify(log.mock.calls.map((call) => call.arguments)),
-    /Private database|11111111/,
+  // The log says what failed, not for whom.
+  assert.deepEqual(
+    log.mock.calls.map((call) => call.arguments),
+    [
+      [
+        "[members]",
+        {
+          event: "reported_but_not_blocked",
+          code: "40001",
+          message: "Private database details",
+        },
+      ],
+    ],
   );
 });
 
@@ -419,6 +429,7 @@ test("only an administrator reads and decides reports", async (t) => {
     list: "bluedeck_list_reports_for_admin",
     decide: "bluedeck_decide_report",
     count: "bluedeck_count_open_reports",
+    errors: "bluedeck_count_site_errors",
   };
   for (const [path, method, options, params] of [
     ["admin/reports", "GET"],
@@ -435,17 +446,12 @@ test("only an administrator reads and decides reports", async (t) => {
     })(method, options, params);
     assert.deepEqual([answer.status, answer.code], [403, "administrator_only"]);
   }
-  // The number says nothing about the person who asks, so the route checks.
-  const curious = await open("admin/reports/count", {
-    [names.count]: found(4),
-  })("GET");
+  // The numbers say nothing about the person who asks, so the route checks.
+  const numbers = { [names.count]: found(4), [names.errors]: found(2) };
+  const curious = await open("admin/overview", numbers)("GET");
   assert.deepEqual([curious.status, curious.calls], [403, []]);
-  const count = await open(
-    "admin/reports/count",
-    { [names.count]: found(4) },
-    administrator,
-  )("GET");
-  assert.equal(count.count, 4);
+  const overview = await open("admin/overview", numbers, administrator)("GET");
+  assert.deepEqual([overview.reports, overview.siteErrors], [4, 2]);
 
   const list = open("admin/reports", {
     [names.list]: found(Array.from({ length: 101 }, (_, id) => ({ id }))),

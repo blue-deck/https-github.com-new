@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { isInstalledApp, isIPhoneOrIPad } from "./deviceKind";
 import type { Language } from "./i18n";
 import { readLanguage } from "./languageStore";
 import { memberApi } from "./memberApi";
@@ -115,13 +116,9 @@ function findObstacle(): "blocked" | "needs-install" | "unsupported" | null {
     !("PushManager" in window) ||
     !("Notification" in window)
   ) {
-    const apple =
-      /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      // An iPad says that it is a Mac.
-      (navigator.userAgent.includes("Macintosh") &&
-        navigator.maxTouchPoints > 1);
-    const installed = window.matchMedia("(display-mode: standalone)").matches;
-    return apple && !installed ? "needs-install" : "unsupported";
+    return isIPhoneOrIPad() && !isInstalledApp()
+      ? "needs-install"
+      : "unsupported";
   }
   return Notification.permission === "denied" ? "blocked" : null;
 }

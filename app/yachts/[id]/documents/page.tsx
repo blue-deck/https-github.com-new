@@ -10,10 +10,7 @@ import { Card, Row, Rows } from "../../../components/ui/Card";
 import { SearchInput } from "../../../components/ui/Form";
 import { Page, PageHeader, Stack } from "../../../components/ui/Page";
 import { EmptyState, Loading } from "../../../components/ui/State";
-import {
-  expiryState,
-  sortByExpiry,
-} from "../../../lib/expiryAlerts";
+import { expiryState, sortByExpiry } from "../../../lib/expiryAlerts";
 import { refreshMemberData, useMemberData } from "../../../lib/memberApi";
 import { searchText } from "../../../lib/searchText";
 import {
@@ -64,10 +61,11 @@ export default function DocumentsPage() {
   const yachtId = String(useParams()?.id || "");
   const { language } = useLanguage();
   const c = copy[language];
-  const { data, error, reload } = useMemberData<YachtDocuments>(
+  const { data, error, reload, change } = useMemberData<YachtDocuments>(
     `/api/yachts/${yachtId}/documents`,
   );
-  const [open, setOpen] = useState<YachtDocument | "new" | null>(null);
+  /** The document whose window is open, or a new one. */
+  const [openId, setOpenId] = useState<string | "new" | null>(null);
   const [query, setQuery] = useState("");
 
   if (!data) {
@@ -88,8 +86,22 @@ export default function DocumentsPage() {
     );
   }
 
+  /** Shows it at once, also when the list cannot be loaded again just now. */
+  function changeOpened(
+    update: (document: YachtDocument) => YachtDocument | null,
+  ) {
+    change((current) => ({
+      ...current,
+      documents: current.documents.flatMap((document) =>
+        document.id === openId ? update(document) || [] : document,
+      ),
+    }));
+    refreshMemberData(`/api/yachts/${yachtId}`);
+  }
+
+  const opened = data.documents.find(({ id }) => id === openId) || null;
   const addButton = (
-    <Button tone="primary" icon={Plus} onClick={() => setOpen("new")}>
+    <Button tone="primary" icon={Plus} onClick={() => setOpenId("new")}>
       {c.add}
     </Button>
   );
@@ -130,7 +142,7 @@ export default function DocumentsPage() {
                       .filter(Boolean)
                       .join(" · ")}
                     trailing={<ExpiryPill date={document.expiryDate} />}
-                    onClick={() => setOpen(document)}
+                    onClick={() => setOpenId(document.id)}
                   />
                 ))}
               </Rows>
@@ -144,12 +156,15 @@ export default function DocumentsPage() {
           {c.emptyText}
         </EmptyState>
       )}
-      {open ? (
+      {opened || openId === "new" ? (
         <DocumentDialog
           yachtId={yachtId}
-          document={open === "new" ? null : open}
-          onClose={() => setOpen(null)}
-          onChanged={() => refreshMemberData(`/api/yachts/${yachtId}`)}
+          document={opened}
+          onClose={() => setOpenId(null)}
+          onChanged={(details) =>
+            changeOpened((document) => ({ ...document, ...details }))
+          }
+          onRemoved={() => changeOpened(() => null)}
         />
       ) : null}
     </Page>

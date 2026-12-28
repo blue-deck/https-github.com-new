@@ -14,11 +14,11 @@ export async function GET(request: NextRequest) {
     if (limited) return limited;
     const result = await clients.serviceClient.from("blog_posts").select(blogSelect)
       .order("updated_at", { ascending: false }).limit(1000).abortSignal(AbortSignal.timeout(8_000)).retry(false);
-    if (result.error || !Array.isArray(result.data)) return blogFailure("Blog articles could not be loaded.", 503);
+    if (result.error || !Array.isArray(result.data)) return blogFailure("Blog articles could not be loaded.", 503, result.error || "The stored article is not valid.");
     const posts = result.data.map((row) => blogPostFromRow(row));
-    if (posts.some((post) => !post)) return blogFailure("Blog articles could not be loaded.", 503);
+    if (posts.some((post) => !post)) return blogFailure("Blog articles could not be loaded.", 503, "The stored article is not valid.");
     return NextResponse.json({ ok: true, posts });
-  } catch { return blogFailure("Blog management is temporarily unavailable.", 503); }
+  } catch (error) { return blogFailure("Blog management is temporarily unavailable.", 503, error); }
 }
 export async function POST(request: NextRequest) {
   if (!isTrustedSameOriginMutation(request)) return blogFailure("This request is not allowed.", 403);
@@ -36,9 +36,9 @@ export async function POST(request: NextRequest) {
       draft: valid.document, created_by: clients.adminUser.id, updated_by: clients.adminUser.id })
       .select(blogSelect).abortSignal(AbortSignal.timeout(8_000)).retry(false).single();
     if (result.error?.code === "23505") return blogFailure("This URL slug is already in use. Choose another.", 409);
-    if (result.error) return blogFailure("The draft could not be created.", 503);
+    if (result.error) return blogFailure("The draft could not be created.", 503, result.error);
     const post = blogPostFromRow(result.data);
-    if (!post) return blogFailure("The saved draft could not be loaded.", 503);
+    if (!post) return blogFailure("The saved draft could not be loaded.", 503, "The stored article is not valid.");
     return NextResponse.json({ ok: true, post }, { status: 201 });
-  } catch { return blogFailure("Blog management is temporarily unavailable.", 503); }
+  } catch (error) { return blogFailure("Blog management is temporarily unavailable.", 503, error); }
 }

@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { isEmailAddress } from "../../../lib/emailAddress";
+import { evenAnswerTime } from "../../../lib/evenAnswerTime";
 import { absoluteSiteUrl } from "../../../lib/site";
 import { consumeRequestRateLimit } from "../../../lib/requestRateLimitServer";
 import { readLimitedJsonObject } from "../../../lib/requestBodyServer";
 import { isTrustedSameOriginMutation } from "../../../lib/requestOriginServer";
+import { noteFailure } from "../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 import { createPasswordRecoveryState } from "../../../lib/passwordRecoveryStateServer";
 import {
@@ -74,6 +76,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!turnstileConfigured && process.env.NODE_ENV === "production") {
+    noteFailure("password-recovery", "security_check_not_set_up");
     return forgotPasswordError("service_unavailable", 503);
   }
   if (turnstileConfigured && !captchaToken) {
@@ -89,6 +92,7 @@ export async function POST(request: NextRequest) {
 
   const recovery = createPasswordRecoveryState(email);
   if (!recovery) {
+    noteFailure("password-recovery", "secret_not_set_up");
     return forgotPasswordError("service_unavailable", 503);
   }
 
@@ -97,92 +101,99 @@ export async function POST(request: NextRequest) {
     supabaseServiceRoleKey,
     { auth: { persistSession: false, autoRefreshToken: false } },
   );
-  const { data: issued, error: issueError } = await adminSupabase.rpc(
-    "bluedeck_issue_password_recovery_transaction",
-    {
-      p_state_digest: recovery.stateDigest,
-      p_email_digest: recovery.emailDigest,
-      p_expires_at: recovery.expiresAt,
-    },
-  );
-  if (issueError || issued !== true) {
-    console.error("BlueDeck password recovery transaction issue failed", {
-      code: issueError?.code || "transaction_not_issued",
-    });
-    return forgotPasswordError("service_unavailable", 503);
-  }
-
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: absoluteSiteUrl(
-      `/reset-password?state=${encodeURIComponent(recovery.state)}`,
-    ),
-    captchaToken,
-  });
-
-  if (error) {
-    console.error("BlueDeck password reset request failed", error.message);
-    // A 4xx response definitively rejects the request. Network and 5xx
-    // responses are ambiguous: the provider may already have sent the email,
-    // so keep the issuing transaction for link-possession activation.
-    if (
-      typeof error.status === "number" &&
-      error.status >= 400 &&
-      error.status < 500
-    ) {
-      await adminSupabase.rpc("bluedeck_cancel_password_recovery_transaction", {
+  return evenAnswerTime(async () => {
+    const { data: issued, error: issueError } = await adminSupabase.rpc(
+      "bluedeck_issue_password_recovery_transaction",
+      {
         p_state_digest: recovery.stateDigest,
         p_email_digest: recovery.emailDigest,
-      });
-    }
-    if (error.code === "captcha_failed") {
-      return forgotPasswordError("captcha_failed", 400);
-    }
-    if (typeof error.status === "number" && error.status >= 500) {
+        p_expires_at: recovery.expiresAt,
+      },
+    );
+    if (issueError || issued !== true) {
+      noteFailure("password-recovery", "not_begun", issueError);
       return forgotPasswordError("service_unavailable", 503);
     }
-    return NextResponse.json({ ok: true });
-  }
 
-  let activation = await adminSupabase.rpc(
-    "bluedeck_activate_password_recovery_transaction",
-    {
-      p_state_digest: recovery.stateDigest,
-      p_email_digest: recovery.emailDigest,
-    },
-  );
-  let activationSucceeded = !activation.error && activation.data === true;
-  if (!activationSucceeded) {
-    // The RPC is idempotent, so one retry safely covers an ambiguous network
-    // outcome without ever invalidating the previously working email link.
-    activation = await adminSupabase.rpc(
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: absoluteSiteUrl(
+        `/reset-password?state=${encodeURIComponent(recovery.state)}`,
+      ),
+      captchaToken,
+    });
+
+    if (error) {
+      if (!expectedRefusals.has(error.code)) {
+        noteFailure("password-recovery", "mail_not_requested", error);
+      }
+      // A 4xx response definitively rejects the request. Network and 5xx
+      // responses are ambiguous: the provider may already have sent the email,
+      // so keep the issuing transaction for link-possession activation.
+      if (
+        typeof error.status === "number" &&
+        error.status >= 400 &&
+        error.status < 500
+      ) {
+        await adminSupabase.rpc("bluedeck_cancel_password_recovery_transaction", {
+          p_state_digest: recovery.stateDigest,
+          p_email_digest: recovery.emailDigest,
+        });
+      }
+      if (error.code === "captcha_failed") {
+        return forgotPasswordError("captcha_failed", 400);
+      }
+      if (typeof error.status === "number" && error.status >= 500) {
+        return forgotPasswordError("service_unavailable", 503);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    let activation = await adminSupabase.rpc(
       "bluedeck_activate_password_recovery_transaction",
       {
         p_state_digest: recovery.stateDigest,
         p_email_digest: recovery.emailDigest,
       },
     );
-    activationSucceeded = !activation.error && activation.data === true;
-  }
-  if (!activationSucceeded) {
-    const { data: pending, error: pendingError } = await adminSupabase.rpc(
-      "bluedeck_password_recovery_state_is_pending",
-      { p_state_digest: recovery.stateDigest },
-    );
-    if (!pendingError && pending === true) {
-      activationSucceeded = true;
+    let activationSucceeded = !activation.error && activation.data === true;
+    if (!activationSucceeded) {
+      // The RPC is idempotent, so one retry safely covers an ambiguous network
+      // outcome without ever invalidating the previously working email link.
+      activation = await adminSupabase.rpc(
+        "bluedeck_activate_password_recovery_transaction",
+        {
+          p_state_digest: recovery.stateDigest,
+          p_email_digest: recovery.emailDigest,
+        },
+      );
+      activationSucceeded = !activation.error && activation.data === true;
     }
-  }
-  if (!activationSucceeded) {
-    console.error("BlueDeck password recovery activation failed", {
-      code: activation.error?.code || "transaction_not_activated",
-    });
-    // Do not invalidate a possibly delivered email after an ambiguous database
-    // response. The callback can idempotently activate this exact state.
-    return NextResponse.json({ ok: true });
-  }
+    if (!activationSucceeded) {
+      const { data: pending, error: pendingError } = await adminSupabase.rpc(
+        "bluedeck_password_recovery_state_is_pending",
+        { p_state_digest: recovery.stateDigest },
+      );
+      if (!pendingError && pending === true) {
+        activationSucceeded = true;
+      }
+    }
+    if (!activationSucceeded) {
+      noteFailure("password-recovery", "not_activated", activation.error);
+      // Do not invalidate a possibly delivered email after an ambiguous database
+      // response. The callback can idempotently activate this exact state.
+      return NextResponse.json({ ok: true });
+    }
 
-  return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true });
+  });
 }
+
+// Somebody asked too often, or the security check had run out.
+const expectedRefusals = new Set<string | undefined>([
+  "captcha_failed",
+  "over_email_send_rate_limit",
+  "over_request_rate_limit",
+]);
 
 type ForgotPasswordRequestBody = {
   email?: string;

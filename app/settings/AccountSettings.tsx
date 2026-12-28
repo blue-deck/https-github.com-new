@@ -21,7 +21,6 @@ import { Page, PageHeader, Stack } from "../components/ui/Page";
 import { ErrorState, Loading } from "../components/ui/State";
 import type { AccountSettings as Account } from "../lib/accountSettings";
 import { accountType } from "../lib/accountTypes";
-import { notify } from "../lib/feedback";
 import { languages, translatePhrase } from "../lib/i18n";
 import { canUseCrewWorkspace } from "../lib/marketplaceCapabilities";
 import { memberApiMessage, useMemberData } from "../lib/memberApi";
@@ -56,7 +55,6 @@ const copy = {
     data: "Your data",
     copy: "Download my data",
     copyText: "Everything BlueDeck holds about you, in one file",
-    copySaved: "Your file is being downloaded.",
     remove: "Delete my account",
     removeText: "Your account and your data are deleted for good",
     help: "Help",
@@ -83,7 +81,6 @@ const copy = {
     data: "Verileriniz",
     copy: "Verilerimi indir",
     copyText: "BlueDeck’in sizinle ilgili tuttuğu her şey tek dosyada",
-    copySaved: "Dosyanız indiriliyor.",
     remove: "Hesabımı sil",
     removeText: "Hesabınız ve verileriniz kalıcı olarak silinir",
     help: "Yardım",
@@ -96,7 +93,7 @@ const copy = {
 export function AccountSettings() {
   const { language, setLanguage } = useLanguage();
   const c = copy[language];
-  const { data, error, loading, reload } =
+  const { data, error, loading, old, reload, change } =
     useMemberData<Account>("/api/account");
   const [open, setOpen] = useState<
     "name" | "email" | "type" | "password" | "blocked" | "copy" | "delete"
@@ -110,7 +107,8 @@ export function AccountSettings() {
   }
 
   /** The new state for this page, and for everything that reads the session. */
-  function changed() {
+  function changed(part: Partial<Account> = {}) {
+    change((current) => ({ ...current, ...part }));
     void reload();
     void supabase.auth.refreshSession();
   }
@@ -155,7 +153,9 @@ export function AccountSettings() {
                           type.toLocaleLowerCase(language)),
                   )
                   .join(" · ")}
-                onClick={() => setOpen("type")}
+                // Type and position are changed together, so both have to be
+                // the ones of today.
+                onClick={old ? undefined : () => setOpen("type")}
               />
             </Rows>
           </Card>
@@ -264,10 +264,8 @@ export function AccountSettings() {
         <AccountCopyDialog
           state={accountCopy.state}
           onStart={() => void accountCopy.start()}
-          onSave={() => {
-            accountCopy.save();
-            notify.success(c.copySaved);
-            close();
+          onSave={async () => {
+            if (await accountCopy.save()) close();
           }}
           onClose={close}
         />

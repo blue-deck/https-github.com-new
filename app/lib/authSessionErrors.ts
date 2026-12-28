@@ -20,6 +20,18 @@ export function isExpiredAuthSession(error: unknown) {
 }
 
 /**
+ * The sign-in service sends an address one mail a minute at most. This is what
+ * it says when somebody asks again before that: the mail is on its way. The
+ * same code also stands for its limit of mails in an hour.
+ */
+export function isMailJustSent(error: { code?: string; message: string }) {
+  return (
+    error.code === "over_email_send_rate_limit" &&
+    /only request this after/i.test(error.message)
+  );
+}
+
+/**
  * True when the sign-in service gave no real answer. Only an answer can end a
  * session: after an outage nobody should have to sign in again.
  */

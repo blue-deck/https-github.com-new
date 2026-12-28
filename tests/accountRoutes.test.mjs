@@ -8,6 +8,7 @@ import {
 } from "./helpers/loadModule.mjs";
 
 const member = "11111111-1111-4111-8111-111111111111";
+const stranger = "22222222-2222-4222-8222-222222222222";
 const noTies = {
   yachts: 0,
   openJobPosts: 0,
@@ -55,6 +56,8 @@ test("nobody reaches an account without being signed in", async () => {
     ["", "PATCH"],
     ["/type", "POST"],
     ["/email", "POST"],
+    ["/photo", "PUT"],
+    ["/photo", "DELETE"],
   ]) {
     const api = route(path);
     const body = method === "GET" ? undefined : { name: "Elif Kaya" };
@@ -63,10 +66,14 @@ test("nobody reaches an account without being signed in", async () => {
   }
 });
 
+const profile = "40000000-0000-4000-8000-000000000001";
 const opened = (change) => ({
   bluedeck_open_account: found({
     role: "crew",
     position: "Deckhand",
+    name: "Elif Kaya",
+    photo: `${member}/dashboard-1.jpg`,
+    profileId: profile,
     crewId: "3A77719F",
     canPublishJobs: false,
     profileHidden: false,
@@ -86,9 +93,16 @@ const abilities = async (answers, account) => {
   return response.json();
 };
 
+/** A private address of a stored photo that works for a while. */
+const photoAddress = (path) => `https://signed.example/crew-portfolio/${path}`;
+
 test("an account may do what its type allows", async () => {
   assert.deepEqual(await abilities(opened()), {
     ok: true,
+    name: "Elif Kaya",
+    email: "member@example.invalid",
+    photo: photoAddress(`${member}/dashboard-1.jpg`),
+    isAdmin: false,
     role: "crew",
     position: "Deckhand",
     crewId: "3A77719F",
@@ -114,6 +128,70 @@ test("an account may do what its type allows", async () => {
     assert.equal(may.canApplyToJobs, false, role);
     assert.equal(may.canUseCrewWorkspace, false, role);
   }
+});
+
+test("every page knows whose account this is", async () => {
+  // From the early days: stored with the profile, and without a name.
+  const older = await abilities(
+    opened({ name: null, photo: `${profile}/portrait.jpg` }),
+  );
+  assert.equal(older.name, "");
+  assert.equal(older.photo, photoAddress(`${profile}/portrait.jpg`));
+
+  // Neither a missing photo nor somebody else's is shown.
+  for (const photo of [null, "", `${stranger}/portrait.jpg`, "../x.jpg"]) {
+    assert.equal((await abilities(opened({ photo }))).photo, "", photo);
+  }
+  const administrator = await abilities(opened(), {
+    app_metadata: { bluedeck_admin: true },
+  });
+  assert.equal(administrator.isAdmin, true);
+});
+
+const change = (api, path) =>
+  api.PUT(memberRequest("PUT", { userId: member, body: { path } }));
+
+test("a new photo takes the place of the one before", async () => {
+  const api = route("/photo", { bluedeck_change_own_photo: found(true) });
+  const path = `${member}/dashboard-2.jpg`;
+  const response = await change(api, path);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    photo: photoAddress(path),
+  });
+
+  const removed = await api.DELETE(memberRequest("DELETE", { userId: member }));
+  assert.equal(removed.status, 200);
+  assert.deepEqual(await removed.json(), { ok: true, photo: "" });
+  assert.deepEqual(
+    api.database.rpcs.map(({ args }) => args),
+    [
+      { p_user_id: member, p_path: path },
+      { p_user_id: member, p_path: "" },
+    ],
+  );
+});
+
+test("only a photo of the member's own is shown as theirs", async (t) => {
+  const api = route("/photo", { bluedeck_change_own_photo: found(true) });
+  for (const path of [undefined, "", 42, null, "x".repeat(1_025)]) {
+    await refusal(await change(api, path), 400, "invalid_photo");
+  }
+  assert.deepEqual(api.database.rpcs, []);
+
+  // The database looks where the photo is stored and whose it is.
+  const foreign = route("/photo", { bluedeck_change_own_photo: found(false) });
+  await refusal(
+    await change(foreign, `${stranger}/portrait.jpg`),
+    400,
+    "invalid_photo",
+  );
+  quiet(t);
+  const failing = route("/photo", {
+    bluedeck_change_own_photo: refused("57014"),
+  });
+  await refusal(await change(failing, `${member}/dashboard-2.jpg`), 500);
 });
 
 test("a member learns that the profile was taken down and that people are hidden", async () => {

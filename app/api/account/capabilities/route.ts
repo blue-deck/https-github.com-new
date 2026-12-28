@@ -1,4 +1,12 @@
-import { logAccountFailure, openAccount } from "../../../lib/accountServer";
+import type {
+  AccountCapabilities,
+  AccountPerson,
+} from "../../../lib/accountCapabilities";
+import {
+  logAccountFailure,
+  openAccount,
+  signOwnPhoto,
+} from "../../../lib/accountServer";
 import { isPlatformAdmin } from "../../../lib/employerAccess";
 import {
   canManageYachts,
@@ -12,16 +20,25 @@ import { privateNextResponse } from "../../../lib/privateApiResponse";
 
 export const dynamic = "force-dynamic";
 
-/** What the member's account may do. Every page asks this first. */
+/** Who the member is and what the account may do. Every page asks this. */
 export async function GET(request: Request) {
   const member = await authenticateMember(request);
   if ("response" in member) return member.response;
+  const { service, user } = member;
 
   try {
-    const account = await openAccount(member.service, member.user.id);
+    const account = await openAccount(service, user.id);
     const may = marketplaceCapabilitiesForRole(account.role);
+    const isAdmin = isPlatformAdmin(user.app_metadata);
     return privateNextResponse.json({
       ok: true,
+      name: account.name,
+      email: user.email || "",
+      photo: await signOwnPhoto(service, account.photo, [
+        account.profileId,
+        user.id,
+      ]),
+      isAdmin,
       role: account.role,
       position: account.position,
       crewId: account.crewId,
@@ -29,11 +46,10 @@ export async function GET(request: Request) {
       canPostJobs: account.canPublishJobs,
       canApplyToJobs: may.canApplyJobs,
       canUseCrewWorkspace: may.canUseCrewWorkspace,
-      canSeeCrewPersonalDetails:
-        account.canPublishJobs || isPlatformAdmin(member.user.app_metadata),
+      canSeeCrewPersonalDetails: account.canPublishJobs || isAdmin,
       profileHidden: account.profileHidden,
       blocksPeople: account.blocksPeople,
-    });
+    } satisfies AccountPerson & AccountCapabilities & { ok: true });
   } catch (error) {
     logAccountFailure("account_not_opened", error);
     return apiFailure("Your account role could not be verified.", 503);

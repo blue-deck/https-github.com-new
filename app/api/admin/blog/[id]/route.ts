@@ -25,7 +25,7 @@ export async function PATCH(request: NextRequest, context: Context) {
         !["save", "publish", "unpublish", "archive", "restore"].includes(String(body.action))) return blogFailure("Invalid blog update.", 400);
     const result = await clients.serviceClient.from("blog_posts").select(blogSelect).eq("id", id)
       .abortSignal(AbortSignal.timeout(8_000)).retry(false).maybeSingle();
-    if (result.error) return blogFailure("The article could not be loaded.", 503);
+    if (result.error) return blogFailure("The article could not be loaded.", 503, result.error);
     const current = blogPostFromRow(result.data);
     if (!current) return blogFailure("This article no longer exists.", 404);
     if (current.version !== body.version) return blogFailure("This article changed in another session. Reload before saving.", 409);
@@ -49,13 +49,13 @@ export async function PATCH(request: NextRequest, context: Context) {
     const saved = await clients.serviceClient.from("blog_posts").update(update).eq("id", id).eq("version", body.version)
       .select(blogSelect).abortSignal(AbortSignal.timeout(8_000)).retry(false).maybeSingle();
     if (saved.error?.code === "23505") return blogFailure("This URL slug is already in use. Choose another.", 409);
-    if (saved.error) return blogFailure("The article could not be saved.", 503);
+    if (saved.error) return blogFailure("The article could not be saved.", 503, saved.error);
     if (!saved.data) return blogFailure("This article changed in another session. Reload before saving.", 409);
     const post = blogPostFromRow(saved.data);
-    if (!post) return blogFailure("The saved article could not be loaded.", 503);
+    if (!post) return blogFailure("The saved article could not be loaded.", 503, "The stored article is not valid.");
     if (action !== "save") refreshBlogPages(post.draft.slug);
     return NextResponse.json({ ok: true, post });
-  } catch { return blogFailure("Blog management is temporarily unavailable.", 503); }
+  } catch (error) { return blogFailure("Blog management is temporarily unavailable.", 503, error); }
 }
 
 export async function DELETE(request: NextRequest, context: Context) {
@@ -72,9 +72,9 @@ export async function DELETE(request: NextRequest, context: Context) {
     // The condition is atomic: a concurrent publication can never be deleted.
     const result = await clients.serviceClient.from("blog_posts").delete().eq("id", id).eq("version", parsed.value.version)
       .neq("status", "published").select("id,slug").abortSignal(AbortSignal.timeout(8_000)).retry(false).maybeSingle();
-    if (result.error) return blogFailure("The article could not be deleted.", 503);
+    if (result.error) return blogFailure("The article could not be deleted.", 503, result.error);
     if (!result.data) return blogFailure("Unpublish this article first, or reload if it changed in another session.", 409);
     refreshBlogPages(result.data.slug);
     return NextResponse.json({ ok: true });
-  } catch { return blogFailure("Blog management is temporarily unavailable.", 503); }
+  } catch (error) { return blogFailure("Blog management is temporarily unavailable.", 503, error); }
 }

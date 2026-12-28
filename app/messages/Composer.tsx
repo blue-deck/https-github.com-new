@@ -57,7 +57,7 @@ export function Composer({
   }
 
   return (
-    <form className={styles.composer} onSubmit={submit}>
+    <form className={styles.composer} onSubmit={submit} data-bottom-bar>
       <div className={styles.field} data-text={text}>
         <textarea
           ref={fieldRef}

@@ -9,7 +9,8 @@ const moduleCache = new Map();
 const mocks = {
   "@supabase/supabase-js": `export function createClient(url,key,options){return globalThis.__yachtWorkspaceTest.client(key,options)}`,
   "./activeBearerServer": `export async function authenticateActiveBearer(){return globalThis.__yachtWorkspaceTest.auth}`,
-  "next/server": `export const NextResponse={json:(data,init)=>Response.json(data,init)}`,
+  "next/server": `export const NextResponse={json:(data,init)=>Response.json(data,init)};export const after=(work)=>work()`,
+  "./siteErrorStore": `export async function saveSiteError(){}`,
   "./requestRateLimitServer": `export function consumeRequestRateLimit(){return {allowed:true}}`,
   "./marketplaceEntitlementsServer": `export async function loadOrEnsureMarketplaceEntitlement(){return globalThis.__yachtWorkspaceTest.entitlement}`,
 };

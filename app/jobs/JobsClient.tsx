@@ -326,7 +326,7 @@ export function JobsClient({
             ? { href: "/profile", label: c.manageProfile }
             : { href: "/dashboard", label: c.openDashboard }
           : {
-              href: "/login?mode=signup&role=crew",
+              href: "/signup/crew",
               label: c.createProfile,
             };
 

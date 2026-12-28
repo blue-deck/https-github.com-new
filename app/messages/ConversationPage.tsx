@@ -24,7 +24,14 @@ import { Composer } from "./Composer";
 import { occasionAddress, occasionLabel, partnerName } from "./labels";
 import { MessageList } from "./MessageList";
 import styles from "./messages.module.css";
-import { draftOf, keepDraft, sendAgain, sendMessage, takeBack } from "./outbox";
+import {
+  draftOf,
+  forgetUnsent,
+  keepDraft,
+  sendAgain,
+  sendMessage,
+  takeBack,
+} from "./outbox";
 import { useConversation } from "./useConversation";
 
 const copy = {
@@ -130,7 +137,7 @@ export function ConversationPage({ id }: { id: string }) {
             }}
           />
         ) : (
-          <div className={styles.closed}>
+          <div className={styles.closed} data-bottom-bar>
             {conversation.state === "blocked" && conversation.blockId ? (
               <BlockedNote blockId={conversation.blockId}>
                 {c.blocked}
@@ -195,6 +202,7 @@ function Header({
     if (!confirmed) return;
     try {
       await memberApi(conversationAddress(id), { method: "DELETE" });
+      forgetUnsent(id);
       notify.success(c.removed);
       router.replace("/messages");
       refreshMemberData("/api/messages");

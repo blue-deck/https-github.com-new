@@ -1,12 +1,16 @@
-"use client";
+import type { MarketplaceAccountRole } from "./marketplaceCapabilities";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
-import {
-  isMarketplaceAccountRole,
-  type MarketplaceAccountRole,
-} from "./marketplaceCapabilities";
-import { supabase } from "./supabase";
+/** Whose account this is, for the menu and the dashboard. */
+export type AccountPerson = {
+  /** Empty when nobody has given a name yet. */
+  name: string;
+  email: string;
+  /** A private address that works for an hour; empty without a photo. */
+  photo: string;
+  isAdmin: boolean;
+};
 
+/** What the account may do. The server checks it again every time. */
 export type AccountCapabilities = {
   role: MarketplaceAccountRole;
   position: string;
@@ -23,51 +27,3 @@ export type AccountCapabilities = {
   /** True once this member blocked somebody. Being blocked is not told. */
   blocksPeople: boolean;
 };
-
-export async function loadAccountCapabilities(
-  client: SupabaseClient = supabase,
-): Promise<AccountCapabilities | null> {
-  const {
-    data: { session },
-  } = await client.auth.getSession();
-
-  if (!session?.access_token) return null;
-
-  const response = await fetch("/api/account/capabilities", {
-    headers: { Authorization: `Bearer ${session.access_token}` },
-    cache: "no-store",
-  });
-  const value: unknown = await response.json().catch(() => null);
-
-  if (!response.ok || !isAccountCapabilitiesResponse(value)) return null;
-
-  return {
-    role: value.role,
-    position: value.position,
-    crewId: typeof value.crewId === "string" ? value.crewId : "",
-    canManageYachts: value.canManageYachts,
-    canPostJobs: value.canPostJobs,
-    canApplyToJobs: value.canApplyToJobs,
-    canUseCrewWorkspace: value.canUseCrewWorkspace,
-    canSeeCrewPersonalDetails: value.canSeeCrewPersonalDetails === true,
-    profileHidden: value.profileHidden === true,
-    blocksPeople: value.blocksPeople === true,
-  };
-}
-
-function isAccountCapabilitiesResponse(
-  value: unknown,
-): value is AccountCapabilities & { ok: true } {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-
-  const candidate = value as Record<string, unknown>;
-  return (
-    candidate.ok === true &&
-    isMarketplaceAccountRole(candidate.role) &&
-    typeof candidate.position === "string" &&
-    typeof candidate.canManageYachts === "boolean" &&
-    typeof candidate.canPostJobs === "boolean" &&
-    typeof candidate.canApplyToJobs === "boolean" &&
-    typeof candidate.canUseCrewWorkspace === "boolean"
-  );
-}

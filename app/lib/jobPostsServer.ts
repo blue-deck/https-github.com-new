@@ -55,6 +55,7 @@ import {
   loadOrEnsureMarketplaceEntitlement,
   type MarketplaceEntitlement,
 } from "./marketplaceEntitlementsServer";
+import { noteFailure } from "./siteErrorsServer";
 import { getPosition } from "./yachtOperations";
 import { countryOptionFromCode } from "./countries";
 import { resolveSupabaseUrl } from "./supabaseConfig";
@@ -556,6 +557,9 @@ export async function loadJobPostingWorkspaceAuthority(
 
   const entitlement = entitlementResult.entitlement;
   if (!entitlement) {
+    logJobPostError("marketplace_entitlement_missing", undefined, {
+      actorUserId: userId,
+    });
     return {
       ok: false,
       error: "Your marketplace access could not be verified.",
@@ -893,11 +897,7 @@ export function logJobPostError(
   error?: unknown,
   context: Record<string, string | number | boolean | null | undefined> = {},
 ) {
-  console.error("[job-posts]", {
-    event,
-    ...context,
-    error: safeError(error),
-  });
+  noteFailure("job-posts", event, error, context);
 }
 
 function jobPostBaseFromRow(value: unknown) {
@@ -1400,16 +1400,4 @@ function optionalDatabaseTimestamp(
 function timestamp(value: unknown) {
   const result = cleanText(value);
   return result && !Number.isNaN(Date.parse(result)) ? result : "";
-}
-
-function safeError(error: unknown) {
-  if (!error) return undefined;
-  if (error instanceof Error) {
-    return { name: error.name, message: error.message };
-  }
-  if (!isRecord(error)) return { message: String(error) };
-  return {
-    code: cleanText(error.code) || undefined,
-    message: cleanText(error.message) || "Unknown server error",
-  };
 }

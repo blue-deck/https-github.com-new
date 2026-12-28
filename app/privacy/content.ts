@@ -33,6 +33,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Notifications: what we told you about and when, your notification settings, the job searches you want to hear about, and the push address of every device that gets notifications.",
           "Support: your name, email, subject and message when you write to us.",
           "Technical records: sign-in sessions, request times, limits based on IP address and service logs.",
+          "Fault reports: when something breaks, the kind of page, the technical message and the kind of browser, without your name, account or IP address. What could point to a person is removed before we store it.",
         ],
       },
       {
@@ -117,6 +118,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Notifications: after 90 days. The push address of a device: when you sign out there or switch notifications off, or after 180 days without use.",
           "Files that nothing uses any more, such as a photo you replaced: after two days.",
           "Password reset records: one day after use or expiry.",
+          "Fault reports: 30 days after the fault was last seen.",
         ],
       },
       {
@@ -159,7 +161,8 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "storage",
         title: "Cookies and browser storage",
         paragraphs: [
-          "BlueDeck keeps your sign-in session, your language, the time of your last activity and your choices for this device (staying signed in, notifications) in your browser, and uses a strictly necessary cookie while you reset your password. A small offline page is stored so the site can tell you when the connection is lost. There are no advertising or tracking cookies.",
+          "BlueDeck keeps your sign-in session, your language, the time of your last activity and your choices for this device (staying signed in, notifications) in your browser, and uses a strictly necessary cookie while you reset your password. There are no advertising or tracking cookies.",
+          "On your phone, in the installed app and on a computer where you stay signed in, BlueDeck also keeps a copy of the pages you opened last and what they showed, so that you can read them without a connection. Messages that could not be sent yet wait there as well. The copies stay on your device and are not used for longer than 30 days. All of this is deleted when you sign out. On a shared computer nothing of this is kept.",
         ],
       },
       {
@@ -201,6 +204,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Bildirimler: size neyi ne zaman haber verdiğimiz, bildirim ayarlarınız, haber almak istediğiniz iş aramaları ve bildirim alan her cihazın bildirim adresi.",
           "Destek: bize yazdığınızda adınız, e-postanız, konu ve mesajınız.",
           "Teknik kayıtlar: oturumlar, istek zamanları, IP adresine dayalı sınırlar ve hizmet kayıtları.",
+          "Hata kayıtları: bir şey bozulduğunda sayfanın türü, teknik mesaj ve tarayıcı türü; adınız, hesabınız ve IP adresiniz olmadan. Kişiyi gösterebilecek bilgileri kaydetmeden önce çıkarırız.",
         ],
       },
       {
@@ -285,6 +289,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Bildirimler: 90 gün sonra. Bir cihazın bildirim adresi: o cihazda çıkış yaptığınızda veya bildirimleri kapattığınızda, kullanılmıyorsa 180 gün sonra.",
           "Artık hiçbir yerde kullanılmayan dosyalar, örneğin değiştirdiğiniz bir fotoğraf: iki gün sonra.",
           "Şifre yenileme kayıtları: kullanıldıktan veya süresi dolduktan bir gün sonra.",
+          "Hata kayıtları: hatanın son görülmesinden 30 gün sonra.",
         ],
       },
       {
@@ -327,7 +332,8 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         id: "storage",
         title: "Çerezler ve tarayıcı kayıtları",
         paragraphs: [
-          "BlueDeck oturumunuzu, dilinizi, son işlem zamanınızı ve bu cihazla ilgili tercihlerinizi (oturumun açık kalması, bildirimler) tarayıcınızda tutar. Şifrenizi yenilerken yalnızca bu iş için gerekli bir çerez kullanır. Bağlantı kesildiğinde sizi bilgilendirebilmek için küçük bir çevrimdışı sayfa saklanır. Reklam veya takip çerezi yoktur.",
+          "BlueDeck oturumunuzu, dilinizi, son işlem zamanınızı ve bu cihazla ilgili tercihlerinizi (oturumun açık kalması, bildirimler) tarayıcınızda tutar. Şifrenizi yenilerken yalnızca bu iş için gerekli bir çerez kullanır. Reklam veya takip çerezi yoktur.",
+          "Telefonunuzda, yüklü uygulamada ve oturumunuzun açık kaldığı bilgisayarda, son açtığınız sayfaların ve gösterdiklerinin bir kopyası da saklanır. Böylece bunları bağlantı olmadan da okuyabilirsiniz. Henüz gönderilemeyen mesajlarınız da orada bekler. Kopyalar cihazınızdan çıkmaz ve 30 günden uzun kullanılmaz. Çıkış yaptığınızda bunların hepsi silinir. Ortak bir bilgisayarda hiçbiri saklanmaz.",
         ],
       },
       {

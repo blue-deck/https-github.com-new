@@ -27,7 +27,7 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
         id: "without-login",
         title: "If you cannot log in",
         paragraphs: [
-          "Set a new password with “Forgot password?” on the login page.",
+          "Set a new password with “Forgot your password?” on the login page.",
           "If that does not work, write to info@bluedeck.app from the e-mail address of your account and ask us to delete it. We do so within 30 days.",
         ],
       },
@@ -82,7 +82,7 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
         id: "without-login",
         title: "Giriş yapamıyorsanız",
         paragraphs: [
-          "Giriş sayfasındaki “Şifremi unuttum” bağlantısıyla yeni bir şifre belirleyin.",
+          "Giriş sayfasındaki “Şifrenizi unuttunuz mu?” bağlantısıyla yeni bir şifre belirleyin.",
           "Bu da olmazsa hesabınızın e-posta adresinden info@bluedeck.app adresine yazıp silinmesini isteyin. Hesabı en geç 30 gün içinde sileriz.",
         ],
       },
