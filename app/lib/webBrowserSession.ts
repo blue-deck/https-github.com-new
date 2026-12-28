@@ -1,5 +1,5 @@
 import { clearLegacySensitiveClientStorage } from "./clientStorageSecurity";
-import { clearShownNews, showNewsCount } from "./deviceNews";
+import { endDeviceNews } from "./deviceNews";
 import { forgetOwnDevice } from "./ownDevice";
 import {
   readPersistedSupabaseBrowserSession,
@@ -95,12 +95,12 @@ export async function endWebBrowserSession(
   }
   clearLegacySensitiveClientStorage();
   forgetOwnDevice();
-  // Nothing about this person stays on the screen of the device.
-  showNewsCount(0);
-  void clearShownNews();
-  return await terminatePersistedSupabaseBrowserSession(
+  const quiet = endDeviceNews();
+  const ended = await terminatePersistedSupabaseBrowserSession(
     accessToken,
     refreshToken,
     sessionId,
   );
+  await quiet;
+  return ended;
 }

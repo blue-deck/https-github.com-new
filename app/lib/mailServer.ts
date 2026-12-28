@@ -102,26 +102,47 @@ export function invitationMail(
   language: Language,
 ): Pick<Mail, "subject" | "html" | "text"> {
   const c = copy[language];
-  const { name, yacht, position, link } = invitation;
+  const { position, link } = invitation;
   const line = {
-    title: c.invited(name || "BlueDeck", yacht),
+    title: c.invited(
+      harmlessName(invitation.name) || "BlueDeck",
+      harmlessName(invitation.yacht),
+    ),
     body: [position && c.position(positionLabel(position, language)), c.about]
       .filter(Boolean)
       .join(" "),
     link,
   };
   return {
-    subject: line.title,
+    subject: c.invitation,
     text: [line.title, line.body, absoluteSiteUrl(link), c.unexpected].join(
       "\n\n",
     ),
     html: page(
       language,
-      line.title,
+      c.invitation,
       block(line, c.see),
       escapeHtml(c.unexpected),
     ),
   };
+}
+
+/**
+ * Whoever invites has written these names, and a stranger reads them. They
+ * must not turn into a link, nor into a message of their own.
+ */
+function harmlessName(name: string) {
+  const letters = [
+    ...name
+      .replace(/:\/\/|[@\u0000-\u001f\u007f]/g, " ")
+      // Mail programs make a link of "evil.example", not of "evil. example".
+      .replace(/\.(?=[\p{L}\d])/gu, ". ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  ];
+  return letters.length > 60
+    ? `${letters.slice(0, 59).join("").trim()}…`
+    : letters.join("");
 }
 
 const copy = {
@@ -131,6 +152,7 @@ const copy = {
     see: "See the invitation",
     why: "You get this e-mail because something waits for you on BlueDeck.",
     change: "Change which e-mails you get",
+    invitation: "You are invited to join a yacht on BlueDeck",
     invited: (name: string, yacht: string) =>
       `${name} invites you to join ${yacht}`,
     position: (position: string) => `Position: ${position}.`,
@@ -145,6 +167,7 @@ const copy = {
     see: "Daveti gör",
     why: "Bu e-postayı BlueDeck'te sizi bekleyen bir gelişme olduğu için aldınız.",
     change: "Hangi e-postaları alacağınızı değiştirin",
+    invitation: "BlueDeck'te bir yatın mürettebatına davet edildiniz",
     invited: (name: string, yacht: string) =>
       `${name} sizi mürettebatına davet ediyor: ${yacht}`,
     position: (position: string) => `Pozisyon: ${position}.`,

@@ -1,7 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLanguage } from "../../components/LanguageProvider";
 import { Button, ButtonLink } from "../../components/ui/Button";
 import { Card, CardBody, CardHint, Row, Rows } from "../../components/ui/Card";
@@ -103,20 +103,25 @@ export function NotificationSettingsPage() {
   const appliesForJobs =
     useAccountAccess().capabilities?.canApplyToJobs === true;
 
+  // One after the other: every change says how all of them stand now.
+  const saving = useRef(Promise.resolve());
+
   /** Shows the change at once and takes it back if it could not be saved. */
-  async function save(
+  function save(
     settings: Partial<Pick<NotificationSettings, "topicsOff" | "byEmail">>,
   ) {
     change((current) => ({ ...current, ...settings }));
-    try {
-      await memberApi(notificationSettingsAddress, {
-        method: "PATCH",
-        body: settings,
+    saving.current = saving.current
+      .then(() =>
+        memberApi<void>(notificationSettingsAddress, {
+          method: "PATCH",
+          body: settings,
+        }),
+      )
+      .catch((problem) => {
+        notify.error(translatePhrase(memberApiMessage(problem), language));
+        void reload();
       });
-    } catch (problem) {
-      notify.error(translatePhrase(memberApiMessage(problem), language));
-      void reload();
-    }
   }
 
   return (
@@ -136,7 +141,7 @@ export function NotificationSettingsPage() {
                     label={c.email}
                     hint={c.emailText}
                     checked={data.byEmail}
-                    onChange={(byEmail) => void save({ byEmail })}
+                    onChange={(byEmail) => save({ byEmail })}
                   />
                 ) : null}
               </Fields>
@@ -153,7 +158,7 @@ export function NotificationSettingsPage() {
                     hint={c.topics[topic][1]}
                     checked={!data.topicsOff.includes(topic)}
                     onChange={(on) =>
-                      void save({
+                      save({
                         topicsOff: on
                           ? data.topicsOff.filter((other) => other !== topic)
                           : [...data.topicsOff, topic],

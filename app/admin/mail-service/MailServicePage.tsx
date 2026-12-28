@@ -22,6 +22,7 @@ import { confirmAction, notify } from "../../lib/feedback";
 import { translatePhrase } from "../../lib/i18n";
 import {
   memberApi,
+  MemberApiError,
   memberApiMessage,
   useMemberData,
 } from "../../lib/memberApi";
@@ -182,8 +183,12 @@ function KeyForm({ onSaved }: { onSaved: () => void }) {
       notify.success(c.saved);
       onSaved();
     } catch (failure) {
-      const text = translatePhrase(memberApiMessage(failure), language);
-      setProblem(`${text} ${c.addresses}`);
+      const text = memberApiMessage(failure);
+      setProblem(
+        failure instanceof MemberApiError && failure.code === "mail_refused"
+          ? `${c.answer} “${text}” ${c.addresses}`
+          : translatePhrase(text, language),
+      );
       setSaving(false);
     }
   }

@@ -71,9 +71,6 @@ export function Notifications() {
   );
   const [older, setOlder] = useState<NotificationList>();
   const [loadingOlder, setLoadingOlder] = useState(false);
-  const newest = data?.notifications[0];
-  useSeen(newest?.id || 0, data?.notifications.some(isNew) || false);
-
   const recent = data?.notifications || [];
   const oldest = recent[recent.length - 1]?.id || 0;
   const all = [
@@ -82,19 +79,27 @@ export function Notifications() {
   ];
   const more = older ? older.more : data?.more;
 
+  // What was new when it came onto the page stays marked while it is open.
+  const [marked, setMarked] = useState<readonly number[]>([]);
+  const unseen = all.filter(({ id, read }) => !read && !marked.includes(id));
+  if (unseen.length) setMarked([...marked, ...unseen.map(({ id }) => id)]);
+
+  // An entry further down may be unread as well.
+  const hasNews =
+    all.some(({ read }) => !read) || Boolean(unread?.notifications);
+  useSeen(recent[0]?.id || 0, hasNews);
+
   async function loadOlder() {
     setLoadingOlder(true);
     try {
       const next = await memberApi<NotificationList>(
         `${notificationsAddress}?before=${all[all.length - 1].id}`,
       );
-      setOlder((current) => ({
-        notifications: [
-          ...(current?.notifications || []),
-          ...next.notifications,
-        ],
+      // The recent ones as well: new entries push them out of the first page.
+      setOlder({
+        notifications: [...all, ...next.notifications],
         more: next.more,
-      }));
+      });
     } catch (problem) {
       notify.error(translatePhrase(memberApiMessage(problem), language));
     } finally {
@@ -148,6 +153,7 @@ export function Notifications() {
                     <NotificationRow
                       key={entry.id}
                       entry={entry}
+                      isNew={marked.includes(entry.id)}
                       language={language}
                     />
                   ))}
@@ -177,9 +183,11 @@ export function Notifications() {
 
 function NotificationRow({
   entry,
+  isNew,
   language,
 }: {
   entry: NotificationEntry;
+  isNew: boolean;
   language: Language;
 }) {
   const { title, body } = notificationText(entry.kind, entry.facts, language);
@@ -201,16 +209,10 @@ function NotificationRow({
         </>
       }
       trailing={
-        isNew(entry) ? (
-          <span className={styles.new}>{copy[language].news}</span>
-        ) : null
+        isNew ? <span className={styles.new}>{copy[language].news}</span> : null
       }
     />
   );
-}
-
-function isNew(entry: NotificationEntry) {
-  return !entry.read;
 }
 
 function isNearDay(day: string, language: Language) {
@@ -235,10 +237,7 @@ function groupByDay(entries: NotificationEntry[], language: Language) {
   return groups;
 }
 
-/**
- * Tells BlueDeck that the list was seen. What was new stays marked as long as
- * the page is open.
- */
+/** Tells BlueDeck that the list was seen. */
 function useSeen(newestId: number, hasNews: boolean) {
   useEffect(() => {
     if (!newestId || !hasNews) return;

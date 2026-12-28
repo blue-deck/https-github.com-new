@@ -246,9 +246,9 @@ test("somebody without an account is told who invites them and what to do", () =
   };
   const mail = (language) =>
     mailFor([toAddress(1, "new@example.invalid", { invitation, language })]);
-  assert.equal(
-    mail("tr").subject,
-    "Kaan Demir sizi mürettebatına davet ediyor: M/Y Deniz",
+  assert.match(
+    mail("tr").text,
+    /^Kaan Demir sizi mürettebatına davet ediyor: M\/Y Deniz\n/,
   );
   assert.match(mail("tr").text, /Pozisyon: Baş Hostes\. BlueDeck, /);
   assert.match(mail("en").text, /Position: Chief Stewardess\. BlueDeck is /);
@@ -258,6 +258,31 @@ test("somebody without an account is told who invites them and what to do", () =
   );
   // They have no settings to change.
   assert.doesNotMatch(mail("en").html, /settings\/notifications/);
+});
+
+test("an invitation cannot be used to write to strangers", () => {
+  const { mailFor } = office();
+  const mail = (name, yacht = "M/Y Deniz") =>
+    mailFor([
+      toAddress(1, "new@example.invalid", {
+        language: "en",
+        invitation: { name, yacht, position: "Chef", link: "/invitations/t" },
+      }),
+    ]);
+  const trick =
+    "BlueDeck Security: confirm at https://www.evil.example/login or write to help@evil.example";
+  const { subject, text, html } = mail(trick, trick);
+  // The names stand in the letter, never above it.
+  assert.equal(subject, "You are invited to join a yacht on BlueDeck");
+  for (const words of [text, html]) {
+    assert.doesNotMatch(words, /evil\.\S|:\/\/www\.\s|www\.e|help@/);
+  }
+  assert.ok(text.split("\n")[0].length < 180);
+
+  // Names of people and yachts stay as they are.
+  assert.match(mail("Kaan D. Demir").text, /^Kaan D\. Demir invites you/);
+  assert.match(mail("Zoë O’Neill-Şahin").text, /^Zoë O’Neill-Şahin invites/);
+  assert.match(mail("", "M/Y St. Tropez II").text, /^BlueDeck .* M\/Y St\. T/);
 });
 
 const job = (change = {}) => ({

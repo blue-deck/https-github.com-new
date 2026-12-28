@@ -3,30 +3,12 @@
 import { PublicHeader } from "./PublicSiteChrome";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useState } from "react";
-
-// Private workspace styling remains scoped; navigation is shared by every route.
-const authenticatedAppRoutePrefixes = [
-  "/admin",
-  "/crew/tasks",
-  "/dashboard",
-  "/hiring",
-  "/messages",
-  "/my-blue",
-  "/portal/applications",
-  "/profile",
-  "/settings",
-  "/yachts",
-] as const;
-
-export function isAuthenticatedAppRoute(pathname: string) {
-  return authenticatedAppRoutePrefixes.some(
-    (route) => pathname === route || pathname.startsWith(`${route}/`),
-  );
-}
+import { isMemberPage } from "../lib/memberPages";
 
 export function AuthenticatedTopBar() {
   const pathname = usePathname() || "/";
-  const usesAccountShell = isAuthenticatedAppRoute(pathname);
+  // Only the background of these pages differs; every page has the same header.
+  const usesAccountShell = isMemberPage(pathname);
   const [hasSession, setHasSession] = useState(false);
   const [checked, setChecked] = useState(false);
 

@@ -26,9 +26,10 @@ export type WebPushKeys = { publicKey: string; privateKey: string };
 /** "gone": this browser no longer wants messages. "later": try once more. */
 export type WebPushResult = "sent" | "gone" | "later";
 
+// The most a push service takes: one record with the header in front, the
+// text, its end mark and the tag of the cipher.
 const recordSize = 4_096;
-// One record holds the text, its end mark and the tag of the cipher.
-export const webPushTextLimit = recordSize - 17;
+export const webPushTextLimit = recordSize - 86 - 17;
 // A phone that was off for longer finds everything in BlueDeck itself.
 const keepSeconds = 3 * 24 * 60 * 60;
 

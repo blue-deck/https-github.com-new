@@ -278,7 +278,7 @@ test("the job page offers to tell about new posts", () => {
     new URLSearchParams("position=Chef&sort=start_soonest"),
     publicJobSearchTaxonomy,
   );
-  const button = (account, answer) => {
+  const button = (account, answer, search = filters) => {
     const page = drawing({
       language: "tr",
       account,
@@ -286,7 +286,7 @@ test("the job page offers to tell about new posts", () => {
       mocks: device("on"),
     });
     const html = page.draw("app/jobs/JobAlertButton.tsx", "JobAlertButton", {
-      filters,
+      filters: search,
     });
     return { html, texts: buttons(html), requested: page.requested };
   };
@@ -304,6 +304,15 @@ test("the job page offers to tell about new posts", () => {
   );
   assert.deepEqual(on.texts, ["Yeni ilanlar haber veriliyor"]);
   assert.match(on.html, /aria-pressed="true"/);
+  // The keyboard of a phone adds a space; the search is still the same.
+  const typed = button(
+    signedIn("crew"),
+    chosen({
+      jobAlerts: [{ id: alertId, search: "q=yat+refit&position=Chef" }],
+    }),
+    { ...filters, query: " yat  refit " },
+  );
+  assert.deepEqual(typed.texts, ["Yeni ilanlar haber veriliyor"]);
 
   assert.deepEqual(button(signedIn("owner")).texts, []);
   assert.deepEqual(button({ status: "checking" }).texts, []);

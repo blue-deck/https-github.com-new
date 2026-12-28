@@ -46,11 +46,9 @@ export async function PUT(request: Request) {
     mailKey,
   );
   if (trial.result !== "sent") {
-    return apiFailure(
-      trial.reason || "The mail service did not answer.",
-      400,
-      "mail_not_sent",
-    );
+    return trial.reason
+      ? apiFailure(trial.reason, 400, "mail_refused")
+      : apiFailure("The mail service did not answer.", 503, "mail_not_sent");
   }
   return save(member, mailKey);
 }

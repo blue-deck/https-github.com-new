@@ -107,6 +107,8 @@ test("a text says what really happened", () => {
   assert.doesNotMatch(says("checklist_assigned", { day: undefined }), /due/);
   assert.doesNotMatch(says("crew_invited", { position: undefined }), / as /);
   assert.match(says("job_match", { location: undefined }), /Stewardess$/);
+  // On the server it may still be the day before.
+  assert.doesNotMatch(says("job_ending"), /\d|Jan/);
 });
 
 test("a person without a name and an unknown kind are still readable", () => {

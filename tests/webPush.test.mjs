@@ -86,7 +86,10 @@ test("only the browser it is for can read a message", () => {
   assert.ok(areWebPushSecrets(mine.p256dh, mine.auth));
   const longest = "ş".repeat(Math.floor(webPushTextLimit / 2));
   for (const text of ["Yeni başvuru 👍", longest]) {
-    assert.equal(mine.open(encryptWebPush(text, mine)), text);
+    const message = encryptWebPush(text, mine);
+    assert.equal(mine.open(message), text);
+    // More than this no push service takes.
+    assert.ok(message.length <= 4_096, `${message.length} bytes`);
   }
   assert.throws(() => browser().open(encryptWebPush("Merhaba", mine)));
   assert.throws(() => encryptWebPush("x".repeat(webPushTextLimit + 1), mine));

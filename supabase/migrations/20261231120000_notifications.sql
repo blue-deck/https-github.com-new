@@ -1497,7 +1497,8 @@ as $function$
     from private.bluedeck_unmatched_job_posts as unmatched
     -- By then every clock agrees that the post is online.
     where unmatched.created_at < statement_timestamp() - interval '5 seconds'
-    order by unmatched.created_at, unmatched.job_post_id
+    -- The newest first: one that cannot be read must not hold up the others.
+    order by unmatched.created_at desc, unmatched.job_post_id
     limit 5
   )
   select jsonb_build_object(

@@ -26,7 +26,11 @@ const copy = {
     sentTitle: "Invitation sent",
     sentText: (recipient: string) =>
       `${recipient} finds the invitation in My Deck and can accept it for 14 days.`,
+    sentByEmail: (recipient: string) =>
+      `${recipient} hears of it by e-mail or on BlueDeck and can accept it for 14 days.`,
     share: "You can also share the link yourself, for example on WhatsApp.",
+    shareToo:
+      "BlueDeck does not send e-mails yet. Share the link as well: without a BlueDeck account this person hears nothing.",
     copyLink: "Copy link",
     copied: "Link copied",
     another: "Invite another",
@@ -46,7 +50,11 @@ const copy = {
     sentTitle: "Davet gönderildi",
     sentText: (recipient: string) =>
       `${recipient} daveti My Deck sayfasında görür ve 14 gün içinde kabul edebilir.`,
+    sentByEmail: (recipient: string) =>
+      `${recipient} daveti e-postayla ya da BlueDeck’te görür ve 14 gün içinde kabul edebilir.`,
     share: "Bağlantıyı örneğin WhatsApp’tan kendiniz de paylaşabilirsiniz.",
+    shareToo:
+      "BlueDeck henüz e-posta göndermiyor. Bağlantıyı siz de iletin; BlueDeck hesabı yoksa bu kişinin haberi olmaz.",
     copyLink: "Bağlantıyı kopyala",
     copied: "Bağlantı kopyalandı",
     another: "Başka birini davet et",
@@ -70,9 +78,11 @@ export function InviteCrewDialog({
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState("");
   const [missing, setMissing] = useState({ recipient: false, position: false });
-  const [sent, setSent] = useState<{ recipient: string; link: string } | null>(
-    null,
-  );
+  const [sent, setSent] = useState<{
+    text: string;
+    share: string;
+    link: string;
+  } | null>(null);
   const { copied, copy: copyText } = useCopy();
 
   async function send() {
@@ -83,17 +93,22 @@ export function InviteCrewDialog({
     setSending(true);
     try {
       const byEmail = value.includes("@");
-      const result = await memberApi<{ invitation: { link: string } }>(
-        `/api/yachts/${yachtId}/crew-invitations`,
-        {
-          method: "POST",
-          body: byEmail
-            ? { email: value, position }
-            : { crewId: value.toUpperCase(), position },
-        },
-      );
+      const result = await memberApi<{
+        invitation: { link: string };
+        sendsEmails: boolean;
+      }>(`/api/yachts/${yachtId}/crew-invitations`, {
+        method: "POST",
+        body: byEmail
+          ? { email: value, position }
+          : { crewId: value.toUpperCase(), position },
+      });
       setSent({
-        recipient: byEmail ? value : value.toUpperCase(),
+        text: !byEmail
+          ? c.sentText(value.toUpperCase())
+          : result.sendsEmails
+            ? c.sentByEmail(value)
+            : c.sentText(value),
+        share: byEmail && !result.sendsEmails ? c.shareToo : c.share,
         link: result.invitation.link,
       });
       onSent();
@@ -115,7 +130,7 @@ export function InviteCrewDialog({
         key="sent"
         size="small"
         title={c.sentTitle}
-        description={c.sentText(sent.recipient)}
+        description={sent.text}
         onClose={onClose}
         footer={
           <>
@@ -135,7 +150,7 @@ export function InviteCrewDialog({
         }
       >
         <Fields>
-          <p>{c.share}</p>
+          <p>{sent.share}</p>
           <Button
             wide
             icon={copied ? Check : Copy}

@@ -371,15 +371,15 @@ test("the key for e-mails is kept only once an e-mail has arrived with it", asyn
   const wrong = await ask("PUT", { body: { key, language: "tr" } });
   assert.deepEqual(
     [wrong.status, wrong.code, wrong.error, wrong.calls],
-    [400, "mail_not_sent", "Key not found", []],
+    [400, "mail_refused", "Key not found", []],
   );
   answer = () => {
     throw new Error("no connection");
   };
   const silent = await ask("PUT", { body: { key, language: "tr" } });
   assert.deepEqual(
-    [silent.status, silent.error, silent.calls],
-    [400, "The mail service did not answer.", []],
+    [silent.status, silent.code, silent.error, silent.calls],
+    [503, "mail_not_sent", "The mail service did not answer.", []],
   );
 
   mails.length = 0;

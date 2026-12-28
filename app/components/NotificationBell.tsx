@@ -4,10 +4,19 @@ import { Bell } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { clearShownNews, showNewsCount } from "../lib/deviceNews";
+import {
+  clearShownNews,
+  openedFromNews,
+  showNewsCount,
+} from "../lib/deviceNews";
 import { keepDevicePush } from "../lib/devicePush";
-import { readLanguage, subscribeLanguage } from "../lib/languageStore";
-import { memberApi, refreshMemberData, useMemberData } from "../lib/memberApi";
+import type { Language } from "../lib/i18n";
+import {
+  readChosenLanguage,
+  readLanguage,
+  subscribeLanguage,
+} from "../lib/languageStore";
+import { memberApi, reloadShownData, useMemberData } from "../lib/memberApi";
 import {
   notificationsAddress,
   notificationSettingsAddress,
@@ -29,15 +38,13 @@ export function NotificationBell({ userId }: { userId: string }) {
   const pathname = usePathname() || "/";
   const c = copy[useLanguage().language];
   const overview = useMemberData<UnreadOverview>(
-    // Asked once the account is known: a visitor of a public page whose
-    // session has ended must not be sent to the sign-in page.
     userId ? unreadAddress : null,
     { refreshSeconds: 60 },
   ).data;
   const count = overview ? overview.notifications + overview.conversations : 0;
 
   useMarkOpened(pathname, overview?.links.includes(pathname) || false);
-  useMemberLanguage(overview?.language);
+  useMemberLanguage(userId, overview?.language);
   useDevice(userId);
   useEffect(() => {
     if (overview) showNewsCount(count);
@@ -64,7 +71,19 @@ const startPages = ["/dashboard", "/profile", "/crew/tasks"];
 /** A page that shows what a notification is about makes it old news. */
 function useMarkOpened(pathname: string, isNews: boolean) {
   useEffect(() => {
-    void clearShownNews(pathname);
+    const clear = () => {
+      if (document.visibilityState === "visible") void clearShownNews(pathname);
+    };
+    clear();
+    document.addEventListener("visibilitychange", clear);
+    return () => document.removeEventListener("visibilitychange", clear);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (window.location.hash !== openedFromNews) return;
+    const address = `${pathname}${window.location.search}`;
+    window.history.replaceState(window.history.state, "", address);
+    markRead(pathname);
   }, [pathname]);
 
   useEffect(() => {
@@ -80,24 +99,52 @@ function useMarkOpened(pathname: string, isNews: boolean) {
 
 function markRead(link: string) {
   memberApi(notificationsAddress, { method: "PATCH", body: { link } })
-    .then(() => refreshMemberData(notificationsAddress))
+    // The page itself may still show how it was before.
+    .then(reloadShownData)
     // The next visit, or the list of notifications, does it.
     .catch(() => {});
 }
 
-/** E-mails are written in the language the member chose last. */
-function useMemberLanguage(known: string | null | undefined) {
+/** E-mails are written in the language the member chose last, on any device. */
+function useMemberLanguage(userId: string, known: Language | null | undefined) {
   useEffect(() => {
     if (known === undefined) return;
-    const save = () => {
+    const tell = () => {
+      const language = readLanguage();
       memberApi(notificationSettingsAddress, {
         method: "PATCH",
-        body: { language: readLanguage() },
-      }).catch(() => {});
+        body: { language },
+      })
+        .then(() => rememberTold(`${userId} ${language}`))
+        .catch(() => {});
     };
-    if (known === null) save();
-    return subscribeLanguage(save);
-  }, [known]);
+    // It may have been chosen before the login.
+    const chosen = readChosenLanguage();
+    const isNews =
+      chosen && chosen !== known && readTold() !== `${userId} ${chosen}`;
+    if (known === null || isNews) tell();
+    return subscribeLanguage(tell);
+  }, [userId, known]);
+}
+
+// What this device has told BlueDeck: a member with two devices hears from
+// BlueDeck in the language of the last choice, not of the last visit.
+const toldUnder = "bluedeck.language-told";
+
+function readTold() {
+  try {
+    return window.localStorage.getItem(toldUnder);
+  } catch {
+    return null;
+  }
+}
+
+function rememberTold(told: string) {
+  try {
+    window.localStorage.setItem(toldUnder, told);
+  } catch {
+    // It is told once more on the next page.
+  }
 }
 
 /** Notifications of this device, and what its service worker reports. */
@@ -114,7 +161,8 @@ function useDevice(userId: string) {
     if (!worker) return;
     const listen = ({ data, ports }: MessageEvent) => {
       if (data?.type === "news") {
-        refreshMemberData(notificationsAddress, "/api/messages");
+        ports[0]?.postMessage(isReading(data.link));
+        reloadShownData();
       }
       if (data?.type === "open") {
         ports[0]?.postMessage(true);
@@ -125,6 +173,18 @@ function useDevice(userId: string) {
     worker.addEventListener("message", listen);
     return () => worker.removeEventListener("message", listen);
   }, [router]);
+}
+
+/**
+ * A conversation shows a new message at once, in front of the reader's eyes.
+ * On any other page a change is easily missed.
+ */
+function isReading(link: string) {
+  return (
+    document.visibilityState === "visible" &&
+    link.startsWith("/messages/") &&
+    link === window.location.pathname
+  );
 }
 
 /** Like a tap on a link: a page with unsaved work can ask first. */

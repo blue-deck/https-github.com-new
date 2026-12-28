@@ -120,6 +120,11 @@ async function loadKeys(service: SupabaseClient) {
   return (data as Keys | null) || null;
 }
 
+/** Whether BlueDeck can write e-mails at the moment. */
+export async function sendsEmails(service: SupabaseClient) {
+  return Boolean((await loadKeys(service))?.mailKey);
+}
+
 async function sendOut(
   taken: Delivery[],
   { publicKey, privateKey, mailKey }: Keys,

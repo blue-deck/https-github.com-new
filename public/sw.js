@@ -141,16 +141,17 @@ async function showNews(news) {
     type: "window",
     includeUncontrolled: true
   });
-  windows.forEach(function (client) {
-    client.postMessage({ type: "news" });
-  });
-  // Whoever is looking at that very page sees it there.
-  const alreadySeen = windows.some(function (client) {
-    return (
-      client.visibilityState === "visible" &&
-      new URL(client.url).pathname === link
-    );
-  });
+  // Every open page brings itself up to date and says whether somebody is
+  // reading this very conversation. The address a window has for a service
+  // worker is only the one it began with.
+  const answers = await Promise.all(
+    windows.map(function (client) {
+      const answer = ask(client, { type: "news", link: link }, 1000);
+      // A page in the background may be asleep.
+      return client.visibilityState === "visible" && answer;
+    })
+  );
+  const alreadySeen = answers.includes(true);
 
   if ("setAppBadge" in self.navigator && news.unread > 0) {
     self.navigator.setAppBadge(news.unread).catch(function () {});
@@ -191,24 +192,25 @@ async function openPage(link) {
       return client.visibilityState === "visible";
     }) ||
     windows[0];
-  if (!open) return self.clients.openWindow(link);
+  // The mark tells the page that its notification has been read.
+  const marked = `${link}#news`;
+  if (!open) return self.clients.openWindow(marked);
   await open.focus();
   // The page goes there by itself, so unsaved work is not lost. One that does
   // not answer, such as a CV in a tab of its own, is loaded anew.
-  if (await answers(open, { type: "open", link: link })) return;
-  await open.navigate(link);
+  if (await ask(open, { type: "open", link: link }, 2000)) return;
+  await open.navigate(marked);
 }
 
-function answers(client, message) {
+/** What a page answers; nothing when it does not do so in time. */
+function ask(client, message, patience) {
   return new Promise(function (resolve) {
     const channel = new MessageChannel();
-    channel.port1.onmessage = function () {
-      resolve(true);
+    channel.port1.onmessage = function (event) {
+      resolve(event.data);
     };
     client.postMessage(message, [channel.port2]);
-    setTimeout(function () {
-      resolve(false);
-    }, 2000);
+    setTimeout(resolve, patience);
   });
 }
 

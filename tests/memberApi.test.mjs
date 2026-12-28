@@ -16,6 +16,7 @@ const unreachable = Object.assign(new Error("Failed to fetch"), {
 function browser(
   t,
   {
+    page = "/yachts/1/crew",
     session = { access_token: "token" },
     sessionProblem = null,
     renewed = { data: { session: null }, error: refused },
@@ -28,7 +29,7 @@ function browser(
   const previous = { window: globalThis.window, fetch: globalThis.fetch };
   globalThis.window = {
     location: {
-      pathname: "/yachts/1/crew",
+      pathname: page,
       search: "?tab=waiting",
       replace: (address) => visited.push(address),
     },
@@ -106,6 +107,29 @@ test("an ended session leads to sign-in and back to the same page", async (t) =>
   assert.deepEqual(ended.visited, [
     `/login?next=${encodeURIComponent("/yachts/1/crew?tab=waiting")}`,
   ]);
+});
+
+test("a page that everybody can open stays when the session has ended", async (t) => {
+  const refusal = () => Response.json({ ok: false }, { status: 401 });
+  for (const page of ["/jobs", "/support", "/crews", "/find-crew/BDTEST01"]) {
+    const visitor = browser(t, { page, answer: refusal });
+    // What looks for news on every page takes nobody away from their form.
+    const error = await visitor
+      .memberApi("/api/notifications/unread")
+      .catch((problem) => problem);
+    assert.equal(error.code, "login_required");
+    assert.deepEqual(visitor.visited, [], page);
+    // Whoever wants to do something signs in first.
+    await assert.rejects(
+      visitor.memberApi("/api/saved-jobs", { method: "POST", body: {} }),
+    );
+    assert.equal(visitor.visited.length, 1, page);
+  }
+  for (const page of ["/crew", "/crew/BDTEST01", "/find-crew/saved"]) {
+    const member = browser(t, { page, answer: refusal });
+    await assert.rejects(member.memberApi("/api/crew/BDTEST01/cv"));
+    assert.equal(member.visited.length, 1, page);
+  }
 });
 
 test("a pass that ran out unnoticed is renewed once for everything", async (t) => {

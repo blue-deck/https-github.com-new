@@ -9,12 +9,15 @@ const script = readFileSync(
 );
 const origin = "https://www.bluedeck.app";
 
-/** A window of the member, as the service worker sees it. */
+/**
+ * A window of the member, as the service worker sees it. Its address there is
+ * the one the window began with; only the page knows where it is now.
+ */
 function page(path, change = {}) {
   const heard = [];
   const steps = [];
   return {
-    url: `${origin}${path}`,
+    url: `${origin}/`,
     visibilityState: "visible",
     focused: false,
     answers: true,
@@ -28,7 +31,8 @@ function page(path, change = {}) {
     },
     postMessage(message, [port] = []) {
       heard.push({ ...message });
-      if (port && this.answers) port.postMessage(true);
+      if (!this.answers) return;
+      port.postMessage(message.type === "news" ? message.link === path : true);
     },
     ...change,
   };
@@ -135,20 +139,33 @@ test("something new is shown, also when BlueDeck is closed", async () => {
 });
 
 test("whoever reads the conversation already is not disturbed", async () => {
-  const reading = page("/messages/c1?from=list");
+  const reading = page("/messages/c1");
   const other = page("/jobs");
-  const device = worker([reading, other]);
+  const device = worker([other, reading]);
   await device.push(news());
   // The browser wants to see a notification, so it comes and goes silently.
   assert.deepEqual(device.shown, []);
   // Every open page fetches what is new.
-  assert.deepEqual(reading.heard, [{ type: "news" }]);
-  assert.deepEqual(other.heard, [{ type: "news" }]);
+  const heard = [{ type: "news", link: "/messages/c1" }];
+  assert.deepEqual(reading.heard, heard);
+  assert.deepEqual(other.heard, heard);
 
   // In the background nobody is reading.
   reading.visibilityState = "hidden";
   await device.push(news());
   assert.equal(device.shown.length, 1);
+});
+
+test("a page that is somewhere else or says nothing silences nobody", async () => {
+  // Opened with the conversation, now on another page.
+  const moved = page("/jobs", { url: `${origin}/messages/c1` });
+  const asleep = page("/messages/c1", { answers: false });
+  for (const windows of [[moved], [asleep], [moved, asleep]]) {
+    const device = worker(windows);
+    await device.push(news());
+    assert.equal(device.shown.length, 1);
+    assert.equal(device.shown[0].silent, false);
+  }
 });
 
 test("a broken or hostile message still leads only into BlueDeck", async () => {
@@ -169,14 +186,15 @@ test("a broken or hostile message still leads only into BlueDeck", async () => {
     await device.push(news({ link, tag: String(link) }));
     assert.equal(device.shown.at(-1).data.link, "/notifications");
     await device.tap({ link });
-    assert.equal(device.opened.at(-1), "/notifications");
+    assert.equal(device.opened.at(-1), "/notifications#news");
   }
 });
 
 test("a tap opens the page in the window that is already there", async () => {
   const closed = worker();
   await closed.tap({ link: "/messages/c1" });
-  assert.deepEqual(closed.opened, ["/messages/c1"]);
+  // The mark says that this notification has been read.
+  assert.deepEqual(closed.opened, ["/messages/c1#news"]);
 
   const behind = page("/dashboard", { visibilityState: "hidden" });
   const front = page("/jobs", { focused: true });
@@ -191,5 +209,5 @@ test("a tap opens the page in the window that is already there", async () => {
   // A picture or a CV in a tab of its own does not know what to do.
   const silent = page("/crew/1/cv", { answers: false });
   await worker([silent]).tap({ link: "/messages/c1" });
-  assert.deepEqual(silent.steps, ["focus", "navigate /messages/c1"]);
+  assert.deepEqual(silent.steps, ["focus", "navigate /messages/c1#news"]);
 });

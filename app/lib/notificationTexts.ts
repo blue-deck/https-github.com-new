@@ -57,13 +57,14 @@ const texts: Record<NotificationKind, Record<Language, Words>> = {
     ],
   },
   job_ending: {
-    en: ({ job, ends }) => [
+    // No day: the server does not know in which time zone somebody reads it.
+    en: ({ job }) => [
       "Your job post ends soon",
-      `${job} is online until ${ends}. You can extend it.`,
+      `${job} stays online for a few more days. You can extend it.`,
     ],
-    tr: ({ job, ends }) => [
+    tr: ({ job }) => [
       "İlanınızın süresi doluyor",
-      `${job} ilanınız ${ends} tarihine kadar yayında. Süresini uzatabilirsiniz.`,
+      `${job} ilanınız birkaç gün içinde yayından kalkacak. Süresini uzatabilirsiniz.`,
     ],
   },
   job_ended: {
@@ -238,7 +239,7 @@ export function notificationText(
       body: "",
     };
   }
-  const { title: jobTitle, position, day, ends, document } = facts;
+  const { title: jobTitle, position, day, document } = facts;
   const [title, body] = known[language](
     {
       ...Object.fromEntries(
@@ -250,7 +251,6 @@ export function notificationText(
       job: positionLabel(String(jobTitle || ""), language),
       position: positionLabel(String(position || ""), language),
       day: day ? formatDay(String(day), language) : "",
-      ends: ends ? formatDay(String(ends), language) : "",
       // A certificate has one of the names BlueDeck offers; the captain writes
       // the name of a yacht document.
       document: facts.yacht

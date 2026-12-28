@@ -199,6 +199,44 @@ test("switching off ends it here and on the server", async (t) => {
   assert.equal(await device.visit(mert), "off");
 });
 
+test("signing out ends it here even when the server does not hear of it", async (t) => {
+  const device = phone(t);
+  const page = device.load();
+  await page.keepDevicePush(mert);
+  await page.turnOnDevicePush();
+
+  device.offline = true;
+  device.requests.length = 0;
+  await loadModule("app/lib/deviceNews.ts").endDeviceNews();
+  assert.equal(device.subscription, null);
+  assert.deepEqual(device.requests, []);
+
+  // The next login of the same person begins it again, of another one not.
+  device.offline = false;
+  device.session = "s2";
+  assert.equal(await device.visit(mert), "on");
+  assert.equal(device.subscription.endpoint, `${push}/2`);
+  assert.equal(device.requests.at(-1)[1].address, `${push}/2`);
+  await loadModule("app/lib/deviceNews.ts").endDeviceNews();
+  assert.equal(await device.visit(elif), "off");
+  assert.equal(device.subscription, null);
+});
+
+test("a browser that does not answer holds up nobody who signs out", async (t) => {
+  const device = phone(t);
+  navigator.serviceWorker.getRegistration = () => new Promise(() => {});
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let ended = false;
+  const signOut = loadModule("app/lib/deviceNews.ts")
+    .endDeviceNews()
+    .then(() => (ended = true));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(ended, false);
+  t.mock.timers.tick(1_500);
+  await signOut;
+  assert.deepEqual(device.requests, []);
+});
+
 test("a refusal, also one from the settings of the browser, is respected", async (t) => {
   const device = phone(t, { answer: "denied" });
   const page = device.load();

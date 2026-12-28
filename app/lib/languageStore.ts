@@ -9,16 +9,22 @@ const listeners = new Set<() => void>();
 let chosenLanguage: Language | null = null;
 
 export function readLanguage(): Language {
+  const chosen = readChosenLanguage();
+  if (chosen) return chosen;
+  return window.navigator.language.toLowerCase().startsWith("tr")
+    ? "tr"
+    : defaultLanguage;
+}
+
+/** Only what somebody has chosen here, not what the browser suggests. */
+export function readChosenLanguage(): Language | null {
   try {
     const saved = window.localStorage.getItem(languageStorageKey);
     if (isLanguage(saved)) return saved;
   } catch {
     // Storage can be blocked; the browser's own language still applies.
   }
-  if (chosenLanguage) return chosenLanguage;
-  return window.navigator.language.toLowerCase().startsWith("tr")
-    ? "tr"
-    : defaultLanguage;
+  return chosenLanguage;
 }
 
 /** Pages are prepared in the default language before the browser takes over. */

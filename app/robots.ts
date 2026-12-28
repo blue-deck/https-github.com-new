@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { memberPages } from "./lib/memberPages";
 import { BLUEDECK_SITE_URL } from "./lib/site";
 
 export default function robots(): MetadataRoute.Robots {
@@ -21,19 +22,10 @@ export default function robots(): MetadataRoute.Robots {
         disallow: [
           "/api/",
           "/account-deleted",
-          "/admin/",
           "/auth/",
-          "/crew",
-          "/dashboard",
-          "/hiring",
           "/invitations/",
-          "/messages",
-          "/my-blue",
           "/offline",
-          "/portal",
-          "/profile",
-          "/settings",
-          "/yachts",
+          ...memberPages,
         ],
       },
     ],
