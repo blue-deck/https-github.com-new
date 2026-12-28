@@ -531,9 +531,11 @@ test("a team is offered only where there is somebody to apply with", () => {
     fullName: "Elif Kaya",
     currentPosition: "Chef",
   };
-  assert.deepEqual(buttons(panel(own({ teamApplicationAllowed: true }))), [
-    "Apply",
-  ]);
+  // Whoever is alone reads how to add somebody.
+  const alone = panel(own({ teamApplicationAllowed: true }));
+  assert.deepEqual(buttons(alone), ["Apply"]);
+  assert.deepEqual(links(alone), [["Add a person", "/portal/team"]]);
+  assert.deepEqual(links(panel(own())), []);
   assert.deepEqual(
     buttons(
       panel(own({ teamApplicationAllowed: true, teamMembers: [partner] })),

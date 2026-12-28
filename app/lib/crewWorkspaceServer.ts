@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   countFinishedChecklists,
+  countOpenChecklists,
   loadAccountNames,
   loadOpenChecklists,
   type ChecklistScope,
@@ -77,6 +78,26 @@ export async function loadCrewWorkspace(
     pastYachts: memberships.flatMap(toPastYacht),
     checklists,
     finishedChecklists,
+  };
+}
+
+/** The yachts somebody is on, and how many checklists are open there. */
+export async function loadDeckSummary(
+  service: SupabaseClient,
+  crewProfileId: string,
+) {
+  const active = (await loadMemberships(service, crewProfileId)).filter(
+    (row) => row.status === "active",
+  );
+  return {
+    yachts: active.map((row) => ({
+      name: text((row.yachts as { name?: unknown } | null)?.name),
+      position: text(row.position),
+    })),
+    toDo: await countOpenChecklists(
+      service,
+      checklistScope(crewProfileId, active),
+    ),
   };
 }
 

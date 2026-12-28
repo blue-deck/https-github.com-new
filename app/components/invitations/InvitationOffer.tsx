@@ -2,6 +2,7 @@
 
 import { Ship } from "lucide-react";
 import { useState } from "react";
+import { overviewAddress } from "../../lib/accountOverview";
 import type { CrewInvitation } from "../../lib/crewWorkspace";
 import { formatDay } from "../../lib/dates";
 import { confirmAction, notify } from "../../lib/feedback";
@@ -15,10 +16,8 @@ import { positionLabel } from "../../lib/yachtLabels";
 import { useLanguage } from "../LanguageProvider";
 import { MessageButton } from "../safety/MessageButton";
 import { SafetyMenu } from "../safety/SafetyMenu";
-import { Button } from "../ui/Button";
-import { FormError } from "../ui/Form";
 import { ActionRow } from "../ui/Page";
-import styles from "./invitations.module.css";
+import { Offer, type Answer } from "./Offer";
 
 const copy = {
   en: {
@@ -100,13 +99,12 @@ export function InvitationOffer({
 }) {
   const { language } = useLanguage();
   const c = copy[language];
-  const Heading = level === 1 ? "h1" : "h2";
-  const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
+  const [busy, setBusy] = useState<Answer | null>(null);
   const [problem, setProblem] = useState("");
   const position = positionLabel(invitation.position, language);
   const subject = { kind: "invitation", id: invitation.token } as const;
 
-  async function answer(choice: "accept" | "decline") {
+  async function answer(choice: Answer) {
     if (
       choice === "decline" &&
       !(await confirmAction({
@@ -129,7 +127,7 @@ export function InvitationOffer({
         choice === "accept" ? c.joined(invitation.yachtName) : c.declined,
       );
       if (choice === "accept") onJoined?.();
-      refreshMemberData("/api/crew");
+      refreshMemberData("/api/crew", overviewAddress);
     } catch (error) {
       setProblem(
         answerProblem(
@@ -143,47 +141,29 @@ export function InvitationOffer({
   }
 
   return (
-    <section className={styles.offer}>
-      <span className={styles.icon} aria-hidden>
-        <Ship size={24} strokeWidth={1.7} />
-      </span>
-      <div className={styles.text}>
-        <Heading>{invitation.yachtName}</Heading>
-        <p>{c.asks(invitation.captainName, position)}</p>
-        <p className={styles.until}>
-          {c.until(formatDay(invitation.expiresAt, language))}
-        </p>
-        <FormError message={problem} />
-        <div className={styles.answers}>
-          <Button
-            tone="primary"
-            pending={busy === "accept"}
-            disabled={busy !== null}
-            onClick={() => void answer("accept")}
-          >
-            {c.join}
-          </Button>
-          <Button
-            tone="quiet"
-            pending={busy === "decline"}
-            disabled={busy !== null}
-            onClick={() => void answer("decline")}
-          >
-            {c.decline}
-          </Button>
-        </div>
-        <ActionRow>
-          <MessageButton subject={subject} look="text">
-            {c.ask}
-          </MessageButton>
-        </ActionRow>
-      </div>
-      <div className={styles.more}>
+    <Offer
+      icon={Ship}
+      level={level}
+      title={invitation.yachtName}
+      text={c.asks(invitation.captainName, position)}
+      hint={c.until(formatDay(invitation.expiresAt, language))}
+      yes={c.join}
+      no={c.decline}
+      busy={busy}
+      problem={problem}
+      onAnswer={(choice) => void answer(choice)}
+      safety={
         <SafetyMenu
           subject={subject}
           title={invitation.captainName || invitation.yachtName}
         />
-      </div>
-    </section>
+      }
+    >
+      <ActionRow>
+        <MessageButton subject={subject} look="text">
+          {c.ask}
+        </MessageButton>
+      </ActionRow>
+    </Offer>
   );
 }

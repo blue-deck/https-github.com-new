@@ -3,6 +3,7 @@ import {
   BriefcaseBusiness,
   Camera,
   ClipboardCheck,
+  Handshake,
   Info,
   LayoutDashboard,
   LifeBuoy,
@@ -90,6 +91,12 @@ export const areas = {
     en: "My applications",
     tr: "Başvurularım",
   },
+  team: {
+    href: "/portal/team",
+    icon: Handshake,
+    en: "Couple or team",
+    tr: "Çift veya ekip",
+  },
   yachts: { href: "/yachts", icon: ShipWheel, en: "My yachts", tr: "Yatlarım" },
   jobPosts: {
     href: "/hiring",
@@ -114,20 +121,22 @@ export const areas = {
 
 export type AreaName = keyof typeof areas;
 
-/** Everything an account can do, the most used first. */
+/** Everything an account can do, in the order of the dashboard and the menu. */
 export function memberAreas(
   capabilities: AccountCapabilities | null,
   isAdmin: boolean,
 ): AreaName[] {
   return [
     "dashboard",
-    "messages",
     // Also while posting is paused: the posts and applications are there.
     ...(capabilities?.canManageYachts ? (["yachts", "jobPosts"] as const) : []),
     ...(capabilities?.canUseCrewWorkspace
       ? (["deck", "profile", "photos"] as const)
       : []),
-    ...(capabilities?.canApplyToJobs ? (["applications"] as const) : []),
+    ...(capabilities?.canApplyToJobs
+      ? (["applications", "team"] as const)
+      : []),
+    "messages",
     ...(isAdmin ? (["administration"] as const) : []),
   ];
 }

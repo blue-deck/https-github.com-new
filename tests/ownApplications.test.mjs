@@ -284,6 +284,27 @@ test("withdrawing needs the version on the screen and an open application", asyn
   assert.equal(changed.status, 409);
 });
 
+test("without the own team everybody still applies alone", async (t) => {
+  const noted = quiet(t);
+  const read = async (code, userId) => {
+    const database = applied({
+      job: { candidate_type: "any" },
+      application: { status: "withdrawn" },
+      answers: { bluedeck_team_couple_dashboard: refused(code) },
+    });
+    const [status, { teamMembers }] = await ask(
+      jobApplication,
+      "GET",
+      database,
+      { userId },
+    );
+    return [status, teamMembers, noted.mock.callCount()];
+  };
+  // Whoever only posts jobs has no team; that is no fault to write down.
+  assert.deepEqual(await read("42501", captain), [200, [], 0]);
+  assert.deepEqual(await read("XX000", crew), [200, [], 1]);
+});
+
 test("what keeps an application from being sent is said in words", async (t) => {
   quiet(t);
   const send = async (answer, body = { coverNote: "Hello" }) => {
@@ -303,7 +324,7 @@ test("what keeps an application from being sent is said in words", async (t) => 
     ["23505", 409, /already applied/],
     ["42501", 403, /not accepting applications/],
     ["54000", 429, /limit has been reached/],
-    ["22023", 400, /not available for this role/],
+    ["22023", 400, /does not take joint applications/],
     ["BD010", 400, /Some words are not allowed/],
     ["XX000", 500, /could not be submitted/],
   ]) {

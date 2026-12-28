@@ -37,9 +37,10 @@ import {
 } from "../../../lib/jobPosts";
 import { formatJobSalary } from "../../../lib/jobSalary";
 import { memberApiMessage, useMemberData } from "../../../lib/memberApi";
-import type {
-  MyJobApplication,
-  MyJobApplicationsResponse,
+import {
+  isRunningApplication,
+  type MyJobApplication,
+  type MyJobApplicationsResponse,
 } from "../../../lib/myJobApplications";
 import type { SavedJob, SavedJobList } from "../../../lib/savedLists";
 import { positionLabel } from "../../../lib/yachtLabels";
@@ -197,14 +198,6 @@ export function MyApplications({
   );
 }
 
-/** Somebody may still answer: not decided, and not taken offline early. */
-function isRunning({ status, job }: MyJobApplication) {
-  return (
-    ["submitted", "reviewing", "shortlisted"].includes(status) &&
-    ["active", "expired"].includes(job.jobAvailability)
-  );
-}
-
 function ApplicationList({
   applications,
   language,
@@ -234,13 +227,15 @@ function ApplicationList({
     <>
       <ApplicationCard
         title={c.running}
-        applications={applications.filter(isRunning)}
+        applications={applications.filter(isRunningApplication)}
         language={language}
         onOpen={setOpen}
       />
       <ApplicationCard
         title={c.finished}
-        applications={applications.filter((entry) => !isRunning(entry))}
+        applications={applications.filter(
+          (entry) => !isRunningApplication(entry),
+        )}
         language={language}
         onOpen={setOpen}
       />

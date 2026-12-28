@@ -1,183 +1,164 @@
 "use client";
 
-import {
-  ArrowRight,
-  BriefcaseBusiness,
-  Camera,
-  ClipboardCheck,
-  ShipWheel,
-  UserRound,
-} from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { InvitationOffer } from "../../components/invitations/InvitationOffer";
+import { TeamRequestOffer } from "../../components/invitations/TeamRequestOffer";
 import { useLanguage } from "../../components/LanguageProvider";
 import { OwnPhoto } from "../../components/OwnPhoto";
-import { areas } from "../../components/site/areas";
-import { Page } from "../../components/ui/Page";
-import { ErrorState, Loading } from "../../components/ui/State";
-import { refreshAccountAccess, useAccountAccess } from "../../lib/accountAccess";
-import { accountType } from "../../lib/accountTypes";
-import { DashboardDeckEntry, DashboardInvitations } from "./DashboardDeck";
-import { DashboardEntry } from "./DashboardEntry";
+import { memberAreas } from "../../components/site/areas";
+import { ButtonLink } from "../../components/ui/Button";
+import { Page, Stack } from "../../components/ui/Page";
+import { ErrorState, Note } from "../../components/ui/State";
+import { useCopy } from "../../components/ui/useCopy";
 import {
-  DashboardAdministration,
-  DashboardMessages,
-  ProfileHiddenNote,
-} from "./DashboardMessages";
-import TeamCouplePanel from "./TeamCouplePanel";
+  refreshAccountAccess,
+  useAccountAccess,
+  type AccountAccess,
+} from "../../lib/accountAccess";
+import {
+  overviewAddress,
+  type AccountOverview,
+} from "../../lib/accountOverview";
+import { accountType } from "../../lib/accountTypes";
+import { useMemberData } from "../../lib/memberApi";
+import { useSignedInUser } from "../../lib/signedInUser";
+import { positionLabel } from "../../lib/yachtLabels";
+import { AreaTiles, WaitingTiles } from "./AreaTiles";
 import styles from "./dashboard.module.css";
 
 const copy = {
   en: {
     title: "Dashboard",
-    profileText: "Crew ID, documents and CV.",
-    photosText: "Choose the photos on your profile.",
-    yachtsText: "Crew, checklists and documents on board.",
-    openYachts: "Open my yachts",
-    hiringText: "Your job posts and the people who applied.",
-    applications: "My applications",
-    applicationsText: "Your applications and saved job posts.",
+    copyId: (crewId: string) => `Copy your Crew ID ${crewId}`,
+    copied: "Copied",
+    hiddenTitle: "Your profile is not shown at the moment",
+    hiddenText:
+      "BlueDeck took it out of Find Crew after checking a report. Write to us if you think this is a mistake.",
+    support: "Contact support",
   },
   tr: {
     title: "Panel",
-    profileText: "Mürettebat kimliğiniz, belgeleriniz ve CV’niz.",
-    photosText: "Profilinizde görünecek fotoğrafları seçin.",
-    yachtsText: "Teknedeki ekip, kontrol listeleri ve belgeler.",
-    openYachts: "Yatlarımı aç",
-    hiringText: "İlanlarınız ve başvuranlar.",
-    applications: "Başvurularım",
-    applicationsText: "Başvurularınız ve kaydettiğiniz ilanlar.",
+    copyId: (crewId: string) => `Crew ID’nizi kopyalayın: ${crewId}`,
+    copied: "Kopyalandı",
+    hiddenTitle: "Profiliniz şu anda gösterilmiyor",
+    hiddenText:
+      "BlueDeck bir şikâyeti inceledikten sonra profilinizi Mürettebat Bul’dan kaldırdı. Bir yanlışlık olduğunu düşünüyorsanız bize yazın.",
+    support: "Desteğe yazın",
   },
 } as const;
 
-/** Where a member starts: everything this account can do, and what waits. */
+/** Where a member starts: what waits for an answer, and every area. */
 export function DashboardPage() {
   const { language } = useLanguage();
   const c = copy[language];
   const account = useAccountAccess();
+  // Both are asked for at the same time; nobody waits for one after the other.
+  const { data, error } = useMemberData<AccountOverview>(
+    useSignedInUser() ? overviewAddress : null,
+    { refreshSeconds: 60 },
+  );
 
-  if (account.status !== "ready") {
+  if (account.status === "unavailable") {
     return (
-      <Page width="narrow" busy={account.status !== "unavailable"}>
+      <Page width="narrow">
         <h1 className="sr-only">{c.title}</h1>
-        {account.status === "unavailable" ? (
-          <ErrorState onRetry={refreshAccountAccess} />
-        ) : (
-          <Loading rows={5} />
-        )}
+        <ErrorState onRetry={refreshAccountAccess} />
       </Page>
     );
   }
-
-  const { userId, person, capabilities } = account;
-  const worksOnBoard = capabilities.canUseCrewWorkspace;
+  const ready = account.status === "ready";
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className={`bd-app-page bd-page-gutter ${styles.page}`}
-    >
-      <div className={`bd-page-frame ${styles.shell}`}>
-        <header className={styles.header}>
-          <h1 className="sr-only" data-i18n-ignore>
-            {c.title}
-          </h1>
-          <div className={styles.identity}>
-            <OwnPhoto
-              userId={userId}
-              person={person}
-              onProfile={worksOnBoard}
-            />
-            <div className={styles.identityDetails}>
-              <p className={styles.name} data-i18n-ignore>
-                {person.name || person.email}
-              </p>
-              <div className={styles.identityMore}>
-                <span className={styles.role} data-i18n-ignore>
-                  {accountType(capabilities.role, language).name}
-                </span>
-                {worksOnBoard ? <TeamCouplePanel /> : null}
-              </div>
-            </div>
-          </div>
+    <Page busy={!ready}>
+      <Stack>
+        <header className={styles.greeting} data-on-dark>
+          <Image
+            className={styles.picture}
+            src="/media/dashboard-workspace-ribbon.webp"
+            alt=""
+            fill
+            sizes="(min-width: 768px) 760px, 100vw"
+            preload
+          />
+          {ready ? (
+            <Person account={account} />
+          ) : (
+            <>
+              <span className={styles.noPhoto} aria-hidden />
+              <h1 className="sr-only">{c.title}</h1>
+            </>
+          )}
         </header>
-
-        {worksOnBoard ? (
-          <>
-            {capabilities.profileHidden ? <ProfileHiddenNote /> : null}
-            <DashboardInvitations />
-            <div className={styles.personalLinks}>
-              <DashboardDeckEntry />
-              <DashboardEntry
-                href="/profile"
-                title={areas.profile[language]}
-                description={c.profileText}
-                icon={UserRound}
-              />
-              <DashboardEntry
-                href="/my-blue"
-                title={areas.photos[language]}
-                description={c.photosText}
-                icon={Camera}
-              />
-            </div>
-          </>
-        ) : null}
-
-        {capabilities.canManageYachts ? (
-          <Link
-            href="/yachts"
-            className={styles.workspaceRibbon}
-            data-i18n-ignore
+        {ready && account.capabilities.profileHidden ? (
+          <Note
+            tone="warning"
+            title={c.hiddenTitle}
+            actions={
+              <ButtonLink href="/support" size="small">
+                {c.support}
+              </ButtonLink>
+            }
           >
-            <Image
-              src="/media/dashboard-workspace-ribbon.webp"
-              alt=""
-              fill
-              sizes="100vw"
-              className={styles.workspaceImage}
-            />
-            <div className={styles.workspaceContent}>
-              <ShipWheel className={styles.workspaceIcon} aria-hidden />
-              <div className={styles.workspaceCopy}>
-                <h2>{areas.yachts[language]}</h2>
-                <p>{c.yachtsText}</p>
-                <span className={styles.workspaceAction} aria-hidden>
-                  {c.openYachts}
-                  <ArrowRight />
-                </span>
-              </div>
-            </div>
-          </Link>
+            {c.hiddenText}
+          </Note>
         ) : null}
+        {data?.invitations?.map((invitation) => (
+          <InvitationOffer key={invitation.token} invitation={invitation} />
+        ))}
+        {data?.team?.requests.map((request) => (
+          <TeamRequestOffer key={request.relationshipId} request={request} />
+        ))}
+        {ready ? (
+          <AreaTiles
+            names={memberAreas(
+              account.capabilities,
+              account.person.isAdmin,
+            ).filter((name) => name !== "dashboard")}
+            overview={data ?? (error ? null : undefined)}
+          />
+        ) : (
+          <WaitingTiles />
+        )}
+      </Stack>
+    </Page>
+  );
+}
 
-        <div className={styles.careerLinks}>
-          {/* Also while posting is paused: the posts and applications stay. */}
-          {capabilities.canManageYachts ? (
-            <DashboardEntry
-              href="/hiring"
-              title={areas.jobPosts[language]}
-              description={c.hiringText}
-              icon={BriefcaseBusiness}
-            />
-          ) : null}
-          {capabilities.canApplyToJobs ? (
-            <DashboardEntry
-              href="/portal/applications"
-              title={c.applications}
-              description={c.applicationsText}
-              icon={ClipboardCheck}
-            />
-          ) : null}
-          <DashboardMessages />
-        </div>
-
-        {person.isAdmin ? (
-          <div className={styles.adminLinks}>
-            <DashboardAdministration />
-          </div>
+/** Whose account this is. */
+function Person({
+  account: { userId, person, capabilities },
+}: {
+  account: Extract<AccountAccess, { status: "ready" }>;
+}) {
+  const { language } = useLanguage();
+  const c = copy[language];
+  const { copied, copy: copyText } = useCopy();
+  const { canUseCrewWorkspace, crewId, position, role } = capabilities;
+  return (
+    <>
+      <OwnPhoto
+        userId={userId}
+        person={person}
+        onProfile={canUseCrewWorkspace}
+      />
+      <div className={styles.person}>
+        <h1>{person.name || person.email}</h1>
+        <p>
+          {positionLabel(position, language) ||
+            accountType(role, language).name}
+        </p>
+        {canUseCrewWorkspace && crewId ? (
+          <button
+            type="button"
+            className={styles.crewId}
+            aria-label={copied ? c.copied : c.copyId(crewId)}
+            onClick={() => void copyText(crewId)}
+          >
+            {copied ? c.copied : `Crew ID ${crewId}`}
+            {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+          </button>
         ) : null}
       </div>
-    </main>
+    </>
   );
 }

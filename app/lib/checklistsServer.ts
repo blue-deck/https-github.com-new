@@ -77,6 +77,10 @@ async function allRows(select: () => ChecklistQuery, newestBy: string) {
   }
 }
 
+function open(query: ChecklistQuery) {
+  return query.or("status.neq.completed,status.is.null");
+}
+
 /** What still has to be done. */
 export async function loadOpenChecklists(
   service: SupabaseClient,
@@ -84,10 +88,7 @@ export async function loadOpenChecklists(
 ): Promise<ChecklistRecord[]> {
   if (!scope.yachtIds.length) return [];
   const rows = await allRows(
-    () =>
-      inScope(service, scope, `${checklistColumns},${taskColumns}`).or(
-        "status.neq.completed,status.is.null",
-      ),
+    () => open(inScope(service, scope, `${checklistColumns},${taskColumns}`)),
     "created_at",
   );
   return toChecklistRecords(service, rows);
@@ -137,12 +138,27 @@ export async function loadFinishedChecklists(
   }));
 }
 
-export async function countFinishedChecklists(
+export function countOpenChecklists(
   service: SupabaseClient,
   scope: ChecklistScope,
 ) {
+  return countChecklists(service, scope, open);
+}
+
+export function countFinishedChecklists(
+  service: SupabaseClient,
+  scope: ChecklistScope,
+) {
+  return countChecklists(service, scope, finished);
+}
+
+async function countChecklists(
+  service: SupabaseClient,
+  scope: ChecklistScope,
+  which: (query: ChecklistQuery) => ChecklistQuery,
+) {
   if (!scope.yachtIds.length) return 0;
-  const { count, error } = await finished(
+  const { count, error } = await which(
     inScope(service, scope, "id", { count: "exact", head: true }),
   );
   if (error) throw error;

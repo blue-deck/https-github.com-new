@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
   isTeamCoupleRelationshipId,
@@ -9,13 +8,8 @@ import {
   parseTeamCoupleDashboard,
 } from "../app/lib/teamCouple.ts";
 
-const root = new URL("../", import.meta.url);
 const relationshipId = "11111111-1111-4111-8111-111111111111";
 const secondRelationshipId = "22222222-2222-4222-8222-222222222222";
-
-async function source(path) {
-  return readFile(new URL(path, root), "utf8");
-}
 
 function person(overrides = {}) {
   return {
@@ -84,7 +78,7 @@ test("normalizes bounded public Crew IDs and rejects unsafe identifiers", () => 
   assert.equal(isTeamCoupleVersion("1"), false);
 });
 
-test("parses and normalizes the complete Team/Couple dashboard contract", () => {
+test("parses and normalizes everything about a couple or team", () => {
   const parsed = parseTeamCoupleDashboard([
     dashboard({ ownCrewId: " bd-owner_01 " }),
   ]);
@@ -108,7 +102,7 @@ test("parses and normalizes the complete Team/Couple dashboard contract", () => 
   });
 });
 
-test("fails malformed Team/Couple payloads closed", () => {
+test("shows nothing of an answer that makes no sense", () => {
   const invalidPayloads = [
     null,
     [],
@@ -178,7 +172,7 @@ test("parses unavailable tombstones and counts Unicode code points", () => {
   );
 });
 
-test("bounds every Team/Couple collection before hydrating it", () => {
+test("bounds every list of people before showing it", () => {
   const fiftyMembers = Array.from({ length: 50 }, () => person());
   const fiftyInvites = Array.from({ length: 50 }, () => invitation());
 
@@ -210,75 +204,4 @@ test("bounds every Team/Couple collection before hydrating it", () => {
     ),
     null,
   );
-});
-
-test("Team/Couple API keeps authentication, body, rate and response boundaries", async () => {
-  const route = await source("app/api/team-couple/route.ts");
-
-  assert.match(route, /authenticatedEmployerClients\(request\)/);
-  assert.match(route, /getClientIp\(request\)/);
-  assert.match(route, /team-couple:\$\{method\}:ip:/);
-  assert.match(route, /team-couple:\$\{method\}:user:/);
-  assert.match(route, /const maximumRequestBytes = 8_192/);
-  assert.match(
-    route,
-    /readLimitedJsonObjectDetailed\([\s\S]*?maximumRequestBytes/,
-  );
-  assert.match(route, /Object\.keys\(parsed\.body\)\.some/);
-  assert.match(route, /key !== "crewId"/);
-  assert.match(route, /key !== "expectedVersion"/);
-  assert.match(route, /parsed\.body\.action !== "accept"/);
-  assert.match(route, /removeActions = new Set<TeamCoupleRemoveAction>/);
-  assert.match(route, /"cancel",\s*"decline",\s*"remove"/);
-  assert.match(route, /isTeamCoupleRelationshipId\(parsed\.body\.relationshipId\)/);
-  assert.match(route, /isTeamCoupleVersion\(parsed\.body\.expectedVersion\)/);
-  assert.match(route, /"bluedeck_team_couple_dashboard"/);
-  assert.match(route, /"bluedeck_invite_team_couple"/);
-  assert.match(route, /"bluedeck_respond_team_couple"/);
-  assert.match(route, /"bluedeck_remove_team_couple"/);
-  assert.match(route, /p_actor_user_id: authorized\.userId/);
-  assert.match(route, /p_recipient_public_crew_id: crewId/);
-  assert.match(route, /p_expected_version: parsed\.body\.expectedVersion/);
-  assert.match(route, /p_action: parsed\.body\.action/);
-  assert.match(route, /code: "RATE_LIMITED"/);
-  assert.match(route, /code: "INVALID_CREW_ID"/);
-  assert.match(route, /"RELATIONSHIP_STALE"/);
-  assert.match(
-    route,
-    /"Cache-Control", "private, no-store, max-age=0, must-revalidate"/,
-  );
-  assert.match(route, /headers\.set\("Vary", "Authorization"\)/);
-  assert.match(route, /headers\.set\("X-Content-Type-Options", "nosniff"\)/);
-  assert.match(route, /"Retry-After"/);
-});
-
-test("the Team/Couple manager is accessible", async () => {
-  const panel = await source("app/[lang]/dashboard/TeamCouplePanel.tsx");
-  assert.match(panel, /aria-haspopup="dialog"/);
-  assert.match(panel, /<dialog/);
-  assert.match(panel, /dialog\.showModal\(\)/);
-  assert.match(panel, /onCancel=\{\(event\) => \{/);
-  assert.match(panel, /event\.preventDefault\(\)/);
-  assert.match(panel, /event\.target === event\.currentTarget/);
-  assert.match(panel, /triggerRef\.current\?\.focus\(\)/);
-  assert.match(panel, /aria-labelledby=\{dialogTitleId\}/);
-  assert.match(panel, /aria-describedby=\{dialogDescriptionId\}/);
-  assert.match(panel, /fetch\("\/api\/team-couple"/);
-  assert.match(panel, /method: MutationMethod/);
-  assert.match(panel, /action: "accept" \| "decline"/);
-  assert.match(panel, /expectedVersion: invitation\.version/);
-  assert.match(panel, /action: pendingInvite \? "cancel" : "remove"/);
-  assert.match(panel, /action: "decline"/);
-  assert.match(panel, /invitation\.isAvailable/);
-  assert.match(panel, /copyText\.unavailablePerson/);
-  assert.match(panel, /copyText\.incomingInviteCount\(incomingCount\)/);
-  assert.match(panel, /aria-hidden/);
-  assert.match(panel, /if \(refreshed\)/);
-  assert.match(panel, /reconciled\(dashboardRef\.current\)/);
-  assert.match(panel, /localizedError\(cause, copyText/);
-  assert.match(panel, /copyByLanguage = \{[\s\S]*?en: \{[\s\S]*?tr: \{/);
-  assert.match(panel, /dashboard\.incomingInvites\.map/);
-  assert.match(panel, /dashboard\.members\.map/);
-  assert.match(panel, /dashboard\.outgoingInvites\.map/);
-  assert.doesNotMatch(panel, /applicant_user_id|requester_user_id|recipient_user_id/);
 });

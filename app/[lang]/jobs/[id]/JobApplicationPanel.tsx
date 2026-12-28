@@ -1,6 +1,7 @@
 "use client";
 
 import { LogIn, Send, Undo2 } from "lucide-react";
+import Link from "next/link";
 import { useId, useState } from "react";
 import { useLanguage } from "../../../components/LanguageProvider";
 import { BlockedNote } from "../../../components/safety/BlockedNote";
@@ -45,6 +46,8 @@ const copy = {
     alone: "Only me",
     together: "Together",
     togetherWith: "You apply together with",
+    nobodyYet: "You can also apply together with somebody.",
+    add: "Add\u00a0a\u00a0person",
     note: "Note",
     notePlaceholder:
       "Your experience, when you can start and why this position suits you.",
@@ -74,6 +77,8 @@ const copy = {
     alone: "Yalnızca ben",
     together: "Birlikte",
     togetherWith: "Birlikte başvurduğunuz kişiler",
+    nobodyYet: "Bu ilana biriyle birlikte de başvurabilirsiniz.",
+    add: "Kişi\u00a0ekleyin",
     note: "Not",
     notePlaceholder:
       "Deneyiminizi, ne zaman başlayabileceğinizi ve bu işin neden size uygun olduğunu yazın.",
@@ -207,7 +212,7 @@ export function JobApplicationPanel({ jobId }: { jobId: string }) {
     return (
       <ApplicationForm
         address={address}
-        partners={data.teamApplicationAllowed ? data.teamMembers : []}
+        partners={data.teamApplicationAllowed ? data.teamMembers : null}
       />
     );
   }
@@ -295,7 +300,8 @@ function ApplicationForm({
   partners,
 }: {
   address: string;
-  partners: OwnApplication["teamMembers"];
+  /** The people somebody can apply with; null where that is not wanted. */
+  partners: OwnApplication["teamMembers"] | null;
 }) {
   const { language } = useLanguage();
   const c = copy[language];
@@ -330,7 +336,7 @@ function ApplicationForm({
       }}
     >
       <Fields>
-        {partners.length ? (
+        {partners?.length ? (
           <>
             <Segments
               label={c.how}
@@ -357,6 +363,10 @@ function ApplicationForm({
               </CardHint>
             ) : null}
           </>
+        ) : partners ? (
+          <CardHint>
+            {c.nobodyYet} <Link href="/portal/team">{c.add}</Link>
+          </CardHint>
         ) : null}
         <Field label={c.note} optional>
           {(control) => (

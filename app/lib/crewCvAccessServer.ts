@@ -154,8 +154,9 @@ async function crewAppliedToViewerJobPost(
       jobPostIds.add(jobPostId);
     }
 
-    // Team/Couple partners are listed through team member rows. Their access
-    // follows the parent application, so a withdrawn parent grants nothing.
+    // Partners in a joint application are listed through team member rows.
+    // Their access follows the parent application, so a withdrawn parent
+    // grants nothing.
     const teamApplicationIds = Array.from(
       new Set(
         rows(teamResponse.data)

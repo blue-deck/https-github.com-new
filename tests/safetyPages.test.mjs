@@ -360,34 +360,6 @@ test("the reports page lists what waits, for administrators only", () => {
   assert.deepEqual(buttons(denied), []);
 });
 
-test("the dashboard says what is new", () => {
-  const part = (name, answers = {}) =>
-    readable(
-      drawing({ account: signedIn("owner"), answers }).draw(
-        "app/[lang]/dashboard/DashboardMessages.tsx",
-        name,
-      ),
-    );
-  const messages = (conversations) =>
-    part("DashboardMessages", {
-      "/api/notifications/unread": { notifications: 5, conversations },
-    });
-  assert.match(messages(2), /2 new/);
-  assert.doesNotMatch(messages(0), /new/);
-  assert.doesNotMatch(part("DashboardMessages"), /new/);
-  const overview = "/api/admin/overview";
-  assert.match(
-    part("DashboardAdministration", {
-      [overview]: { reports: 1, siteErrors: 9 },
-    }),
-    /1 report(?!s)/,
-  );
-  assert.match(
-    part("ProfileHiddenNote"),
-    /Your profile is not shown .* Contact support/,
-  );
-});
-
 test("the page behind a window stays where it is until the last one closes", (t) => {
   const { holdPageScroll } = loadModule("app/lib/pageScroll.ts");
   const style = { overflow: "", paddingRight: "4px" };
