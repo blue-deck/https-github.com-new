@@ -1,9 +1,12 @@
+import { jobSearchLabel } from "../jobs/jobSearchLabel";
 import { accountType } from "../lib/accountTypes";
 import { CONTACT_TOPIC_LABELS } from "../lib/contactForm";
 import { translatePhrase, type Language } from "../lib/i18n";
 import { jobOptionLabel } from "../lib/jobLabels";
 import { isMarketplaceAccountRole } from "../lib/marketplaceCapabilities";
 import type { ReportReason, SubjectKind } from "../lib/memberSubjects";
+import type { NotificationFacts, NotificationKind } from "../lib/notifications";
+import { notificationText } from "../lib/notificationTexts";
 import { reportReasonLabel, reportSubjectLabel } from "../lib/reportLabels";
 import { departmentLabel, positionLabel } from "../lib/yachtLabels";
 
@@ -35,6 +38,10 @@ const sections: Texts = {
   blockedPeople: ["People you blocked", "Engellediğiniz kişiler"],
   reports: ["Your reports", "Şikâyetleriniz"],
   messagesToBlueDeck: ["Messages to BlueDeck", "BlueDeck’e mesajlarınız"],
+  jobAlerts: ["Alerts for new jobs", "Yeni ilan uyarıları"],
+  notificationSettings: ["Notification settings", "Bildirim ayarları"],
+  devices: ["Devices with notifications", "Bildirim alan cihazlar"],
+  notifications: ["Notifications", "Bildirimler"],
   acceptedPolicies: ["Accepted policies", "Onaylanan metinler"],
 };
 
@@ -112,6 +119,9 @@ const facts: Texts = {
   dueOn: ["Due", "Son gün"],
   tasks: ["Tasks", "Görev sayısı"],
   description: ["Description", "Açıklama"],
+  language: ["Language", "Dil"],
+  byEmail: ["By e-mail", "E-posta ile"],
+  topicsOff: ["Switched off", "Kapatılan konular"],
   notes: ["Notes", "Notlar"],
   coverNote: ["Cover note", "Ön yazı"],
   sentWith: ["Sent together with", "Birlikte gönderilen"],
@@ -131,7 +141,9 @@ const facts: Texts = {
   finishedAt: ["Finished", "Tamamlanma"],
   acceptedAt: ["Accepted", "Onay"],
   lastSignInAt: ["Last login", "Son giriş"],
+  lastSeenAt: ["Last used", "Son kullanım"],
   at: ["Date", "Tarih"],
+  readAt: ["Seen", "Görülme"],
   history: ["History", "Geçmiş"],
   messages: ["Messages", "Mesajlar"],
   crew: ["Crew", "Mürettebat"],
@@ -170,6 +182,12 @@ const words: Texts = {
   sailing_yacht: ["Sailing yacht", "Yelkenli yat"],
   catamaran: ["Catamaran", "Katamaran"],
   gulet: ["Gulet", "Gulet"],
+  en: ["English", "İngilizce"],
+  tr: ["Turkish", "Türkçe"],
+  work: ["Jobs", "İş"],
+  yacht: ["Yacht and crew", "Yat ve mürettebat"],
+  messages: ["Messages", "Mesajlar"],
+  documents: ["Documents", "Belgeler"],
 };
 
 const yesOrNo = { yes: ["Yes", "Evet"], no: ["No", "Hayır"] } as const;
@@ -190,6 +208,8 @@ const vocabulary: Record<
   type: wordLabel,
   status: wordLabel,
   employmentType: wordLabel,
+  language: wordLabel,
+  topicsOff: wordLabel,
   topic: topicLabel,
   writtenBy: (value, language) =>
     value === "me" ? pick(words.me, language) : value,
@@ -220,10 +240,30 @@ const vocabulary: Record<
 /** Days and moments. A date somebody typed into a text stays as it is. */
 const datedFacts = /(?:On|At|Expiry|Date)$|^(?:at|since|from|to|dateOfBirth)$/;
 
-/** Sections whose names are chosen from a list, so they have a translation. */
-const listedNames: Record<string, string> = {
-  documents: "name",
-  jobPosts: "title",
+type Entry = Record<string, unknown>;
+
+/** Sections whose entries get their words here instead of from the member. */
+const worded: Record<string, (entry: Entry, language: Language) => Entry> = {
+  documents: (entry, language) => ({
+    ...entry,
+    name: translatePhrase(String(entry.name), language),
+  }),
+  jobPosts: (entry, language) => ({
+    ...entry,
+    title: translatePhrase(String(entry.title), language),
+  }),
+  jobAlerts: ({ search, since }, language) => ({
+    title: jobSearchLabel(String(search), language),
+    since,
+  }),
+  notifications: ({ kind, facts, at, readAt }, language) => {
+    const { title, body } = notificationText(
+      kind as NotificationKind,
+      facts as NotificationFacts,
+      language,
+    );
+    return { title, description: body, at, readAt };
+  },
 };
 
 /** The fact that names an entry stands above it. */
@@ -248,18 +288,12 @@ export function accountCopyPage(
 ) {
   const body = Object.keys(sections)
     .map((name) => {
-      const listed = listedNames[name];
-      const entries = filled(data[name])
+      const content = filled(data[name])
         .filter(isRecord)
         .map((entry) =>
-          listed
-            ? {
-                ...entry,
-                [listed]: translatePhrase(String(entry[listed]), language),
-              }
-            : entry,
-        );
-      const content = entries.map((entry) => article(entry, language)).join("");
+          article(worded[name]?.(entry, language) || entry, language),
+        )
+        .join("");
       return content
         ? `<section><h2>${html(pick(sections[name], language))}</h2>${content}</section>`
         : "";
@@ -290,7 +324,7 @@ ${body}
 }
 
 /** One entry of a section, such as a yacht; it may hold entries of its own. */
-function article(entry: Record<string, unknown>, language: Language): string {
+function article(entry: Entry, language: Language): string {
   const heading = headings.find((name) => filled(entry[name]).length);
   const list = Object.keys(facts)
     .filter((name) => name !== heading)
@@ -401,7 +435,7 @@ function html(text: string) {
     .replaceAll('"', "&quot;");
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is Entry {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 

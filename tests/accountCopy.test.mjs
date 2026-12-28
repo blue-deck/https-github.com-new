@@ -79,6 +79,33 @@ const everything = () => ({
       sentAt: "2026-12-21T09:00:00Z",
     },
   ],
+  jobAlerts: [{ search: "position=Chef", since: "2026-12-22T09:00:00Z" }],
+  notificationSettings: {
+    language: "tr",
+    topicsOff: ["yacht"],
+    byEmail: false,
+  },
+  devices: [
+    {
+      language: "tr",
+      since: "2026-12-22T09:00:00Z",
+      lastSeenAt: "2026-12-23T09:00:00Z",
+    },
+  ],
+  notifications: [
+    {
+      kind: "crew_invited",
+      facts: { name: "Kaan Demir", yacht: "M/Y Deniz", position: "Chef" },
+      at: "2026-12-22T09:00:00Z",
+      readAt: null,
+    },
+    {
+      kind: "team_invited",
+      facts: { name: "Elif Kaya" },
+      at: "2026-12-22T09:00:00Z",
+      readAt: "2026-12-24T09:00:00Z",
+    },
+  ],
 });
 
 function api(answer) {
@@ -328,6 +355,17 @@ test("the page in the copy reads like the site and runs no code", async () => {
   assert.match(page, /BlueDeck’e mesajlarınız Hesabım Mesaj Merhaba/);
   assert.match(page, /Mesajlaşmalar Mert Işık İlan Gemici .*Siz Mesaj Ne zam/);
   assert.match(page, /Yarın ‹i›09:00‹\/i›/);
+  assert.match(page, /Yeni ilan uyarıları Şef Başlangıç 22 Aralık 2026/);
+  assert.match(
+    page,
+    /Bildirim ayarları Dil Türkçe E-posta ile Hayır Kapatılan konular Yat ve /,
+  );
+  assert.match(page, /Bildirim alan cihazlar Dil Türkçe .*Son kullanım 23 Ara/);
+  assert.match(
+    page,
+    /Bildirimler Yata davet edildiniz Açıklama Kaan Demir .*M\/Y Deniz, Şef\./,
+  );
+  assert.match(page, /Birlikte başvuru daveti .*Görülme 24 Aralık 2026/);
   // A date that was written into a message stays as it was written.
   assert.match(page, /Mesaj 2027-01-05 /);
   assert.match(page, /Mesaj 2027-13-45 /);

@@ -16,7 +16,12 @@ const AccountMenu = dynamic(
   () => import("./AccountMenu").then((module) => module.AccountMenu),
   {
     ssr: false,
-    loading: () => <span className="bd-site-account-trigger" aria-hidden />,
+    loading: () => (
+      <>
+        <span className="bd-site-account-trigger bd-site-bell" aria-hidden />
+        <span className="bd-site-account-trigger" aria-hidden />
+      </>
+    ),
   },
 );
 

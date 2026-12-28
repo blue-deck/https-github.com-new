@@ -99,16 +99,27 @@
   cursor: pointer;
 }
 
-/* A dot on the account button while there are unread messages. */
-.header :global(.bd-site-account-news) {
+.header :global(.bd-site-bell svg) {
+  width: 1.35rem;
+  height: 1.35rem;
+  stroke-width: 1.6;
+}
+/* How much is new. */
+.header :global(.bd-site-bell span) {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 14px;
-  height: 14px;
+  top: -6px;
+  right: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
   border: 2px solid var(--bluedeck-header-surface);
-  border-radius: 50%;
+  border-radius: 11px;
   background: #f6b73c;
+  color: #071f3c;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
 }
 
 .header :global(.bd-site-account-trigger:hover) {
@@ -215,6 +226,16 @@
     border-color: #a6bed2;
     border-radius: 50%;
     background: #102a43;
+  }
+
+  .header :global(.bd-site-bell) {
+    border-color: transparent;
+    background: transparent;
+  }
+  .header :global(.bd-site-bell span) {
+    top: 0;
+    right: 0;
+    border-color: #041629;
   }
 
   .header :global(.bd-site-account-avatar) {

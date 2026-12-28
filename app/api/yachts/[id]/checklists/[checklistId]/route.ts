@@ -5,6 +5,7 @@ import {
   maximumReturnNoteLength,
 } from "../../../../../lib/checklists";
 import { loadCompleteChecklists } from "../../../../../lib/checklistsServer";
+import { deliverSoon } from "../../../../../lib/deliveriesServer";
 import {
   apiFailure,
   memberRateLimit,
@@ -149,8 +150,9 @@ async function changeChecklist(
     );
   }
   const result = data as { ok?: boolean; reason?: string } | null;
-  if (result?.ok === true) return privateNextResponse.json({ ok: true });
-  return refusal(result?.reason || "");
+  if (result?.ok !== true) return refusal(result?.reason || "");
+  deliverSoon(service);
+  return privateNextResponse.json({ ok: true });
 }
 
 function refusal(reason: string) {

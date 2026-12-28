@@ -58,7 +58,6 @@ test("messages, blocks and reports are for members only", async () => {
   for (const [path, method, body, params] of [
     ["messages", "GET"],
     ["messages", "POST", captain],
-    ["messages/unread", "GET"],
     [readsConversation, "GET", undefined, conversation],
     [readsConversation, "POST", { text: "Hello", key }, conversation],
     [readsConversation, "PATCH", { readUpTo: 1 }, conversation],
@@ -297,11 +296,6 @@ test("a member marks a conversation as read and deletes it", async (t) => {
     bluedeck_clear_conversation: found(false),
   })("DELETE", {}, conversation);
   assert.equal(foreign.status, 404);
-
-  const unread = open("messages/unread", {
-    bluedeck_count_unread_conversations: found(3),
-  });
-  assert.equal((await unread("GET")).count, 3);
 });
 
 test("a member sees the own blocks and takes them back", async (t) => {

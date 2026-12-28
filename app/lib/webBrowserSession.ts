@@ -1,4 +1,6 @@
 import { clearLegacySensitiveClientStorage } from "./clientStorageSecurity";
+import { endDeviceNews } from "./deviceNews";
+import { forgetOwnDevice } from "./ownDevice";
 import {
   readPersistedSupabaseBrowserSession,
   requestSupabaseBrowserSessionRevocation,
@@ -92,9 +94,13 @@ export async function endWebBrowserSession(
     );
   }
   clearLegacySensitiveClientStorage();
-  return await terminatePersistedSupabaseBrowserSession(
+  forgetOwnDevice();
+  const quiet = endDeviceNews();
+  const ended = await terminatePersistedSupabaseBrowserSession(
     accessToken,
     refreshToken,
     sessionId,
   );
+  await quiet;
+  return ended;
 }

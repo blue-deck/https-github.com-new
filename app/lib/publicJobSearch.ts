@@ -961,7 +961,9 @@ function canonicalList<Option extends string>(values: readonly Option[]) {
 }
 
 function setText(params: URLSearchParams, key: string, value: string) {
-  if (value) params.set(key, value);
+  // The way the server reads it; keyboards of phones add a space at the end.
+  const text = value.trim().replace(/\s+/g, " ");
+  if (text) params.set(key, text);
 }
 
 function setList(params: URLSearchParams, key: string, values: readonly string[]) {

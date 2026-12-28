@@ -1,4 +1,5 @@
 import { invitationFailure } from "../../../../lib/crewInvitationServer";
+import { deliverSoon, sendsEmails } from "../../../../lib/deliveriesServer";
 import {
   apiFailure,
   memberRateLimit,
@@ -61,7 +62,11 @@ export async function POST(request: Request, context: RouteContext) {
   }
   const position = getPosition(text(value.position));
   if (!position) {
-    return apiFailure("Select a valid yacht position.", 400, "invalid_position");
+    return apiFailure(
+      "Select a valid yacht position.",
+      400,
+      "invalid_position",
+    );
   }
 
   const token = crypto.randomUUID();
@@ -80,8 +85,15 @@ export async function POST(request: Request, context: RouteContext) {
     logYachtFailure("invitation_failed", error, yacht.id);
     return invitationFailure(error);
   }
+  deliverSoon(service);
   return privateNextResponse.json(
-    { ok: true, invitation: { id: text(data?.id), link } },
+    {
+      ok: true,
+      invitation: { id: text(data?.id), link },
+      // Somebody without an account hears of it only by e-mail or from the
+      // captain. Whether this address has one stays unsaid.
+      sendsEmails: await sendsEmails(service),
+    },
     { status: 201 },
   );
 }

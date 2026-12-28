@@ -3,6 +3,7 @@
 import {
   BadgeCheck,
   Ban,
+  Bell,
   Download,
   FileText,
   KeyRound,
@@ -45,6 +46,8 @@ const copy = {
     waiting: "Confirm the new address",
     type: "Account type",
     language: "Language",
+    notifications: "Notifications",
+    notificationsText: "What BlueDeck tells you about, and how",
     security: "Security",
     password: "Password",
     change: "Change password",
@@ -70,6 +73,8 @@ const copy = {
     waiting: "Yeni adresi onaylayın",
     type: "Hesap türü",
     language: "Dil",
+    notifications: "Bildirimler",
+    notificationsText: "Neleri, nasıl haber verelim?",
     security: "Güvenlik",
     password: "Şifre",
     change: "Şifreyi değiştir",
@@ -143,7 +148,11 @@ export function AccountSettings() {
                   positionLabel(data.position, language),
                 ]
                   .filter(
-                    (part, index, all) => part && all.indexOf(part) === index,
+                    (part, index, [type]) =>
+                      part &&
+                      (!index ||
+                        part.toLocaleLowerCase(language) !==
+                          type.toLocaleLowerCase(language)),
                   )
                   .join(" · ")}
                 onClick={() => setOpen("type")}
@@ -163,6 +172,17 @@ export function AccountSettings() {
                 onChange={setLanguage}
               />
             </CardBody>
+          </Card>
+
+          <Card>
+            <Rows>
+              <Row
+                icon={Bell}
+                title={c.notifications}
+                detail={c.notificationsText}
+                href="/settings/notifications"
+              />
+            </Rows>
           </Card>
 
           <Card title={c.security}>

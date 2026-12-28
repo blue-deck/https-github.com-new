@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CheckCircle2, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound } from "lucide-react";
 import { BlueDeckMark } from "../components/BlueDeckLogo";
 import { TurnstileWidget } from "../components/TurnstileWidget";
@@ -14,6 +14,7 @@ import {
   terminatePersistedSupabaseBrowserSession,
 } from "../lib/supabase";
 import { currentLegalAcceptance } from "../lib/legalPolicies";
+import { chooseOwnDevice, isOwnDevice } from "../lib/ownDevice";
 import { useTurnstileConfiguration } from "../lib/useTurnstileConfiguration";
 import { accountType } from "../lib/accountTypes";
 import {
@@ -33,6 +34,9 @@ import {
 } from "../lib/webSessionInactivity";
 
 type AuthMode = "login" | "signup";
+
+/** The kind of a device stays the same while the page is open. */
+const neverChanges = () => () => {};
 
 const crewFeatureBullets = [
   "login.bullet1",
@@ -71,6 +75,10 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
+  // On a phone it is on from the start, on a computer the member decides.
+  const usuallyStays = useSyncExternalStore(neverChanges, isOwnDevice, () => false);
+  const [chosenStay, setChosenStay] = useState<boolean | null>(null);
+  const staySignedIn = chosenStay ?? usuallyStays;
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAttempt, setCaptchaAttempt] = useState(0);
   const [website, setWebsite] = useState("");
@@ -263,6 +271,7 @@ export default function LoginPage() {
         } catch {
           // The global session guard maintains an in-memory fallback.
         }
+        chooseOwnDevice(staySignedIn);
 
         window.location.href = nextPath;
       } catch {
@@ -574,6 +583,23 @@ export default function LoginPage() {
                 {showPassword ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
               </button>
             </AuthField>
+
+            {mode === "login" && (
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-6 text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={staySignedIn}
+                  onChange={(event) => setChosenStay(event.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-cyan-700"
+                />
+                <span>
+                  {t("login.staySignedIn")}
+                  <small className="block text-xs leading-5 text-slate-500">
+                    {t("login.sharedDevice")}
+                  </small>
+                </span>
+              </label>
+            )}
 
             {mode === "signup" && (
               <>

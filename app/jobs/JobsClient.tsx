@@ -59,6 +59,7 @@ import {
 } from "../lib/publicJobSearch";
 import { publicJobSearchTaxonomy } from "../lib/publicJobSearchConfig";
 import { parsePublicJobCards, type PublicJobCard } from "./job-data";
+import { JobAlertButton } from "./JobAlertButton";
 import { useJobListingViewer } from "./JobListingAction";
 import {
   PublicJobListingCard,
@@ -837,6 +838,7 @@ export function JobsClient({
                     </h2>
                   </div>
                   <div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
+                    <JobAlertButton filters={filters} />
                     <FilterSelect
                       compact
                       label={c.sortBy}

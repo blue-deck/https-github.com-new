@@ -208,6 +208,8 @@ const en = {
   "login.loginButton": "Login to My Dashboard",
   "login.savePassword": "Save new password",
   "login.createButton": "Create secure account",
+  "login.staySignedIn": "Stay signed in on this device",
+  "login.sharedDevice": "Leave this off on a shared computer.",
   "login.forgot": "Forgot password?",
   "login.resend": "Resend confirmation email",
   "login.protection":
@@ -490,6 +492,8 @@ const tr: Record<TranslationKey, string> = {
   "login.loginButton": "My Dashboard’a giriş",
   "login.savePassword": "Yeni şifreyi kaydet",
   "login.createButton": "Güvenli hesap oluştur",
+  "login.staySignedIn": "Bu cihazda oturumum açık kalsın",
+  "login.sharedDevice": "Ortak kullanılan bilgisayarda işaretlemeyin.",
   "login.forgot": "Şifremi unuttum",
   "login.resend": "Onay e-postasını tekrar gönder",
   "login.protection": "BlueDeck yeni hesapları e-posta onayıyla korur. E-posta gelmezse spam klasörünü kontrol edin veya onayı tekrar gönderin.",
@@ -974,8 +978,8 @@ export function translatePhrase(phrase: string, language: Language): string {
   );
 }
 
-export function isLanguage(value: string | null | undefined): value is Language {
-  return Boolean(value && languages.some((language) => language.code === value));
+export function isLanguage(value: unknown): value is Language {
+  return languages.some((language) => language.code === value);
 }
 
 export type { TranslationKey };

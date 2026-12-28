@@ -88,6 +88,50 @@ test("every address of a yacht answers its own captain only", async () => {
   assert.ok(checked >= 15, `only ${checked} addresses were checked`);
 });
 
+test("a captain is told whether an invitation also goes out by e-mail", async () => {
+  const invite = async (mailKey, body) => {
+    const database = fakeDatabase(
+      { yachts: yachts() },
+      {
+        onRpc: (name) => ({
+          data: {
+            bluedeck_issue_crew_invitation: { id: recordId },
+            bluedeck_read_delivery_keys: { mailKey },
+            bluedeck_take_deliveries: [],
+          }[name],
+          error: null,
+        }),
+      },
+    );
+    const response = await route(
+      "app/api/yachts/[id]/crew-invitations/route.ts",
+      database,
+      {
+        "app/lib/deliveriesServer.ts": loadModule(
+          "app/lib/deliveriesServer.ts",
+          { "next/server": { after: () => {} } },
+        ),
+      },
+    ).POST(
+      memberRequest("POST", {
+        userId: captain,
+        body: { position: "Chef", ...body },
+      }),
+      context({ id: yachtId }),
+    );
+    assert.equal(response.status, 201);
+    const answer = await response.json();
+    assert.doesNotMatch(JSON.stringify(answer), /xkeysib/);
+    assert.match(answer.invitation.link, /\/invitations\/[0-9a-f-]{36}$/);
+    return answer.sendsEmails;
+  };
+  // The same for every address: whether it has an account stays unsaid.
+  const email = "someone@example.invalid";
+  assert.equal(await invite("xkeysib-1", { email }), true);
+  assert.equal(await invite(null, { email }), false);
+  assert.equal(await invite(null, { crewId: "4C352B4B" }), false);
+});
+
 test("a yacht document needs a file from the yacht's own folder", async (t) => {
   quiet(t);
   const ownFile = `${yachtId}/document-1-class.pdf`;

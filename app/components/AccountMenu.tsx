@@ -34,10 +34,12 @@ import {
   marketplaceCapabilitiesForRole,
 } from "../lib/marketplaceCapabilities";
 import { useMemberData } from "../lib/memberApi";
+import { unreadAddress, type UnreadOverview } from "../lib/notifications";
 import { holdPageScroll } from "../lib/pageScroll";
 import { supabase } from "../lib/supabase";
 import { endWebBrowserSession } from "../lib/webBrowserSession";
 import { useLanguage } from "./LanguageProvider";
+import { NotificationBell } from "./NotificationBell";
 
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
@@ -184,12 +186,9 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
     };
   }, [menuOpen]);
 
-  // Asked once the account is known: a visitor of a public page whose session
-  // has ended must not be sent to the sign-in page.
   const unread =
-    useMemberData<{ count: number }>(identity ? "/api/messages/unread" : null, {
-      refreshSeconds: 60,
-    }).data?.count || 0;
+    useMemberData<UnreadOverview>(identity ? unreadAddress : null).data
+      ?.conversations || 0;
   const unreadLabel =
     language === "tr" ? `${unread} yeni mesaj` : `${unread} new`;
 
@@ -261,15 +260,11 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
 
   return (
     <>
+      <NotificationBell userId={identity?.userId || ""} />
       <button
         ref={menuButtonRef}
         type="button"
-        aria-label={[
-          menuOpen ? t("topbar.closeMenu") : t("topbar.openMenu"),
-          unread ? unreadLabel : "",
-        ]
-          .filter(Boolean)
-          .join(", ")}
+        aria-label={menuOpen ? t("topbar.closeMenu") : t("topbar.openMenu")}
         aria-haspopup="dialog"
         aria-expanded={menuOpen}
         aria-controls={menuOpen ? menuId : undefined}
@@ -295,7 +290,6 @@ export function AccountMenu({ onOpen }: { onOpen: () => void }) {
             <span data-i18n-ignore>{getInitials(displayName)}</span>
           )}
         </span>
-        {unread ? <span className="bd-site-account-news" aria-hidden /> : null}
       </button>
       {menuOpen
         ? createPortal(

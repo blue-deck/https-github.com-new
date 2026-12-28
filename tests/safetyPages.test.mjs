@@ -369,12 +369,12 @@ test("the dashboard says what is new", () => {
         name,
       ),
     );
-  const unread = "/api/messages/unread";
-  assert.match(part("DashboardMessages", { [unread]: { count: 2 } }), /2 new/);
-  assert.doesNotMatch(
-    part("DashboardMessages", { [unread]: { count: 0 } }),
-    /new/,
-  );
+  const messages = (conversations) =>
+    part("DashboardMessages", {
+      "/api/notifications/unread": { notifications: 5, conversations },
+    });
+  assert.match(messages(2), /2 new/);
+  assert.doesNotMatch(messages(0), /new/);
   assert.doesNotMatch(part("DashboardMessages"), /new/);
   const open = "/api/admin/reports/count";
   assert.match(

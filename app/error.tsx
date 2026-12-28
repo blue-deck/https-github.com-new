@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { RefreshCcw, ShieldAlert } from "lucide-react";
-import { isAuthenticatedAppRoute } from "./components/AuthenticatedTopBar";
+import { isMemberPage } from "./lib/memberPages";
 import { PublicFooter } from "./components/PublicSiteChrome";
 
 export default function ErrorPage({
@@ -15,7 +15,7 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   const pathname = usePathname() || "/";
-  const usesAccountShell = isAuthenticatedAppRoute(pathname);
+  const usesAccountShell = isMemberPage(pathname);
 
   useEffect(() => {
     console.error(error);

@@ -48,6 +48,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         title: "Yacht operations and safety",
         paragraphs: [
           "Checklists, alerts, documents and crew records help you stay organised. They do not replace the captain's judgement, flag state or class rules, ISM procedures, medical or legal advice, or required safety systems. The people in charge of the yacht remain responsible for navigation, seaworthiness, safety, employment and legal compliance.",
+          "Notifications and emails can arrive late or not at all. Do not rely on them alone for dates and safety.",
         ],
       },
       {
@@ -83,7 +84,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "third-parties",
         title: "Privacy and other providers",
         paragraphs: [
-          "The Privacy Policy explains how personal information is handled. BlueDeck depends on hosting, storage, email and security providers. Their availability can affect the service.",
+          "The Privacy Policy explains how personal information is handled. BlueDeck depends on hosting, storage, email, notification and security providers. Their availability can affect the service.",
         ],
       },
       {
@@ -157,6 +158,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         title: "Yat operasyonları ve güvenlik",
         paragraphs: [
           "Kontrol listeleri, uyarılar, belgeler ve mürettebat kayıtları düzenli kalmanıza yardım eder. Kaptanın kararının, bayrak devleti veya klas kurallarının, ISM prosedürlerinin, tıbbi veya hukuki danışmanlığın ya da zorunlu güvenlik sistemlerinin yerini tutmaz. Seyir, denize elverişlilik, güvenlik, istihdam ve yasalara uygunluktan yatın sorumluları sorumlu olmaya devam eder.",
+          "Bildirimler ve e-postalar geç gelebilir veya hiç gelmeyebilir. Tarihler ve güvenlik için yalnızca onlara güvenmeyin.",
         ],
       },
       {
@@ -192,7 +194,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "third-parties",
         title: "Gizlilik ve diğer sağlayıcılar",
         paragraphs: [
-          "Kişisel bilgilerin nasıl kullanıldığını Gizlilik Politikası açıklar. BlueDeck barındırma, saklama, e-posta ve güvenlik sağlayıcılarıyla çalışır. Bu sağlayıcılardaki kesintiler hizmeti etkileyebilir.",
+          "Kişisel bilgilerin nasıl kullanıldığını Gizlilik Politikası açıklar. BlueDeck barındırma, saklama, e-posta, bildirim ve güvenlik sağlayıcılarıyla çalışır. Bu sağlayıcılardaki kesintiler hizmeti etkileyebilir.",
         ],
       },
       {

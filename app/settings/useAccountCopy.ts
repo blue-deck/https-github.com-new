@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useLanguage } from "../components/LanguageProvider";
 import { memberApi, memberApiMessage } from "../lib/memberApi";
 import { saveFile } from "../lib/saveFile";
-import { packAccountCopy } from "./accountCopy";
 
 export type AccountCopyState =
   | { step: "idle" }
@@ -28,6 +27,8 @@ export function useAccountCopy() {
         "/api/account/export",
         { seconds: 70 },
       );
+      // Few people ever need it, so the page does not carry it along.
+      const { packAccountCopy } = await import("./accountCopy");
       const packed = await packAccountCopy(data, language, (done, total) =>
         setState({ step: "collecting", done, total }),
       );

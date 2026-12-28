@@ -31,7 +31,11 @@ function session(id = sessionId) {
 
 // Execute the actual guard with a deterministic browser clock and auth adapter.
 // The adapter simulates local credential cleanup even when revocation is offline.
-function browser({ lastActivityAt = startedAt, now = startedAt } = {}) {
+function browser({
+  lastActivityAt = startedAt,
+  now = startedAt,
+  ownDevice = false,
+} = {}) {
   const storage = new Map();
   const timers = new Map();
   const listeners = new Map();
@@ -119,6 +123,7 @@ function browser({ lastActivityAt = startedAt, now = startedAt } = {}) {
     },
     "react/jsx-runtime": { jsx: () => null },
     "../lib/clientStorageSecurity": { clearLegacySensitiveClientStorage() {} },
+    "../lib/ownDevice": { isOwnDevice: () => ownDevice },
     "../lib/webSessionInactivity": inactivity,
     "../lib/supabase": supabaseModule,
     "../lib/webBrowserSession": {
@@ -168,6 +173,7 @@ function browser({ lastActivityAt = startedAt, now = startedAt } = {}) {
       await settle();
     },
     jump(milliseconds) { now += milliseconds; },
+    becomesOwnDevice() { ownDevice = true; },
     event(target, name, event = {}) {
       listeners.get(`${target}:${name}`)?.(event);
     },
@@ -212,11 +218,64 @@ test("a suspended tab returning after two hours cannot revive the session by int
   tab.cleanup();
 });
 
-test("reopening an already idle persisted session silently returns home", async () => {
+test("a page opened after a long time ends the session and loads again, so that it can ask for the login", async () => {
   const tab = browser({ now: startedAt + inactivity.WEB_SESSION_IDLE_TIMEOUT_MS + 1 });
+  assert.deepEqual(tab.maskStates, [true]);
   await tab.advance(100);
-  assert.deepEqual(tab.redirects, ["/"]);
+  assert.deepEqual(tab.redirects, ["reload"]);
   assert.equal(tab.storage.has(authKey), false);
+  tab.cleanup();
+});
+
+test("the same goes for a page opened while another tab was about to sign out", async () => {
+  const tab = browser();
+  tab.cleanup();
+  const later = startedAt + inactivity.WEB_SESSION_IDLE_TIMEOUT_MS + 1;
+  const opened = browser({ now: later });
+  opened.replaceSession(sessionId);
+  await opened.advance(100);
+  assert.deepEqual(opened.redirects, ["reload"]);
+  opened.cleanup();
+});
+
+test("somebody's own device stays signed in, however long nobody used it", async () => {
+  const tab = browser({ ownDevice: true });
+  await tab.advance(30 * 24 * 60 * 60 * 1_000);
+  tab.event("document", "pointerdown", { isTrusted: true });
+  tab.event("window", "pageshow");
+  await tab.advance(1_000);
+  assert.deepEqual(tab.redirects, []);
+  assert.deepEqual(tab.maskStates, []);
+  assert.equal(tab.storage.has(authKey), true);
+  tab.cleanup();
+
+  const opened = browser({ ownDevice: true, now: startedAt + 30 * 24 * 60 * 60 * 1_000 });
+  await opened.advance(1_000);
+  assert.deepEqual(opened.redirects, []);
+  assert.equal(opened.storage.has(authKey), true);
+  opened.cleanup();
+});
+
+test("a device that becomes somebody's own while a page is open stays signed in", async () => {
+  const tab = browser();
+  await tab.advance(inactivity.WEB_SESSION_IDLE_TIMEOUT_MS - 1);
+  tab.becomesOwnDevice();
+  await tab.advance(inactivity.WEB_SESSION_IDLE_TIMEOUT_MS);
+  // What an older page still decides has no say either.
+  tab.storageEvent(
+    inactivity.WEB_SESSION_IDLE_LOCK_STORAGE_KEY,
+    inactivity.createWebSessionIdleLock(sessionId, startedAt + inactivity.WEB_SESSION_IDLE_TIMEOUT_MS, startedAt),
+  );
+  await tab.advance(1_000);
+  assert.deepEqual(tab.redirects, []);
+  assert.equal(tab.storage.has(authKey), true);
+  // Signing out in another tab still counts.
+  tab.storageEvent(
+    inactivity.WEB_SESSION_LOGOUT_STORAGE_KEY,
+    inactivity.createWebSessionLogoutMarker(sessionId, "manual", startedAt + 2 * inactivity.WEB_SESSION_IDLE_TIMEOUT_MS),
+  );
+  await tab.advance(150);
+  assert.deepEqual(tab.redirects, ["/login"]);
   tab.cleanup();
 });
 

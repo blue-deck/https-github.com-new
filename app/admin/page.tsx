@@ -1,6 +1,6 @@
 "use client";
 
-import { Flag, Mail, NotebookPen, Ship } from "lucide-react";
+import { BellRing, Flag, Mail, NotebookPen, Ship } from "lucide-react";
 import { useLanguage } from "../components/LanguageProvider";
 import { Card, Pill, Row, Rows } from "../components/ui/Card";
 import { Page, PageHeader } from "../components/ui/Page";
@@ -19,6 +19,8 @@ const copy = {
     yachtsText: "All yachts with their captains; pause invitations",
     blog: "Blog",
     blogText: "Write and publish articles",
+    mails: "E-mail notifications",
+    mailsText: "The service that sends them; switch it on and off",
   },
   tr: {
     title: "Yönetim",
@@ -32,6 +34,8 @@ const copy = {
     yachtsText: "Bütün yatlar ve kaptanları; davetleri durdurma",
     blog: "Blog",
     blogText: "Yazı yazma ve yayınlama",
+    mails: "E-posta bildirimleri",
+    mailsText: "E-postaları gönderen hizmet; açma ve kapatma",
   },
 } as const;
 
@@ -76,6 +80,12 @@ export default function AdministrationPage() {
             icon={NotebookPen}
             title={c.blog}
             detail={c.blogText}
+          />
+          <Row
+            href="/admin/mail-service"
+            icon={BellRing}
+            title={c.mails}
+            detail={c.mailsText}
           />
         </Rows>
       </Card>

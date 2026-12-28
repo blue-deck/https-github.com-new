@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { isCanonicalUuid } from "../../../lib/activeBearerClaims";
+import { deliverSoon } from "../../../lib/deliveriesServer";
 import {
   apiFailure,
   authenticateMember,
@@ -87,6 +88,7 @@ export async function POST(request: Request, context: RouteContext) {
       "You are sending messages very quickly. Please wait a moment and try again.",
     );
   }
+  deliverSoon(access.member.service);
   return privateNextResponse.json({
     ok: true,
     message: data.message as Message,

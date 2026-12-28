@@ -5,6 +5,7 @@ import {
   isAuthServiceFailure,
   isExpiredAuthSession,
 } from "./authSessionErrors";
+import { isMemberPage } from "./memberPages";
 import { supabase } from "./supabase";
 
 /** A refused request, with a text the member can read. */
@@ -55,7 +56,7 @@ export async function memberApi<T>(
     if (sessionProblem && !isExpiredAuthSession(sessionProblem)) {
       throw connectionLost();
     }
-    return signInAgain();
+    return sessionEnded(reads);
   }
 
   let { status, payload } = await ask(path, request, session?.access_token);
@@ -65,7 +66,7 @@ export async function memberApi<T>(
     const token = await renewedToken();
     if (token) ({ status, payload } = await ask(path, request, token));
   }
-  if (status === 401) return signInAgain();
+  if (status === 401) return sessionEnded(reads);
 
   const result = isRecord(payload) ? payload : {};
   if (status >= 400 || result.ok === false) {
@@ -144,9 +145,17 @@ function connectionLost() {
   return new MemberApiError(connectionProblem, 0, "offline");
 }
 
-function signInAgain(): never {
-  const page = `${window.location.pathname}${window.location.search}`;
-  window.location.replace(`/login?next=${encodeURIComponent(page)}`);
+/**
+ * Whoever wants to do something, or is on a page of their own, signs in again.
+ * A page that everybody can open stays: it was only looking for news.
+ */
+function sessionEnded(reads: boolean): never {
+  const { pathname, search } = window.location;
+  if (!reads || isMemberPage(pathname)) {
+    window.location.replace(
+      `/login?next=${encodeURIComponent(`${pathname}${search}`)}`,
+    );
+  }
   throw new MemberApiError("Login session is required.", 401, "login_required");
 }
 
@@ -308,6 +317,11 @@ export function changeMemberData<T>(path: string, update: (current: T) => T) {
   // An answer that is already on its way does not know this change yet.
   requests.delete(path);
   write(path, { data: update(current as T), loading: false });
+}
+
+/** Something has happened elsewhere: loads again what is on the screen. */
+export function reloadShownData() {
+  for (const [path, open] of listeners) if (open.size) void load(path);
 }
 
 /** After a change: brings everything below these addresses up to date. */

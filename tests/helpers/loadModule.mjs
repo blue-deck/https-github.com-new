@@ -63,6 +63,9 @@ export function loadModule(path, mocks = {}) {
   return load(new URL(path, root));
 }
 
+/** The sign-in every request of these tests comes from. */
+export const memberSession = "70000000-0000-4000-8000-0000000000aa";
+
 /**
  * Lets an API route run as the member whose id is sent as the bearer token.
  * Everything between the request and the database stays real.
@@ -77,10 +80,15 @@ export function signedInMocks(database, account = {}) {
       authenticateActiveBearer: async ({ token }) => ({
         ok: true,
         user: { id: token, email: "member@example.invalid", ...account },
+        claims: { sub: token, session_id: memberSession },
       }),
     },
     "app/lib/requestRateLimitServer.ts": {
       consumeRequestRateLimit: () => ({ allowed: true }),
+    },
+    // Tells other people once the answer is out; see tests/deliveries.
+    "app/lib/deliveriesServer.ts": {
+      deliverSoon: (service) => (service.rounds = (service.rounds || 0) + 1),
     },
   };
 }
