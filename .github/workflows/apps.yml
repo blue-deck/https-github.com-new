@@ -4,8 +4,6 @@
 name: Apps
 
 on:
-  push:
-    branches: ["claude/**"]
   pull_request:
     paths: ["mobile/**", ".github/workflows/apps.yml"]
   workflow_dispatch:
@@ -24,7 +22,6 @@ concurrency:
 
 jobs:
   apple:
-    if: ${{ !endsWith(github.ref_name, '-android') }}
     name: ${{ matrix.device }}
     strategy:
       fail-fast: false
@@ -132,7 +129,6 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/store" CODE_SIGNING_ALLOWED=NO
 
   android:
-    if: ${{ !endsWith(github.ref_name, '-apple') }}
     name: Android ${{ matrix.version }}
     strategy:
       fail-fast: false
