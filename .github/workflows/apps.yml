@@ -1,5 +1,6 @@
-# Builds the apps for iPhone, iPad and Android and tries them on machines of
-# GitHub, because they need Xcode and the Android tools. See mobile/README.md.
+# Builds the apps for iPhone, iPad and Android and uses them the way somebody
+# on board would. That happens on machines of GitHub, because it takes Xcode
+# and the tools for Android. See mobile/README.md.
 name: Apps
 
 on:
@@ -17,23 +18,62 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  iphone:
-    name: iPhone and iPad (${{ matrix.machine }})
+  apple:
+    name: ${{ matrix.device }}
     strategy:
       fail-fast: false
       matrix:
-        machine: [macos-26, xcode-27]
+        include:
+          - device: iPhone 17 Pro Max
+            machine: macos-26
+          - device: iPad Pro 13-inch (M5)
+            machine: macos-26
+          - device: iPhone Duo
+            machine: xcode-27
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - name: Build for the simulator
+
+      - name: Build the app, and the stand-in for the site
         run: |
           xcodebuild -version
+          node --version
+          (npm ci --no-audit --no-fund && node mobile/trial/build.mjs) > "$RUNNER_TEMP/site.txt" 2>&1 &
+          site=$!
           xcodebuild build-for-testing -quiet \
             -project mobile/ios/BlueDeck.xcodeproj -scheme BlueDeck \
             -destination "generic/platform=iOS Simulator" \
             -derivedDataPath "$RUNNER_TEMP/build"
+          wait $site || (tail -40 "$RUNNER_TEMP/site.txt" && exit 1)
+
+      - name: A day on board
+        run: |
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+          node mobile/trial/site.mjs > "$RUNNER_TEMP/stand-in.txt" 2>&1 &
+          until curl -so /dev/null http://localhost:3000/login; do sleep 1; done
+          xcodebuild test-without-building \
+            -project mobile/ios/BlueDeck.xcodeproj -scheme BlueDeck \
+            -destination "platform=iOS Simulator,name=$DEVICE" \
+            -derivedDataPath "$RUNNER_TEMP/build" \
+            -resultBundlePath "$RUNNER_TEMP/day.xcresult" \
+            | grep -vE "^\s+t = "
+        env:
+          DEVICE: ${{ matrix.device }}
+
+      - name: Keep the pictures
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/day.xcresult" --output-path "$RUNNER_TEMP/pictures" || true
+          tail -20 "$RUNNER_TEMP/stand-in.txt" || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures ${{ matrix.device }}
+          path: ${{ runner.temp }}/pictures
+          retention-days: 14
+
       - name: Build as for the store, without a signature
         run: |
           xcodebuild build -quiet \
@@ -44,16 +84,60 @@ jobs:
   android:
     name: Android
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
+    env:
+      IMAGE: system-images;android-36;google_apis;x86_64
     steps:
       - uses: actions/checkout@v7
-      - name: Build, also as for the store
-        working-directory: mobile/android
-        run: ./gradlew --no-daemon :app:assembleDebug :app:bundleRelease :app:lintRelease
+
+      - name: Build the app, the stand-in for the site and a phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          (npm ci --no-audit --no-fund && node mobile/trial/build.mjs) > "$RUNNER_TEMP/site.txt" 2>&1 &
+          site=$!
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          ("$tools/sdkmanager" "$IMAGE" emulator platform-tools < /dev/null \
+            && echo no | "$tools/avdmanager" create avd -n phone -k "$IMAGE" -d pixel_7) > "$RUNNER_TEMP/phone.txt" 2>&1 &
+          phone=$!
+          (cd mobile/android && ./gradlew --no-daemon -q :app:assembleDebug :app:bundleRelease)
+          wait $site || (tail -40 "$RUNNER_TEMP/site.txt" && exit 1)
+          wait $phone || (tail -40 "$RUNNER_TEMP/phone.txt" && exit 1)
+
+      - name: A day on board
+        run: |
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -camera-back virtualscene > "$RUNNER_TEMP/emulator.txt" 2>&1 &
+          node mobile/trial/site.mjs > "$RUNNER_TEMP/stand-in.txt" 2>&1 &
+          adb wait-for-device
+          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
+          adb shell settings put global window_animation_scale 0
+          adb install mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          adb shell dumpsys package com.android.chrome | grep -m1 versionName
+          node mobile/trial/android.mjs "$RUNNER_TEMP/pictures"
+
+      - name: What the phone wrote down
+        if: failure()
+        run: |
+          "$ANDROID_HOME/platform-tools/adb" logcat -d -t 4000 | grep -iE "bluedeck|TWA|customtabs|FATAL|AndroidRuntime" | tail -80
+          tail -20 "$RUNNER_TEMP/stand-in.txt"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures Android
+          path: ${{ runner.temp }}/pictures
+          retention-days: 14
       - uses: actions/upload-artifact@v7
         with:
-          name: android
+          name: Android app
           path: |
             mobile/android/app/build/outputs/apk/debug/*.apk
             mobile/android/app/build/outputs/bundle/release/*.aab
-          retention-days: 7
+          retention-days: 14
+
+      - name: Look for mistakes
+        run: |
+          cd mobile/android
+          ./gradlew --no-daemon -q :app:lintRelease \
+            || (cat app/build/intermediates/lint_intermediate_text_report/release/lintReportRelease/*.txt && exit 1)

@@ -1,0 +1,390 @@
+// Uses the Android app the way somebody on board would, on the emulator that
+// is running, with the stand-in for the site behind it (site.mjs):
+//   node mobile/trial/android.mjs PICTURES
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+
+const site = "http://localhost:3000";
+const app = "app.bluedeck";
+const chrome = "com.android.chrome";
+const yacht = "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf";
+const folder = process.argv[2] || "pictures";
+mkdirSync(folder, { recursive: true });
+
+const pause = (seconds) =>
+  new Promise((resolve) => setTimeout(resolve, seconds * 1_000));
+const adb = (...words) =>
+  execFileSync("adb", words, { encoding: "utf8", maxBuffer: 64 << 20 });
+const shell = (line) => adb("shell", line);
+
+let failed = 0;
+function check(what, isTrue, found = "") {
+  if (!isTrue) failed += 1;
+  console.log(isTrue ? "  ok  " : "  FAIL", what, isTrue ? "" : found);
+}
+
+let pictures = 0;
+function keep(name) {
+  pictures += 1;
+  const file = `${folder}/${String(pictures).padStart(2, "0")}-${name}.png`;
+  writeFileSync(
+    file,
+    execFileSync("adb", ["exec-out", "screencap", "-p"], {
+      maxBuffer: 64 << 20,
+    }),
+  );
+}
+
+async function until(what, look, seconds = 30) {
+  const end = Date.now() + seconds * 1_000;
+  let last;
+  while (Date.now() < end) {
+    try {
+      last = await look();
+      if (last) return last;
+    } catch (error) {
+      last = error;
+    }
+    await pause(0.5);
+  }
+  keep(`missing-${what.replace(/\W+/g, "-").toLowerCase()}`);
+  throw new Error(`${what} (${last instanceof Error ? last.message : last})`);
+}
+
+const trial = async (what) => (await fetch(`${site}/trial/${what}`)).json();
+const seen = () => trial("seen");
+
+// The page inside the app ----------------------------------------------------
+
+let line = null;
+let asked = 0;
+const waiting = new Map();
+
+/** Chrome tells about its pages; the newest one of the site is the app. */
+async function openLine() {
+  line?.close();
+  line = null;
+  const target = await until("a page of BlueDeck", async () => {
+    adb("forward", "tcp:9222", "localabstract:chrome_devtools_remote");
+    const pages = await (await fetch("http://127.0.0.1:9222/json/list")).json();
+    return pages.find(
+      ({ type, url }) => type === "page" && url.startsWith(site),
+    );
+  });
+  line = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    line.onopen = resolve;
+    line.onerror = () => reject(new Error("no line to the page"));
+  });
+  line.onmessage = ({ data }) => {
+    const { id, result, error } = JSON.parse(data);
+    waiting.get(id)?.(error ? { error } : result);
+    waiting.delete(id);
+  };
+}
+
+function ask(method, params = {}) {
+  asked += 1;
+  const id = asked;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${method}: ?`)), 15_000);
+    waiting.set(id, (answer) => {
+      clearTimeout(timer);
+      if (answer.error) reject(new Error(answer.error.message));
+      else resolve(answer);
+    });
+    line.send(JSON.stringify({ id, method, params }));
+  });
+}
+
+async function run(code) {
+  const { result, exceptionDetails } = await ask("Runtime.evaluate", {
+    expression: `(async () => { ${code} })()`,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (exceptionDetails) {
+    throw new Error(exceptionDetails.exception?.description || "page failed");
+  }
+  return result.value;
+}
+
+const find = (text) => `
+  const parts = [...document.querySelectorAll("a, button, label, input, h1, h2, p, strong, span")];
+  const own = (part) => (part.ariaLabel || part.innerText || "").trim();
+  const inFront = [...document.querySelectorAll("dialog[open]")].at(-1) || document;
+  const part = parts.find((part) => inFront.contains(part) && part.getClientRects().length && own(part).startsWith(${JSON.stringify(text)}));`;
+
+/** Waits until this can be read on the page. */
+const read = (text, seconds) =>
+  until(
+    `"${text}" on the page`,
+    () => run(`${find(text)} return Boolean(part);`),
+    seconds,
+  );
+
+/** A real tap in the middle of what is called so. */
+async function tap(text) {
+  await read(text);
+  const [x, y] = await run(`${find(text)}
+    part.scrollIntoView({ block: "center" });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const { left, top, width, height } = part.getBoundingClientRect();
+    return [left + width / 2, top + height / 2];`);
+  await ask("Input.synthesizeTapGesture", { x, y });
+}
+
+async function write(name, text) {
+  await until(`the field ${name}`, () =>
+    run(`const field = document.querySelector('[name="${name}"]');
+      field?.focus(); return Boolean(field);`),
+  );
+  await ask("Input.insertText", { text });
+}
+
+async function go(path) {
+  await run(`location.assign(${JSON.stringify(path)});`).catch(() => {});
+  await pause(2);
+  await openLine();
+}
+
+// The phone around it --------------------------------------------------------
+
+function start(...more) {
+  adb(
+    ...["shell", "am", "start", "-W", "-n", `${app}/.AppActivity`],
+    ...["--es", "site", site, ...more],
+  );
+}
+
+function close() {
+  line?.close();
+  line = null;
+  shell(`am force-stop ${chrome}`);
+  shell(`am force-stop ${app}`);
+}
+
+/** What Android itself shows, as [text or name, middle of it]. */
+function screen() {
+  shell("uiautomator dump /sdcard/screen.xml");
+  const text = shell("cat /sdcard/screen.xml");
+  return [...text.matchAll(/<node [^>]*>/g)].map(([node]) => {
+    const read = (name) =>
+      node.match(new RegExp(` ${name}="([^"]*)"`))?.[1] || "";
+    const [left, top, right, bottom] = read("bounds").match(/\d+/g).map(Number);
+    return {
+      names: [read("text"), read("content-desc"), read("resource-id")],
+      middle: [(left + right) / 2, (top + bottom) / 2],
+    };
+  });
+}
+
+/** Presses something outside of the page. */
+async function press(pattern, seconds = 15) {
+  const { middle } = await until(
+    `${pattern} on the screen`,
+    () =>
+      screen().find(({ names }) => names.some((name) => pattern.test(name))),
+    seconds,
+  );
+  shell(`input tap ${middle.join(" ")}`);
+}
+
+const inFront = () =>
+  shell("dumpsys activity activities").match(
+    /(?:topResumedActivity|mResumedActivity)[^\n]*? ([\w.]+)\/([\w.]+)/,
+  );
+
+// A day on board -------------------------------------------------------------
+
+async function firstStart() {
+  start();
+  await openLine();
+  await run(`document.cookie = "language=tr; path=/";
+    localStorage.setItem("bluedeck.language", "tr");`);
+  await go("/dashboard");
+  await read("Giriş yapın");
+  keep("login");
+  check(
+    "the page fills the window, without the bars of a browser",
+    await run(`return matchMedia("(display-mode: standalone)").matches;`),
+  );
+  check(
+    "the way to the pages about BlueDeck is left out",
+    !(await run(`return document.body.innerText;`)).includes("Özellikler"),
+  );
+}
+
+async function login() {
+  await write("email", "captain@local.test");
+  await write("password", "Trial-2026!");
+  await tap("Giriş yap");
+  await pause(2);
+  await openLine();
+  await read("Kaan Demir");
+  keep("dashboard");
+  close();
+  start();
+  await openLine();
+  await read("Kaan Demir");
+  keep("dashboard-again");
+  check("the login stays when the app was closed", (await seen()).logins === 1);
+}
+
+async function notifications() {
+  await go("/settings/notifications");
+  await tap("Bu cihazda");
+  await press(/^(Allow|İzin ver)$/);
+  await read("Yenilikler artık bu cihaza bildirilecek.", 40);
+  keep("notifications-on");
+  const [device] = (await seen()).devices;
+  check("BlueDeck knows the device", Boolean(device), device);
+  shell("input keyevent KEYCODE_HOME");
+  const { ok, result } = await trial("news");
+  check("Google has taken the notification", ok, result);
+  await until(
+    "the notification",
+    () => shell("dumpsys notification --noredact").includes("Sintine pompası"),
+    60,
+  );
+  const shown = shell("dumpsys notification --noredact").match(
+    /NotificationRecord\([^\n]*pkg=([\w.]+)[^\n]*/g,
+  );
+  check(
+    "it comes from BlueDeck, not from the browser",
+    shown?.some((one) => one.includes(`pkg=${app} `)),
+    shown,
+  );
+  shell("cmd statusbar expand-notifications");
+  await pause(2);
+  keep("notification");
+  await press(/Sintine pompası/);
+  await pause(3);
+  await openLine();
+  await read("Arızalar ve işler");
+  keep("opened-from-notification");
+  const path = await run("return location.pathname;");
+  check("a tap leads to what it is about", path === `${yacht}/work`, path);
+}
+
+async function workOnBoard() {
+  await go(`${yacht}/work`);
+  await tap("Listeyi PDF olarak kaydet");
+  await until("the PDF among the downloads", () =>
+    shell("ls /sdcard/Download").includes(".pdf"),
+  );
+  await pause(2);
+  keep("pdf");
+
+  await tap("Sintine pompası damlatıyor");
+  await tap("Fotoğraf ekle");
+  await read("Galeriden seç");
+  keep("photo-choice");
+  await tap("Fotoğraf çek");
+  await press(
+    /^(While using the app|Uygulamayı kullanırken|Allow|Only this time)$/,
+  );
+  await until("the camera", () => /camera/i.test(inFront()?.[1] || ""), 30);
+  await pause(4);
+  keep("camera");
+  for (const name of [
+    /shutter_button$|^Shutter/i,
+    /done_button$|^Done$|^OK$/i,
+  ]) {
+    await press(name, 20);
+    await pause(3);
+  }
+  await until("the photo", async () => (await seen()).photos.length === 1, 40);
+  await pause(2);
+  keep("photo-added");
+  const [{ type, size }] = (await seen()).photos;
+  check("the photo is ready to be stored", type === "image/jpeg", type);
+  check("and not too large", size > 1_000 && size < 4 << 20, size);
+
+  shell("input keyevent KEYCODE_BACK");
+  await read("Listeyi PDF olarak kaydet");
+  check("back leads to the page before", true);
+}
+
+async function withoutConnection() {
+  await go("/dashboard");
+  await read("Kaan Demir");
+  // The site keeps a page some seconds after it was opened.
+  await pause(8);
+  close();
+  await trial("offline");
+  shell("svc wifi disable");
+  shell("svc data disable");
+  await pause(2);
+  start();
+  await openLine();
+  await read("Kaan Demir");
+  await pause(2);
+  keep("offline");
+  check("without a connection the page is still there", true);
+  await trial("online");
+  shell("svc wifi enable");
+  shell("svc data enable");
+}
+
+async function links() {
+  close();
+  adb(
+    ...["shell", "am", "start", "-W", "-a", "android.intent.action.VIEW"],
+    ...["-c", "android.intent.category.BROWSABLE", "-p", app],
+    ...["-d", "https://www.bluedeck.app/invitations/0123456789abcdef"],
+    ...["--es", "site", site],
+  );
+  await openLine();
+  await read("S/Y Poyraz");
+  keep("invitation");
+  const path = await run("return location.pathname;");
+  check(
+    "an invitation opens in the app",
+    path.startsWith("/invitations/"),
+    path,
+  );
+  shell("input keyevent KEYCODE_BACK");
+  await pause(2);
+  const [, place] = inFront() || [];
+  check(
+    "back from the first page leaves the app",
+    !/chrome|bluedeck/.test(place),
+    place,
+  );
+}
+
+adb("reverse", "tcp:3000", "tcp:3000");
+// On a computer nobody can prove that the site and the app belong together.
+shell(
+  `echo '_ --disable-fre --no-first-run --disable-digital-asset-link-verification-for-url=${site}' > /data/local/tmp/chrome-command-line`,
+);
+shell(`am set-debug-app --persistent ${chrome}`);
+await trial("online");
+for (const part of [
+  firstStart,
+  login,
+  workOnBoard,
+  notifications,
+  withoutConnection,
+  links,
+]) {
+  console.log(part.name);
+  try {
+    await part();
+  } catch (error) {
+    check(part.name, false, error.message);
+    keep(`${part.name}-stopped`);
+    shell("cmd statusbar collapse");
+    await trial("online");
+    close();
+    start();
+    await openLine().catch(() => {});
+  }
+}
+const { errors, unknown } = await seen();
+check("no page has complained", !errors.length, JSON.stringify(errors));
+if (unknown.length) console.log("not written down:", unknown);
+line?.close();
+console.log(failed ? `${failed} failed` : "everything works");
+process.exit(failed ? 1 : 0);

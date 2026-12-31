@@ -1,0 +1,202 @@
+import XCTest
+
+/// Uses the app the way somebody on board would, with the stand-in for the
+/// site behind it (mobile/trial/site.mjs). Every step leaves a picture.
+@MainActor
+final class OnBoard: XCTestCase {
+  private let app = XCUIApplication()
+  private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+  private let site = "http://localhost:3000"
+  private var pictures = 0
+
+  private var page: XCUIElement { app.webViews.firstMatch }
+
+  override func setUp() async throws {
+    continueAfterFailure = false
+    app.launchEnvironment = ["BLUEDECK_SITE": site]
+    app.launchArguments = ["-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
+    try await trial("online")
+  }
+
+  /// The very first start: nothing is on this device yet.
+  func test1TheFirstStart() async throws {
+    try await trial("offline")
+    app.launch()
+    see(app.staticTexts["Bağlantı yok"], "first-start-offline")
+    try await trial("online")
+    app.buttons["Yeniden dene"].tap()
+    see(page.staticTexts["Giriş yapın"], "login")
+
+    // A page that everybody can read opens beside the app, not in it.
+    page.links["Hesap açın"].tap()
+    see(page.staticTexts["Hesap açın"], "sign-up")
+    app.terminate()
+  }
+
+  func test2ADayOnBoard() async throws {
+    app.launch()
+    let email = page.textFields["E-posta adresi"]
+    XCTAssertTrue(email.waitForExistence(timeout: 30))
+    write("captain@local.test", in: email)
+    write("Trial-2026!", in: page.secureTextFields["Şifre"])
+    page.buttons["Giriş yap"].tap()
+    see(page.staticTexts["Kaan Demir"], "dashboard")
+
+    // The login stays when the app was closed.
+    app.terminate()
+    app.launch()
+    see(page.staticTexts["Kaan Demir"], "dashboard-again")
+    let logins = try await seen()["logins"] as? Int
+    XCTAssertEqual(logins, 1)
+
+    try await notifications()
+    try await workOnBoard()
+    papers()
+    try await withoutConnection()
+    let errors = try await seen()["errors"] as? [Any]
+    XCTAssertEqual(errors?.count, 0, "\(errors ?? [])")
+  }
+
+  func test3AnInvitation() {
+    launch(at: "/invitations/0123456789abcdef0123456789abcdef")
+    see(page.staticTexts["S/Y Poyraz"], "invitation")
+  }
+
+  // MARK: Parts of the day
+
+  private func notifications() async throws {
+    launch(at: "/settings/notifications")
+    let here = page.switches["Bu cihazda"].firstMatch
+    XCTAssertTrue(here.waitForExistence(timeout: 30))
+    here.tap()
+    let allow = home.alerts.buttons.element(boundBy: 1)
+    if allow.waitForExistence(timeout: 10) {
+      keep("permission")
+      allow.tap()
+    }
+    see(page.staticTexts["Yenilikler artık bu cihaza bildirilecek."], "notifications-on")
+    let devices = try await seen()["devices"] as? [[String: Any]]
+    let address = devices?.last?["address"] as? String
+    XCTAssertTrue(address?.hasPrefix("https://api.sandbox.push.apple.com/3/device/") == true)
+
+    XCUIDevice.shared.press(.home)
+    try await trial("news")
+    // Only this device can open what Apple has carried.
+    let words = home.staticTexts["Sintine pompası yine damlatıyor, bakabilir misin?"].firstMatch
+    XCTAssertTrue(words.waitForExistence(timeout: 20), home.debugDescription)
+    keep("notification")
+    words.tap()
+    see(page.staticTexts["Sintine pompası damlatıyor"], "opened-from-notification")
+  }
+
+  private func workOnBoard() async throws {
+    page.buttons["Listeyi PDF olarak kaydet"].tap()
+    let close = app.buttons.matching(
+      NSPredicate(format: "label IN {'Bitti', 'Kapat', 'Done', 'Close'}")
+    ).firstMatch
+    XCTAssertTrue(close.waitForExistence(timeout: 40), app.debugDescription)
+    try await Task.sleep(for: .seconds(2))
+    keep("pdf")
+    close.tap()
+
+    page.staticTexts["Sintine pompası damlatıyor"].tap()
+    let add = page.buttons["Fotoğraf ekle"]
+    XCTAssertTrue(add.waitForExistence(timeout: 20))
+    add.tap()
+    let library = app.buttons.matching(
+      NSPredicate(format: "label CONTAINS 'Fotoğraf Arşivi' OR label CONTAINS 'Photo Library'")
+    ).firstMatch
+    XCTAssertTrue(library.waitForExistence(timeout: 15), app.debugDescription)
+    keep("photo-choice")
+    library.tap()
+    let photo = app.scrollViews.images.firstMatch
+    XCTAssertTrue(photo.waitForExistence(timeout: 30), app.debugDescription)
+    photo.tap()
+    let done = app.buttons.matching(
+      NSPredicate(format: "label IN {'Ekle', 'Add', 'Bitti', 'Done'}")
+    ).firstMatch
+    if done.waitForExistence(timeout: 5) { done.tap() }
+    try await until("the photo has arrived") {
+      try await (self.seen()["photos"] as? [Any])?.count == 1
+    }
+    try await Task.sleep(for: .seconds(2))
+    keep("photo-added")
+
+    // Back with a finger from the edge, as everywhere on an iPhone.
+    let edge = app.coordinate(withNormalizedOffset: .init(dx: 0, dy: 0.5))
+    edge.press(
+      forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.85, dy: 0.5)))
+    XCTAssertTrue(page.buttons["Listeyi PDF olarak kaydet"].waitForExistence(timeout: 15))
+  }
+
+  private func papers() {
+    launch(at: "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/documents")
+    let paper = page.staticTexts["Bayrak sertifikası"].firstMatch
+    see(paper, "documents")
+  }
+
+  private func withoutConnection() async throws {
+    launch(at: "/dashboard")
+    XCTAssertTrue(page.staticTexts["Kaan Demir"].waitForExistence(timeout: 30))
+    // The site keeps a page some seconds after it was opened.
+    try await Task.sleep(for: .seconds(8))
+    try await trial("offline")
+    app.terminate()
+    app.launch()
+    see(page.staticTexts["Kaan Demir"], "offline-dashboard")
+    try await Task.sleep(for: .seconds(7))
+    keep("offline-note")
+    try await trial("online")
+  }
+
+  // MARK: Hands and eyes
+
+  private func launch(at path: String) {
+    app.terminate()
+    app.launchEnvironment["BLUEDECK_LINK"] = site + path
+    app.launch()
+    app.launchEnvironment["BLUEDECK_LINK"] = nil
+  }
+
+  private func write(_ text: String, in field: XCUIElement) {
+    XCTAssertTrue(field.waitForExistence(timeout: 20))
+    field.tap()
+    field.typeText(text)
+  }
+
+  private func see(_ part: XCUIElement, _ name: String) {
+    let isThere = part.waitForExistence(timeout: 40)
+    keep(name)
+    XCTAssertTrue(isThere, "\(name): \(app.debugDescription.prefix(6_000))")
+  }
+
+  private func keep(_ name: String) {
+    pictures += 1
+    let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    picture.name = String(format: "%02d-%@", pictures, name)
+    picture.lifetime = .keepAlways
+    add(picture)
+  }
+
+  private func until(_ what: String, _ isTrue: () async throws -> Bool) async throws {
+    for _ in 0..<40 {
+      if try await isTrue() { return }
+      try await Task.sleep(for: .milliseconds(500))
+    }
+    keep("missing")
+    XCTFail("\(what): \(app.debugDescription.prefix(6_000))")
+  }
+
+  // MARK: The stand-in for the site
+
+  private func trial(_ what: String) async throws {
+    let (answer, _) = try await URLSession.shared.data(from: URL(string: "\(site)/trial/\(what)")!)
+    let said = try JSONSerialization.jsonObject(with: answer) as? [String: Any]
+    XCTAssertEqual(said?["ok"] as? Bool, true, String(decoding: answer, as: UTF8.self))
+  }
+
+  private func seen() async throws -> [String: Any] {
+    let (answer, _) = try await URLSession.shared.data(from: URL(string: "\(site)/trial/seen")!)
+    return try JSONSerialization.jsonObject(with: answer) as? [String: Any] ?? [:]
+  }
+}

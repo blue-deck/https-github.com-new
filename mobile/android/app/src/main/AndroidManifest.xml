@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -78,10 +79,13 @@
             </intent-filter>
         </activity>
 
-        <!-- Notifications come from BlueDeck itself, not from the browser. -->
+        <!-- Notifications come from BlueDeck itself, not from the browser. It has
+             to reach this service, which only answers the one that shows the
+             app. -->
         <service
             android:name="com.google.androidbrowserhelper.trusted.DelegationService"
-            android:exported="true">
+            android:exported="true"
+            tools:ignore="ExportedService">
             <meta-data
                 android:name="android.support.customtabs.trusted.SMALL_ICON"
                 android:resource="@drawable/notification_mark" />
