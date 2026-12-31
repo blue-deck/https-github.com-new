@@ -97,14 +97,16 @@ jobs:
           # Only two of them have a size the store takes pictures in.
           SKIP: ${{ !matrix.store && '-skip-testing:Trials/OnBoard/test10PicturesForTheStore' || '' }}
         run: |
-          # These machines are slow at times. What fails is tried once more.
+          # These machines are slow at times, and stand still at others. What
+          # fails or takes longer than ten minutes is tried once more.
           xcodebuild test-without-building \
             -project mobile/ios/BlueDeck.xcodeproj -scheme BlueDeck \
             -destination "id=$SIMULATOR" \
             -derivedDataPath "$RUNNER_TEMP/build" \
             -retry-tests-on-failure -test-iterations 2 \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
             -resultBundlePath "$RUNNER_TEMP/day.xcresult" $SKIP \
-            | grep -E "error:|warning:|Test Case|Executed|Restarting|\*\*"
+            | grep --line-buffered -E "error:|warning:|Test Case|Executed|Restarting|\*\*"
 
       - name: Keep the pictures
         if: ${{ !cancelled() }}
