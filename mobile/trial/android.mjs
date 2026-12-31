@@ -84,6 +84,7 @@ async function openLine() {
 }
 
 function ask(method, params = {}) {
+  if (!line) throw new Error("no page is open");
   asked += 1;
   const id = asked;
   return new Promise((resolve, reject) => {
