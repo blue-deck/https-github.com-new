@@ -1,0 +1,3376 @@
+{
+ "/api/account/capabilities": {
+  "ok": true,
+  "name": "Kaan Demir",
+  "email": "captain@local.test",
+  "photo": "/api/photos/photo-1",
+  "isAdmin": false,
+  "role": "captain",
+  "position": "Captain",
+  "crewId": "4C352B4B",
+  "canManageYachts": true,
+  "worksOnBoard": true,
+  "yachts": [
+   {
+    "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+    "name": "M/Y Deniz Yıldızı"
+   }
+  ],
+  "blocksPeople": false
+ },
+ "/api/account/overview": {
+  "ok": true,
+  "invitations": [],
+  "toDo": 2,
+  "profile": {
+   "completion": 23,
+   "complete": false
+  },
+  "yachts": [
+   "M/Y Deniz Yıldızı"
+  ]
+ },
+ "/api/account": {
+  "name": "Kaan Demir",
+  "email": "captain@local.test",
+  "newEmail": null,
+  "role": "captain",
+  "position": "Captain",
+  "ties": {
+   "yachts": 1,
+   "yachtsOnBoard": 0
+  }
+ },
+ "/api/notifications": {
+  "ok": true,
+  "more": false,
+  "notifications": [
+   {
+    "at": "2026-12-31T10:24:06.777097+03:00",
+    "id": 609,
+    "kind": "work_reported",
+    "link": "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/work/0bdbb1a4-c574-44aa-93b3-c9ecb00aebd0",
+    "read": true,
+    "facts": {
+     "name": "Elif Şahin Kaya",
+     "title": "Misafir banyosunda musluk gevşek",
+     "yacht": "M/Y Deniz Yıldızı",
+     "number": 5
+    }
+   },
+   {
+    "at": "2026-12-31T10:24:06.714638+03:00",
+    "id": 607,
+    "kind": "work_noted",
+    "link": "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/work/f973feff-32dc-4b3c-9f8f-c80366df2342",
+    "read": true,
+    "facts": {
+     "name": "Elif Şahin Kaya",
+     "text": "Salmastradan geliyor, altına kap koydum.",
+     "title": "Sintine pompası damlatıyor",
+     "yacht": "M/Y Deniz Yıldızı",
+     "number": 2
+    }
+   },
+   {
+    "at": "2026-12-31T10:24:06.700662+03:00",
+    "id": 606,
+    "kind": "work_urgent",
+    "link": "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/work/f973feff-32dc-4b3c-9f8f-c80366df2342",
+    "read": true,
+    "facts": {
+     "name": "Elif Şahin Kaya",
+     "title": "Sintine pompası damlatıyor",
+     "yacht": "M/Y Deniz Yıldızı",
+     "number": 2
+    }
+   },
+   {
+    "at": "2026-12-31T10:24:06.665049+03:00",
+    "id": 604,
+    "kind": "work_noted",
+    "link": "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/work/ba849f38-2b4c-4d69-8925-8a9e15825b2b",
+    "read": true,
+    "facts": {
+     "name": "Elif Şahin Kaya",
+     "text": "Eski derzi söktüm, kuruması için iki gün bekliyoruz.",
+     "title": "Yan güvertede tik derzleri açılmış",
+     "yacht": "M/Y Deniz Yıldızı",
+     "number": 1
+    }
+   },
+   {
+    "at": "2026-12-31T10:24:05.278035+03:00",
+    "id": 602,
+    "kind": "work_reported",
+    "link": "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/work/ba849f38-2b4c-4d69-8925-8a9e15825b2b",
+    "read": true,
+    "facts": {
+     "name": "Elif Şahin Kaya",
+     "title": "Yan güvertede tik derzleri açılmış",
+     "yacht": "M/Y Deniz Yıldızı",
+     "number": 1
+    }
+   },
+   {
+    "at": "2026-12-28T05:35:57.447+03:00",
+    "id": 220,
+    "kind": "invitation_answered",
+    "link": "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/crew",
+    "read": true,
+    "facts": {
+     "name": "Jo Miller",
+     "yacht": "M/Y Deniz Yıldızı",
+     "answer": "accepted"
+    }
+   },
+   {
+    "at": "2026-12-28T05:35:57.334157+03:00",
+    "id": 218,
+    "kind": "crew_left",
+    "link": "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/crew",
+    "read": true,
+    "facts": {
+     "name": "Jo Miller",
+     "yacht": "M/Y Deniz Yıldızı"
+    }
+   },
+   {
+    "at": "2026-12-28T05:35:57.151296+03:00",
+    "id": 216,
+    "kind": "checklist_done",
+    "link": "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/checklists/50bfa24b-e6b6-4a72-886c-7f67e9e1ecfd",
+    "read": true,
+    "facts": {
+     "name": "Jo Miller",
+     "title": "TEST Morning round",
+     "yacht": "M/Y Deniz Yıldızı"
+    }
+   },
+   {
+    "at": "2026-12-28T05:35:56.765607+03:00",
+    "id": 210,
+    "kind": "invitation_answered",
+    "link": "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/crew",
+    "read": true,
+    "facts": {
+     "name": "Jo Miller",
+     "yacht": "M/Y Deniz Yıldızı",
+     "answer": "accepted"
+    }
+   }
+  ]
+ },
+ "/api/notifications/unread": {
+  "ok": true,
+  "links": [],
+  "language": "tr",
+  "conversations": 1,
+  "notifications": 0
+ },
+ "/api/notifications/settings": {
+  "ok": true,
+  "byEmail": true,
+  "topicsOff": [],
+  "sendsEmail": false,
+  "onThisDevice": false
+ },
+ "/api/yachts": {
+  "ok": true,
+  "yachts": [
+   {
+    "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+    "name": "M/Y Deniz Yıldızı",
+    "yachtType": "motor_yacht",
+    "model": "Benetti 40",
+    "crewSize": 7,
+    "flag": "MT",
+    "photoUrl": "/api/photos/photo-2"
+   }
+  ],
+  "canAddYacht": true,
+  "crewId": "4C352B4B",
+  "invitations": [],
+  "onBoard": [],
+  "past": []
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı",
+   "yachtType": "motor_yacht",
+   "model": "Benetti 40",
+   "crewSize": 7,
+   "flag": "MT",
+   "photoUrl": "/api/photos/photo-2"
+  },
+  "place": "captain",
+  "boarding": null,
+  "mine": {
+   "checklists": [],
+   "work": [
+    {
+     "id": "e310fa4a-760f-4a71-b606-de8625601bdf",
+     "number": 6,
+     "kind": "work",
+     "title": "Can salının servis tarihi için randevu al",
+     "department": "Safety",
+     "place": "Aft deck",
+     "priority": "normal",
+     "status": "open",
+     "dueDate": "2027-01-12",
+     "personId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+     "personName": "Kaan Demir",
+     "createdAt": "2026-12-31T10:24:06.787748+03:00",
+     "doneAt": null,
+     "photo": "",
+     "yachtId": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf"
+    }
+   ],
+   "services": [
+    {
+     "id": "684ad645-a24f-47fc-9fae-01b91d2aae94",
+     "yachtId": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+     "title": "Life raft service",
+     "equipmentId": "100a7a9e-d33e-4967-b75d-337210069666",
+     "equipmentName": "Can salı (8 kişilik)",
+     "equipmentKind": "safety",
+     "personId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+     "hours": null,
+     "everyHours": null,
+     "nextDueOn": "2027-01-20",
+     "nextDueHours": null
+    }
+   ]
+  },
+  "summary": {
+   "crew": 1,
+   "openWork": 6,
+   "urgentWork": 1,
+   "lateWork": 1,
+   "maintenance": {
+    "services": 7,
+    "late": 1,
+    "soon": 2
+   },
+   "stock": {
+    "items": 10,
+    "missing": 3,
+    "expired": 1
+   },
+   "log": {
+    "entries": 5,
+    "distance": 110.5
+   },
+   "rest": {
+    "keepers": 1,
+    "broken": 0,
+    "missing": 0
+   },
+   "documents": 4,
+   "captain": {
+    "crewWithExpiredPapers": 0,
+    "crewWithExpiringPapers": 1,
+    "waitingInvitations": 0,
+    "openChecklists": 3,
+    "lateChecklists": 2,
+    "finishedChecklists": 0,
+    "expiredDocuments": 1,
+    "expiringDocuments": 2
+   }
+  }
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/work": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "department": "",
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "open": [
+   {
+    "id": "e310fa4a-760f-4a71-b606-de8625601bdf",
+    "number": 6,
+    "kind": "work",
+    "title": "Can salının servis tarihi için randevu al",
+    "department": "Safety",
+    "place": "Aft deck",
+    "priority": "normal",
+    "status": "open",
+    "dueDate": "2027-01-12",
+    "personId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "personName": "Kaan Demir",
+    "createdAt": "2026-12-31T10:24:06.787748+03:00",
+    "doneAt": null,
+    "photo": ""
+   },
+   {
+    "id": "0bdbb1a4-c574-44aa-93b3-c9ecb00aebd0",
+    "number": 5,
+    "kind": "defect",
+    "title": "Misafir banyosunda musluk gevşek",
+    "department": "Interior",
+    "place": "Guest cabins",
+    "priority": "normal",
+    "status": "open",
+    "dueDate": null,
+    "personId": "",
+    "personName": "",
+    "createdAt": "2026-12-31T10:24:06.777097+03:00",
+    "doneAt": null,
+    "photo": ""
+   },
+   {
+    "id": "05f2036d-f812-421e-88cf-26f1ccbe80e2",
+    "number": 4,
+    "kind": "work",
+    "title": "İskele seyir feneri ampulü değişecek",
+    "department": "Deck",
+    "place": "Mast and rigging",
+    "priority": "normal",
+    "status": "waiting",
+    "dueDate": "2026-12-28",
+    "personId": "",
+    "personName": "",
+    "createdAt": "2026-12-31T10:24:06.739669+03:00",
+    "doneAt": null,
+    "photo": ""
+   },
+   {
+    "id": "f9f4fe74-2b13-4dc3-9c39-5d02fa127ff3",
+    "number": 3,
+    "kind": "work",
+    "title": "Baş güvertedeki vardavelalar parlatılacak",
+    "department": "Deck",
+    "place": "Foredeck",
+    "priority": "normal",
+    "status": "open",
+    "dueDate": "2027-01-02",
+    "personId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "personName": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T10:24:06.727578+03:00",
+    "doneAt": null,
+    "photo": ""
+   },
+   {
+    "id": "f973feff-32dc-4b3c-9f8f-c80366df2342",
+    "number": 2,
+    "kind": "defect",
+    "title": "Sintine pompası damlatıyor",
+    "department": "Engineering",
+    "place": "Engine room",
+    "priority": "urgent",
+    "status": "open",
+    "dueDate": null,
+    "personId": "",
+    "personName": "",
+    "createdAt": "2026-12-31T10:24:06.700662+03:00",
+    "doneAt": null,
+    "photo": ""
+   },
+   {
+    "id": "ba849f38-2b4c-4d69-8925-8a9e15825b2b",
+    "number": 1,
+    "kind": "defect",
+    "title": "Yan güvertede tik derzleri açılmış",
+    "department": "Deck",
+    "place": "Side decks",
+    "priority": "high",
+    "status": "doing",
+    "dueDate": null,
+    "personId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "personName": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T10:24:05.278035+03:00",
+    "doneAt": null,
+    "photo": "/api/photos/photo-3"
+   }
+  ],
+  "finished": 1
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/maintenance": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "equipment": [
+   {
+    "id": "100a7a9e-d33e-4967-b75d-337210069666",
+    "kind": "safety",
+    "name": "Can salı (8 kişilik)",
+    "maker": "Viking",
+    "model": "",
+    "serialNumber": "",
+    "place": "Aft deck",
+    "details": "",
+    "hours": null,
+    "hoursOn": null,
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:26.918771+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "b3be8671-4caa-49ec-a02d-d59dc823b485",
+    "kind": "anchoring",
+    "name": "Irgat",
+    "maker": "Lofrans",
+    "model": "",
+    "serialNumber": "",
+    "place": "Foredeck",
+    "details": "",
+    "hours": null,
+    "hoursOn": null,
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:26.926681+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "0c4eeab4-95cc-4cdc-875c-aa0c130c1fa9",
+    "kind": "generator",
+    "name": "Jeneratör",
+    "maker": "Kohler",
+    "model": "13EFKOZD",
+    "serialNumber": "",
+    "place": "Engine room",
+    "details": "",
+    "hours": 3120,
+    "hoursOn": "2026-12-25",
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:26.910065+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "kind": "engine",
+    "name": "Sancak ana makine",
+    "maker": "Volvo Penta",
+    "model": "D6-370",
+    "serialNumber": "2006 012 345",
+    "place": "Engine room",
+    "details": "",
+    "hours": 1241,
+    "hoursOn": "2026-12-31",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.861627+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "f0ba71bb-128e-477d-bf9f-8414d762b4e5",
+    "kind": "engine",
+    "name": "İskele ana makine",
+    "maker": "Volvo Penta",
+    "model": "D6-370",
+    "serialNumber": "",
+    "place": "Engine room",
+    "details": "",
+    "hours": 1238.5,
+    "hoursOn": "2026-12-31",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.879099+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ],
+  "services": [
+   {
+    "id": "680a2581-2f35-46b5-8ff0-2e7837a4062b",
+    "equipmentId": "f0ba71bb-128e-477d-bf9f-8414d762b4e5",
+    "title": "Engine oil and filter",
+    "details": "",
+    "everyMonths": 12,
+    "everyHours": 250,
+    "lastDoneOn": "2026-06-14",
+    "lastDoneHours": 1010,
+    "nextDueOn": "2027-06-14",
+    "nextDueHours": 1260,
+    "personId": "",
+    "personName": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.960281+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "0aaabd33-fa71-4de1-a6fb-488fa81698cf",
+    "equipmentId": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "title": "Engine oil and filter",
+    "details": "15W-40, 12 litre.\nFiltre: 3582732",
+    "everyMonths": 12,
+    "everyHours": 250,
+    "lastDoneOn": "2026-06-24",
+    "lastDoneHours": 985,
+    "nextDueOn": "2027-06-24",
+    "nextDueHours": 1235,
+    "personId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "personName": "Elif Şahin Kaya",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.934758+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "0c74fc2a-b685-4f85-9378-b89f62f5fd5d",
+    "equipmentId": "0c4eeab4-95cc-4cdc-875c-aa0c130c1fa9",
+    "title": "Generator oil and filter",
+    "details": "",
+    "everyMonths": 12,
+    "everyHours": 250,
+    "lastDoneOn": "2026-11-21",
+    "lastDoneHours": 2990,
+    "nextDueOn": "2027-11-21",
+    "nextDueHours": 3240,
+    "personId": "",
+    "personName": "",
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:26.966948+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "684ad645-a24f-47fc-9fae-01b91d2aae94",
+    "equipmentId": "100a7a9e-d33e-4967-b75d-337210069666",
+    "title": "Life raft service",
+    "details": "",
+    "everyMonths": 12,
+    "everyHours": null,
+    "lastDoneOn": "2026-01-20",
+    "lastDoneHours": null,
+    "nextDueOn": "2027-01-20",
+    "nextDueHours": null,
+    "personId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "personName": "Kaan Demir",
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:26.973575+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "c8d49fb5-7f50-4de8-9e61-a30d237b4bd1",
+    "equipmentId": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "title": "Sea water pump impeller",
+    "details": "",
+    "everyMonths": 12,
+    "everyHours": 500,
+    "lastDoneOn": "2026-09-02",
+    "lastDoneHours": 1010,
+    "nextDueOn": "2027-09-02",
+    "nextDueHours": 1510,
+    "personId": "",
+    "personName": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.943752+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "e0bf1c08-2a5c-4775-876f-c3d809259a62",
+    "equipmentId": "b3be8671-4caa-49ec-a02d-d59dc823b485",
+    "title": "Windlass service",
+    "details": "",
+    "everyMonths": 12,
+    "everyHours": null,
+    "lastDoneOn": "2026-11-01",
+    "lastDoneHours": null,
+    "nextDueOn": "2027-11-01",
+    "nextDueHours": null,
+    "personId": "",
+    "personName": "",
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:26.9804+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "a4ad49e9-09c8-42f9-84f2-e9568daf6a3b",
+    "equipmentId": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "title": "Zinc anodes",
+    "details": "",
+    "everyMonths": 6,
+    "everyHours": null,
+    "lastDoneOn": null,
+    "lastDoneHours": null,
+    "nextDueOn": null,
+    "nextDueHours": null,
+    "personId": "",
+    "personName": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.953323+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ],
+  "records": [
+   {
+    "id": "2901d7b2-a8a2-4d8a-80e9-45cf0e038eb5",
+    "equipmentId": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "serviceId": "0aaabd33-fa71-4de1-a6fb-488fa81698cf",
+    "title": "Engine oil and filter",
+    "doneOn": "2026-06-24",
+    "hours": 985,
+    "worker": "",
+    "details": "Yağ biraz siyahtı, filtre temiz çıktı.",
+    "photos": [
+     {
+      "id": "ac45c810-7213-4f29-a894-778a98bf8d41",
+      "link": "/api/photos/photo-4",
+      "stage": "before",
+      "mayDelete": true
+     }
+    ],
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.994272+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "2cb37194-0623-4720-b9b8-35887b1e0277",
+    "equipmentId": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "serviceId": "0aaabd33-fa71-4de1-a6fb-488fa81698cf",
+    "title": "Engine oil and filter",
+    "doneOn": "2025-12-06",
+    "hours": 760,
+    "worker": "Marmaris Marin Servis",
+    "details": "",
+    "photos": [],
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.987197+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ]
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/inventory": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "items": [
+   {
+    "id": "962ac99f-eb8a-4e1e-b355-492e51d15b48",
+    "name": "Ağrı kesici",
+    "category": "medical",
+    "place": "Crew area",
+    "unit": "box",
+    "quantity": 3,
+    "minimum": null,
+    "toBuy": 0,
+    "partNumber": "",
+    "supplier": "",
+    "expiresOn": "2027-10-27",
+    "details": "",
+    "equipmentId": "",
+    "photo": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:28.884303+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "e2833ae9-5808-480f-bbd8-ee9458cda327",
+    "name": "Bağlama halatı 24 mm",
+    "category": "deck",
+    "place": "Foredeck",
+    "unit": "piece",
+    "quantity": 7,
+    "minimum": null,
+    "toBuy": 0,
+    "partNumber": "",
+    "supplier": "",
+    "expiresOn": null,
+    "details": "",
+    "equipmentId": "",
+    "photo": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:28.906061+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "221494e9-81f0-49d4-a3f9-d9bb831fede7",
+    "name": "El maytabı",
+    "category": "safety",
+    "place": "Bridge",
+    "unit": "piece",
+    "quantity": 6,
+    "minimum": 4,
+    "toBuy": 0,
+    "partNumber": "",
+    "supplier": "",
+    "expiresOn": "2027-01-20",
+    "details": "",
+    "equipmentId": "",
+    "photo": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:28.868732+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "26f0b362-b9a6-4ca6-977e-3347991505fa",
+    "name": "Kahve kapsülü",
+    "category": "provisions",
+    "place": "Galley",
+    "unit": "pack",
+    "quantity": 5,
+    "minimum": 3,
+    "toBuy": 0,
+    "partNumber": "",
+    "supplier": "",
+    "expiresOn": null,
+    "details": "",
+    "equipmentId": "",
+    "photo": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:28.91287+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "7db90018-2ca1-4649-adb9-20ba6cccaad2",
+    "name": "Maden suyu",
+    "category": "drinks",
+    "place": "Galley",
+    "unit": "bottle",
+    "quantity": 24,
+    "minimum": null,
+    "toBuy": 48,
+    "partNumber": "",
+    "supplier": "",
+    "expiresOn": null,
+    "details": "",
+    "equipmentId": "",
+    "photo": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:28.899171+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "aeb36ecc-4d8d-4e92-9c49-c11693cf674f",
+    "name": "Misafir havlusu",
+    "category": "guests",
+    "place": "Laundry",
+    "unit": "piece",
+    "quantity": 18,
+    "minimum": null,
+    "toBuy": 0,
+    "partNumber": "",
+    "supplier": "",
+    "expiresOn": null,
+    "details": "",
+    "equipmentId": "",
+    "photo": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:28.920583+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "0af53f85-95fc-4d30-9c7e-cd8e836e5050",
+    "name": "Motor yağı 15W-40",
+    "category": "consumables",
+    "place": "Engine room",
+    "unit": "litre",
+    "quantity": 20,
+    "minimum": 12,
+    "toBuy": 0,
+    "partNumber": "",
+    "supplier": "",
+    "expiresOn": null,
+    "details": "",
+    "equipmentId": "",
+    "photo": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:28.860118+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "96afa357-8a7e-4e0f-9afe-f372cdc42609",
+    "name": "Paraşütlü işaret fişeği",
+    "category": "safety",
+    "place": "Bridge",
+    "unit": "piece",
+    "quantity": 4,
+    "minimum": null,
+    "toBuy": 0,
+    "partNumber": "",
+    "supplier": "",
+    "expiresOn": "2026-12-19",
+    "details": "",
+    "equipmentId": "",
+    "photo": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:28.876832+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "47dc41d5-d8f3-4f40-8259-bc36c2f050a2",
+    "name": "Tik temizleyici",
+    "category": "cleaning",
+    "place": "Storage",
+    "unit": "bottle",
+    "quantity": 0,
+    "minimum": 2,
+    "toBuy": 0,
+    "partNumber": "",
+    "supplier": "",
+    "expiresOn": null,
+    "details": "",
+    "equipmentId": "",
+    "photo": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:28.891677+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "816165ef-3d75-4ca0-95ed-bda27ba44339",
+    "name": "Yağ filtresi 3582732",
+    "category": "spares",
+    "place": "Engine room",
+    "unit": "piece",
+    "quantity": 1,
+    "minimum": 2,
+    "toBuy": 0,
+    "partNumber": "3582732",
+    "supplier": "Marmaris Marin",
+    "expiresOn": null,
+    "details": "",
+    "equipmentId": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "photo": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:28.850793+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "equipment": [
+   {
+    "id": "100a7a9e-d33e-4967-b75d-337210069666",
+    "name": "Can salı (8 kişilik)"
+   },
+   {
+    "id": "b3be8671-4caa-49ec-a02d-d59dc823b485",
+    "name": "Irgat"
+   },
+   {
+    "id": "0c4eeab4-95cc-4cdc-875c-aa0c130c1fa9",
+    "name": "Jeneratör"
+   },
+   {
+    "id": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "name": "Sancak ana makine"
+   },
+   {
+    "id": "f0ba71bb-128e-477d-bf9f-8414d762b4e5",
+    "name": "İskele ana makine"
+   }
+  ]
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/logbook": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "month": "2026-12",
+  "entries": [
+   {
+    "id": "c477618e-76d1-4f57-92ce-688b87165048",
+    "kind": "note",
+    "day": "2026-12-30",
+    "startsAt": null,
+    "endsOn": null,
+    "endsAt": null,
+    "fromPlace": "",
+    "toPlace": "",
+    "distance": null,
+    "people": null,
+    "wind": null,
+    "windFrom": "",
+    "sea": null,
+    "fuel": null,
+    "water": null,
+    "drill": "",
+    "takingPart": [],
+    "engineHours": [],
+    "details": "Marina elektriği iki saat kesildi, jeneratör çalıştırıldı.",
+    "photos": [],
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:29.850586+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "50b638aa-8b3c-46df-8711-a4061133705f",
+    "kind": "fuel",
+    "day": "2026-12-26",
+    "startsAt": null,
+    "endsOn": null,
+    "endsAt": null,
+    "fromPlace": "",
+    "toPlace": "Bodrum",
+    "distance": null,
+    "people": null,
+    "wind": null,
+    "windFrom": "",
+    "sea": null,
+    "fuel": 1200,
+    "water": 800,
+    "drill": "",
+    "takingPart": [],
+    "engineHours": [],
+    "details": "Milta Marina",
+    "photos": [],
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:29.781907+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "a9613f60-da9c-4860-aa73-9a7a4ede1f80",
+    "kind": "voyage",
+    "day": "2026-12-25",
+    "startsAt": "20:00",
+    "endsOn": "2026-12-26",
+    "endsAt": "06:30",
+    "fromPlace": "Marmaris",
+    "toPlace": "Bodrum",
+    "distance": 68,
+    "people": 5,
+    "wind": 3,
+    "windFrom": "W",
+    "sea": 2,
+    "fuel": null,
+    "water": null,
+    "drill": "",
+    "takingPart": [],
+    "engineHours": [],
+    "details": "",
+    "photos": [],
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:29.775059+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "44883df9-1afb-4848-b0ee-adf6065acab9",
+    "kind": "voyage",
+    "day": "2026-12-22",
+    "startsAt": "08:30",
+    "endsOn": null,
+    "endsAt": "14:10",
+    "fromPlace": "Göcek",
+    "toPlace": "Marmaris",
+    "distance": 42.5,
+    "people": 6,
+    "wind": 4,
+    "windFrom": "NW",
+    "sea": 3,
+    "fuel": null,
+    "water": null,
+    "drill": "",
+    "takingPart": [],
+    "engineHours": [
+     {
+      "id": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+      "name": "Sancak ana makine",
+      "hours": 1240
+     }
+    ],
+    "details": "Dalaman açıklarında hafif çalkantı. Seyir sorunsuz geçti.",
+    "photos": [],
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:29.766942+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "ccdee291-b6b2-4369-b824-67cb78cfa9f3",
+    "kind": "drill",
+    "day": "2026-12-11",
+    "startsAt": "10:00",
+    "endsOn": null,
+    "endsAt": "10:40",
+    "fromPlace": "",
+    "toPlace": "",
+    "distance": null,
+    "people": null,
+    "wind": null,
+    "windFrom": "",
+    "sea": null,
+    "fuel": null,
+    "water": null,
+    "drill": "fire",
+    "takingPart": [
+     {
+      "id": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+      "name": "Elif Şahin Kaya"
+     },
+     {
+      "id": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+      "name": "Kaan Demir"
+     }
+    ],
+    "engineHours": [],
+    "details": "Makine dairesinde yangın senaryosu. Alarm ve sabit sistem denendi.",
+    "photos": [
+     {
+      "id": "1fdc8b86-487b-4eb9-8bef-49db18376d4c",
+      "link": "/api/photos/photo-5",
+      "stage": "before",
+      "mayDelete": true
+     }
+    ],
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:29.788981+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ],
+  "firstMonth": "2026-12",
+  "machines": [
+   {
+    "id": "0c4eeab4-95cc-4cdc-875c-aa0c130c1fa9",
+    "name": "Jeneratör",
+    "hours": 3120
+   },
+   {
+    "id": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "name": "Sancak ana makine",
+    "hours": 1241
+   },
+   {
+    "id": "f0ba71bb-128e-477d-bf9f-8414d762b4e5",
+    "name": "İskele ana makine",
+    "hours": 1238.5
+   }
+  ],
+  "lastDrills": {
+   "fire": "2026-12-11"
+  }
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/expenses": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "month": "2026-12",
+  "firstMonth": "2026-12",
+  "expenses": [
+   {
+    "id": "2990ce8f-ca0b-416c-b5e9-6b75e914de9c",
+    "day": "2026-12-29",
+    "amount": 180,
+    "currency": "EUR",
+    "category": "maintenance",
+    "supplier": "Bodrum Marin",
+    "paidWith": "cash",
+    "details": "",
+    "photos": [],
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:30.346618+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "2ba6348a-de57-4de3-869e-a7bdfad1de47",
+    "day": "2026-12-28",
+    "amount": 2450.75,
+    "currency": "TRY",
+    "category": "provisions",
+    "supplier": "Migros",
+    "paidWith": "own",
+    "details": "Haftalık kumanya",
+    "photos": [],
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:30.338097+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "a75e11e9-3bbb-4095-8084-9bccd3e20047",
+    "day": "2026-12-27",
+    "amount": 320,
+    "currency": "EUR",
+    "category": "marina",
+    "supplier": "Milta Marina",
+    "paidWith": "card",
+    "details": "",
+    "photos": [],
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:30.33091+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "01b1b922-0bd7-4217-ada3-87d617f9249d",
+    "day": "2026-12-26",
+    "amount": 1485.5,
+    "currency": "EUR",
+    "category": "fuel",
+    "supplier": "Milta Marina",
+    "paidWith": "card",
+    "details": "",
+    "photos": [
+     {
+      "id": "74288f97-5e79-4059-ad48-f5b64672cf40",
+      "link": "/api/photos/photo-6",
+      "stage": "before",
+      "mayDelete": true
+     }
+    ],
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:30.255397+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ]
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/rest": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "month": "2026-12",
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "onBoard": true,
+    "days": [],
+    "agreement": null
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "onBoard": true,
+    "days": [
+     {
+      "day": "2026-12-01",
+      "work": "000000000000000011111111001111111100110000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-02",
+      "work": "000000000000001111111111001111111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-03",
+      "work": "000000000000000011111111100011111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-04",
+      "work": "000000000000000011111111001111111100110000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-05",
+      "work": "000000000000001111111111001111111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-06",
+      "work": "000000000000000011111111100011111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-07",
+      "work": "000000000000000011111111001111111100110000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-08",
+      "work": "000000000000001111111111001111111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-09",
+      "work": "000000000000000011111111100011111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-10",
+      "work": "000000000000000011111111001111111100110000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-11",
+      "work": "000000000000001111111111001111111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-12",
+      "work": "000000000000000011111111100011111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-13",
+      "work": "000000000000000011111111001111111100110000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-14",
+      "work": "000000000000001111111111001111111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-15",
+      "work": "000000000000000011111111100011111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-16",
+      "work": "000000000000000011111111001111111100110000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-17",
+      "work": "000000000000001111111111001111111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-18",
+      "work": "000000000000000011111111100011111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-19",
+      "work": "000000000000000000000000000000000000000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-20",
+      "work": "000000000000001111111111001111111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-21",
+      "work": "000000000011111111111111001111111111111111111100",
+      "note": "Charter dönüşü, gece bağlama",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-22",
+      "work": "000000000000000011111111001111111100110000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-23",
+      "work": "000000000000001111111111001111111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-24",
+      "work": "000000000000000000000000000000000000000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-25",
+      "work": "000000000000000011111111001111111100110000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-26",
+      "work": "000000000000001111111111001111111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-27",
+      "work": "000000000000000011111111100011111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-28",
+      "work": "000000000000000011111111001111111100110000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-29",
+      "work": "000000000000001111111111001111111111000000000000",
+      "note": "",
+      "changedBy": ""
+     },
+     {
+      "day": "2026-12-30",
+      "work": "000000000000000011111111100011111111000000000000",
+      "note": "",
+      "changedBy": ""
+     }
+    ],
+    "agreement": null
+   }
+  ]
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/report": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "month": "2026-12",
+  "crew": [
+   {
+    "name": "Kaan Demir",
+    "position": "Captain"
+   },
+   {
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun"
+   }
+  ],
+  "log": [
+   {
+    "id": "c477618e-76d1-4f57-92ce-688b87165048",
+    "kind": "note",
+    "day": "2026-12-30",
+    "startsAt": null,
+    "endsOn": null,
+    "endsAt": null,
+    "fromPlace": "",
+    "toPlace": "",
+    "distance": null,
+    "people": null,
+    "wind": null,
+    "windFrom": "",
+    "sea": null,
+    "fuel": null,
+    "water": null,
+    "drill": "",
+    "takingPart": [],
+    "engineHours": [],
+    "details": "Marina elektriği iki saat kesildi, jeneratör çalıştırıldı.",
+    "photos": [],
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:29.850586+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "50b638aa-8b3c-46df-8711-a4061133705f",
+    "kind": "fuel",
+    "day": "2026-12-26",
+    "startsAt": null,
+    "endsOn": null,
+    "endsAt": null,
+    "fromPlace": "",
+    "toPlace": "Bodrum",
+    "distance": null,
+    "people": null,
+    "wind": null,
+    "windFrom": "",
+    "sea": null,
+    "fuel": 1200,
+    "water": 800,
+    "drill": "",
+    "takingPart": [],
+    "engineHours": [],
+    "details": "Milta Marina",
+    "photos": [],
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:29.781907+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "a9613f60-da9c-4860-aa73-9a7a4ede1f80",
+    "kind": "voyage",
+    "day": "2026-12-25",
+    "startsAt": "20:00",
+    "endsOn": "2026-12-26",
+    "endsAt": "06:30",
+    "fromPlace": "Marmaris",
+    "toPlace": "Bodrum",
+    "distance": 68,
+    "people": 5,
+    "wind": 3,
+    "windFrom": "W",
+    "sea": 2,
+    "fuel": null,
+    "water": null,
+    "drill": "",
+    "takingPart": [],
+    "engineHours": [],
+    "details": "",
+    "photos": [],
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:29.775059+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "44883df9-1afb-4848-b0ee-adf6065acab9",
+    "kind": "voyage",
+    "day": "2026-12-22",
+    "startsAt": "08:30",
+    "endsOn": null,
+    "endsAt": "14:10",
+    "fromPlace": "Göcek",
+    "toPlace": "Marmaris",
+    "distance": 42.5,
+    "people": 6,
+    "wind": 4,
+    "windFrom": "NW",
+    "sea": 3,
+    "fuel": null,
+    "water": null,
+    "drill": "",
+    "takingPart": [],
+    "engineHours": [
+     {
+      "id": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+      "name": "Sancak ana makine",
+      "hours": 1240
+     }
+    ],
+    "details": "Dalaman açıklarında hafif çalkantı. Seyir sorunsuz geçti.",
+    "photos": [],
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:29.766942+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "ccdee291-b6b2-4369-b824-67cb78cfa9f3",
+    "kind": "drill",
+    "day": "2026-12-11",
+    "startsAt": "10:00",
+    "endsOn": null,
+    "endsAt": "10:40",
+    "fromPlace": "",
+    "toPlace": "",
+    "distance": null,
+    "people": null,
+    "wind": null,
+    "windFrom": "",
+    "sea": null,
+    "fuel": null,
+    "water": null,
+    "drill": "fire",
+    "takingPart": [
+     {
+      "id": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+      "name": "Elif Şahin Kaya"
+     },
+     {
+      "id": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+      "name": "Kaan Demir"
+     }
+    ],
+    "engineHours": [],
+    "details": "Makine dairesinde yangın senaryosu. Alarm ve sabit sistem denendi.",
+    "photos": [
+     {
+      "id": "1fdc8b86-487b-4eb9-8bef-49db18376d4c",
+      "link": "/api/photos/photo-5",
+      "stage": "before",
+      "mayDelete": true
+     }
+    ],
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:29.788981+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ],
+  "servicesDone": [],
+  "servicesDue": [
+   {
+    "id": "680a2581-2f35-46b5-8ff0-2e7837a4062b",
+    "yachtId": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+    "title": "Engine oil and filter",
+    "equipmentId": "f0ba71bb-128e-477d-bf9f-8414d762b4e5",
+    "equipmentName": "İskele ana makine",
+    "equipmentKind": "engine",
+    "personId": "",
+    "hours": 1238.5,
+    "everyHours": 250,
+    "nextDueOn": "2027-06-14",
+    "nextDueHours": 1260
+   },
+   {
+    "id": "684ad645-a24f-47fc-9fae-01b91d2aae94",
+    "yachtId": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+    "title": "Life raft service",
+    "equipmentId": "100a7a9e-d33e-4967-b75d-337210069666",
+    "equipmentName": "Can salı (8 kişilik)",
+    "equipmentKind": "safety",
+    "personId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "hours": null,
+    "everyHours": null,
+    "nextDueOn": "2027-01-20",
+    "nextDueHours": null
+   },
+   {
+    "id": "0aaabd33-fa71-4de1-a6fb-488fa81698cf",
+    "yachtId": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+    "title": "Engine oil and filter",
+    "equipmentId": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "equipmentName": "Sancak ana makine",
+    "equipmentKind": "engine",
+    "personId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "hours": 1241,
+    "everyHours": 250,
+    "nextDueOn": "2027-06-24",
+    "nextDueHours": 1235
+   }
+  ],
+  "workDone": [
+   {
+    "id": "382a2b1b-72c2-42a2-a38e-d735c3f55ce4",
+    "number": 7,
+    "kind": "defect",
+    "title": "Servis botunun kaplaması yırtılmış",
+    "department": "Deck",
+    "place": "Tender",
+    "priority": "normal",
+    "status": "done",
+    "dueDate": null,
+    "personId": "",
+    "personName": "",
+    "createdAt": "2026-12-31T10:24:06.798026+03:00",
+    "doneAt": "2026-12-31T10:24:06.856067+03:00",
+    "photo": "/api/photos/photo-7"
+   }
+  ],
+  "workOpen": [
+   {
+    "id": "e310fa4a-760f-4a71-b606-de8625601bdf",
+    "number": 6,
+    "kind": "work",
+    "title": "Can salının servis tarihi için randevu al",
+    "department": "Safety",
+    "place": "Aft deck",
+    "priority": "normal",
+    "status": "open",
+    "dueDate": "2027-01-12",
+    "personId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "personName": "Kaan Demir",
+    "createdAt": "2026-12-31T10:24:06.787748+03:00",
+    "doneAt": null,
+    "photo": ""
+   },
+   {
+    "id": "0bdbb1a4-c574-44aa-93b3-c9ecb00aebd0",
+    "number": 5,
+    "kind": "defect",
+    "title": "Misafir banyosunda musluk gevşek",
+    "department": "Interior",
+    "place": "Guest cabins",
+    "priority": "normal",
+    "status": "open",
+    "dueDate": null,
+    "personId": "",
+    "personName": "",
+    "createdAt": "2026-12-31T10:24:06.777097+03:00",
+    "doneAt": null,
+    "photo": ""
+   },
+   {
+    "id": "05f2036d-f812-421e-88cf-26f1ccbe80e2",
+    "number": 4,
+    "kind": "work",
+    "title": "İskele seyir feneri ampulü değişecek",
+    "department": "Deck",
+    "place": "Mast and rigging",
+    "priority": "normal",
+    "status": "waiting",
+    "dueDate": "2026-12-28",
+    "personId": "",
+    "personName": "",
+    "createdAt": "2026-12-31T10:24:06.739669+03:00",
+    "doneAt": null,
+    "photo": ""
+   },
+   {
+    "id": "f9f4fe74-2b13-4dc3-9c39-5d02fa127ff3",
+    "number": 3,
+    "kind": "work",
+    "title": "Baş güvertedeki vardavelalar parlatılacak",
+    "department": "Deck",
+    "place": "Foredeck",
+    "priority": "normal",
+    "status": "open",
+    "dueDate": "2027-01-02",
+    "personId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "personName": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T10:24:06.727578+03:00",
+    "doneAt": null,
+    "photo": ""
+   },
+   {
+    "id": "f973feff-32dc-4b3c-9f8f-c80366df2342",
+    "number": 2,
+    "kind": "defect",
+    "title": "Sintine pompası damlatıyor",
+    "department": "Engineering",
+    "place": "Engine room",
+    "priority": "urgent",
+    "status": "open",
+    "dueDate": null,
+    "personId": "",
+    "personName": "",
+    "createdAt": "2026-12-31T10:24:06.700662+03:00",
+    "doneAt": null,
+    "photo": ""
+   },
+   {
+    "id": "ba849f38-2b4c-4d69-8925-8a9e15825b2b",
+    "number": 1,
+    "kind": "defect",
+    "title": "Yan güvertede tik derzleri açılmış",
+    "department": "Deck",
+    "place": "Side decks",
+    "priority": "high",
+    "status": "doing",
+    "dueDate": null,
+    "personId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "personName": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T10:24:05.278035+03:00",
+    "doneAt": null,
+    "photo": "/api/photos/photo-3"
+   }
+  ],
+  "expenses": [
+   {
+    "id": "2990ce8f-ca0b-416c-b5e9-6b75e914de9c",
+    "day": "2026-12-29",
+    "amount": 180,
+    "currency": "EUR",
+    "category": "maintenance",
+    "supplier": "Bodrum Marin",
+    "paidWith": "cash",
+    "details": "",
+    "photos": [],
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:30.346618+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "2ba6348a-de57-4de3-869e-a7bdfad1de47",
+    "day": "2026-12-28",
+    "amount": 2450.75,
+    "currency": "TRY",
+    "category": "provisions",
+    "supplier": "Migros",
+    "paidWith": "own",
+    "details": "Haftalık kumanya",
+    "photos": [],
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:30.338097+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "a75e11e9-3bbb-4095-8084-9bccd3e20047",
+    "day": "2026-12-27",
+    "amount": 320,
+    "currency": "EUR",
+    "category": "marina",
+    "supplier": "Milta Marina",
+    "paidWith": "card",
+    "details": "",
+    "photos": [],
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:30.33091+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "01b1b922-0bd7-4217-ada3-87d617f9249d",
+    "day": "2026-12-26",
+    "amount": 1485.5,
+    "currency": "EUR",
+    "category": "fuel",
+    "supplier": "Milta Marina",
+    "paidWith": "card",
+    "details": "",
+    "photos": [
+     {
+      "id": "74288f97-5e79-4059-ad48-f5b64672cf40",
+      "link": "/api/photos/photo-6",
+      "stage": "before",
+      "mayDelete": true
+     }
+    ],
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:30.255397+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ]
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/crew": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "isCaptain": true,
+  "members": [
+   {
+    "membershipId": "183d126e-ba26-46dc-88d5-f5df1bd1e754",
+    "crewProfileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "crewId": "55DF22F1",
+    "position": "Bosun",
+    "department": "Deck",
+    "since": "2026-12-27",
+    "email": "elif@example.com",
+    "phone": "+90 555 000 00 00",
+    "nationality": "Turkey",
+    "papers": [
+     {
+      "name": "ENG1 Medical",
+      "expiryDate": "2027-02-10"
+     },
+     {
+      "name": "STCW Basic Safety Training",
+      "expiryDate": "2029-06-01"
+     }
+    ]
+   }
+  ],
+  "invitations": [],
+  "invitationAccess": "open"
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/documents": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "isCaptain": true,
+  "documents": [
+   {
+    "id": "f26b18eb-5f57-4e37-8642-2558b4a39e87",
+    "title": "Telsiz ruhsatı",
+    "category": "Yacht Papers",
+    "fileName": "Telsiz ruhsatı.pdf",
+    "expiryDate": "2026-12-22",
+    "shared": true,
+    "createdAt": "2026-12-27T14:03:24.708977+03:00",
+    "url": "http://127.0.0.1:3000/storage/v1/object/sign/files/Telsiz%20ruhsat%C4%B1.pdf?token=trial"
+   },
+   {
+    "id": "905132be-5ca0-440d-83f2-2b5b0d1c5e6d",
+    "title": "Bayrak sertifikası",
+    "category": "Certificate",
+    "fileName": "Bayrak sertifikası.pdf",
+    "expiryDate": "2028-01-31",
+    "shared": false,
+    "createdAt": "2026-12-27T14:03:24.70691+03:00",
+    "url": "http://127.0.0.1:3000/storage/v1/object/sign/files/Bayrak%20sertifikas%C4%B1.pdf?token=trial"
+   },
+   {
+    "id": "c3e7e712-ebdf-4e52-b881-81882ac5c452",
+    "title": "Can salı servisi",
+    "category": "Certificate",
+    "fileName": "Can salı servisi.pdf",
+    "expiryDate": "2027-02-25",
+    "shared": false,
+    "createdAt": "2026-12-27T14:03:24.704646+03:00",
+    "url": "http://127.0.0.1:3000/storage/v1/object/sign/files/Can%20sal%C4%B1%20servisi.pdf?token=trial"
+   },
+   {
+    "id": "c73508e9-09cf-462d-98db-781375500f96",
+    "title": "Sigorta poliçesi",
+    "category": "Certificate",
+    "fileName": "Sigorta poliçesi.pdf",
+    "expiryDate": "2027-01-05",
+    "shared": false,
+    "createdAt": "2026-12-27T14:03:24.698166+03:00",
+    "url": "http://127.0.0.1:3000/storage/v1/object/sign/files/Sigorta%20poli%C3%A7esi.pdf?token=trial"
+   }
+  ]
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/checklists": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "isCaptain": true,
+  "open": [
+   {
+    "id": "58531950-0e30-448e-9db1-1bfb2d6df2f1",
+    "seriesId": "58531950-0e30-448e-9db1-1bfb2d6df2f1",
+    "yachtId": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+    "yachtName": "M/Y Deniz Yıldızı",
+    "title": "Can yeleği kontrolü",
+    "department": "Safety",
+    "type": "Safety / SMS",
+    "assigneeId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "assigneeName": "Elif Şahin Kaya",
+    "senderName": "Kaan Demir",
+    "completed": false,
+    "createdAt": "2026-12-27T19:26:30.794711+03:00",
+    "completedAt": null,
+    "dueDate": "2026-12-25",
+    "frequency": "one-time",
+    "repeating": false,
+    "repeatedCopy": false,
+    "captainNote": "",
+    "returnedNote": "",
+    "returnedAt": null,
+    "tasks": [
+     {
+      "id": "e86ce802-34ea-4600-9559-4ba858a56b72",
+      "text": "Can yeleklerini say",
+      "completed": false,
+      "completedAt": null,
+      "completedByName": null,
+      "beforePhoto": "",
+      "afterPhoto": "",
+      "beforePhotoPath": "",
+      "afterPhotoPath": ""
+     }
+    ]
+   },
+   {
+    "id": "78a4019a-a713-4086-ad32-c35327e2bf54",
+    "seriesId": "78a4019a-a713-4086-ad32-c35327e2bf54",
+    "yachtId": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+    "yachtName": "M/Y Deniz Yıldızı",
+    "title": "Misafir öncesi güverte hazırlığı",
+    "department": "Deck",
+    "type": "Deck Operations",
+    "assigneeId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "assigneeName": "Elif Şahin Kaya",
+    "senderName": "Kaan Demir",
+    "completed": false,
+    "createdAt": "2026-12-27T19:26:30.77551+03:00",
+    "completedAt": null,
+    "dueDate": "2026-12-28",
+    "frequency": "one-time",
+    "repeating": false,
+    "repeatedCopy": false,
+    "captainNote": "Misafirler saat 11:00’de geliyor. Kıç güverteden başla.",
+    "returnedNote": "İskele tarafındaki korkuluk henüz mat.",
+    "returnedAt": "2026-12-27T20:11:01.17593+03:00",
+    "tasks": [
+     {
+      "id": "867014fc-9422-4b85-a19e-c54670df5eef",
+      "text": "Kıç güverteyi yıka ve güderiyle kurula",
+      "completed": true,
+      "completedAt": "2026-12-27T19:26:59.250071+03:00",
+      "completedByName": "Elif Şahin Kaya",
+      "beforePhoto": "",
+      "afterPhoto": "",
+      "beforePhotoPath": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/manual-checklist/867014fc-9422-4b85-a19e-c54670df5eef/before-1798388790757-ornek.jpg",
+      "afterPhotoPath": ""
+     },
+     {
+      "id": "c5db0406-eb49-4762-9e77-271c0894e07e",
+      "text": "Minderleri yerleştir",
+      "completed": true,
+      "completedAt": "2026-12-27T19:26:59.250072+03:00",
+      "completedByName": "Elif Şahin Kaya",
+      "beforePhoto": "",
+      "afterPhoto": "",
+      "beforePhotoPath": "",
+      "afterPhotoPath": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/c5db0406-eb49-4762-9e77-271c0894e07e/after-1798388831724-img_2041.jpg"
+     },
+     {
+      "id": "3d3d03c5-9140-47ca-a299-a2b9ef514215",
+      "text": "Pasarella ve korkulukları parlat",
+      "completed": false,
+      "completedAt": null,
+      "completedByName": null,
+      "beforePhoto": "",
+      "afterPhoto": "",
+      "beforePhotoPath": "",
+      "afterPhotoPath": ""
+     },
+     {
+      "id": "136db71f-4d53-4f8d-ae77-47b3e119e73c",
+      "text": "Plaj platformundaki dış duşu ve duş hortumunu kontrol et",
+      "completed": true,
+      "completedAt": "2026-12-27T19:26:59.25057+03:00",
+      "completedByName": "Elif Şahin Kaya",
+      "beforePhoto": "",
+      "afterPhoto": "",
+      "beforePhotoPath": "",
+      "afterPhotoPath": ""
+     }
+    ]
+   },
+   {
+    "id": "8ede4b54-8387-4e09-afc3-722669a596be",
+    "seriesId": "8ede4b54-8387-4e09-afc3-722669a596be",
+    "yachtId": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+    "yachtName": "M/Y Deniz Yıldızı",
+    "title": "Deck Checklist",
+    "department": "Deck",
+    "type": "Deck Operations",
+    "assigneeId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "assigneeName": "Elif Şahin Kaya",
+    "senderName": "Kaan Demir",
+    "completed": false,
+    "createdAt": "2026-12-27T16:58:08.390405+03:00",
+    "completedAt": null,
+    "dueDate": null,
+    "frequency": "daily",
+    "repeating": true,
+    "repeatedCopy": false,
+    "captainNote": "",
+    "returnedNote": "",
+    "returnedAt": null,
+    "tasks": [
+     {
+      "id": "7954da1d-fba8-455b-b257-ba939d9ac3ae",
+      "text": "Güverteyi yıka",
+      "completed": true,
+      "completedAt": "2026-12-27T16:58:08.408974+03:00",
+      "completedByName": "Elif Şahin Kaya",
+      "beforePhoto": "",
+      "afterPhoto": "",
+      "beforePhotoPath": "",
+      "afterPhotoPath": ""
+     }
+    ]
+   }
+  ],
+  "repeating": [
+   {
+    "id": "8ede4b54-8387-4e09-afc3-722669a596be",
+    "seriesId": "8ede4b54-8387-4e09-afc3-722669a596be",
+    "yachtId": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+    "yachtName": "M/Y Deniz Yıldızı",
+    "title": "Deck Checklist",
+    "department": "Deck",
+    "type": "Deck Operations",
+    "assigneeId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "assigneeName": "Elif Şahin Kaya",
+    "senderName": "Kaan Demir",
+    "completed": false,
+    "createdAt": "2026-12-27T16:58:08.390405+03:00",
+    "completedAt": null,
+    "dueDate": null,
+    "frequency": "daily",
+    "repeating": true,
+    "repeatedCopy": false,
+    "captainNote": "",
+    "returnedNote": "",
+    "returnedAt": null,
+    "tasks": []
+   }
+  ],
+  "finished": 1
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/imo-crew-list": {
+  "ok": true,
+  "current": {
+   "version": 1,
+   "yachtId": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "voyage": {
+    "shipName": "M/Y Deniz Yıldızı",
+    "imoNumber": "",
+    "callSign": "",
+    "voyageNumber": "",
+    "portOfArrivalDeparture": "",
+    "arrivalDepartureDate": "",
+    "flagState": "Malta",
+    "lastPort": "",
+    "masterName": "",
+    "declarationDate": "",
+    "movement": "arrival"
+   },
+   "crew": [
+    {
+     "id": "crew-5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+     "fullName": "Elif Şahin Kaya",
+     "rank": "Bosun",
+     "nationality": "Turkey",
+     "dateOfBirth": "1996-03-14",
+     "placeOfBirth": "",
+     "gender": "F",
+     "documentType": "",
+     "documentNumber": "",
+     "documentExpiry": ""
+    }
+   ]
+  },
+  "saved": {
+   "version": 1,
+   "yachtId": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "voyage": {
+    "movement": "arrival",
+    "shipName": "M/Y Deniz Yıldızı",
+    "imoNumber": "",
+    "callSign": "",
+    "voyageNumber": "",
+    "portOfArrivalDeparture": "",
+    "arrivalDepartureDate": "",
+    "flagState": "Malta",
+    "lastPort": "",
+    "masterName": "",
+    "declarationDate": ""
+   },
+   "crew": [
+    {
+     "id": "crew-5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+     "fullName": "Elif Şahin Kaya",
+     "rank": "Bosun",
+     "nationality": "Turkey",
+     "dateOfBirth": "1996-03-14",
+     "placeOfBirth": "",
+     "gender": "F",
+     "documentType": "",
+     "documentNumber": "",
+     "documentExpiry": ""
+    },
+    {
+     "id": "e354c012-788d-4c52-b380-92ee68423b3c",
+     "fullName": "",
+     "rank": "",
+     "nationality": "",
+     "dateOfBirth": "",
+     "placeOfBirth": "",
+     "gender": "",
+     "documentType": "",
+     "documentNumber": "",
+     "documentExpiry": ""
+    }
+   ]
+  },
+  "revision": 1,
+  "updatedAt": "2026-12-28T20:38:14.053539+03:00"
+ },
+ "/api/messages": {
+  "ok": true,
+  "conversations": [
+   {
+    "at": "2026-12-31T09:55:24.832164+03:00",
+    "id": "6b13ba23-0130-4795-b17c-2b67b30ff0a1",
+    "mine": false,
+    "name": "Mert Işık",
+    "text": "Yat şu an nerede?",
+    "about": null,
+    "unread": 1
+   }
+  ],
+  "more": false
+ },
+ "/api/crew/profile": {
+  "ok": true,
+  "profile": {
+   "id": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+   "crewId": "4C352B4B",
+   "name": "Kaan Demir",
+   "photo": "/api/photos/photo-1",
+   "position": "Captain",
+   "location": "",
+   "nationality": "",
+   "dateOfBirth": "",
+   "gender": "",
+   "maritalStatus": "",
+   "heightCm": null,
+   "weightKg": null,
+   "smoker": "",
+   "visibleTattoos": "",
+   "phone": "",
+   "email": "captain@local.test",
+   "about": "",
+   "languages": [],
+   "skills": [],
+   "strengths": [],
+   "experiences": [],
+   "completion": {
+    "percent": 23,
+    "complete": false,
+    "missing": [
+     "experience",
+     "about",
+     "personal",
+     "basics",
+     "skills",
+     "languages"
+    ]
+   },
+   "certificates": []
+  }
+ },
+ "/api/crew/photos": {
+  "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+  "crewId": "4C352B4B",
+  "photos": []
+ },
+ "/api/crew/workspace": {
+  "ok": true,
+  "workspace": {
+   "crewId": "4C352B4B",
+   "name": "Kaan Demir",
+   "invitations": [],
+   "yachts": [],
+   "pastYachts": [],
+   "checklists": [],
+   "finishedChecklists": 0,
+   "work": [
+    {
+     "id": "e310fa4a-760f-4a71-b606-de8625601bdf",
+     "number": 6,
+     "kind": "work",
+     "title": "Can salının servis tarihi için randevu al",
+     "department": "Safety",
+     "place": "Aft deck",
+     "priority": "normal",
+     "status": "open",
+     "dueDate": "2027-01-12",
+     "personId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+     "personName": "Kaan Demir",
+     "createdAt": "2026-12-31T10:24:06.787748+03:00",
+     "doneAt": null,
+     "photo": "",
+     "yachtId": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+     "yachtName": "M/Y Deniz Yıldızı"
+    }
+   ],
+   "services": [
+    {
+     "id": "684ad645-a24f-47fc-9fae-01b91d2aae94",
+     "yachtId": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+     "title": "Life raft service",
+     "equipmentId": "100a7a9e-d33e-4967-b75d-337210069666",
+     "equipmentName": "Can salı (8 kişilik)",
+     "equipmentKind": "safety",
+     "personId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+     "hours": null,
+     "everyHours": null,
+     "nextDueOn": "2027-01-20",
+     "nextDueHours": null,
+     "yachtName": "M/Y Deniz Yıldızı"
+    }
+   ]
+  }
+ },
+ "/api/crew/checklists": {
+  "ok": true,
+  "checklists": []
+ },
+ "/api/blocks": {
+  "ok": true,
+  "blocks": []
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/work/e310fa4a-760f-4a71-b606-de8625601bdf": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "work": {
+   "id": "e310fa4a-760f-4a71-b606-de8625601bdf",
+   "number": 6,
+   "kind": "work",
+   "title": "Can salının servis tarihi için randevu al",
+   "department": "Safety",
+   "place": "Aft deck",
+   "priority": "normal",
+   "status": "open",
+   "dueDate": "2027-01-12",
+   "personId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+   "personName": "Kaan Demir",
+   "createdAt": "2026-12-31T10:24:06.787748+03:00",
+   "doneAt": null,
+   "photo": "",
+   "details": "",
+   "outcome": "",
+   "createdBy": "Kaan Demir",
+   "doneBy": "",
+   "photos": [],
+   "notes": [],
+   "mayEdit": true
+  }
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/work/0bdbb1a4-c574-44aa-93b3-c9ecb00aebd0": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "work": {
+   "id": "0bdbb1a4-c574-44aa-93b3-c9ecb00aebd0",
+   "number": 5,
+   "kind": "defect",
+   "title": "Misafir banyosunda musluk gevşek",
+   "department": "Interior",
+   "place": "Guest cabins",
+   "priority": "normal",
+   "status": "open",
+   "dueDate": null,
+   "personId": "",
+   "personName": "",
+   "createdAt": "2026-12-31T10:24:06.777097+03:00",
+   "doneAt": null,
+   "photo": "",
+   "details": "",
+   "outcome": "",
+   "createdBy": "Elif Şahin Kaya",
+   "doneBy": "",
+   "photos": [],
+   "notes": [],
+   "mayEdit": true
+  }
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/work/05f2036d-f812-421e-88cf-26f1ccbe80e2": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "work": {
+   "id": "05f2036d-f812-421e-88cf-26f1ccbe80e2",
+   "number": 4,
+   "kind": "work",
+   "title": "İskele seyir feneri ampulü değişecek",
+   "department": "Deck",
+   "place": "Mast and rigging",
+   "priority": "normal",
+   "status": "waiting",
+   "dueDate": "2026-12-28",
+   "personId": "",
+   "personName": "",
+   "createdAt": "2026-12-31T10:24:06.739669+03:00",
+   "doneAt": null,
+   "photo": "",
+   "details": "",
+   "outcome": "",
+   "createdBy": "Kaan Demir",
+   "doneBy": "",
+   "photos": [],
+   "notes": [
+    {
+     "id": "7b24ad2a-267e-40cb-b1aa-89da993d6773",
+     "kind": "status",
+     "text": "",
+     "to": "waiting",
+     "by": "Kaan Demir",
+     "at": "2026-12-31T10:24:06.752016+03:00"
+    },
+    {
+     "id": "95baad23-f72e-4d93-ba6a-016c0154b42c",
+     "kind": "note",
+     "text": "LED ampul sipariş edildi, cuma geliyor.",
+     "to": "",
+     "by": "Kaan Demir",
+     "at": "2026-12-31T10:24:06.764843+03:00"
+    }
+   ],
+   "mayEdit": true
+  }
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/work/f9f4fe74-2b13-4dc3-9c39-5d02fa127ff3": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "work": {
+   "id": "f9f4fe74-2b13-4dc3-9c39-5d02fa127ff3",
+   "number": 3,
+   "kind": "work",
+   "title": "Baş güvertedeki vardavelalar parlatılacak",
+   "department": "Deck",
+   "place": "Foredeck",
+   "priority": "normal",
+   "status": "open",
+   "dueDate": "2027-01-02",
+   "personId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+   "personName": "Elif Şahin Kaya",
+   "createdAt": "2026-12-31T10:24:06.727578+03:00",
+   "doneAt": null,
+   "photo": "",
+   "details": "",
+   "outcome": "",
+   "createdBy": "Kaan Demir",
+   "doneBy": "",
+   "photos": [],
+   "notes": [],
+   "mayEdit": true
+  }
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/work/f973feff-32dc-4b3c-9f8f-c80366df2342": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "work": {
+   "id": "f973feff-32dc-4b3c-9f8f-c80366df2342",
+   "number": 2,
+   "kind": "defect",
+   "title": "Sintine pompası damlatıyor",
+   "department": "Engineering",
+   "place": "Engine room",
+   "priority": "urgent",
+   "status": "open",
+   "dueDate": null,
+   "personId": "",
+   "personName": "",
+   "createdAt": "2026-12-31T10:24:06.700662+03:00",
+   "doneAt": null,
+   "photo": "",
+   "details": "",
+   "outcome": "",
+   "createdBy": "Elif Şahin Kaya",
+   "doneBy": "",
+   "photos": [],
+   "notes": [
+    {
+     "id": "03974c9d-650e-486c-886e-0241b6518e32",
+     "kind": "note",
+     "text": "Salmastradan geliyor, altına kap koydum.",
+     "to": "",
+     "by": "Elif Şahin Kaya",
+     "at": "2026-12-31T10:24:06.715109+03:00"
+    }
+   ],
+   "mayEdit": true
+  }
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/work/ba849f38-2b4c-4d69-8925-8a9e15825b2b": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "work": {
+   "id": "ba849f38-2b4c-4d69-8925-8a9e15825b2b",
+   "number": 1,
+   "kind": "defect",
+   "title": "Yan güvertede tik derzleri açılmış",
+   "department": "Deck",
+   "place": "Side decks",
+   "priority": "high",
+   "status": "doing",
+   "dueDate": null,
+   "personId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+   "personName": "Elif Şahin Kaya",
+   "createdAt": "2026-12-31T10:24:05.278035+03:00",
+   "doneAt": null,
+   "photo": "",
+   "details": "İskele tarafında, kıç kapıya yakın iki metrelik bölümde derz kauçuğu kalkmış. Yağmurda altına su giriyor.",
+   "outcome": "",
+   "createdBy": "Elif Şahin Kaya",
+   "doneBy": "",
+   "photos": [
+    {
+     "id": "24453efb-f844-4ec6-a7ba-4935e6c76ee1",
+     "link": "/api/photos/photo-3",
+     "stage": "before",
+     "mayDelete": true
+    },
+    {
+     "id": "9893c738-4150-4fd0-b571-b64760319346",
+     "link": "/api/photos/photo-8",
+     "stage": "before",
+     "mayDelete": true
+    }
+   ],
+   "notes": [
+    {
+     "id": "6a6befca-8e0d-4b59-8f2a-eb365bae88e9",
+     "kind": "person",
+     "text": "",
+     "to": "Elif Şahin Kaya",
+     "by": "Kaan Demir",
+     "at": "2026-12-31T10:24:06.249519+03:00"
+    },
+    {
+     "id": "441b688f-9252-42dc-b838-6f3e3c0b3b43",
+     "kind": "status",
+     "text": "",
+     "to": "doing",
+     "by": "Elif Şahin Kaya",
+     "at": "2026-12-31T10:24:06.262326+03:00"
+    },
+    {
+     "id": "322dabe7-8a5a-4375-ad81-ddc76a0a1ebb",
+     "kind": "note",
+     "text": "Eski derzi söktüm, kuruması için iki gün bekliyoruz.",
+     "to": "",
+     "by": "Elif Şahin Kaya",
+     "at": "2026-12-31T10:24:06.665334+03:00"
+    },
+    {
+     "id": "3390d6b6-97a2-495b-a0f3-4858f254b981",
+     "kind": "note",
+     "text": "Yeni derz malzemesi depoda, sol rafta.",
+     "to": "",
+     "by": "Kaan Demir",
+     "at": "2026-12-31T10:24:06.68525+03:00"
+    }
+   ],
+   "mayEdit": true
+  }
+ },
+ "/api/messages/6b13ba23-0130-4795-b17c-2b67b30ff0a1": {
+  "ok": true,
+  "more": false,
+  "name": "Mert Işık",
+  "about": null,
+  "state": "open",
+  "blockId": null,
+  "messages": [
+   {
+    "at": "2026-12-31T06:00:00.000Z",
+    "id": 1000,
+    "key": null,
+    "mine": true,
+    "text": "Merhaba Mert, yarın 09:00’da iskelede buluşalım."
+   },
+   {
+    "at": "2026-12-31T06:10:00.000Z",
+    "id": 1001,
+    "key": null,
+    "mine": false,
+    "text": "Tamam kaptan, orada olurum."
+   },
+   {
+    "at": "2026-12-31T06:20:00.000Z",
+    "id": 1002,
+    "key": null,
+    "mine": true,
+    "text": "Can yeleklerini de kontrol edelim."
+   },
+   {
+    "at": "2026-12-31T06:30:00.000Z",
+    "id": 1003,
+    "key": null,
+    "mine": false,
+    "text": "Olur, listeyi yanıma alırım."
+   },
+   {
+    "at": "2026-12-31T06:40:00.000Z",
+    "id": 1004,
+    "key": null,
+    "mine": false,
+    "text": "Yat şu an nerede?"
+   }
+  ]
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/maintenance/100a7a9e-d33e-4967-b75d-337210069666": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "equipment": {
+   "id": "100a7a9e-d33e-4967-b75d-337210069666",
+   "kind": "safety",
+   "name": "Can salı (8 kişilik)",
+   "maker": "Viking",
+   "model": "",
+   "serialNumber": "",
+   "place": "Aft deck",
+   "details": "",
+   "hours": null,
+   "hoursOn": null,
+   "createdBy": "Kaan Demir",
+   "createdAt": "2026-12-31T11:17:26.918771+03:00",
+   "changedBy": "",
+   "changedAt": "",
+   "mayEdit": true,
+   "mayDelete": true
+  },
+  "photos": [],
+  "services": [
+   {
+    "id": "684ad645-a24f-47fc-9fae-01b91d2aae94",
+    "equipmentId": "100a7a9e-d33e-4967-b75d-337210069666",
+    "title": "Life raft service",
+    "details": "",
+    "everyMonths": 12,
+    "everyHours": null,
+    "lastDoneOn": "2026-01-20",
+    "lastDoneHours": null,
+    "nextDueOn": "2027-01-20",
+    "nextDueHours": null,
+    "personId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "personName": "Kaan Demir",
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:26.973575+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ],
+  "records": []
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/maintenance/b3be8671-4caa-49ec-a02d-d59dc823b485": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "equipment": {
+   "id": "b3be8671-4caa-49ec-a02d-d59dc823b485",
+   "kind": "anchoring",
+   "name": "Irgat",
+   "maker": "Lofrans",
+   "model": "",
+   "serialNumber": "",
+   "place": "Foredeck",
+   "details": "",
+   "hours": null,
+   "hoursOn": null,
+   "createdBy": "Kaan Demir",
+   "createdAt": "2026-12-31T11:17:26.926681+03:00",
+   "changedBy": "",
+   "changedAt": "",
+   "mayEdit": true,
+   "mayDelete": true
+  },
+  "photos": [],
+  "services": [
+   {
+    "id": "e0bf1c08-2a5c-4775-876f-c3d809259a62",
+    "equipmentId": "b3be8671-4caa-49ec-a02d-d59dc823b485",
+    "title": "Windlass service",
+    "details": "",
+    "everyMonths": 12,
+    "everyHours": null,
+    "lastDoneOn": "2026-11-01",
+    "lastDoneHours": null,
+    "nextDueOn": "2027-11-01",
+    "nextDueHours": null,
+    "personId": "",
+    "personName": "",
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:26.9804+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ],
+  "records": []
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/maintenance/0c4eeab4-95cc-4cdc-875c-aa0c130c1fa9": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "equipment": {
+   "id": "0c4eeab4-95cc-4cdc-875c-aa0c130c1fa9",
+   "kind": "generator",
+   "name": "Jeneratör",
+   "maker": "Kohler",
+   "model": "13EFKOZD",
+   "serialNumber": "",
+   "place": "Engine room",
+   "details": "",
+   "hours": 3120,
+   "hoursOn": "2026-12-25",
+   "createdBy": "Kaan Demir",
+   "createdAt": "2026-12-31T11:17:26.910065+03:00",
+   "changedBy": "",
+   "changedAt": "",
+   "mayEdit": true,
+   "mayDelete": true
+  },
+  "photos": [],
+  "services": [
+   {
+    "id": "0c74fc2a-b685-4f85-9378-b89f62f5fd5d",
+    "equipmentId": "0c4eeab4-95cc-4cdc-875c-aa0c130c1fa9",
+    "title": "Generator oil and filter",
+    "details": "",
+    "everyMonths": 12,
+    "everyHours": 250,
+    "lastDoneOn": "2026-11-21",
+    "lastDoneHours": 2990,
+    "nextDueOn": "2027-11-21",
+    "nextDueHours": 3240,
+    "personId": "",
+    "personName": "",
+    "createdBy": "Kaan Demir",
+    "createdAt": "2026-12-31T11:17:26.966948+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ],
+  "records": []
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/maintenance/2fc65b5c-6bd5-4962-a6fc-9647047b5766": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "equipment": {
+   "id": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+   "kind": "engine",
+   "name": "Sancak ana makine",
+   "maker": "Volvo Penta",
+   "model": "D6-370",
+   "serialNumber": "2006 012 345",
+   "place": "Engine room",
+   "details": "",
+   "hours": 1241,
+   "hoursOn": "2026-12-31",
+   "createdBy": "Elif Şahin Kaya",
+   "createdAt": "2026-12-31T11:17:26.861627+03:00",
+   "changedBy": "",
+   "changedAt": "",
+   "mayEdit": true,
+   "mayDelete": true
+  },
+  "photos": [
+   {
+    "id": "df2770a6-9ddc-44f1-961c-1cff0d796103",
+    "link": "/api/photos/photo-9",
+    "stage": "before",
+    "mayDelete": true
+   }
+  ],
+  "services": [
+   {
+    "id": "0aaabd33-fa71-4de1-a6fb-488fa81698cf",
+    "equipmentId": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "title": "Engine oil and filter",
+    "details": "15W-40, 12 litre.\nFiltre: 3582732",
+    "everyMonths": 12,
+    "everyHours": 250,
+    "lastDoneOn": "2026-06-24",
+    "lastDoneHours": 985,
+    "nextDueOn": "2027-06-24",
+    "nextDueHours": 1235,
+    "personId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "personName": "Elif Şahin Kaya",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.934758+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "c8d49fb5-7f50-4de8-9e61-a30d237b4bd1",
+    "equipmentId": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "title": "Sea water pump impeller",
+    "details": "",
+    "everyMonths": 12,
+    "everyHours": 500,
+    "lastDoneOn": "2026-09-02",
+    "lastDoneHours": 1010,
+    "nextDueOn": "2027-09-02",
+    "nextDueHours": 1510,
+    "personId": "",
+    "personName": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.943752+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "a4ad49e9-09c8-42f9-84f2-e9568daf6a3b",
+    "equipmentId": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "title": "Zinc anodes",
+    "details": "",
+    "everyMonths": 6,
+    "everyHours": null,
+    "lastDoneOn": null,
+    "lastDoneHours": null,
+    "nextDueOn": null,
+    "nextDueHours": null,
+    "personId": "",
+    "personName": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.953323+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ],
+  "records": [
+   {
+    "id": "2901d7b2-a8a2-4d8a-80e9-45cf0e038eb5",
+    "equipmentId": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "serviceId": "0aaabd33-fa71-4de1-a6fb-488fa81698cf",
+    "title": "Engine oil and filter",
+    "doneOn": "2026-06-24",
+    "hours": 985,
+    "worker": "",
+    "details": "Yağ biraz siyahtı, filtre temiz çıktı.",
+    "photos": [
+     {
+      "id": "ac45c810-7213-4f29-a894-778a98bf8d41",
+      "link": "/api/photos/photo-4",
+      "stage": "before",
+      "mayDelete": true
+     }
+    ],
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.994272+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   },
+   {
+    "id": "2cb37194-0623-4720-b9b8-35887b1e0277",
+    "equipmentId": "2fc65b5c-6bd5-4962-a6fc-9647047b5766",
+    "serviceId": "0aaabd33-fa71-4de1-a6fb-488fa81698cf",
+    "title": "Engine oil and filter",
+    "doneOn": "2025-12-06",
+    "hours": 760,
+    "worker": "Marmaris Marin Servis",
+    "details": "",
+    "photos": [],
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.987197+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ]
+ },
+ "/api/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/maintenance/f0ba71bb-128e-477d-bf9f-8414d762b4e5": {
+  "ok": true,
+  "yacht": {
+   "id": "d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf",
+   "name": "M/Y Deniz Yıldızı"
+  },
+  "me": {
+   "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2"
+  },
+  "isCaptain": true,
+  "people": [
+   {
+    "profileId": "b2df2304-3242-45e3-926e-ccfea1e3ced2",
+    "name": "Kaan Demir",
+    "position": "Captain",
+    "isCaptain": true
+   },
+   {
+    "profileId": "5f80eeb0-bb61-4642-9896-b14b44f7f18c",
+    "name": "Elif Şahin Kaya",
+    "position": "Bosun",
+    "isCaptain": false
+   }
+  ],
+  "places": [
+   "Engine room",
+   "Foredeck",
+   "Aft deck",
+   "Galley",
+   "Bridge",
+   "Tender",
+   "Guest cabins",
+   "Mast and rigging",
+   "Side decks",
+   "Laundry",
+   "Storage",
+   "Crew area"
+  ],
+  "equipment": {
+   "id": "f0ba71bb-128e-477d-bf9f-8414d762b4e5",
+   "kind": "engine",
+   "name": "İskele ana makine",
+   "maker": "Volvo Penta",
+   "model": "D6-370",
+   "serialNumber": "",
+   "place": "Engine room",
+   "details": "",
+   "hours": 1238.5,
+   "hoursOn": "2026-12-31",
+   "createdBy": "Elif Şahin Kaya",
+   "createdAt": "2026-12-31T11:17:26.879099+03:00",
+   "changedBy": "",
+   "changedAt": "",
+   "mayEdit": true,
+   "mayDelete": true
+  },
+  "photos": [],
+  "services": [
+   {
+    "id": "680a2581-2f35-46b5-8ff0-2e7837a4062b",
+    "equipmentId": "f0ba71bb-128e-477d-bf9f-8414d762b4e5",
+    "title": "Engine oil and filter",
+    "details": "",
+    "everyMonths": 12,
+    "everyHours": 250,
+    "lastDoneOn": "2026-06-14",
+    "lastDoneHours": 1010,
+    "nextDueOn": "2027-06-14",
+    "nextDueHours": 1260,
+    "personId": "",
+    "personName": "",
+    "createdBy": "Elif Şahin Kaya",
+    "createdAt": "2026-12-31T11:17:26.960281+03:00",
+    "changedBy": "",
+    "changedAt": "",
+    "mayEdit": true,
+    "mayDelete": true
+   }
+  ],
+  "records": []
+ }
+}

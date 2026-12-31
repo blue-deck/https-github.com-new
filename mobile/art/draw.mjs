@@ -12,10 +12,7 @@ const [, shape] = String(read("mark.svg")).match(/ d="([^"]+)"/);
 /** How far the mark reaches within its square of 1024. */
 const reach = { left: 127, top: 246, right: 896, bottom: 769 };
 const width = reach.right - reach.left;
-const middle = [
-  (reach.left + reach.right) / 2,
-  (reach.top + reach.bottom) / 2,
-];
+const middle = [(reach.left + reach.right) / 2, (reach.top + reach.bottom) / 2];
 const navy = "#061731";
 const header = "#041629";
 
@@ -133,7 +130,14 @@ function drawable(name, size, share, color) {
     place,
     `<?xml version="1.0" encoding="utf-8"?>
 <!-- Drawn by mobile/art/draw.mjs. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<vector xmlns:android="http://schemas.android.com/apk/res/android"${
+      // Android itself asks for this size while an app starts.
+      size > 200
+        ? `
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="VectorRaster"`
+        : ""
+    }
     android:width="${size}dp"
     android:height="${size}dp"
     android:viewportWidth="${size}"
@@ -158,11 +162,16 @@ drawable("notification_mark", 24, 0.94, "#ffffff");
 drawable("splash_mark", 288, 0.52, "#e6f2f8");
 
 // The page of the app in Google's store.
-await save("store/google-icon.png", sharp(picture(512, 0.72, navy, light(512))).flatten({ background: "#fff" }));
+await save(
+  "store/google-icon.png",
+  sharp(picture(512, 0.72, navy, light(512))).flatten({ background: "#fff" }),
+);
 await save(
   "store/google-banner.png",
   sharp({
     create: { width: 1024, height: 500, channels: 3, background: header },
-  }).composite([{ input: await sharp(logo).resize({ width: 620 }).toBuffer() }]),
+  }).composite([
+    { input: await sharp(logo).resize({ width: 620 }).toBuffer() },
+  ]),
 );
 console.log(files.join("\n"));

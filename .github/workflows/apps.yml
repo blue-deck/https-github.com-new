@@ -18,11 +18,15 @@ concurrency:
 
 jobs:
   iphone:
-    name: iPhone and iPad
-    runs-on: xcode-27
+    name: iPhone and iPad (${{ matrix.machine }})
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-26, xcode-27]
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Build for the simulator
         run: |
           xcodebuild -version
@@ -42,11 +46,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Build, also as for the store
         working-directory: mobile/android
         run: ./gradlew --no-daemon :app:assembleDebug :app:bundleRelease :app:lintRelease
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: android
           path: |
