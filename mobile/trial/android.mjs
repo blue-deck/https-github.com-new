@@ -161,9 +161,13 @@ function start(...more) {
   );
 }
 
-function close() {
+/** Leaves the app like somebody who is done, and lets Android end it. */
+async function close() {
   line?.close();
   line = null;
+  shell("input keyevent KEYCODE_HOME");
+  // Chrome writes down what a page has kept once nobody looks at it.
+  await pause(4);
   shell(`am force-stop ${chrome}`);
   shell(`am force-stop ${app}`);
 }
@@ -229,7 +233,7 @@ async function login() {
   await openLine();
   await read("Kaan Demir");
   keep("dashboard");
-  close();
+  await close();
   start();
   await openLine();
   await read("Kaan Demir");
@@ -317,10 +321,9 @@ async function withoutConnection() {
   await read("Kaan Demir");
   // The site keeps a page some seconds after it was opened.
   await pause(8);
-  close();
+  await close();
   await trial("offline");
-  shell("svc wifi disable");
-  shell("svc data disable");
+  shell("cmd connectivity airplane-mode enable");
   await pause(2);
   start();
   await openLine();
@@ -329,12 +332,11 @@ async function withoutConnection() {
   keep("offline");
   check("without a connection the page is still there", true);
   await trial("online");
-  shell("svc wifi enable");
-  shell("svc data enable");
+  shell("cmd connectivity airplane-mode disable");
 }
 
 async function links() {
-  close();
+  await close();
   adb(
     ...["shell", "am", "start", "-W", "-a", "android.intent.action.VIEW"],
     ...["-c", "android.intent.category.BROWSABLE", "-p", app],
@@ -372,8 +374,8 @@ for (const part of [
   login,
   workOnBoard,
   notifications,
-  withoutConnection,
   links,
+  withoutConnection,
 ]) {
   console.log(part.name);
   try {
@@ -383,7 +385,7 @@ for (const part of [
     keep(`${part.name}-stopped`);
     shell("cmd statusbar collapse");
     await trial("online");
-    close();
+    await close();
     start();
     await openLine().catch(() => {});
   }

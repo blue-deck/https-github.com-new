@@ -80,8 +80,10 @@ export const viewport: Viewport = {
 
 /**
  * Runs before anything is painted. A form that is sent before its program has
- * arrived waits for it, see useEarlyForm. And the pages are the same for
- * everybody: only this device knows whether somebody is signed in on it.
+ * arrived waits for it, see useEarlyForm. In the app on an Android phone the
+ * colour of the header goes on behind the clock, as on an iPhone. And the pages
+ * are the same for everybody: only this device knows whether somebody is signed
+ * in on it.
  */
 const beforeFirstPaint = `document.addEventListener("submit", (event) => {
   const { dataset } = event.target;
@@ -89,6 +91,16 @@ const beforeFirstPaint = `document.addEventListener("submit", (event) => {
   event.preventDefault();
   dataset.early = "sent";
 }, true);
+if (
+  navigator.userAgent.includes("Android") &&
+  matchMedia("(display-mode: standalone)").matches
+) {
+  const colour =
+    document.querySelector('meta[name="theme-color"]') ||
+    document.head.appendChild(document.createElement("meta"));
+  colour.name = "theme-color";
+  colour.content = "#041629";
+}
 try {
   for (const name of Object.keys(localStorage)) {
     if (/^sb-.+-auth-token$/.test(name)) {
