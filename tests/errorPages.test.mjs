@@ -21,16 +21,6 @@ test("a page that is not there says so and shows the way on", () => {
   const member = missing("app/[lang]/not-found.tsx", { language: "tr", user: "1" });
   assert.match(readable(member), /Bu sayfa bulunamadı/);
   assert.deepEqual(links(member), [["Panele git", "/dashboard"]]);
-
-  // Links to job posts are passed on; the post may be closed by then.
-  const job = missing("app/[lang]/jobs/[id]/not-found.tsx", { language: "tr" });
-  assert.match(readable(job), /Bu ilan artık yayında değil/);
-  assert.deepEqual(links(job), [["Tüm ilanları gör", "/jobs"]]);
-  const profile = missing("app/[lang]/find-crew/[crewId]/not-found.tsx", {
-    user: "1",
-  });
-  assert.match(readable(profile), /This profile is not visible/);
-  assert.deepEqual(links(profile), [["Find crew", "/find-crew"]]);
 });
 
 /** The page for a fault, with what its buttons do. */

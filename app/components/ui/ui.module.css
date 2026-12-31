@@ -197,6 +197,15 @@
 [data-on-dark] .button[data-tone="primary"]:hover:not(:disabled) {
   background: #e1ecf4;
 }
+[data-on-dark] .button[data-tone="secondary"] {
+  border-color: rgb(255 255 255 / 45%);
+  background: rgb(4 22 41 / 45%);
+  color: #fff;
+}
+[data-on-dark] .button[data-tone="secondary"]:hover:not(:disabled) {
+  border-color: #fff;
+  background: rgb(4 22 41 / 70%);
+}
 
 .button:disabled {
   cursor: not-allowed;

@@ -106,7 +106,10 @@ test("the list says how far every article is", async (t) => {
     online(articleDocument(), { id: "b", draft: newer }),
     draft(articleDocument({ content: { tr: articleTexts.tr } }), { id: "c" }),
     // One that nobody can read does not take the others with it.
-    online(articleDocument(), { id: "d", draft: { slug: "first-yacht-job" } }),
+    online(articleDocument(), {
+      id: "d",
+      draft: { slug: "first-night-watch" },
+    }),
   ]);
   const { articles } = await list();
   assert.deepEqual(
@@ -118,7 +121,7 @@ test("the list says how far every article is", async (t) => {
     ],
   );
   assert.deepEqual(articles[1].titles, {
-    en: "Your first yacht job",
+    en: "Your first night watch",
     tr: "Yeni başlık",
   });
   assert.deepEqual(articles[2].titles, { tr: articleTexts.tr.title });
@@ -142,10 +145,10 @@ test("a new article begins with its title and an address of its own", async () =
   assert.equal(rows[0].draft.content.tr.title, "Göcek’te ilk gün");
 
   // The same title a second and a third time.
-  const again = { title: "Your first yacht job", language: "en" };
-  const second = articleDocument({ slug: "first-yacht-job" }).slug;
-  assert.equal(second, "first-yacht-job");
-  for (const slug of ["your-first-yacht-job", "your-first-yacht-job-2"]) {
+  const again = { title: "Your first night watch", language: "en" };
+  const second = articleDocument({ slug: "first-night-watch" }).slug;
+  assert.equal(second, "first-night-watch");
+  for (const slug of ["your-first-night-watch", "your-first-night-watch-2"]) {
     assert.equal((await begin(again)).status, 201);
     assert.equal(database.writes.at(-1).rows[0].slug, slug);
   }
@@ -440,7 +443,7 @@ test("readers only ever get what is published", async (t) => {
     },
   ]);
   assert.equal(log.mock.callCount(), 1);
-  assert.deepEqual(await getPublishedBlogPost("first-yacht-job"), all[0]);
+  assert.deepEqual(await getPublishedBlogPost("first-night-watch"), all[0]);
   for (const slug of ["not-yet", "nothing-here", "../admin"]) {
     assert.equal(await getPublishedBlogPost(slug), null, slug);
   }

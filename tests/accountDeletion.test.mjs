@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import { buttons, drawing, links, readable } from "./helpers/drawing.mjs";
 import {
@@ -30,8 +29,6 @@ function deletion(answers) {
   const route = loadModule("app/api/account/deletion/route.ts", {
     ...signedInMocks(database),
     "next/server": { NextResponse: Response, after: (job) => later.push(job) },
-    // The job posts of the account are gone too.
-    "next/cache": { revalidatePath: () => order.push("home page") },
     "app/lib/storageDeletionServer.ts": {
       drainStorageDeletions: async () => order.push("files"),
     },
@@ -64,9 +61,9 @@ test("an account is deleted after the right password, its files right after", as
   ]);
 
   // The member does not wait for the files.
-  assert.deepEqual(api.order, [check, remove, "home page"]);
+  assert.deepEqual(api.order, [check, remove]);
   await api.finish();
-  assert.deepEqual(api.order, [check, remove, "home page", "files"]);
+  assert.deepEqual(api.order, [check, remove, "files"]);
 });
 
 test("without the right password nothing is deleted", async (t) => {
@@ -135,11 +132,7 @@ test("a deletion that collides with somebody else's work starts over", async (t)
         left-- > 0 ? { data: null, error: { code } } : { ok: true },
     });
     assert.equal((await api.remove()).status, status, code);
-    assert.deepEqual(
-      api.order.filter((step) => step !== "home page"),
-      [check, ...Array(attempts).fill(remove)],
-      code,
-    );
+    assert.deepEqual(api.order, [check, ...Array(attempts).fill(remove)], code);
   }
 });
 
@@ -149,13 +142,7 @@ const account = (role, yachts = 0) => ({
   newEmail: null,
   role,
   position: "",
-  ties: {
-    yachts,
-    openJobPosts: 0,
-    yachtsOnBoard: 0,
-    openApplications: 0,
-    teamLinks: 0,
-  },
+  ties: { yachts, yachtsOnBoard: 0 },
 });
 
 const question = (language, role, yachts) =>
@@ -169,12 +156,11 @@ test("who deletes an account reads first what goes with it", () => {
   const crew = readable(question("en", "crew"));
   assert.match(crew, /This cannot be undone/);
   assert.match(crew, /your profile, CV, photos and documents/);
-  assert.doesNotMatch(crew, /yachts?\b.*crew list|job posts/);
+  assert.doesNotMatch(crew, /yachts?\b.*crew list/);
 
   const captain = readable(question("en", "captain", 2));
   assert.match(captain, /your profile, CV/);
   assert.match(captain, /your 2 yachts with crew list/);
-  assert.match(captain, /your job posts/);
 
   const owner = readable(question("tr", "owner", 1));
   assert.match(owner, /yatınız; ekip listesi/);
@@ -223,24 +209,4 @@ test("the public page names the buttons that exist", () => {
     assert.ok(named.length >= 4, language);
     for (const name of named) assert.ok(known.includes(name), name);
   }
-});
-
-test("an employer reads that a person of a joint application is gone", () => {
-  const { applicantName, isDeletedAccount } = loadModule(
-    "app/lib/jobLabels.ts",
-  );
-  assert.equal(applicantName("Deleted account", "tr"), "Silinmiş hesap");
-  assert.equal(applicantName("Deleted account", "en"), "Deleted account");
-  assert.equal(applicantName("Elif Kaya", "tr"), "Elif Kaya");
-  assert.equal(isDeletedAccount("Elif Kaya"), false);
-  // The name the database leaves behind.
-  const migration = readFileSync(
-    new URL(
-      "../supabase/migrations/20261231100000_account_deletion_and_export.sql",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  const [, left] = migration.match(/member_name_snapshot = '([^']+)'/);
-  assert.equal(isDeletedAccount(left), true);
 });

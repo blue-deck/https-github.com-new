@@ -34,7 +34,6 @@ export async function GET(request: NextRequest) {
     const subject = readMemberSubject({
       kind: question.get("kind"),
       id: question.get("id"),
-      memberId: question.get("memberId"),
     });
     if (!subject) return invalidRequest();
     const { data, error } = await member.service.rpc("bluedeck_find_block", {
@@ -55,8 +54,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: Request) {
   const member = await authenticateMember(request);
   if ("response" in member) return member.response;
-  // Nobody has to block many people at once. Blocking one captain after the
-  // other would tell who is behind a job post: at the right one it disappears.
+  // Nobody has to block many people at once.
   const limited = memberRateLimit(
     `blocks:new:${member.user.id}`,
     30,

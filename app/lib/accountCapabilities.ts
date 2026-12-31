@@ -1,4 +1,4 @@
-import type { MarketplaceAccountRole } from "./marketplaceCapabilities";
+import type { AccountRole } from "./accountRoles";
 
 /** Whose account this is, for the menu and the dashboard. */
 export type AccountPerson = {
@@ -12,18 +12,12 @@ export type AccountPerson = {
 
 /** What the account may do. The server checks it again every time. */
 export type AccountCapabilities = {
-  role: MarketplaceAccountRole;
+  role: AccountRole;
   position: string;
-  /** The own Crew ID, so that pages know the own profile. */
+  /** The own Crew ID; with it a captain invites somebody to a yacht. */
   crewId: string;
   canManageYachts: boolean;
-  canPostJobs: boolean;
-  canApplyToJobs: boolean;
-  canUseCrewWorkspace: boolean;
-  /** Height, weight, marital status and similar details in Find Crew. */
-  canSeeCrewPersonalDetails: boolean;
-  /** True while BlueDeck has taken the own profile out of Find Crew. */
-  profileHidden: boolean;
+  worksOnBoard: boolean;
   /** True once this member blocked somebody. Being blocked is not told. */
   blocksPeople: boolean;
 };

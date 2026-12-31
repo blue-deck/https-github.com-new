@@ -1,6 +1,10 @@
 import type { Language } from "./languages";
 
-export const blogCategories = ["career", "cv-profile", "onboard-life"] as const;
+export const blogCategories = [
+  "yacht-management",
+  "onboard-life",
+  "cv-profile",
+] as const;
 
 export type BlogCategoryId = (typeof blogCategories)[number];
 
@@ -9,14 +13,14 @@ export const blogCategoryNames: Record<
   Record<BlogCategoryId, string>
 > = {
   en: {
-    career: "Career",
-    "cv-profile": "CV and profile",
+    "yacht-management": "Running a yacht",
     "onboard-life": "Life on board",
+    "cv-profile": "CV and profile",
   },
   tr: {
-    career: "Kariyer",
-    "cv-profile": "CV ve profil",
+    "yacht-management": "Yat yönetimi",
     "onboard-life": "Teknede yaşam",
+    "cv-profile": "CV ve profil",
   },
 };
 

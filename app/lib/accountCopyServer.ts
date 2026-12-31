@@ -1,7 +1,6 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { parseCrewDiscoverySettings } from "./crewDiscovery";
 import { otherWorkExperienceMarker } from "./crewExperience";
 import type { MemberBlock } from "./memberSubjects";
 import type { ConversationOccasion, Message } from "./messages";
@@ -22,7 +21,6 @@ export async function loadAccountCopy(
   if (error) throw error;
   if (!isRecord(data)) throw new Error("There is no such account.");
 
-  if (isRecord(data.profile)) data.profile = readableProfile(data.profile);
   if (Array.isArray(data.experiences)) {
     data.experiences = data.experiences.filter(isRecord).map(readableWork);
   }
@@ -55,17 +53,6 @@ export async function loadAccountCopy(
   }) as Record<string, unknown>;
 }
 
-/** Availability is written into the notes in a form only the site reads. */
-function readableProfile({ notes, ...profile }: Record<string, unknown>) {
-  const settings = parseCrewDiscoverySettings(text(notes));
-  return {
-    ...profile,
-    availability: settings.availabilityStatus,
-    preferredLocations: settings.preferredLocations,
-    preferredEmployment: settings.employmentTypes,
-  };
-}
-
 /** Work that was not on a yacht carries a mark in place of its type. */
 function readableWork({ yacht, ...work }: Record<string, unknown>) {
   const ashore = work.yachtType === otherWorkExperienceMarker;
@@ -88,8 +75,6 @@ function readableConversation({
 }) {
   return {
     person,
-    job: about?.kind === "job" ? about.title : null,
-    jobNumber: about?.kind === "job" ? about.number : null,
     yacht: about?.kind === "yacht" ? about.name : null,
     messages: messages.map(({ mine, text: message, at }) => ({
       writtenBy: mine ? "me" : person,
@@ -100,14 +85,7 @@ function readableConversation({
 }
 
 function readableBlock({ knownAs, since }: MemberBlock) {
-  switch (knownAs.kind) {
-    case "crew":
-      return { crewId: knownAs.crewId, position: knownAs.position, since };
-    case "job":
-      return { job: knownAs.title, jobNumber: knownAs.number, since };
-    case "person":
-      return { person: knownAs.name, since };
-  }
+  return { person: knownAs.name, since };
 }
 
 /** Replaces every stored file in the data with what the callback returns. */
@@ -132,10 +110,6 @@ function visitFiles(
 
 function fileExtension(path: string) {
   return /\.([a-z0-9]{1,5})$/i.exec(path)?.[1].toLowerCase() || "";
-}
-
-function text(value: unknown) {
-  return typeof value === "string" ? value : "";
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

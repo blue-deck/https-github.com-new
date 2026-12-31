@@ -6,12 +6,12 @@ export const generateMetadata = publicPage("/support", {
   en: {
     title: "Support | BlueDeck",
     description:
-      "Answers about your BlueDeck account, finding work, yachts and privacy, and a form to write to us.",
+      "Answers about your BlueDeck account, your yacht, your crew and privacy, and a form to write to us.",
   },
   tr: {
     title: "Destek | BlueDeck",
     description:
-      "BlueDeck hesabınız, iş bulma, yatlar ve gizlilik hakkında yanıtlar ve bize yazabileceğiniz form.",
+      "BlueDeck hesabınız, yatınız, ekibiniz ve gizlilik hakkında yanıtlar ve bize yazabileceğiniz form.",
   },
 });
 

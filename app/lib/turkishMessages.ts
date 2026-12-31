@@ -21,8 +21,6 @@ export const turkishMessages: Readonly<Record<string, string>> = {
     "İşlem tamamlanamadı. Lütfen yeniden deneyin.",
   "This page is for BlueDeck administrators.":
     "Bu sayfa BlueDeck yöneticileri içindir.",
-  "Employer access is temporarily unavailable.":
-    "İşveren alanına şu an ulaşılamıyor.",
   "The request is too large.": "Gönderilen bilgi çok büyük.",
   "BlueDeck could not be reached. Check your connection and try again.":
     "BlueDeck’e ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
@@ -88,8 +86,8 @@ export const turkishMessages: Readonly<Record<string, string>> = {
   "The photo could not be deleted. Please try again.":
     "Fotoğraf silinemedi. Yeniden deneyin.",
   "This photo no longer exists.": "Bu fotoğraf artık yok.",
-  "Your profile shows four photos already. Take one off first.":
-    "Profilinizde zaten dört fotoğraf var. Önce birini kaldırın.",
+  "Your CV shows four photos already. Take one off first.":
+    "CV’nizde zaten dört fotoğraf var. Önce birini kaldırın.",
   "Your photos could not be loaded.": "Fotoğraflarınız yüklenemedi.",
   "Your gallery is full. Delete a photo first.":
     "Galeriniz dolu. Önce bir fotoğraf silin.",
@@ -102,13 +100,7 @@ export const turkishMessages: Readonly<Record<string, string>> = {
     "JPG, PNG, WebP veya AVIF biçiminde bir fotoğraf kullanın.",
 
   // The profile and the CV
-  "Too many requests.":
-    "Çok fazla istek gönderildi. Biraz bekleyip yeniden deneyin.",
-  "Invalid request.": "İstek geçerli değil.",
-  "Full Crew CV access is not available for this account.":
-    "Bu hesap CV’leri açamıyor.",
-  "Crew CV not found.": "CV bulunamadı.",
-  "Crew CV is temporarily unavailable.": "CV’ye şu an ulaşılamıyor.",
+  "Your CV could not be loaded.": "CV’niz yüklenemedi.",
   "Choose the file again.": "Dosyayı yeniden seçin.",
   "This could not be deleted. Please try again.":
     "Silinemedi. Yeniden deneyin.",
@@ -126,198 +118,6 @@ export const turkishMessages: Readonly<Record<string, string>> = {
     "Profilinizin bu bölümü dolu. Önce artık gerekmeyen bir kaydı silin.",
   "Your profile could not be saved. Please try again.":
     "Profiliniz kaydedilemedi. Yeniden deneyin.",
-
-  // Find Crew and saved lists
-  "These details are shown only to captain and yacht accounts.":
-    "Bu bilgiler yalnızca kaptan ve yat hesaplarına gösterilir.",
-  "Crew profile not found.": "Mürettebat profili bulunamadı.",
-  "Crew details could not be loaded.": "Mürettebat bilgileri yüklenemedi.",
-  "Invalid crew directory request.":
-    "Arama okunamadı. Filtreleri temizleyip yeniden deneyin.",
-  "Too many directory requests.":
-    "Çok fazla arama yapıldı. Biraz bekleyip yeniden deneyin.",
-  "Invalid crew directory cursor.":
-    "Liste değişti. Sayfayı yenileyip yeniden deneyin.",
-  "Crew profiles could not be loaded.": "Mürettebat profilleri yüklenemedi.",
-  "Personal filters are for captain and yacht accounts.":
-    "Kişisel filtreler kaptan ve yat hesapları içindir.",
-  "Only captain and yacht accounts can save crew.":
-    "Mürettebatı yalnızca kaptan ve yat hesapları kaydedebilir.",
-  "Your saved list is full. Remove an entry first.":
-    "Kaydedilenler listeniz dolu. Önce bir kaydı çıkarın.",
-  "Your saved list could not be loaded. Please try again.":
-    "Kaydedilenler yüklenemedi. Yeniden deneyin.",
-  "Your saved list could not be updated. Please try again.":
-    "Kaydedilenler güncellenemedi. Yeniden deneyin.",
-
-  // Jobs and applications
-  "The job post could not be loaded.": "İlan yüklenemedi.",
-  "Application access could not be verified.":
-    "Başvuru yetkiniz doğrulanamadı.",
-  "The application could not be loaded. Please try again.":
-    "Başvuru yüklenemedi. Yeniden deneyin.",
-  "This application was changed somewhere else. Please look at it again.":
-    "Bu başvuru başka bir yerde değiştirildi. Yeniden bakın.",
-  "This application can no longer be reopened. Its details were deleted 30 days after the rejection.":
-    "Bu başvuru artık yeniden açılamaz; bilgileri olumsuz yanıttan 30 gün sonra silindi.",
-  "The decision could not be saved. Please try again.":
-    "Karar kaydedilemedi. Yeniden deneyin.",
-  "This application no longer exists. The candidate may have withdrawn it.":
-    "Bu başvuru artık yok. Aday geri çekmiş olabilir.",
-  "This account cannot manage applications at the moment.":
-    "Bu hesap şu anda başvuruları yönetemiyor.",
-  "Applications could not be loaded. Please try again.":
-    "Başvurular yüklenemedi. Yeniden deneyin.",
-  "The job post could not be loaded. Please try again.":
-    "İlan yüklenemedi. Yeniden deneyin.",
-  "The job post was saved, but it could not be shown. Please reload the page.":
-    "İlan kaydedildi ama gösterilemedi. Sayfayı yenileyin.",
-  "Your job posts could not be loaded. Please try again.":
-    "İlanlarınız yüklenemedi. Yeniden deneyin.",
-  "This search has too many filters. Remove some of them first.":
-    "Bu aramada çok fazla filtre var. Önce birkaçını kaldırın.",
-  "You can save 10 searches. Remove one in Settings first.":
-    "En fazla 10 arama kaydedebilirsiniz. Önce Ayarlar’dan birini kaldırın.",
-  "Job post not found.": "İlan bulunamadı.",
-  "Your application could not be loaded.": "Başvurunuz yüklenemedi.",
-  "Only active Crew and Captain accounts can apply to a currently open role.":
-    "Açık ilanlara yalnızca mürettebat ve kaptan hesapları başvurabilir.",
-  "You or somebody you apply with has already applied for this job.":
-    "Bu ilana siz ya da birlikte başvurduğunuz biri zaten başvurdu.",
-  "This job does not take an application from all of you together.":
-    "Bu ilan hepinizden birlikte başvuru kabul etmiyor.",
-  "This role is not accepting applications.": "Bu ilan artık başvuru almıyor.",
-  "This job does not take joint applications at the moment.":
-    "Bu ilan şu anda birlikte başvuru almıyor.",
-  "An application limit has been reached. Please try again later.":
-    "Başvuru sınırına ulaştınız. Lütfen daha sonra yeniden deneyin.",
-  "The submitted application could not be loaded.":
-    "Gönderilen başvuru yüklenemedi.",
-  "The withdrawal request is invalid.": "Geri çekme isteği geçerli değil.",
-  "Application not found.": "Başvuru bulunamadı.",
-  "Your application changed in another session. Refresh and try again.":
-    "Başvurunuz başka bir oturumda değişti. Yenileyip yeniden deneyin.",
-  "This application can no longer be withdrawn.":
-    "Bu başvuru artık geri çekilemez.",
-  "The withdrawn application could not be loaded.":
-    "Geri çekilen başvuru yüklenemedi.",
-  "Too many job application requests.":
-    "Çok fazla başvuru isteği gönderildi. Biraz bekleyip yeniden deneyin.",
-  "This job post is no longer online.": "Bu ilan artık yayında değil.",
-  "Too many job search requests.":
-    "Çok fazla arama yapıldı. Biraz bekleyip yeniden deneyin.",
-  "Job posts could not be loaded.": "İlanlar yüklenemedi.",
-  "This account cannot publish or change job posts at the moment.":
-    "Bu hesap şu anda ilan yayınlayamıyor veya değiştiremiyor.",
-  "You can create up to 20 job posts a day. Please continue tomorrow.":
-    "Günde en fazla 20 ilan oluşturabilirsiniz. Yarın devam edin.",
-  "You have 250 job posts. Delete an old one first.":
-    "250 ilanınız var. Önce eski bir ilanı silin.",
-  "You can have up to 50 published job posts. Close one first.":
-    "Aynı anda en fazla 50 ilanınız yayında olabilir. Önce birini yayından kaldırın.",
-  "Complete every required field before publishing.":
-    "Yayınlamadan önce zorunlu alanların hepsini doldurun.",
-  "Only drafts and closed job posts without applications can be deleted.":
-    "Yalnızca taslaklar ve hiç başvuru almamış kapalı ilanlar silinebilir.",
-  "This is no longer possible. The job post has changed.":
-    "Bu artık yapılamaz; ilan değişmiş.",
-  "The job post could not be saved. Please try again.":
-    "İlan kaydedilemedi. Yeniden deneyin.",
-  "This job post was changed somewhere else. Open it again and repeat the change.":
-    "Bu ilan başka bir yerde değiştirildi. Yeniden açıp değişikliği tekrarlayın.",
-  "The request contains invalid JSON.": "Gönderilen bilgi okunamadı.",
-  "The request contains unsupported fields.":
-    "Gönderilen bilgide desteklenmeyen alanlar var.",
-  "The application note is invalid.": "Başvuru notu geçerli değil.",
-  "The application note is too long.": "Başvuru notu çok uzun.",
-  "The application type is invalid.": "Başvuru türü geçerli değil.",
-  "Hiring access could not be verified.": "İşveren yetkisi doğrulanamadı.",
-  "Candidate profiles could not be loaded.": "Aday profilleri yüklenemedi.",
-  "Candidate profile could not be loaded.": "Aday profili yüklenemedi.",
-  "The job board is temporarily unavailable.": "İlanlara şu an ulaşılamıyor.",
-  "Select a valid employment type.": "Geçerli bir çalışma türü seçin.",
-  "Select a valid couple or team option.":
-    "Geçerli bir çift veya ekip seçeneği seçin.",
-  "Select a valid smoking preference.": "Geçerli bir sigara tercihi seçin.",
-  "Select a valid visible tattoo preference.":
-    "Geçerli bir görünür dövme tercihi seçin.",
-  "Select a valid yacht type, length, measurement unit and minimum experience.":
-    "Geçerli bir yat türü, boy, ölçü birimi ve en az deneyim seçin.",
-  "Select a valid job post status.": "Geçerli bir ilan durumu seçin.",
-  "Select a supported salary currency.": "Desteklenen bir para birimi seçin.",
-  "Select a valid salary period.": "Geçerli bir maaş dönemi seçin.",
-  "One or more job post fields exceed the allowed length.":
-    "İlandaki bir veya daha fazla alan çok uzun.",
-  "Add a location before saving the job post.":
-    "İlanı kaydetmeden önce konum ekleyin.",
-  "Enter a valid start date.": "Geçerli bir başlangıç tarihi girin.",
-  "Use no more than 20 concise items in each list.":
-    "Her listede en fazla 20 kısa madde kullanın.",
-  "Select required languages from the available options.":
-    "Dilleri listedeki seçeneklerden seçin.",
-  "Select skills, characteristics, documents and visas from the available options.":
-    "Beceri, özellik, belge ve vizeleri listedeki seçeneklerden seçin.",
-  "Salary values must be whole numbers between 0 and 1,000,000.":
-    "Maaş 0 ile 1.000.000 arasında tam sayı olmalı.",
-  "The maximum salary cannot be lower than the minimum.":
-    "En yüksek maaş en düşük maaştan az olamaz.",
-  "Complete the position, employment type, location, start date, salary, yacht type, yacht length and description before publishing.":
-    "Yayınlamadan önce pozisyon, çalışma türü, konum, başlangıç tarihi, maaş, yat türü, yat boyu ve açıklamayı tamamlayın.",
-  "Refresh this job post before saving it again.":
-    "Yeniden kaydetmeden önce ilanı yenileyin.",
-  "Job posting is paused for this account.":
-    "Bu hesabın ilan vermesi durduruldu.",
-  "This account is not eligible to publish job posts.":
-    "Bu hesap ilan yayınlayamaz.",
-  "Your marketplace access could not be verified.":
-    "İlan yetkiniz doğrulanamadı.",
-  "Your job publishing access could not be checked.":
-    "İlan yayınlama yetkiniz kontrol edilemedi.",
-  "Current employer authority could not be verified.":
-    "İşveren yetkiniz doğrulanamadı.",
-  "Your applications could not be loaded.": "Başvurularınız yüklenemedi.",
-  "The job search contains unsupported filters.":
-    "Aramada desteklenmeyen filtreler var.",
-  "Too many filters were selected.": "Çok fazla filtre seçildi.",
-  "One or more text filters are invalid.":
-    "Metin filtrelerinden biri geçerli değil.",
-  "One or more numeric filters are invalid.":
-    "Sayı filtrelerinden biri geçerli değil.",
-  "One or more selection filters are invalid.":
-    "Seçim filtrelerinden biri geçerli değil.",
-  "The job search cursor is invalid.":
-    "Arama sayfası geçerli değil. Yeniden arayın.",
-  "A minimum filter cannot exceed its maximum.":
-    "En az değeri en çok değerinden büyük olamaz.",
-  "Select a salary currency and period before using salary ranges or sorting.":
-    "Maaşa göre aramak veya sıralamak için önce para birimi ve dönem seçin.",
-  "The job search has expired or is invalid. Please search again.":
-    "Aramanın süresi doldu. Yeniden arayın.",
-  "Job results changed. Refresh the search before loading more.":
-    "İlan listesi değişti. Devam etmeden önce aramayı yenileyin.",
-  "Your application could not be submitted.": "Başvurunuz gönderilemedi.",
-  "Your application could not be withdrawn.": "Başvurunuz geri çekilemedi.",
-
-  // Couples and teams
-  "Only crew and captain accounts apply for jobs together.":
-    "İlanlara yalnızca mürettebat ve kaptan hesapları birlikte başvurabilir.",
-  "Your couple or team could not be loaded. Please try again.":
-    "Çift veya ekip bilgileriniz yüklenemedi. Yeniden deneyin.",
-  "Enter a valid Crew ID.": "Geçerli bir Crew ID girin.",
-  "This is your own Crew ID.": "Bu sizin kendi Crew ID’niz.",
-  "Nobody can be asked with this Crew ID. Check it and try again.":
-    "Bu Crew ID ile kimseye istek gönderilemiyor. Kontrol edip yeniden deneyin.",
-  "This account cannot link up with others at the moment.":
-    "Bu hesap şu anda başkalarıyla bağlanamıyor.",
-  "You are linked with this person already, or a request is waiting.":
-    "Bu kişiyle zaten bağlısınız ya da yanıt bekleyen bir istek var.",
-  "Too many requests are waiting for an answer. Please try again later.":
-    "Yanıt bekleyen çok fazla istek var. Daha sonra yeniden deneyin.",
-  "This has changed in the meantime.": "Durum bu arada değişti.",
-  "A team can have up to eight people.":
-    "Bir ekip en fazla sekiz kişi olabilir.",
-  "This could not be saved. Please try again.":
-    "Kaydedilemedi. Yeniden deneyin.",
 
   // Yachts
   "Yacht not found.": "Yat bulunamadı.",
@@ -376,6 +176,7 @@ export const turkishMessages: Readonly<Record<string, string>> = {
   "Choose a valid date.": "Geçerli bir tarih seçin.",
 
   // Crew on board and invitations
+  "Enter a valid Crew ID.": "Geçerli bir Crew ID girin.",
   "This yacht could not be loaded. Please try again.":
     "Yat yüklenemedi. Lütfen yeniden deneyin.",
   "You could not leave the yacht. Please try again.":

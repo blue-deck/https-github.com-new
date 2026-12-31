@@ -10,6 +10,11 @@ import { Field, Fields, FormError, OptionList } from "../../components/ui/Form";
 import { Note } from "../../components/ui/State";
 import { refreshAccountAccess } from "../../lib/accountAccess";
 import {
+  accountRoles,
+  worksOnBoard,
+  type AccountRole,
+} from "../../lib/accountRoles";
+import {
   accountTypeObstacles,
   type AccountSettings,
   type AccountTies,
@@ -17,11 +22,6 @@ import {
 import { accountType } from "../../lib/accountTypes";
 import { failureText } from "../../lib/failureText";
 import { notify } from "../../lib/feedback";
-import {
-  canUseCrewWorkspace,
-  marketplaceAccountRoles,
-  type MarketplaceAccountRole,
-} from "../../lib/marketplaceCapabilities";
 import {
   memberApi,
   MemberApiError,
@@ -43,30 +43,21 @@ const copy = {
     positionMissing: "Choose your position.",
     first: "Finish this first",
     hidden:
-      "Your profile, CV, photos and documents are kept, but nobody sees them until you change back.",
+      "Your profile, CV, photos and documents are kept and come back when you change back.",
     shown:
-      "You get a crew profile that others can find in Find Crew. Your photo is shown there too.",
+      "You get a profile with your certificates and your CV. A captain can invite you to a yacht with your Crew ID.",
     cancel: "Cancel",
     save: "Change",
     saved: "Your account type was changed.",
     positionSaved: "Your position was changed.",
     ties: {
       yachts: (count: number) => plural(count, "yacht", "yachts"),
-      openJobPosts: (count: number) =>
-        plural(count, "open job post", "open job posts"),
       yachtsOnBoard: (count: number) =>
         plural(count, "yacht you work on", "yachts you work on"),
-      openApplications: (count: number) =>
-        plural(count, "open application", "open applications"),
-      teamLinks: (count: number) =>
-        plural(count, "couple or team link", "couple or team links"),
     },
     steps: {
       yachts: "Delete the yachts you no longer run",
-      openJobPosts: "Close or delete them",
       yachtsOnBoard: "Leave the yacht",
-      openApplications: "Withdraw them or wait for the answer",
-      teamLinks: "End the link",
     },
   },
   tr: {
@@ -76,36 +67,27 @@ const copy = {
     positionMissing: "Pozisyonunuzu seçin.",
     first: "Önce bunları tamamlayın",
     hidden:
-      "Profiliniz, CV’niz, fotoğraflarınız ve belgeleriniz saklanır ama yeniden eski türe dönene kadar kimse göremez.",
+      "Profiliniz, CV’niz, fotoğraflarınız ve belgeleriniz saklanır; eski türe dönünce geri gelir.",
     shown:
-      "Başkalarının Mürettebat Bul’da bulabileceği bir profiliniz olur. Fotoğrafınız da orada görünür.",
+      "Sertifikalarınızı ve CV’nizi tuttuğunuz bir profiliniz olur. Kaptanlar sizi Crew ID’nizle yata davet edebilir.",
     cancel: "Vazgeç",
     save: "Değiştir",
     saved: "Hesap türünüz değiştirildi.",
     positionSaved: "Pozisyonunuz değiştirildi.",
     ties: {
       yachts: (count: number) => `${count} yatınız var`,
-      openJobPosts: (count: number) => `${count} açık ilanınız var`,
       yachtsOnBoard: (count: number) => `${count} yatta görevlisiniz`,
-      openApplications: (count: number) => `${count} açık başvurunuz var`,
-      teamLinks: (count: number) => `${count} çift veya ekip bağlantınız var`,
     },
     steps: {
       yachts: "Artık yönetmediğiniz yatları silin",
-      openJobPosts: "İlanları kapatın veya silin",
       yachtsOnBoard: "Yattan ayrılın",
-      openApplications: "Başvuruları geri çekin veya yanıtı bekleyin",
-      teamLinks: "Bağlantıyı sonlandırın",
     },
   },
 } as const;
 
 const places: Record<keyof AccountTies, string> = {
   yachts: "/yachts",
-  openJobPosts: "/hiring",
   yachtsOnBoard: "/crew/tasks",
-  openApplications: "/portal/applications",
-  teamLinks: "/dashboard",
 };
 
 /** Turns the account into another type, or only changes the position. */
@@ -127,12 +109,12 @@ export function AccountTypeDialog({
 
   const sameType = role === account.role;
   const obstacles = accountTypeObstacles(account.role, role, account.ties);
-  const hadProfile = canUseCrewWorkspace(account.role);
-  const getsProfile = canUseCrewWorkspace(role);
+  const hadProfile = worksOnBoard(account.role);
+  const getsProfile = worksOnBoard(role);
   const unchanged =
     sameType && position === canonicalPosition(account.position);
 
-  function choose(next: MarketplaceAccountRole) {
+  function choose(next: AccountRole) {
     setProblem("");
     setRole(next);
     setPosition(
@@ -195,7 +177,7 @@ export function AccountTypeDialog({
       <Fields>
         <OptionList
           label={c.title}
-          options={marketplaceAccountRoles.map((value) => ({
+          options={accountRoles.map((value) => ({
             value,
             label: accountType(value, language).name,
             detail: accountType(value, language).summary,

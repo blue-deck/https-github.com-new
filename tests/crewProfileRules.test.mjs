@@ -12,9 +12,8 @@ const {
 const {
   crewLanguageOptions,
   crewProfileLimits: limits,
-  crewWorkPreferences,
+  crewSkills,
 } = loadModule("app/lib/crewProfile.ts");
-const { jobSkillOptions } = loadModule("app/lib/jobPosts.ts");
 
 /** What is stored of one field, or undefined when it has to be corrected. */
 function stored(field, value) {
@@ -123,26 +122,20 @@ test("a text keeps its paragraphs and nothing nobody can see", () => {
 });
 
 test("choices are known ones, none of them twice and not too many", () => {
-  const skills = jobSkillOptions.slice(0, limits.skills);
+  const skills = crewSkills.slice(0, limits.skills);
   assert.deepEqual(stored("skills", skills), skills);
   assert.deepEqual(stored("skills", [skills[0], skills[0]]), [skills[0]]);
   allRefused("skills", [
-    jobSkillOptions.slice(0, limits.skills + 1),
+    crewSkills.slice(0, limits.skills + 1),
     ["Cooking with fire"],
     "Navigation",
     null,
   ]);
-  assert.deepEqual(stored("workPreferences", [...crewWorkPreferences]), [
-    ...crewWorkPreferences,
-  ]);
-  allRefused("employmentTypes", [["permanent"]]);
-  allRefused("preferredRegions", [["The moon"]]);
-  assert.deepEqual(
-    stored("seekingPositions", ["Chief Stewardess", "Chief Steward/ess"]),
-    ["Chief Steward/ess"],
-  );
-  assert.equal(stored("availability", "In 1 week"), "In 1 week");
-  allRefused("availability", ["", "Currently employed", null]);
+  assert.deepEqual(stored("strengths", ["Reliable"]), ["Reliable"]);
+  allRefused("strengths", [["reliable"], ["Always right"]]);
+  // What BlueDeck no longer asks for is refused like anything unknown.
+  const { values, problems } = checkCrewProfile({ availability: "Available" });
+  assert.deepEqual([values, problems], [{}, ["availability"]]);
 });
 
 test("a language comes with how well somebody speaks it", () => {

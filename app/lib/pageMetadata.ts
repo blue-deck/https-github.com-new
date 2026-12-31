@@ -17,14 +17,14 @@ type Words = { title: string; description: string };
 /** BlueDeck itself: the home page, and what a page without own words says. */
 export const siteWords: Record<Language, Words> = {
   en: {
-    title: "BlueDeck | Yacht jobs, crew and yacht management",
+    title: "BlueDeck | The operations system for yachts",
     description:
-      "Find jobs on yachts, hire professional crew and run your yacht, all in one place.",
+      "Crew, checklists, documents and the daily work on board of your yacht, all in one place.",
   },
   tr: {
-    title: "BlueDeck | Yat işleri, mürettebat ve yat yönetimi",
+    title: "BlueDeck | Yatlar için operasyon sistemi",
     description:
-      "Yatlarda iş bulun, profesyonel mürettebat bulun ve yatınızı yönetin. Hepsi tek yerde.",
+      "Yatınızın mürettebatı, kontrol listeleri, belgeleri ve teknedeki günlük işler tek yerde.",
   },
 };
 
@@ -56,13 +56,13 @@ export function publicMetadata(
       siteName: "BlueDeck",
       type: "website",
       locale: language === "tr" ? "tr_TR" : "en_GB",
-      images: ["/og.png"],
+      images: ["/share-card-v1.jpg"],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ["/og.png"],
+      images: ["/share-card-v1.jpg"],
     },
   };
 }

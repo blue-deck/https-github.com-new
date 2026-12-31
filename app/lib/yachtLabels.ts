@@ -2,7 +2,7 @@ import { translatePhrase } from "./i18n";
 import type { Language } from "./languages";
 import type { YachtDepartmentId } from "./yachtOperations";
 
-/** Names of jobs, departments and kinds of work in the member's language. */
+/** Names of positions, departments and kinds of work in the member's language. */
 
 const departments: Record<YachtDepartmentId, Record<Language, string>> = {
   Command: { en: "Command", tr: "Komuta" },

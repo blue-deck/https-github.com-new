@@ -7,11 +7,7 @@ import { noteFailure } from "./siteErrorsServer";
 // are. They renew themselves every few minutes, and at once when something on
 // them changes.
 
-/** When a job post or an article appears, changes or goes. */
-export function renewHomePage() {
-  renew("/[lang]");
-}
-
+/** When an article appears, changes or goes. */
 export function renewBlog() {
   renew("/[lang]", "/[lang]/blog", "/[lang]/blog/[slug]");
 }

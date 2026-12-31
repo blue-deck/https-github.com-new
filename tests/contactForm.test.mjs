@@ -33,7 +33,7 @@ test("validation trims fields and returns only normalized contact values", () =>
 });
 
 test("validation accepts each supported topic and language combination", () => {
-  assert.deepEqual(CONTACT_TOPICS, ["account", "recruitment", "yacht-os", "general"]);
+  assert.deepEqual(CONTACT_TOPICS, ["account", "yacht-os", "general"]);
   for (const language of ["en", "tr"]) {
     for (const topic of CONTACT_TOPICS) {
       const result = validateContactForm({ ...validInput, language, topic });

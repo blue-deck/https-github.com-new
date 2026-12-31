@@ -8,12 +8,9 @@ import { Dialog } from "../../components/ui/Dialog";
 import { Field, Fields, FormError } from "../../components/ui/Form";
 import { PasswordInput } from "../../components/ui/PasswordInput";
 import { Note } from "../../components/ui/State";
+import { canManageYachts, worksOnBoard } from "../../lib/accountRoles";
 import type { AccountSettings } from "../../lib/accountSettings";
 import { failureText } from "../../lib/failureText";
-import {
-  canManageYachts,
-  canUseCrewWorkspace,
-} from "../../lib/marketplaceCapabilities";
 import { memberApi } from "../../lib/memberApi";
 import { endWebBrowserSession } from "../../lib/webBrowserSession";
 import { getWebSessionLogoutHref } from "../../lib/webSessionInactivity";
@@ -26,12 +23,11 @@ const copy = {
     gone: "Deleted for good:",
     account: "your name, email address and login",
     profile: "your profile, CV, photos and documents",
-    applications: "your applications, invitations and places on board",
+    places: "your invitations and places on board",
     yachts: (count: number) =>
       count
         ? `your ${count === 1 ? "yacht" : `${count} yachts`} with crew list, checklists and documents`
         : "",
-    jobPosts: "your job posts with the applications you received",
     messages: "your conversations, for the other person too",
     stays:
       "Tasks you finished on a yacht stay in its checklists, without your name.",
@@ -49,12 +45,11 @@ const copy = {
     gone: "Kalıcı olarak silinir:",
     account: "adınız, e-posta adresiniz ve giriş bilgileriniz",
     profile: "profiliniz, CV’niz, fotoğraflarınız ve belgeleriniz",
-    applications: "başvurularınız, davetleriniz ve yattaki görevleriniz",
+    places: "davetleriniz ve yattaki yeriniz",
     yachts: (count: number) =>
       count
         ? `${count === 1 ? "yatınız" : `${count} yatınız`}; ekip listesi, kontrol listeleri ve belgeleriyle`
         : "",
-    jobPosts: "ilanlarınız ve aldığınız başvurular",
     messages: "yazışmalarınız; karşınızdaki kişide de silinir",
     stays: "Yatlarda tamamladığınız görevler listelerde adınız olmadan kalır.",
     copyTitle: "Bir kopya saklamak ister misiniz?",
@@ -82,14 +77,10 @@ export function DeleteAccountDialog({
   const [deleting, setDeleting] = useState(false);
   const [problem, setProblem] = useState("");
 
-  const worksOnBoard = canUseCrewWorkspace(account.role);
-  const runsYachts = canManageYachts(account.role);
   const gone = [
     c.account,
-    worksOnBoard ? c.profile : "",
-    worksOnBoard ? c.applications : "",
-    runsYachts ? c.yachts(account.ties.yachts) : "",
-    runsYachts ? c.jobPosts : "",
+    ...(worksOnBoard(account.role) ? [c.profile, c.places] : []),
+    canManageYachts(account.role) ? c.yachts(account.ties.yachts) : "",
     c.messages,
   ].filter(Boolean);
 

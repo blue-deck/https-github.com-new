@@ -175,14 +175,11 @@ export async function loadInvitationAccess(
   service: SupabaseClient,
   ownerId: string,
 ): Promise<YachtInvitationAccess> {
-  const { data, error } = await service
-    .from("employer_access")
-    .select("yacht_id")
-    .eq("user_id", ownerId)
-    .in("status", ["suspended", "rejected"])
-    .limit(1);
+  const { data, error } = await service.rpc("bluedeck_may_invite_crew", {
+    p_user_id: ownerId,
+  });
   if (error) throw error;
-  return data?.length ? "paused" : "open";
+  return data === true ? "open" : "paused";
 }
 
 function isRecord(value: unknown): value is Row {

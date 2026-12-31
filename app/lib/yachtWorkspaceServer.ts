@@ -1,8 +1,8 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { canManageYachts } from "./marketplaceCapabilities";
-import { loadOrEnsureMarketplaceEntitlement } from "./marketplaceEntitlementsServer";
+import { canManageYachts } from "./accountRoles";
+import { openAccount } from "./accountServer";
 import {
   apiFailure,
   authenticateMember,
@@ -228,12 +228,13 @@ function updateYacht(
 
 /** Null when the account type could not be read. */
 async function isYachtAccount(service: SupabaseClient, userId: string) {
-  const result = await loadOrEnsureMarketplaceEntitlement(service, userId);
-  if (!result.ok || !result.entitlement) {
-    logFailure("account_role_failed", result.ok ? null : result.error);
+  try {
+    const { role } = await openAccount(service, userId);
+    return canManageYachts(role);
+  } catch (error) {
+    logFailure("account_role_failed", error);
     return null;
   }
-  return canManageYachts(result.entitlement.role);
 }
 
 async function removePhotoFile(

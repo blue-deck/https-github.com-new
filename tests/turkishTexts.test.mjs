@@ -17,32 +17,20 @@ const { answerText } = loadModule("app/lib/failureText.ts", {
 
 const papers = lib("crewCertificates").certificateCatalog;
 const profile = lib("crewProfile");
-const discovery = lib("crewDiscovery");
-const jobs = lib("jobPosts");
-const search = lib("crewSearch");
 
-const certificates = [
-  ...papers.flatMap(({ items }) => items),
-  ...jobs.jobCertificateOptions,
-  ...jobs.jobVisaOptions,
-];
+const certificates = papers.flatMap(({ items }) => items);
 const choices = [
   ...lib("yachtOperations").yachtPositionTitles,
   ...papers.map(({ category }) => category),
   ...profile.crewYachtTypes,
   ...profile.crewYachtPrograms,
-  ...profile.crewWorkPreferences,
   ...profile.crewLanguageOptions,
   ...profile.crewLanguageLevels,
-  ...jobs.jobRequiredLanguages,
-  ...jobs.jobSkillOptions,
-  ...jobs.jobCharacteristicOptions,
-  ...discovery.crewAvailabilityStatuses,
-  ...discovery.crewEmploymentTypes,
-  ...discovery.crewPreferredLocations,
-  ...search.crewGenderOptions,
-  ...search.crewMaritalStatuses,
-  ...search.crewYesNoOptions,
+  ...profile.crewSkills,
+  ...profile.crewStrengths,
+  ...profile.crewGenders,
+  ...profile.crewMaritalStatuses,
+  ...profile.crewYesNo,
 ];
 
 /** The choices without a Turkish name of their own, each of them once. */
@@ -57,11 +45,6 @@ test("everything a member can choose has a Turkish name", () => {
     "Gulet",
     "Charter",
     "Refit",
-    // Lengths, written by crewChoiceLabel.
-    "8m-20m",
-    "20m-40m",
-    "40m-60m",
-    "60m+",
     "COLREG",
   ]);
   for (const word of choices) assert.equal(translatePhrase(word, "en"), word);
@@ -84,7 +67,6 @@ test("only the official name of a paper stays English", () => {
       "Y2 Engineer",
       "Y1 Engineer",
       "Barista",
-      "Australian Maritime Crew Visa (Subclass 988)",
     ],
   );
 });
@@ -182,11 +164,9 @@ test("every answer of the server is there in Turkish, and no other", () => {
   // Nobody could look up a sentence that is put together.
   assert.deepEqual(composed, []);
   // The rule above still finds them.
-  assert.ok(answers.size > 250, `${answers.size}`);
+  assert.ok(answers.size > 150, `${answers.size}`);
   const missing = [...answers]
     .filter(([text]) => !Object.hasOwn(turkishMessages, text))
-    // Only the server itself reads these two.
-    .filter(([text]) => !text.startsWith("Invalid job post authority re"))
     .map(([text, file]) => `${file}: ${text}`);
   assert.deepEqual(missing, []);
   const stale = Object.keys(turkishMessages).filter(

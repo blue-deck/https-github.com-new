@@ -20,10 +20,10 @@ import {
   PasswordRules,
 } from "../../../components/ui/PasswordInput";
 import { useSecurityCheck } from "../../../components/useSecurityCheck";
+import type { AccountRole } from "../../../lib/accountRoles";
 import { accountType } from "../../../lib/accountTypes";
 import { isEmailAddress } from "../../../lib/emailAddress";
 import { currentLegalAcceptance } from "../../../lib/legalPolicies";
-import type { MarketplaceAccountRole } from "../../../lib/marketplaceCapabilities";
 import { isStrongPassword } from "../../../lib/passwordRules";
 import {
   askSignIn,
@@ -119,7 +119,7 @@ export function SignupForm({
   role,
   siteKey,
 }: {
-  role: MarketplaceAccountRole;
+  role: AccountRole;
   siteKey: string;
 }) {
   const { language } = useLanguage();

@@ -7,12 +7,10 @@ import {
   readable,
   signedIn,
 } from "./helpers/drawing.mjs";
-import { loadModule } from "./helpers/loadModule.mjs";
 
 const list = "/api/notifications";
 const overview = "/api/notifications/unread";
 const settings = "/api/notifications/settings";
-const alertId = "20000000-0000-4000-8000-00000000000a";
 
 const device = (state) => ({
   "app/lib/devicePush.ts": { useDevicePush: () => state },
@@ -64,7 +62,7 @@ test("the list says what happened, when, and what is new", () => {
         entry(4, { read: false }),
         entry(3, { at: ago(1) }),
         entry(2, { at: ago(3), kind: "crew_removed" }),
-        entry(1, { at: ago(9), kind: "team_accepted", link: "/dashboard" }),
+        entry(1, { at: ago(9), kind: "crew_left", link: "/dashboard" }),
       ],
       more: true,
     },
@@ -173,7 +171,6 @@ const chosen = (change = {}) => ({
   byEmail: true,
   sendsEmail: true,
   onThisDevice: true,
-  jobAlerts: [],
   ...change,
 });
 const settingsPage = (
@@ -194,7 +191,6 @@ test("the settings show how and about what somebody is told", () => {
   assert.deepEqual(switches(settingsPage(chosen())), [
     ["Bu cihazda", true, true],
     ["E-posta ile", true, true],
-    ["İş", true, true],
     ["Yat ve mürettebat", false, true],
     ["Mesajlar", true, true],
     ["Belgeler", true, true],
@@ -219,83 +215,6 @@ test("the settings show how and about what somebody is told", () => {
     false,
     true,
   ]);
-});
-
-test("saved searches are listed in words and can be removed", () => {
-  const html = settingsPage(
-    chosen({
-      jobAlerts: [
-        { id: alertId, search: "position=Chef&location=G%C3%B6cek" },
-        { id: `${alertId}b`, search: "" },
-      ],
-    }),
-  );
-  assert.match(readable(html), /Yeni ilan uyarıları .*Şef · Göcek .*Bütün il/);
-  assert.deepEqual(buttons(html), ["Kaldır", "Kaldır"]);
-
-  assert.match(readable(settingsPage(chosen())), /Yeni ilanları haber ver/);
-  // An owner does not look for work.
-  assert.doesNotMatch(
-    readable(settingsPage(chosen(), { role: "owner" })),
-    /ilan uyarıları/,
-  );
-});
-
-test("the job page offers to tell about new posts", () => {
-  const { parsePublicJobSearchParams } = loadModule(
-    "app/lib/publicJobSearch.ts",
-  );
-  const { publicJobSearchTaxonomy } = loadModule(
-    "app/lib/publicJobSearchConfig.ts",
-  );
-  const { filters } = parsePublicJobSearchParams(
-    // The order of the list makes no difference for a new post.
-    new URLSearchParams("position=Chef&sort=start_soonest"),
-    publicJobSearchTaxonomy,
-  );
-  const button = (account, answer, search = filters) => {
-    const page = drawing({
-      language: "tr",
-      account,
-      answers: answer ? { [settings]: answer } : {},
-      mocks: device("on"),
-    });
-    const html = page.draw(
-      "app/[lang]/jobs/JobAlertOffer.tsx",
-      "JobAlertOffer",
-      {
-        filters: search,
-      },
-    );
-    return { html, texts: buttons(html), requested: page.requested };
-  };
-
-  const visitor = button(null);
-  assert.deepEqual(visitor.texts, ["Haber ver"]);
-  assert.match(readable(visitor.html), /Yeni ilanlardan haberiniz olsun/);
-  assert.deepEqual(visitor.requested, [null]);
-
-  const off = button(signedIn("crew"), chosen());
-  assert.deepEqual(off.texts, ["Haber ver"]);
-  assert.match(off.html, /aria-pressed="false"/);
-  const on = button(
-    signedIn("captain"),
-    chosen({ jobAlerts: [{ id: alertId, search: "position=Chef" }] }),
-  );
-  assert.deepEqual(on.texts, ["Haber veriliyor"]);
-  assert.match(on.html, /aria-pressed="true"/);
-  // The keyboard of a phone adds a space; the search is still the same.
-  const typed = button(
-    signedIn("crew"),
-    chosen({
-      jobAlerts: [{ id: alertId, search: "q=yat+refit&position=Chef" }],
-    }),
-    { ...filters, query: " yat  refit " },
-  );
-  assert.deepEqual(typed.texts, ["Haber veriliyor"]);
-
-  assert.equal(button(signedIn("owner")).html, "");
-  assert.equal(button({ status: "checking" }).html, "");
 });
 
 test("an administrator sees whether emails go out", () => {

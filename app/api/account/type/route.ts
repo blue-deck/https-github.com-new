@@ -1,5 +1,5 @@
+import { isAccountRole } from "../../../lib/accountRoles";
 import { logAccountFailure, readAccountTies } from "../../../lib/accountServer";
-import { isMarketplaceAccountRole } from "../../../lib/marketplaceCapabilities";
 import {
   apiFailure,
   authenticateMember,
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   if ("response" in body) return body.response;
   const { role, position } = body.value;
   const chosen = typeof position === "string" ? getPosition(position) : null;
-  if (!isMarketplaceAccountRole(role) || !chosen) {
+  if (!isAccountRole(role) || !chosen) {
     return apiFailure(
       "Choose an account type and a position.",
       400,

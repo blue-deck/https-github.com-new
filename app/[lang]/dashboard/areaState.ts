@@ -1,4 +1,3 @@
-import { crewAvailabilityLabel } from "../../components/crewProfileTexts";
 import type { AreaName } from "../../components/site/areas";
 import type { AccountOverview } from "../../lib/accountOverview";
 import type { AdminOverview } from "../../lib/adminReports";
@@ -13,38 +12,17 @@ const copy = {
       none: "Add your first yacht",
       many: (count: number) => `${count} yachts`,
     },
-    jobPosts: {
-      about: "Your posts and who applied",
-      none: "No job post online",
-      online: (count: number) =>
-        count === 1 ? "1 job post online" : `${count} job posts online`,
-    },
     deck: {
       about: "Checklists and documents",
       none: "Not on a yacht yet",
       toDo: (count: number) => `${count} to do`,
     },
     profile: {
-      about: "Your details and your CV",
+      about: "Your details and certificates",
       complete: "Complete profile",
       part: (percent: number) => `${percent}% complete`,
     },
-    photos: {
-      about: "The photos on your profile",
-      none: "Add your first photo",
-      some: (count: number) => (count === 1 ? "1 photo" : `${count} photos`),
-    },
-    applications: {
-      about: "Applications and saved job posts",
-      none: "Nothing in progress",
-      running: (count: number) => `${count} in progress`,
-    },
-    team: {
-      none: "Apply for jobs together",
-      many: (count: number) => `${count} people`,
-      requests: (count: number) =>
-        count === 1 ? "1 request" : `${count} requests`,
-    },
+    cv: { about: "Ready to print or to save as a PDF" },
     messages: {
       about: "Your conversations",
       none: "No new messages",
@@ -64,14 +42,9 @@ const copy = {
   },
   tr: {
     yachts: {
-      about: "Ekip, kontrol listeleri ve belgeler",
+      about: "Mürettebat, kontrol listeleri ve belgeler",
       none: "İlk yatınızı ekleyin",
       many: (count: number) => `${count} yat`,
-    },
-    jobPosts: {
-      about: "İlanlarınız ve başvuranlar",
-      none: "Yayında ilan yok",
-      online: (count: number) => `${count} ilan yayında`,
     },
     deck: {
       about: "Kontrol listeleri ve belgeler",
@@ -79,25 +52,11 @@ const copy = {
       toDo: (count: number) => `${count} yapılacak`,
     },
     profile: {
-      about: "Bilgileriniz ve CV’niz",
+      about: "Bilgileriniz ve sertifikalarınız",
       complete: "Eksiksiz profil",
       part: (percent: number) => `%${percent} tamamlandı`,
     },
-    photos: {
-      about: "Profilinizdeki fotoğraflar",
-      none: "İlk fotoğrafınızı ekleyin",
-      some: (count: number) => `${count} fotoğraf`,
-    },
-    applications: {
-      about: "Başvurular ve kaydedilen ilanlar",
-      none: "Süren başvurunuz yok",
-      running: (count: number) => `${count} başvuru sürüyor`,
-    },
-    team: {
-      none: "İlanlara birlikte başvurun",
-      many: (count: number) => `${count} kişi`,
-      requests: (count: number) => `${count} istek`,
-    },
+    cv: { about: "Yazdırmaya ve PDF olarak indirmeye hazır" },
     messages: {
       about: "Yazışmalarınız",
       none: "Yeni mesaj yok",
@@ -143,15 +102,6 @@ export function areaState(
       return say(overview && overview.yachts, c.yachts.about, (names) => ({
         text: named(names, c.yachts.many) || c.yachts.none,
       }));
-    case "jobPosts":
-      return say(
-        overview && overview.jobPosts,
-        c.jobPosts.about,
-        ({ online, fresh }) => ({
-          text: online ? c.jobPosts.online(online) : c.jobPosts.none,
-          waits: fresh ? c.fresh(fresh) : undefined,
-        }),
-      );
     case "deck":
       return say(
         overview && overview.deck,
@@ -172,34 +122,12 @@ export function areaState(
       );
     case "profile":
       return say(overview && overview.profile, c.profile.about, (profile) => ({
-        text: together(
-          crewAvailabilityLabel(profile.availability, language),
-          profile.complete
-            ? c.profile.complete
-            : c.profile.part(profile.completion),
-        ),
+        text: profile.complete
+          ? c.profile.complete
+          : c.profile.part(profile.completion),
       }));
-    case "photos":
-      return say(overview && overview.photos, c.photos.about, (count) => ({
-        text: count ? c.photos.some(count) : c.photos.none,
-      }));
-    case "applications":
-      return say(
-        overview && overview.applications,
-        c.applications.about,
-        (count) => ({
-          text: count ? c.applications.running(count) : c.applications.none,
-        }),
-      );
-    case "team":
-      return say(
-        overview && overview.team,
-        c.team.none,
-        ({ names, requests }) => ({
-          text: named(names, c.team.many) || c.team.none,
-          waits: requests.length ? c.team.requests(requests.length) : undefined,
-        }),
-      );
+    case "cv":
+      return { text: c.cv.about };
     case "messages":
       return say(unread, c.messages.about, ({ conversations }) => ({
         text: conversations ? c.messages.unread : c.messages.none,

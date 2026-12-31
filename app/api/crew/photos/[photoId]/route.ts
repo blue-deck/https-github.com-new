@@ -13,7 +13,7 @@ import { privateNextResponse } from "../../../../lib/privateApiResponse";
 
 type RouteContext = { params: Promise<{ photoId: string }> };
 
-/** Puts a photo on the public profile, takes it off, or makes it the first. */
+/** Puts a photo on the CV, takes it off, or makes it the first. */
 export async function PATCH(request: Request, context: RouteContext) {
   const target = await findPhoto(request, context);
   if ("response" in target) return target.response;
@@ -36,7 +36,7 @@ export async function PATCH(request: Request, context: RouteContext) {
   if (data?.ok) return privateNextResponse.json({ ok: true });
   return data?.reason === "full"
     ? apiFailure(
-        "Your profile shows four photos already. Take one off first.",
+        "Your CV shows four photos already. Take one off first.",
         409,
         "profile_full",
       )

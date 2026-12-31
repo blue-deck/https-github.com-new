@@ -34,7 +34,7 @@ begin
   end if;
 
   select jsonb_set(draft, '{slug}', to_jsonb(fixture_slug)) into document
-  from public.blog_posts where slug = 'first-yacht-job';
+  from public.blog_posts where slug = 'yacht-crew-cv';
   if document is null then raise exception 'Seed article must exist'; end if;
   insert into public.blog_posts (slug, draft) values (fixture_slug, document) returning id into fixture_id;
   if (select status <> 'draft' or published is not null or version <> 1 from public.blog_posts where id = fixture_id) then

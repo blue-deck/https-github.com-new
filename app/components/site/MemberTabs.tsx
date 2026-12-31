@@ -67,7 +67,7 @@ function Tab({
   const { language } = useLanguage();
   const area = areas[name];
   const Icon = area.icon;
-  const text = "short" in area ? area.short[language] : area[language];
+  const text = area[language];
   return (
     <Link
       href={area.href}

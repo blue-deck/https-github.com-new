@@ -7,7 +7,6 @@ import {
   sailor,
   work,
 } from "./helpers/crewProfiles.mjs";
-import { settle } from "./helpers/device.mjs";
 import {
   buttons,
   drawing,
@@ -77,7 +76,7 @@ test("everything somebody wrote stands on one page", () => {
   for (const part of [
     "Mert Işık",
     "Deckhand",
-    "Your profile is 64% complete",
+    "Your CV is 64% complete",
     "Basics",
     "+90 532 111 22 33",
     "Four seasons on deck.",
@@ -91,9 +90,7 @@ test("everything somebody wrote stands on one page", () => {
     "Turkish",
     "Native",
     "Tender driving",
-    "The job I am looking for",
-    "Bosun",
-    "20–40 m",
+    "Reliable",
   ]) {
     assert.ok(text.includes(part), part);
   }
@@ -107,7 +104,7 @@ test("the page speaks the language of the member", () => {
   );
   for (const part of [
     "Gemici",
-    "Profiliniz %64 dolu",
+    "CV’niz %64 dolu",
     "Temel bilgiler",
     "🇹🇷 Türkiye",
     "Belgeler (1)",
@@ -115,9 +112,6 @@ test("the page speaks the language of the member", () => {
     "Türkçe",
     "Ana dil",
     "Güvenilir",
-    "Aradığım iş",
-    "Akdeniz",
-    "Müsait",
   ]) {
     assert.ok(text.includes(part), part);
   }
@@ -140,7 +134,6 @@ test("whoever begins learns what belongs into every part", () => {
     "Add your passport, visas and certificates.",
     "Add the languages you speak.",
     "Choose what you are good at.",
-    "Say which positions, yachts and regions would suit you.",
   ]) {
     assert.ok(text.includes(hint), hint);
   }
@@ -165,30 +158,14 @@ test("what is kept on the device can be read but not changed", () => {
   const { html, text } = page(profile, { old: true });
   assert.match(text, /S\/Y Rüzgâr/);
   assert.deepEqual(buttons(html), ["Copy your Crew ID 3A77719F"]);
-  assert.match(html, /<select[^>]*disabled/);
 });
 
-test("the way to the CV and to the own entry in Find Crew", () => {
-  const addressesOf = (profile, options) =>
-    links(page(profile, options).html).map(([, href]) => href);
-  assert.deepEqual(addressesOf(profileOf(sailor)), [
-    "/crew/3A77719F",
-    "/find-crew/3A77719F",
-    "/my-blue",
-    "/portal/team",
-  ]);
-  const away = profileOf(sailor, { availability: "Not available" });
-  assert.ok(!addressesOf(away).includes("/find-crew/3A77719F"));
-  assert.match(page(away).text, /You are not shown in Find Crew\./);
-
-  // BlueDeck has taken it out: its owner reads that, and nothing that is wrong.
-  const hidden = { account: signedIn("crew", { profileHidden: true }) };
-  assert.ok(
-    !addressesOf(profileOf(sailor), hidden).includes("/find-crew/3A77719F"),
+test("the profile leads to the CV and to the photos on it", () => {
+  const { html } = page(profileOf(sailor));
+  assert.deepEqual(
+    links(html).map(([, href]) => href),
+    ["/profile/cv", "/profile/photos"],
   );
-  const { text } = page(profileOf(sailor), hidden);
-  assert.doesNotMatch(text, /You are (not )?shown in Find Crew/);
-  assert.match(text, /support/i);
 });
 
 test("owners and yacht accounts have no profile", () => {
@@ -265,7 +242,7 @@ test("a complete profile is praised and asks for nothing", () => {
       completion: { percent: 92, complete: true, missing: ["skills"] },
     }),
   );
-  assert.match(text, /Your profile is complete/);
+  assert.match(text, /Your CV is complete/);
   assert.doesNotMatch(text, /92%/);
   assert.ok(!buttons(html).includes("Choose your skills and strengths"));
 });
@@ -293,35 +270,4 @@ test("a tap on an entry changes that entry, the button adds one", () => {
       { part, [part]: null },
     ]);
   }
-});
-
-test("the availability is saved as soon as it is chosen", async () => {
-  let answer;
-  const { shown, said, sent } = begin(
-    "ProfileSide",
-    "AvailabilityCard",
-    { availability: "Available", hidden: false, readOnly: false },
-    { change: () => new Promise((done, fail) => (answer = { done, fail })) },
-  );
-  const select = () => {
-    const field = partsOf(shown.now).find(({ type }) => type.name === "Field");
-    return field.props.children({}).props;
-  };
-  select().onChange({ target: { value: "In 1 week" } });
-  // What was chosen stands there at once, and nothing else can be chosen.
-  assert.deepEqual([select().value, select().disabled], ["In 1 week", true]);
-  await settle();
-  assert.deepEqual(sent, [
-    { method: "PATCH", body: { availability: "In 1 week" } },
-  ]);
-  answer.fail(new Error("lost"));
-  await settle();
-  assert.deepEqual([select().value, select().disabled], ["Available", false]);
-  assert.match(said[0], /could not be reached/);
-
-  select().onChange({ target: { value: "Not available" } });
-  await settle();
-  answer.done();
-  await settle();
-  assert.equal(said[1], "Your availability was saved.");
 });

@@ -42,8 +42,7 @@ test("menus, dashboard, yacht home and crew workspace no longer offer contracts"
     "app/[lang]/yachts/[id]/crew/YachtCrewPage.tsx",
     "app/[lang]/crew/tasks/MyDeckPage.tsx",
     "app/[lang]/invitations/[token]/InvitationPage.tsx",
-    "app/[lang]/find-crew/[crewId]/PublicCrewProfile.tsx",
-    "app/[lang]/yacht-os/YachtOsPage.tsx",
+    "app/[lang]/features/FeaturesPage.tsx",
     "app/components/home/HomePage.tsx",
   ]) {
     const source = read(path);

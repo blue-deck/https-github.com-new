@@ -60,7 +60,6 @@ const copy = {
       "Give your captain your Crew ID. The invitation then appears here.",
     copyId: "Copy Crew ID",
     copied: "Copied",
-    findJobs: "Find a job",
     noProfileTitle: "Create your crew profile first",
     noProfileText:
       "Captains need it to add you to their yacht. It takes a few minutes.",
@@ -88,7 +87,6 @@ const copy = {
       "Kaptanınıza Crew ID’nizi verin. Daveti gönderdiğinde burada görünür.",
     copyId: "Crew ID’yi kopyala",
     copied: "Kopyalandı",
-    findJobs: "İş ara",
     noProfileTitle: "Önce mürettebat profilinizi oluşturun",
     noProfileText:
       "Kaptanlar sizi yata bununla ekler. Birkaç dakika sürer.",
@@ -314,16 +312,13 @@ function NoYacht({ crewId }: { crewId: string | null }) {
       icon={Ship}
       title={c.noYachtTitle}
       action={
-        <>
-          <Button
-            tone="primary"
-            icon={Copy}
-            onClick={() => void copyText(crewId)}
-          >
-            {copied ? c.copied : `${c.copyId}: ${crewId}`}
-          </Button>
-          <ButtonLink href="/jobs">{c.findJobs}</ButtonLink>
-        </>
+        <Button
+          tone="primary"
+          icon={Copy}
+          onClick={() => void copyText(crewId)}
+        >
+          {copied ? c.copied : `${c.copyId}: ${crewId}`}
+        </Button>
       }
     >
       {c.noYachtText}

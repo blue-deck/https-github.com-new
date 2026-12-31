@@ -104,14 +104,13 @@ const nextConfig: NextConfig = {
         destination: "/support",
         permanent: true,
       },
-      // Yacht-OS and the blog had other names, the first articles too.
-      ...["/services", "/management"].map((source) => ({
+      // The features and the blog had other names, the first articles too.
+      ...["/yacht-os", "/services", "/management"].map((source) => ({
         source,
-        destination: "/yacht-os",
+        destination: "/features",
         permanent: true,
       })),
       ...[
-        ["ilk-yat-isine-hazirlik", "first-yacht-job"],
         ["crew-cv-hazirlama", "yacht-crew-cv"],
         ["teknede-ilk-hafta", "first-week-onboard"],
       ].map(([former, slug]) => ({
@@ -144,17 +143,10 @@ const nextConfig: NextConfig = {
         destination: "/signup",
         permanent: false,
       },
-      // Yachts no longer wait for an approval.
+      // The own photos moved to the profile they belong to.
       {
-        source: "/admin/employer-access",
-        destination: "/admin/yachts",
-        permanent: false,
-      },
-      // The photos stand below the CV now; the QR code on a printed CV still
-      // has their old address.
-      {
-        source: "/crew/:crewId/gallery",
-        destination: "/crew/:crewId",
+        source: "/my-blue",
+        destination: "/profile/photos",
         permanent: true,
       },
       // Expiry reminders moved to the documents they belong to.

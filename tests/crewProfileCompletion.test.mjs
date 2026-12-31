@@ -2,11 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadModule } from "./helpers/loadModule.mjs";
 
-const {
-  calculateCrewProfileCompletion,
-  describeProfileCompletion,
-  isPremiumCrewProfile,
-} = loadModule("app/lib/crewProfileCompletion.ts");
+const { describeProfileCompletion } = loadModule(
+  "app/lib/crewProfileCompletion.ts",
+);
 
 const profile = {
   profile_photo_url: "me/portrait.jpg",
@@ -29,9 +27,6 @@ const profile = {
   ],
   personal_skills: ["Navigation", "COLREG", "Watchkeeping"],
   personal_characteristics: ["Reliable", "Organized", "Motivated"],
-  seeking_positions: ["Bosun", "Captain"],
-  work_preferences: ["Private yacht", "Motor yacht"],
-  notes: `__BLUDECK_FIND_CREW__${JSON.stringify({ employmentTypes: ["Seasonal"] })}`,
 };
 const yacht = {
   yacht_name: "S/Y Rüzgâr",
@@ -81,7 +76,6 @@ test("an empty profile learns what helps the most", () => {
     "photo",
     "skills",
     "languages",
-    "wishes",
   ]);
 });
 
@@ -104,35 +98,16 @@ test("each part counts for itself", () => {
     "languages",
   ]);
   assert.deepEqual(without({ personal_skills: [] }), [4, "skills"]);
-  assert.deepEqual(without({ work_preferences: null }), [2, "wishes"]);
   // Marital status is nobody's business unless somebody wants to tell it.
   assert.deepEqual(without({ marital_status: "" }), [0]);
 });
 
 test("a profile counts as complete above 85 percent", () => {
-  assert.equal(isPremiumCrewProfile(85), false);
-  assert.equal(isPremiumCrewProfile(86), true);
   // Something may be missing in a complete profile.
-  const { complete, missing } = describe({ personal_skills: [] });
-  assert.deepEqual([complete, missing], [true, ["skills"]]);
-});
-
-test("an application that was sent long ago is counted the same way", () => {
-  // Its yacht stands in front of the description.
-  const { yacht_type, yacht_program, yacht_size, location, ...rest } = yacht;
-  const details = { yacht_type, yacht_program, yacht_size, location };
-  const old = {
-    ...rest,
-    description: `__BLUDECK_EXPERIENCE_META__${JSON.stringify(details)}\n${yacht.description}`,
-  };
-  const percentOf = (experience) =>
-    calculateCrewProfileCompletion({ profile, experiences: [experience] });
-  assert.equal(percentOf(old), percentOf(yacht));
-  const unreadable = {
-    ...rest,
-    description: `__BLUDECK_EXPERIENCE_META__{broken\n${yacht.description}`,
-  };
-  assert.ok(percentOf(unreadable) < percentOf(yacht));
+  const { percent, complete, missing } = describe({}, [yacht]);
+  assert.deepEqual([percent, complete, missing], [88, true, ["experience"]]);
+  const without = describe({ bio: "" });
+  assert.deepEqual([without.percent, without.complete], [85, false]);
 });
 
 test("values nobody expected count as missing", () => {
@@ -142,7 +117,6 @@ test("values nobody expected count as missing", () => {
       languages: "English",
       personal_skills: [null, 3],
       height_cm: NaN,
-      notes: "{",
     },
     experiences: [{}],
   });

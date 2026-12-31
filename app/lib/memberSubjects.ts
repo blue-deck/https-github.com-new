@@ -4,17 +4,9 @@
  * out who is meant.
  */
 export const subjectKinds = [
-  /** A Crew ID. */
-  "crew",
-  /** A job post; its employer is not named. */
-  "job",
-  /** An application at an own job post. */
-  "application",
   "conversation",
   /** The code of an invitation this member received. */
   "invitation",
-  /** An own team link or request. */
-  "team",
   /** A yacht this member works on: its captain. */
   "captain",
   /** A place on an own yacht: the person who has it. */
@@ -23,12 +15,7 @@ export const subjectKinds = [
 
 export type SubjectKind = (typeof subjectKinds)[number];
 
-export type MemberSubject = {
-  kind: SubjectKind;
-  id: string;
-  /** One of several people who applied together. */
-  memberId?: string;
-};
+export type MemberSubject = { kind: SubjectKind; id: string };
 
 export const reportReasons = [
   "spam",
@@ -43,10 +30,9 @@ export type ReportReason = (typeof reportReasons)[number];
 
 export const reportNoteLimit = 1_000;
 
-/** How a member knows somebody they blocked. */
-export type KnownAs =
-  | { kind: "crew"; crewId: string; position: string | null }
-  | { kind: "job"; title: string; number: string }
-  | { kind: "person"; name: string };
-
-export type MemberBlock = { id: string; knownAs: KnownAs; since: string };
+export type MemberBlock = {
+  id: string;
+  /** The person as this member met them. The name can be empty. */
+  knownAs: { name: string };
+  since: string;
+};

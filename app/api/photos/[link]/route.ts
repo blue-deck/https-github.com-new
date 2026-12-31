@@ -31,16 +31,12 @@ export async function GET(
 
   try {
     const picture = await photoAs(size, await loadPhoto(photo));
-    const left = photo.until - Math.floor(Date.now() / 1_000);
     return new Response(new Uint8Array(picture), {
       headers: {
         ...headers,
         "Content-Type": "image/webp",
         "Content-Length": String(picture.byteLength),
-        // One that every visitor may see is also kept close to all of them.
-        "Cache-Control": photo.open
-          ? `public, max-age=${keptSeconds}, s-maxage=${left}, immutable`
-          : `private, max-age=${keptSeconds}, immutable`,
+        "Cache-Control": `private, max-age=${keptSeconds}, immutable`,
       },
     });
   } catch (error) {

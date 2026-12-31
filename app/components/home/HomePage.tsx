@@ -1,19 +1,27 @@
 "use client";
 
-import { ArrowRight, LockKeyhole, ShieldCheck, UsersRound } from "lucide-react";
+import {
+  ArrowRight,
+  ClipboardCheck,
+  FileText,
+  FolderLock,
+  IdCard,
+  LockKeyhole,
+  MessageCircle,
+  ShieldCheck,
+  UserRoundCheck,
+  UsersRound,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BlogCards } from "../../[lang]/blog/BlogCards";
-import { JobCard } from "../../[lang]/jobs/JobCard";
 import { useAccountAccess } from "../../lib/accountAccess";
 import type { ArticleSummary } from "../../lib/blog";
-import type { PublicJobCard } from "../../lib/jobPosts";
 import type { Language } from "../../lib/languages";
-import { useMemberData } from "../../lib/memberApi";
 import { useLanguage } from "../LanguageProvider";
-import { ClosingCall, Showcase } from "../site/blocks";
-import { ChecklistPreview } from "../site/previews";
+import { ClosingCall, Features, Showcase, Steps } from "../site/blocks";
+import { YachtPreview } from "../site/previews";
 import { SiteFooter } from "../site/SiteFooter";
 import { ButtonLink } from "../ui/Button";
 import { PageMotion } from "../ui/PageMotion";
@@ -22,109 +30,195 @@ import styles from "./home.module.css";
 
 const copy = {
   en: {
-    jobs: "New jobs",
-    allJobs: "All jobs",
-    crew: {
-      title: "Your next chapter at sea.",
-      text: "Bring your experience and availability together. Find the role that fits.",
+    yacht: {
+      title: "Open your yacht and know where things stand.",
+      text: "Who is on board, what still has to be done and which papers expire soon: all of it on the page of your yacht, on the phone as well as on the computer.",
+      open: "See the features",
+    },
+    parts: "What your day on board needs",
+    allParts: "All features",
+    features: [
+      {
+        title: "Checklists",
+        text: "Hand out the tasks and follow them with photos. A list comes back by itself every day, week or month.",
+      },
+      {
+        title: "Documents",
+        text: "Ship’s papers, insurance and certificates in one place. You hear about it before one of them expires.",
+      },
+      {
+        title: "Crew",
+        text: "Everybody on board with their position, their contact details and the state of their papers.",
+      },
+      {
+        title: "IMO crew list",
+        text: "It opens filled in with your crew. Add the port, check it and download the PDF.",
+      },
+      {
+        title: "Messages",
+        text: "Captain and crew write to each other directly, and the phone tells them at once.",
+      },
+      {
+        title: "CV and certificates",
+        text: "Crew keep their certificates and turn their experience into a professional CV.",
+      },
+    ],
+    lead: {
+      title: "For captains, owners and management",
+      text: "Add your yacht, invite your crew and hand out the work. You run several yachts from the same account.",
       picture:
         "A white superyacht cruising across the sparkling blue Mediterranean Sea",
-      create: "Create your crew profile",
-      open: "Open my profile",
-      look: "See the jobs",
+      create: "Create a manager account",
+      open: "Open my yachts",
     },
-    hiring: {
-      title: "Find your professionals.",
-      text: "Find experienced crew, publish roles and manage applications in one place.",
+    crew: {
+      title: "For the crew on board",
+      text: "Your tasks and the papers of the yacht are in your pocket. Keep your certificates here and get your CV ready.",
       picture:
         "Five professional yacht crew members together on deck in white and navy uniforms",
-      create: "Create a job post",
-      look: "See the crew",
+      create: "Create a crew account",
+      open: "Open My Deck",
     },
-    yacht: {
-      title: "Manage your own yacht.",
-      text: "Crew, checklists, documents and the daily work on board in one place.",
-      open: "Explore Yacht-OS",
-    },
-    posts: "From the blog",
-    allPosts: "All articles",
-    trust: [
+    begin: "On board in three steps",
+    steps: [
       {
-        title: "Discover professional crew",
-        text: "Selected profile details help you find the right fit.",
+        title: "Create your account",
+        text: "It takes a minute. Choose captain, owner, management or crew.",
       },
       {
-        title: "Private details stay protected",
-        text: "Full names, contact details and private documents remain protected.",
+        title: "Add your yacht",
+        text: "Name, type, model and crew size are enough.",
       },
       {
-        title: "Access follows your role",
-        text: "Everybody only sees what their account is meant for.",
+        title: "Invite your crew",
+        text: "By Crew ID or email. They accept with their own account.",
       },
     ],
     trustTitle: "Trust and privacy",
     more: "How we protect your data",
+    trust: [
+      {
+        title: "Your yacht stays private",
+        text: "Whoever added the yacht sees everything, the crew only what is meant for them. Nobody else sees anything.",
+      },
+      {
+        title: "Papers under lock",
+        text: "Files are never public. They open only for people who may see them.",
+      },
+      {
+        title: "Your data belongs to you",
+        text: "Download all of it in one file, or delete your account whenever you like.",
+      },
+    ],
+    posts: "From the blog",
+    allPosts: "All articles",
     start: "If you’re ready, let’s get started.",
     startText: "Your BlueDeck account is open in a minute.",
     signUp: "Create account",
   },
   tr: {
-    jobs: "Yeni ilanlar",
-    allJobs: "Bütün ilanlar",
-    crew: {
-      title: "Denizde yeni bir başlangıç.",
-      text: "Deneyiminizi ve müsaitliğinizi bir araya getirin. Size uygun pozisyonu bulun.",
+    yacht: {
+      title: "Yatınızı açın, durumu bir bakışta görün.",
+      text: "Yatta kimler var, hangi iş bekliyor, hangi belgenin süresi doluyor? Hepsi yatınızın sayfasında; telefonda da, bilgisayarda da.",
+      open: "Özellikleri gör",
+    },
+    parts: "Teknedeki gününüz için ne gerekiyorsa",
+    allParts: "Bütün özellikler",
+    features: [
+      {
+        title: "Kontrol listeleri",
+        text: "Görevleri dağıtın, fotoğraflarıyla takip edin. Liste her gün, hafta veya ay kendiliğinden yenilenir.",
+      },
+      {
+        title: "Belgeler",
+        text: "Yat evrakı, sigorta ve sertifikalar tek yerde. Birinin süresi dolmadan önce haber alırsınız.",
+      },
+      {
+        title: "Mürettebat",
+        text: "Yattaki herkes; pozisyonu, iletişim bilgileri ve belgelerinin durumuyla tek listede.",
+      },
+      {
+        title: "IMO mürettebat listesi",
+        text: "Ekibinizin bilgileriyle dolu açılır. Limanı ekleyin, kontrol edin, PDF olarak indirin.",
+      },
+      {
+        title: "Mesajlar",
+        text: "Kaptan ve mürettebat doğrudan yazışır, telefona anında bildirim gelir.",
+      },
+      {
+        title: "CV ve sertifikalar",
+        text: "Mürettebat sertifikalarını saklar, deneyimini profesyonel bir CV’ye dönüştürür.",
+      },
+    ],
+    lead: {
+      title: "Kaptanlar, yat sahipleri ve yönetimler",
+      text: "Yatınızı ekleyin, ekibinizi davet edin, işleri dağıtın. Birden fazla yatı aynı hesaptan yönetirsiniz.",
       picture:
         "Akdeniz’in parıldayan mavi sularında seyreden beyaz bir süperyat",
-      create: "Mürettebat profilini oluştur",
-      open: "Profilimi aç",
-      look: "İlanlara bak",
+      create: "Yönetici hesabı aç",
+      open: "Yatlarımı aç",
     },
-    hiring: {
-      title: "Profesyonel ekibinizi bulun.",
-      text: "Deneyimli mürettebatı bulun, ilan yayınlayın ve başvuruları tek yerden yönetin.",
+    crew: {
+      title: "Yattaki mürettebat",
+      text: "Görevleriniz ve yatın belgeleri cebinizde. Sertifikalarınızı burada saklayın, CV’nizi hazırlayın.",
       picture:
         "Beyaz ve lacivert üniformalarıyla güvertede bir araya gelen beş profesyonel yat çalışanı",
-      create: "İş ilanı oluştur",
-      look: "Mürettebata bak",
+      create: "Mürettebat hesabı aç",
+      open: "Güvertem’i aç",
     },
-    yacht: {
-      title: "Kendi yatınızı yönetin.",
-      text: "Mürettebat, kontrol listeleri, belgeler ve teknedeki günlük işler tek yerde.",
-      open: "Yacht-OS’u keşfet",
-    },
-    posts: "Blogdan",
-    allPosts: "Bütün yazılar",
-    trust: [
+    begin: "Üç adımda başlayın",
+    steps: [
       {
-        title: "Profesyonel mürettebat keşfi",
-        text: "Seçili profil bilgileri, uygun adayları bulmanıza yardımcı olur.",
+        title: "Hesabınızı açın",
+        text: "Bir dakika sürer. Kaptan, yat sahibi, yönetim veya mürettebat seçin.",
       },
       {
-        title: "Özel bilgiler korumalı kalır",
-        text: "Tam adlar, iletişim bilgileri ve özel belgeler koruma altındadır.",
+        title: "Yatınızı ekleyin",
+        text: "Adı, türü, modeli ve mürettebat sayısı yeterlidir.",
       },
       {
-        title: "Rolünüze uygun erişim",
-        text: "Herkes yalnızca hesabının gerektirdiğini görür.",
+        title: "Ekibinizi davet edin",
+        text: "Crew ID veya e-postayla. Herkes kendi hesabıyla kabul eder.",
       },
     ],
     trustTitle: "Güven ve gizlilik",
     more: "Verilerinizi nasıl koruyoruz",
+    trust: [
+      {
+        title: "Yatınız size özel kalır",
+        text: "Yatı ekleyen her şeyi, mürettebat kendisi için olanı görür. Başka hiç kimse bir şey görmez.",
+      },
+      {
+        title: "Belgeler kilit altında",
+        text: "Dosyalar herkese açık değildir; yalnızca görmesi gereken kişiye açılır.",
+      },
+      {
+        title: "Verileriniz sizindir",
+        text: "Hepsini tek dosyada indirin ya da hesabınızı dilediğiniz an silin.",
+      },
+    ],
+    posts: "Blogdan",
+    allPosts: "Bütün yazılar",
     start: "Eğer hazırsan, başlayalım.",
     startText: "BlueDeck hesabınız bir dakikada açılır.",
     signUp: "Hesap aç",
   },
 };
 
-const trustIcons = [UsersRound, LockKeyhole, ShieldCheck];
+const featureIcons = [
+  ClipboardCheck,
+  FolderLock,
+  UsersRound,
+  FileText,
+  MessageCircle,
+  IdCard,
+];
+const trustIcons = [ShieldCheck, LockKeyhole, UserRoundCheck];
 
 export function HomePage({
-  jobs,
   posts,
   displayFont,
 }: {
-  jobs: PublicJobCard[];
   posts: Record<Language, ArticleSummary[]>;
   /** The class that brings the font of the headline. */
   displayFont?: string;
@@ -136,24 +230,30 @@ export function HomePage({
       <main id="main-content" className={displayFont}>
         <HomeHero />
         <div className={styles.sections}>
-          <NewJobs jobs={jobs} />
-          <Ways />
           <Showcase
             title={c.yacht.title}
             text={c.yacht.text}
             action={
-              <ButtonLink href="/yacht-os" tone="primary">
+              <ButtonLink href="/features" tone="primary">
                 {c.yacht.open}
               </ButtonLink>
             }
           >
-            <ChecklistPreview />
+            <YachtPreview />
           </Showcase>
-          {posts[language].length ? (
-            <Section title={c.posts} href="/blog" more={c.allPosts}>
-              <BlogCards articles={posts[language]} />
-            </Section>
-          ) : null}
+          <Section title={c.parts} href="/features" more={c.allParts}>
+            <Features
+              columns={3}
+              items={c.features.map((feature, index) => ({
+                ...feature,
+                icon: featureIcons[index],
+              }))}
+            />
+          </Section>
+          <ForWhom />
+          <Section title={c.begin}>
+            <Steps items={c.steps} />
+          </Section>
           <Section title={c.trustTitle} href="/trust" more={c.more}>
             <ul className={styles.trust}>
               {c.trust.map(({ title, text }, index) => {
@@ -170,6 +270,11 @@ export function HomePage({
               })}
             </ul>
           </Section>
+          {posts[language].length ? (
+            <Section title={c.posts} href="/blog" more={c.allPosts}>
+              <BlogCards articles={posts[language]} />
+            </Section>
+          ) : null}
           <div className={styles.forVisitors}>
             <ClosingCall title={c.start} text={c.startText}>
               <ButtonLink href="/signup" tone="primary">
@@ -191,69 +296,51 @@ function Section({
   children,
 }: {
   title: string;
-  href: string;
-  more: string;
+  /** Where there is more about it. */
+  href?: string;
+  more?: string;
   children: ReactNode;
 }) {
   return (
     <section>
       <div className={styles.head}>
         <h2>{title}</h2>
-        <Link href={href}>
-          {more}
-          <ArrowRight aria-hidden />
-        </Link>
+        {href ? (
+          <Link href={href}>
+            {more}
+            <ArrowRight aria-hidden />
+          </Link>
+        ) : null}
       </div>
       {children}
     </section>
   );
 }
 
-function NewJobs({ jobs }: { jobs: PublicJobCard[] }) {
-  const c = copy[useLanguage().language];
-  const { capabilities } = useAccountAccess();
-  // Whoever blocks somebody also does not see their job posts.
-  const own = useMemberData<{ jobs: PublicJobCard[] }>(
-    capabilities?.blocksPeople ? "/api/jobs" : null,
-  );
-  const shown = capabilities?.blocksPeople
-    ? (own.data?.jobs.slice(0, 3) ?? [])
-    : jobs;
-  if (!shown.length) return null;
-  return (
-    <Section title={c.jobs} href="/jobs" more={c.allJobs}>
-      <ul className={styles.jobs}>
-        {shown.map((job) => (
-          <li key={job.id}>
-            <JobCard job={job} />
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
-}
-
-/** The two reasons to be here: looking for work, and looking for crew. */
-function Ways() {
+/** The two sides of a yacht: who runs it, and who works on board. */
+function ForWhom() {
   const c = copy[useLanguage().language];
   const { status, capabilities } = useAccountAccess();
   const member = status === "ready" ? capabilities : null;
-  const crew = !member
-    ? { href: "/signup/crew", label: c.crew.create }
-    : member.canUseCrewWorkspace
-      ? { href: "/profile", label: c.crew.open }
-      : { href: "/jobs", label: c.crew.look };
-  const hiring = !member
-    ? { href: "/signup?next=%2Fhiring", label: c.hiring.create }
-    : member.canPostJobs
-      ? { href: "/hiring/jobs/new", label: c.hiring.create }
-      : { href: "/find-crew", label: c.hiring.look };
+  const ways = [
+    {
+      ...c.lead,
+      file: "yacht-under-way-v1",
+      href: member?.canManageYachts ? "/yachts" : "/signup?next=%2Fyachts",
+      label: member?.canManageYachts ? c.lead.open : c.lead.create,
+      shown: !member || member.canManageYachts,
+    },
+    {
+      ...c.crew,
+      file: "crew-on-deck-v1",
+      href: member?.worksOnBoard ? "/crew/tasks" : "/signup/crew",
+      label: member?.worksOnBoard ? c.crew.open : c.crew.create,
+      shown: !member || member.worksOnBoard,
+    },
+  ];
   return (
     <div className={styles.ways}>
-      {[
-        { ...c.crew, ...crew, file: "home-yacht-careers-v3" },
-        { ...c.hiring, ...hiring, file: "home-crew-professionals-v3" },
-      ].map(({ title, text, picture, href, label, file }) => (
+      {ways.map(({ title, text, picture, href, label, file, shown }) => (
         <section key={file} className={styles.way}>
           <Image
             src={`/media/${file}.webp`}
@@ -265,9 +352,11 @@ function Ways() {
           <div>
             <h2>{title}</h2>
             <p>{text}</p>
-            <ButtonLink href={href} tone="primary">
-              {label}
-            </ButtonLink>
+            {shown ? (
+              <ButtonLink href={href} tone="primary">
+                {label}
+              </ButtonLink>
+            ) : null}
           </div>
         </section>
       ))}

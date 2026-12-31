@@ -22,7 +22,6 @@ const everything = () => ({
   account: { name: "Çağla Kaya", type: "captain", photo: null },
   profile: {
     name: "Çağla Kaya",
-    notes: null,
     summary: "<b>Deck</b> & more",
     photo: stored("crew-portfolio", `${profile}/me.JPG`),
   },
@@ -44,12 +43,14 @@ const everything = () => ({
     { name: "Passport", noExpiry: true, file: null },
   ],
   photos: [{ title: null, file: stored("crew-portfolio", `${profile}/1.jpg`) }],
-  jobPosts: [{ title: "Deckhand", status: "published", applications: [] }],
+  olderRecords: [
+    { title: "Eski kayıt", description: "2026", at: "2026-11-02T09:00:00Z" },
+  ],
   messagesToBlueDeck: [{ topic: "account", message: "Merhaba" }],
   conversations: [
     {
       with: "Mert Işık",
-      about: { kind: "job", title: "Deckhand", number: "31079" },
+      about: { kind: "yacht", id: profile, name: "M/Y Deniz", own: false },
       messages: [
         { mine: true, text: "Ne zaman?", at: "2026-12-20T09:00:00Z" },
         { mine: false, text: "Yarın <i>09:00</i>", at: "2026-12-20T09:05:00Z" },
@@ -62,12 +63,7 @@ const everything = () => ({
     {
       id: profile,
       since: "2026-12-21T09:00:00Z",
-      knownAs: { kind: "crew", crewId: "3A77719F", position: "Deckhand" },
-    },
-    {
-      id: member,
-      since: "2026-12-21T09:00:00Z",
-      knownAs: { kind: "job", title: "Deckhand", number: "31079" },
+      knownAs: { kind: "person", name: "Kaan Demir" },
     },
   ],
   reports: [
@@ -79,7 +75,6 @@ const everything = () => ({
       sentAt: "2026-12-21T09:00:00Z",
     },
   ],
-  jobAlerts: [{ search: "position=Chef", since: "2026-12-22T09:00:00Z" }],
   notificationSettings: {
     language: "tr",
     topicsOff: ["yacht"],
@@ -100,8 +95,8 @@ const everything = () => ({
       readAt: null,
     },
     {
-      kind: "team_invited",
-      facts: { name: "Elif Kaya" },
+      kind: "checklist_assigned",
+      facts: { title: "Güverte", yacht: "M/Y Deniz" },
       at: "2026-12-22T09:00:00Z",
       readAt: "2026-12-24T09:00:00Z",
     },
@@ -135,7 +130,6 @@ test("a member gets everything about them, with links to the files", async () =>
   assert.equal(copy.photos[0].file.extension, "jpg");
   // Nothing in it is written in a form only the site can read.
   assert.doesNotMatch(JSON.stringify(copy), /__BLUDECK|"bucket"/);
-  assert.equal("notes" in copy.profile, false);
   assert.deepEqual(copy.experiences[0], {
     yacht: "S/Y Meltem",
     yachtType: "Sailing yacht",
@@ -146,9 +140,7 @@ test("a member gets everything about them, with links to the files", async () =>
   assert.equal(copy.experiences[1].yachtType, null);
   assert.deepEqual(copy.conversations[0], {
     person: "Mert Işık",
-    job: "Deckhand",
-    jobNumber: "31079",
-    yacht: null,
+    yacht: "M/Y Deniz",
     messages: [
       { writtenBy: "me", message: "Ne zaman?", sentAt: "2026-12-20T09:00:00Z" },
       {
@@ -168,11 +160,8 @@ test("a member gets everything about them, with links to the files", async () =>
       },
     ],
   });
-  // Somebody blocked on a job post stays unnamed here as well.
-  assert.deepEqual(Object.keys(copy.blockedPeople[1]), [
-    "job",
-    "jobNumber",
-    "since",
+  assert.deepEqual(copy.blockedPeople, [
+    { person: "Kaan Demir", since: "2026-12-21T09:00:00Z" },
   ]);
 });
 
@@ -349,11 +338,9 @@ test("the page in the copy reads like the site and runs no code", async () => {
   assert.match(page, /Hesap Çağla Kaya Tür Kaptan/);
   assert.match(page, /S\/Y Meltem Yat türü Yelkenli yat Yat boyu 28 m/);
   assert.match(page, /Belgeler STCW temel güvenlik eğitimi/);
-  assert.match(page, /İlanlarınız Gemici Durum Yayında/);
   assert.match(page, /BlueDeck’e mesajlarınız Hesabım Mesaj Merhaba/);
-  assert.match(page, /Mesajlaşmalar Mert Işık İlan Gemici .*Siz Mesaj Ne zam/);
+  assert.match(page, /Mesajlaşmalar Mert Işık Yat M\/Y Deniz .*Siz Mesaj Ne zam/);
   assert.match(page, /Yarın ‹i›09:00‹\/i›/);
-  assert.match(page, /Yeni ilan uyarıları Şef Başlangıç 22 Aralık 2026/);
   assert.match(
     page,
     /Bildirim ayarları Dil Türkçe E-posta ile Hayır Kapatılan konular Yat ve /,
@@ -363,13 +350,15 @@ test("the page in the copy reads like the site and runs no code", async () => {
     page,
     /Bildirimler Yata davet edildiniz Açıklama Kaan Demir .*M\/Y Deniz, Şef\./,
   );
-  assert.match(page, /Birlikte başvuru daveti .*Görülme 24 Aralık 2026/);
+  assert.match(page, /Yeni kontrol listesi .*Görülme 24 Aralık 2026/);
   // A date that was written into a message stays as it was written.
   assert.match(page, /Mesaj 2027-01-05 /);
   assert.match(page, /Mesaj 2027-13-45 /);
-  assert.match(page, /Engellediğiniz kişiler 3A77719F .*Gemici İlan numarası/);
+  assert.match(page, /Engellediğiniz kişiler Kaan Demir Başlangıç 21 Aralık 2026/);
   assert.match(page, /Şikâyetleriniz Mesajlaşma Neden Dolandırıcılık/);
   assert.match(html, /<img src="foto%C4%9Fraflar\/01\.jpg"/);
+  // What is kept of features that are gone belongs to the member as well.
+  assert.match(page, /Artık bulunmayan özelliklere ait kayıtlar Eski kayıt /);
   // Said only where it is so.
   assert.equal(page.match(/Süresiz/g).length, 1);
   // What a member wrote stays text.

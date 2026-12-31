@@ -9,8 +9,6 @@ import {
 
 const member = "11111111-1111-4111-8111-111111111111";
 const conversationId = "20000000-0000-4000-8000-00000000000a";
-const applicationId = "30000000-0000-4000-8000-00000000000b";
-const partnerId = "40000000-0000-4000-8000-00000000000c";
 const blockId = "50000000-0000-4000-8000-00000000000d";
 const reportId = "60000000-0000-4000-8000-00000000000e";
 const key = "70000000-0000-4000-8000-00000000000f";
@@ -29,14 +27,12 @@ function open(path, answers = {}, account) {
     {},
     { onRpc: (name) => answers[name] || found(null) },
   );
-  const renewed = [];
-  const route = loadModule(`app/api/${path}/route.ts`, {
-    ...signedInMocks(database, account),
-    "next/cache": { revalidatePath: (page) => renewed.push(page) },
-  });
+  const route = loadModule(
+    `app/api/${path}/route.ts`,
+    signedInMocks(database, account),
+  );
   return async (method, { userId = member, query, body } = {}, params = {}) => {
     database.rpcs.length = 0;
-    renewed.length = 0;
     const response = await route[method](
       memberRequest(method, { userId, query, body }),
       { params: Promise.resolve(params) },
@@ -47,7 +43,6 @@ function open(path, answers = {}, account) {
     return {
       status: response.status,
       calls: [...database.rpcs],
-      renewed: [...renewed],
       ...JSON.parse(text),
     };
   };
@@ -87,23 +82,12 @@ test("messages, blocks and reports are for members only", async () => {
 });
 
 test("a page names what it shows, the database finds the person", async () => {
-  const subjects = [
-    [{ kind: "crew", id: " 3a77719f " }, ["crew", "3A77719F", null]],
-    [
-      { kind: "job", id: conversationId.toUpperCase() },
-      ["job", conversationId, null],
-    ],
-    [
-      { kind: "application", id: applicationId, memberId: partnerId },
-      ["application", applicationId, partnerId],
-    ],
-  ];
+  const subjects = ["conversation", "invitation", "captain", "crew_member"];
   const wrong = [
     { kind: "account", id: conversationId },
-    { kind: "crew", id: "../3A77719F" },
-    { kind: "job", id: "3A77719F" },
+    { kind: "captain", id: "../3A77719F" },
+    { kind: "crew_member", id: "3A77719F" },
     { kind: "conversation" },
-    { kind: "application", id: applicationId, memberId: "partner" },
   ];
   const opened = found({ ok: true, conversationId, blockId });
   for (const [path, called, more = {}] of [
@@ -112,15 +96,17 @@ test("a page names what it shows, the database finds the person", async () => {
     ["reports", "bluedeck_report_member", { reason: "spam" }],
   ]) {
     const ask = open(path, { [called]: opened });
-    for (const [subject, [kind, id, memberId]] of subjects) {
-      const answer = await ask("POST", { body: { ...subject, ...more } });
+    for (const kind of subjects) {
+      const answer = await ask("POST", {
+        body: { kind, id: conversationId.toUpperCase(), ...more },
+      });
       assert.equal(answer.status, 200, path);
       const [{ name, args }] = answer.calls;
       assert.equal(name, called);
       assert.equal(args.p_user_id, member);
       assert.deepEqual(
-        [args.p_kind, args.p_subject_id, args.p_member_id],
-        [kind, id, memberId],
+        [args.p_kind, args.p_subject_id],
+        [kind, conversationId],
       );
     }
     for (const subject of wrong) {
@@ -310,22 +296,23 @@ test("a member sees the own blocks and takes them back", async (t) => {
   });
   assert.deepEqual((await ask("GET")).blocks, blocks);
 
-  const one = await ask("GET", { query: "?kind=crew&id=3a77719f" });
+  const question = `?kind=captain&id=${conversationId}`;
+  const one = await ask("GET", { query: question });
   assert.equal(one.blockId, blockId);
   assert.deepEqual(one.calls, [
     {
       name: "bluedeck_find_block",
       args: {
         p_user_id: member,
-        p_kind: "crew",
-        p_subject_id: "3A77719F",
+        p_kind: "captain",
+        p_subject_id: conversationId,
         p_member_id: null,
       },
     },
   ]);
-  const none = await open("blocks")("GET", { query: "?kind=crew&id=3A77719F" });
+  const none = await open("blocks")("GET", { query: question });
   assert.equal(none.blockId, null);
-  assert.equal((await ask("GET", { query: "?kind=crew" })).status, 400);
+  assert.equal((await ask("GET", { query: "?kind=captain" })).status, 400);
 
   const remove = open("blocks/[blockId]", {
     bluedeck_unblock_member: found(false),
@@ -411,20 +398,6 @@ test("a report needs a reason and can block at the same time", async (t) => {
   );
 });
 
-test("only an own block is named when somebody cannot join a team", async (t) => {
-  quiet(t);
-  for (const [answer, status, code] of [
-    ["BD002", 409, "blocked"],
-    // The other person blocked this member, or cannot join for another reason.
-    ["22023", 404, "not_found"],
-  ]) {
-    const invited = await open("team-couple", {
-      bluedeck_invite_team_couple: refused(answer),
-    })("POST", { body: { crewId: "3A77719F" } });
-    assert.deepEqual([invited.status, invited.code], [status, code]);
-  }
-});
-
 test("only an administrator reads and decides reports", async (t) => {
   quiet(t);
   const denied = refused("42501");
@@ -475,7 +448,7 @@ test("only an administrator reads and decides reports", async (t) => {
   }
 });
 
-test("a decision about a report is one of four", async (t) => {
+test("a decision about a report is one of three", async (t) => {
   quiet(t);
   const decide = (body, answer = found({ ok: true }), id = reportId) =>
     open("admin/reports/[reportId]", { bluedeck_decide_report: answer })(
@@ -483,16 +456,9 @@ test("a decision about a report is one of four", async (t) => {
       { body },
       { reportId: id },
     );
-  for (const decision of [
-    "no_problem",
-    "content_removed",
-    "account_suspended",
-    "lift",
-  ]) {
+  for (const decision of ["no_problem", "account_suspended", "lift"]) {
     const answer = await decide({ decision, note: `  ${"n".repeat(600)}` });
     assert.equal(answer.status, 200);
-    // A job post may be gone from the home page, or be back on it.
-    assert.deepEqual(answer.renewed, ["/[lang]"]);
     assert.deepEqual(answer.calls[0].args, {
       p_admin_user_id: member,
       p_report_id: reportId,
@@ -519,7 +485,6 @@ test("a decision about a report is one of four", async (t) => {
       found({ ok: false, reason }),
     );
     assert.deepEqual([answer.status, answer.code], [status, code]);
-    assert.deepEqual(answer.renewed, []);
   }
   const strange = await decide({ decision: "lift" }, undefined, "first");
   assert.deepEqual([strange.status, strange.calls], [404, []]);

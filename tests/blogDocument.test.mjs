@@ -28,7 +28,7 @@ function withText(change) {
 
 test("a title becomes an address, also a Turkish one", () => {
   for (const [title, address] of [
-    ["Yatta ilk işiniz", "yatta-ilk-isiniz"],
+    ["İlk gece vardiyanız", "ilk-gece-vardiyaniz"],
     ["  IŞIK, İĞNE & ÇÖP!  ", "isik-igne-cop"],
     ["Göcek’te 3 gün", "gocek-te-3-gun"],
     ["…", ""],
@@ -60,9 +60,9 @@ test("an article is read in its proper form, and nothing else comes along", () =
     JSON.stringify(document),
   );
   const spaced = readBlogDocument(
-    withText({ title: "  Your first yacht job ", checklist: ["", " A "] }),
+    withText({ title: "  Your first night watch ", checklist: ["", " A "] }),
   );
-  assert.equal(spaced.content.en.title, "Your first yacht job");
+  assert.equal(spaced.content.en.title, "Your first night watch");
   assert.deepEqual(spaced.content.en.checklist, ["A"]);
   // Articles from before the points of a section were added.
   const [{ bullets, ...section }] = content.en.sections;
@@ -119,7 +119,7 @@ test("pictures and buttons stay with BlueDeck", () => {
   ]) {
     assert.equal(readBlogDocument(articleDocument({ coverImage })), null);
   }
-  for (const ctaHref of ["/jobs", "/find-crew?position=Chef", ""]) {
+  for (const ctaHref of ["/support", "/features?from=blog", ""]) {
     assert.ok(readBlogDocument(withText({ ctaHref })), ctaHref);
   }
   for (const ctaHref of [

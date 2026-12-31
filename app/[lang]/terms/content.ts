@@ -10,7 +10,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "agreement",
         title: "Agreement and age",
         paragraphs: [
-          "These terms apply when you create an account or use BlueDeck. You must be at least 18, be able to accept these terms, and use BlueDeck only for lawful yacht, crew or recruitment work.",
+          "These terms apply when you create an account or use BlueDeck. You must be at least 18, be able to accept these terms, and use BlueDeck only for lawful work on and around yachts.",
         ],
       },
       {
@@ -24,22 +24,15 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "authority",
         title: "Roles and authority",
         paragraphs: [
-          "Crew, captains, owners and management companies have different permissions. Add a yacht, invite a person, publish a job or review an application only when you have real authority to do so. Do not share your access or use it to see a yacht, person or document outside your responsibility.",
+          "Crew, captains, owners and management companies have different permissions. Add a yacht or invite a person only when you have real authority to do so. Do not share your access or use it to see a yacht, person or document outside your responsibility.",
         ],
       },
       {
         id: "profiles",
-        title: "Crew profiles",
+        title: "Your profile and your CV",
         paragraphs: [
-          "When you use a Crew or Captain account with a confirmed email, your profile is listed in Find Crew under a shortened name unless Availability is set to Not available. This does not affect your job applications.",
-          "Your full CV opens only to you, to employers you apply to and to BlueDeck administrators. The Privacy Policy lists what each of them can see. You are responsible for having the right to add every photo and statement in your profile.",
-        ],
-      },
-      {
-        id: "jobs",
-        title: "Jobs and hiring",
-        paragraphs: [
-          "BlueDeck provides tools for job posts, search and applications. It is not an employer or placement agent and takes no part in hiring decisions, unless a separate written agreement says so. Employers must publish real and lawful jobs. Applicants must describe their qualifications truthfully. Each side carries out its own identity, reference, certificate, visa, medical and suitability checks.",
+          "Your profile, your CV and your photos open only to you. Whoever runs a yacht you join sees what the Privacy Policy lists. You decide who gets your CV.",
+          "You are responsible for having the right to add every photo and statement in your profile, and for it being true. BlueDeck does not check qualifications, certificates or references.",
         ],
       },
       {
@@ -61,8 +54,8 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "conduct",
         title: "What is not allowed",
         paragraphs: [
-          "Do not use BlueDeck to lie about who you are or what you are qualified for, to discriminate unlawfully, to harass, threaten or exploit anyone, to share offensive or unlawful content, to send spam, to upload harmful software, to copy profiles in bulk, to get around access limits, or to test or disturb the service without written permission.",
-          "We do not tolerate offensive content or abusive behaviour. Some offensive words are refused automatically. With “Report” you can tell us about a profile, a job post, an application, an invitation or a conversation, and you can block the person. We check every report, remove what breaks these rules and suspend accounts that break them seriously or repeatedly.",
+          "Do not use BlueDeck to lie about who you are or what you are qualified for, to discriminate unlawfully, to harass, threaten or exploit anyone, to share offensive or unlawful content, to send spam, to upload harmful software, to copy information about members in bulk, to get around access limits, or to test or disturb the service without written permission.",
+          "We do not tolerate offensive content or abusive behaviour. Some offensive words are refused automatically. With “Report” you can tell us about a person, an invitation or a conversation, and you can block the person. We check every report, remove what breaks these rules and suspend accounts that break them seriously or repeatedly.",
         ],
       },
       {
@@ -97,7 +90,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "liability",
         title: "Limits of responsibility",
         paragraphs: [
-          "We run BlueDeck with reasonable care, but we cannot promise that job posts, profiles, records or the service itself are free of errors or always available. As far as the law allows, BlueDeck is not responsible for hiring decisions, the running of a yacht, what users do, indirect losses or events outside its reasonable control. Nothing here removes a responsibility that the law does not allow to be removed.",
+          "We run BlueDeck with reasonable care, but we cannot promise that records, reminders or the service itself are free of errors or always available. As far as the law allows, BlueDeck is not responsible for the running of a yacht, what users do, indirect losses or events outside its reasonable control. Nothing here removes a responsibility that the law does not allow to be removed.",
         ],
       },
       {
@@ -119,7 +112,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "agreement",
         title: "Anlaşma ve yaş",
         paragraphs: [
-          "Bu şartlar, hesap açtığınızda veya BlueDeck’i kullandığınızda geçerlidir. En az 18 yaşında olmalı, bu şartları kabul edebilecek durumda olmalı ve BlueDeck’i yalnızca yasal yat, mürettebat veya işe alım işleri için kullanmalısınız.",
+          "Bu şartlar, hesap açtığınızda veya BlueDeck’i kullandığınızda geçerlidir. En az 18 yaşında olmalı, bu şartları kabul edebilecek durumda olmalı ve BlueDeck’i yalnızca yatlarla ilgili yasal işler için kullanmalısınız.",
         ],
       },
       {
@@ -133,22 +126,15 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "authority",
         title: "Roller ve yetki",
         paragraphs: [
-          "Mürettebat, kaptan, yat sahibi ve yönetim şirketi hesaplarının yetkileri farklıdır. Yalnızca gerçekten yetkiniz varsa yat ekleyin, birini davet edin, ilan yayınlayın veya başvuru inceleyin. Erişiminizi paylaşmayın ve sorumluluğunuz dışındaki bir yatı, kişiyi veya belgeyi görmek için kullanmayın.",
+          "Mürettebat, kaptan, yat sahibi ve yönetim şirketi hesaplarının yetkileri farklıdır. Yalnızca gerçekten yetkiniz varsa yat ekleyin veya birini davet edin. Erişiminizi paylaşmayın ve sorumluluğunuz dışındaki bir yatı, kişiyi veya belgeyi görmek için kullanmayın.",
         ],
       },
       {
         id: "profiles",
-        title: "Mürettebat profilleri",
+        title: "Profiliniz ve CV’niz",
         paragraphs: [
-          "E-postası onaylı bir mürettebat veya kaptan hesabı kullandığınızda, müsaitlik durumunuz “Müsait değil” olmadığı sürece profiliniz kısaltılmış adınızla Mürettebat Bul listesinde yer alır. Bu, iş başvurularınızı etkilemez.",
-          "CV’nizin tamamını yalnızca siz, başvurduğunuz işverenler ve BlueDeck yöneticileri açabilir. Her birinin neleri görebildiği Gizlilik Politikası’nda yazar. Profilinize eklediğiniz her fotoğraf ve bilgi için gerekli hakka sahip olmak sizin sorumluluğunuzdadır.",
-        ],
-      },
-      {
-        id: "jobs",
-        title: "İlanlar ve işe alım",
-        paragraphs: [
-          "BlueDeck ilan, arama ve başvuru araçları sunar. Ayrı bir yazılı anlaşma olmadıkça işveren veya iş bulma kurumu değildir ve işe alım kararlarına katılmaz. İşverenler gerçek ve yasal ilanlar yayınlamalı, adaylar niteliklerini doğru anlatmalıdır. Kimlik, referans, sertifika, vize, sağlık ve uygunluk kontrollerini her taraf kendisi yapar.",
+          "Profilinizi, CV’nizi ve fotoğraflarınızı yalnızca siz açabilirsiniz. Katıldığınız yatı yöneten kişi, Gizlilik Politikası’nda yazanları görür. CV’nizin kime gideceğine siz karar verirsiniz.",
+          "Profilinize eklediğiniz her fotoğraf ve bilgi için gerekli hakka sahip olmak ve bunların doğru olması sizin sorumluluğunuzdadır. BlueDeck nitelikleri, sertifikaları veya referansları kontrol etmez.",
         ],
       },
       {
@@ -170,8 +156,8 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "conduct",
         title: "Neler yasak",
         paragraphs: [
-          "BlueDeck’i kimliğiniz veya nitelikleriniz hakkında yalan söylemek, yasa dışı ayrımcılık yapmak, birini taciz etmek, tehdit etmek veya sömürmek, saldırgan ya da yasa dışı içerik paylaşmak, istenmeyen mesaj göndermek, zararlı yazılım yüklemek, profilleri toplu olarak kopyalamak, erişim sınırlarını aşmak veya yazılı izin olmadan hizmeti denemek ya da bozmak için kullanmayın.",
-          "Saldırgan içeriğe ve kötü davranışa izin vermeyiz. Bazı saldırgan kelimeler otomatik olarak reddedilir. Bir profili, ilanı, başvuruyu, daveti veya yazışmayı “Şikâyet et” ile bize bildirebilir ve kişiyi engelleyebilirsiniz. Her şikâyeti inceler, bu kurallara aykırı içeriği kaldırır, kuralları ağır biçimde veya tekrar tekrar çiğneyen hesapları askıya alırız.",
+          "BlueDeck’i kimliğiniz veya nitelikleriniz hakkında yalan söylemek, yasa dışı ayrımcılık yapmak, birini taciz etmek, tehdit etmek veya sömürmek, saldırgan ya da yasa dışı içerik paylaşmak, istenmeyen mesaj göndermek, zararlı yazılım yüklemek, üyelerin bilgilerini toplu olarak kopyalamak, erişim sınırlarını aşmak veya yazılı izin olmadan hizmeti denemek ya da bozmak için kullanmayın.",
+          "Saldırgan içeriğe ve kötü davranışa izin vermeyiz. Bazı saldırgan kelimeler otomatik olarak reddedilir. Bir kişiyi, daveti veya yazışmayı “Şikâyet et” ile bize bildirebilir ve kişiyi engelleyebilirsiniz. Her şikâyeti inceler, bu kurallara aykırı içeriği kaldırır, kuralları ağır biçimde veya tekrar tekrar çiğneyen hesapları askıya alırız.",
         ],
       },
       {
@@ -206,7 +192,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "liability",
         title: "Sorumluluğun sınırları",
         paragraphs: [
-          "BlueDeck’i makul özenle çalıştırırız. Ancak ilanların, profillerin, kayıtların veya hizmetin hatasız ve her zaman erişilebilir olacağına söz veremeyiz. Yasanın izin verdiği ölçüde BlueDeck işe alım kararlarından, yatın işletilmesinden, kullanıcıların davranışlarından, dolaylı zararlardan veya makul kontrolü dışındaki olaylardan sorumlu değildir. Yasanın kaldırılmasına izin vermediği hiçbir sorumluluk bu şartlarla kaldırılmaz.",
+          "BlueDeck’i makul özenle çalıştırırız. Ancak kayıtların, hatırlatmaların veya hizmetin hatasız ve her zaman erişilebilir olacağına söz veremeyiz. Yasanın izin verdiği ölçüde BlueDeck yatın işletilmesinden, kullanıcıların davranışlarından, dolaylı zararlardan veya makul kontrolü dışındaki olaylardan sorumlu değildir. Yasanın kaldırılmasına izin vermediği hiçbir sorumluluk bu şartlarla kaldırılmaz.",
         ],
       },
       {

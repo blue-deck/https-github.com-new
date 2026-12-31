@@ -2,7 +2,6 @@ export const CONTACT_EMAIL = "info@bluedeck.app";
 
 export const CONTACT_TOPICS = [
   "account",
-  "recruitment",
   "yacht-os",
   "general",
 ] as const;
@@ -23,13 +22,11 @@ export const CONTACT_TOPIC_LABELS: Record<
 > = {
   en: {
     account: "My account",
-    recruitment: "Jobs and applications",
     "yacht-os": "Yachts and crew",
     general: "Something else",
   },
   tr: {
     account: "Hesabım",
-    recruitment: "İlanlar ve başvurular",
     "yacht-os": "Yatlar ve ekip",
     general: "Başka bir konu",
   },

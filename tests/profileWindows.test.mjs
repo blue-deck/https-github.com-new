@@ -61,7 +61,6 @@ test("a form that was only opened has nothing to correct", () => {
     ["PersonalDialog", { profile }],
     ["AboutDialog", { profile }],
     ["SkillsDialog", { profile }],
-    ["WishesDialog", { profile }],
     ["LanguagesDialog", { profile }],
     ["ExperienceDialog", { experience: sailor.experiences[0] }],
     ["ExperienceDialog", { experience: sailor.experiences[1] }],
@@ -300,9 +299,9 @@ test("the windows ask in the language of the member", () => {
   const personal = readable(draw("PersonalDialog", { profile }, "tr"));
   assert.match(personal, /Cinsiyet Belirtilmedi Kadın Erkek/);
 
-  const wishes = readable(draw("WishesDialog", { profile }, "tr"));
-  assert.match(wishes, /20–40 m/);
-  assert.match(wishes, /Özel yat/);
+  const skills = readable(draw("SkillsDialog", { profile }, "tr"));
+  assert.match(skills, /Tender kullanımı/);
+  assert.match(skills, /Güvenilir/);
 });
 
 test("an experience shows only the fields it needs", () => {

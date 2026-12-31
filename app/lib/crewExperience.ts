@@ -15,15 +15,6 @@ const daysPerExperienceYear = 365;
 const maximumCredibleExperienceYears = 80;
 const exactExperiencePrecision = 10_000;
 
-export function crewExperienceYearsFromDateRanges(
-  experiences: CrewExperienceDateRange[],
-  currentDate = new Date(),
-) {
-  return roundedExperienceYears(
-    crewExperienceBreakdownFromDateRanges(experiences, currentDate).yachtYears,
-  );
-}
-
 export function crewExperienceBreakdownFromDateRanges(
   experiences: CrewExperienceDateRange[],
   currentDate = new Date(),
@@ -112,14 +103,6 @@ function experienceYearsForType(
     exactExperiencePrecision;
 }
 
-function roundedExperienceYears(years: number) {
-  if (!Number.isFinite(years) || years <= 0) return 0;
-  return Math.min(
-    maximumCredibleExperienceYears,
-    Math.max(0.1, Math.round(years * 10) / 10),
-  );
-}
-
 function utcDay(value: unknown) {
   if (value instanceof Date && !Number.isFinite(value.getTime())) return null;
   const dateText = value instanceof Date
@@ -134,26 +117,4 @@ function utcDay(value: unknown) {
 
 function cleanText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
-}
-
-/**
- * Application snapshots are immutable, and the stored year count is never below
- * one even for candidates without any dated yacht experience. Only trust it
- * when the snapshot itself contains dated yacht work.
- */
-export function snapshotExperienceYears(
-  storedYears: unknown,
-  experiences: ReadonlyArray<{ yacht_type?: unknown; start_date?: unknown }>,
-) {
-  const hasYachtExperience = experiences.some(
-    (experience) =>
-      experience.yacht_type !== otherWorkExperienceMarker &&
-      typeof experience.start_date === "string" &&
-      experience.start_date.trim() !== "",
-  );
-  return hasYachtExperience &&
-    typeof storedYears === "number" &&
-    Number.isFinite(storedYears)
-    ? Math.max(0, Math.floor(storedYears))
-    : 0;
 }

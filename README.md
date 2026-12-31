@@ -1,8 +1,11 @@
 # BlueDeck
 
-BlueDeck is a private yacht management website for owners, captains and crew.
-It combines account-based access, yacht workspaces, crew profiles, document
-records, checklist workflows and public company pages.
+BlueDeck is the operations system for yachts: crew, checklists, documents and
+the daily work on board for captains, owners, management companies and crew.
+
+Jobs and the search for crew were part of BlueDeck until the end of 2026. What
+they were and how to look at them again is written down in
+`docs/arsiv/is-platformu.md`.
 
 ## Local Development
 
@@ -19,7 +22,7 @@ live site or on a local one:
 
 ```bash
 npm run safari
-npm run safari -- http://localhost:3000 /jobs /support
+npm run safari -- http://localhost:3000 /features /support
 ```
 
 ## Required Environment
@@ -144,4 +147,4 @@ Lint, type checking and the production build must all pass before deployment.
 - Public sitemap: `/sitemap.xml`
 - Robots policy: `/robots.txt`
 - Public legal pages: `/privacy`, `/terms`
-- Public company pages: `/about`, `/contact`, `/services`, `/management`, `/trust`
+- Public company pages: `/`, `/features`, `/about`, `/support`, `/trust`

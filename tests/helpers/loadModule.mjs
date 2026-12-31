@@ -164,11 +164,20 @@ function eitherOf(condition) {
  * `fail` names the tables and buckets that answer with an error code, or with
  * "offline"; "yachts update" fails only for changes. `defaults` say what a
  * table adds to a new row by itself, `onUpdate` what it does to a changed one,
- * and `unique` the column that never holds a value twice.
+ * and `unique` the column that never holds a value twice. `account` is what
+ * the database says when somebody's account is opened.
  */
 export function fakeDatabase(
   tables,
-  { onRpc, fail = {}, files, defaults = {}, onUpdate = {}, unique = {} } = {},
+  {
+    onRpc,
+    account,
+    fail = {},
+    files,
+    defaults = {},
+    onUpdate = {},
+    unique = {},
+  } = {},
 ) {
   const writes = [];
   const rpcs = [];
@@ -281,6 +290,12 @@ export function fakeDatabase(
     uploads,
     from: query,
     async rpc(name, args) {
+      if (name === "bluedeck_open_account" && account) {
+        const refused = fail[name];
+        return refused
+          ? failure(refused)
+          : { data: { complete: true, ...account }, error: null };
+      }
       rpcs.push({ name, args });
       return onRpc ? onRpc(name, args) : { data: null, error: null };
     },

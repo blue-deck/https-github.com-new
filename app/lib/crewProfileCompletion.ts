@@ -1,11 +1,7 @@
-import { parseCrewDiscoverySettings } from "./crewDiscovery";
-import {
-  crewExperienceBreakdownFromDateRanges,
-  crewExperienceYearsFromDateRanges,
-  otherWorkExperienceMarker,
-} from "./crewExperience";
+import { otherWorkExperienceMarker } from "./crewExperience";
 
-export const premiumProfileCompletionThreshold = 85;
+/** From here on nothing important is missing. */
+const completeFrom = 86;
 
 export type CompletionProfile = {
   profile_photo_url?: unknown;
@@ -26,9 +22,6 @@ export type CompletionProfile = {
   languages?: unknown;
   personal_skills?: unknown;
   personal_characteristics?: unknown;
-  seeking_positions?: unknown;
-  work_preferences?: unknown;
-  notes?: unknown;
 };
 
 export type CompletionExperience = {
@@ -52,8 +45,7 @@ export type ProfilePart =
   | "about"
   | "experience"
   | "languages"
-  | "skills"
-  | "wishes";
+  | "skills";
 
 export type ProfileCompletion = {
   /** From 0 to 100. */
@@ -62,8 +54,6 @@ export type ProfileCompletion = {
   /** Where something is missing; what would help the most comes first. */
   missing: ProfilePart[];
 };
-
-const experienceMetadataPrefix = "__BLUDECK_EXPERIENCE_META__";
 
 type CompletionInput = {
   profile: CompletionProfile;
@@ -95,7 +85,7 @@ export function describeProfileCompletion(
   const percent = calculateCrewProfileCompletion(input);
   return {
     percent,
-    complete: isPremiumCrewProfile(percent),
+    complete: percent >= completeFrom,
     missing: [...lost]
       .filter(([, weight]) => weight >= 0.5)
       .sort(([, first], [, second]) => second - first)
@@ -108,23 +98,13 @@ function completionChecks({ profile, experiences }: CompletionInput): Array<{
   ratio: number;
   weight: number;
 }> {
-  const discovery = parseCrewDiscoverySettings(text(profile.notes));
   const visibleSkills = [
     ...stringArray(profile.personal_skills),
     ...stringArray(profile.personal_characteristics),
   ];
-  const visiblePreferences = Array.from(
-    new Set([
-      ...stringArray(profile.seeking_positions),
-      ...stringArray(profile.work_preferences),
-      ...discovery.preferredLocations,
-      ...discovery.employmentTypes,
-    ]),
-  );
   const visibleLanguages = languageEntries(profile.languages);
   // Two are enough: whoever has only begun can have a complete profile too.
   const [best = 0, second = 0] = experiences
-    .map(normalizeCompletionExperience)
     .map(experienceCompletionRatio)
     .sort((first, next) => next - first);
 
@@ -166,36 +146,7 @@ function completionChecks({ profile, experiences }: CompletionInput): Array<{
       ratio: Math.min(visibleSkills.length / 6, 1),
       weight: 8,
     },
-    {
-      part: "wishes",
-      ratio: Math.min(visiblePreferences.length / 5, 1),
-      weight: 4,
-    },
   ];
-}
-
-export function crewExperienceYears(
-  experiences: CompletionExperience[],
-  currentDate = new Date(),
-) {
-  return crewExperienceYearsFromDateRanges(
-    experiences.map(normalizeCompletionExperience),
-    currentDate,
-  );
-}
-
-export function crewExperienceBreakdown(
-  experiences: CompletionExperience[],
-  currentDate = new Date(),
-) {
-  return crewExperienceBreakdownFromDateRanges(
-    experiences.map(normalizeCompletionExperience),
-    currentDate,
-  );
-}
-
-export function isPremiumCrewProfile(completionPercent: number) {
-  return completionPercent > premiumProfileCompletionThreshold;
 }
 
 function currentPosition(profile: CompletionProfile) {
@@ -204,44 +155,6 @@ function currentPosition(profile: CompletionProfile) {
     stringArray(profile.current_positions)[0] ||
     ""
   );
-}
-
-/**
- * An application keeps what was written when it was sent. In old ones the
- * yacht of an experience stands in front of its description.
- */
-function normalizeCompletionExperience(
-  experience: CompletionExperience,
-): CompletionExperience {
-  const rawDescription = text(experience.description);
-  if (!rawDescription.startsWith(experienceMetadataPrefix)) {
-    return experience;
-  }
-
-  const lineBreak = rawDescription.indexOf("\n");
-  const metadataText = rawDescription
-    .slice(
-      experienceMetadataPrefix.length,
-      lineBreak === -1 ? undefined : lineBreak,
-    )
-    .trim();
-  const description =
-    lineBreak === -1 ? "" : rawDescription.slice(lineBreak + 1);
-
-  try {
-    const metadata = JSON.parse(metadataText) as Record<string, unknown>;
-    return {
-      ...experience,
-      yacht_type: text(experience.yacht_type) || text(metadata.yacht_type),
-      yacht_program:
-        text(experience.yacht_program) || text(metadata.yacht_program),
-      yacht_size: text(experience.yacht_size) || text(metadata.yacht_size),
-      location: text(experience.location) || text(metadata.location),
-      description,
-    };
-  } catch {
-    return { ...experience, description };
-  }
 }
 
 function experienceCompletionRatio(experience: CompletionExperience) {

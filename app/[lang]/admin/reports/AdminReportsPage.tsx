@@ -1,14 +1,10 @@
 "use client";
 
 import {
-  BriefcaseBusiness,
-  ClipboardCheck,
   Flag,
-  IdCard,
   MailQuestion,
   MessageCircle,
   UserRound,
-  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
@@ -37,7 +33,7 @@ import { ReportDecisionDialog } from "./ReportDecisionDialog";
 const copy = {
   en: {
     title: "Reports",
-    text: "What members report about profiles, job posts and messages. Decide within one day.",
+    text: "What members report about people and messages. Decide within one day.",
     back: "Administration",
     show: "Show",
     open: "Open",
@@ -51,7 +47,7 @@ const copy = {
   },
   tr: {
     title: "Şikâyetler",
-    text: "Üyelerin profil, ilan ve mesajlar hakkındaki şikâyetleri. Bir gün içinde karar verin.",
+    text: "Üyelerin kişiler ve mesajlar hakkındaki şikâyetleri. Bir gün içinde karar verin.",
     back: "Yönetim",
     show: "Gösterilecek liste",
     open: "Açık",
@@ -66,12 +62,8 @@ const copy = {
 } as const;
 
 const icons: Record<SubjectKind, LucideIcon> = {
-  crew: IdCard,
-  job: BriefcaseBusiness,
-  application: ClipboardCheck,
   conversation: MessageCircle,
   invitation: MailQuestion,
-  team: UsersRound,
   captain: UserRound,
   crew_member: UserRound,
 };
@@ -81,7 +73,6 @@ const outcomes: Record<
   { tone: Tone } & Record<Language, string>
 > = {
   no_problem: { tone: "neutral", en: "No problem", tr: "Sorun yok" },
-  content_removed: { tone: "warning", en: "Removed", tr: "Kaldırıldı" },
   account_suspended: {
     tone: "danger",
     en: "Account suspended",

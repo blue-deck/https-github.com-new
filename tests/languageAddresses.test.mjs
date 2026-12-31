@@ -58,17 +58,6 @@ async function delivered(address, { cookie = "", spoken } = {}) {
   return { page: path, unlessFile: apply(path, afterFiles[0]) };
 }
 
-test("the QR code on a printed CV still leads to the photos", async () => {
-  // They stand below the CV now.
-  assert.deepEqual(await delivered("/crew/3A77719F/gallery"), {
-    redirect: "/crew/3A77719F",
-  });
-  assert.deepEqual(await delivered("/crew/3A77719F"), {
-    page: "/en/crew/3A77719F",
-    unlessFile: null,
-  });
-});
-
 const turkish = { spoken: "tr-TR,tr;q=0.9,en-US;q=0.8" };
 const german = { spoken: "de-DE,de;q=0.9,tr;q=0.8,en;q=0.7" };
 
@@ -88,7 +77,7 @@ test("a page comes in the language of the browser, unless one was chosen", async
   ]) {
     for (const [address, inside] of [
       ["/", ""],
-      ["/jobs?q=deck", "/jobs"],
+      ["/yachts?q=deck", "/yachts"],
       ["/yachts/1/crew", "/yachts/1/crew"],
       ["/english", "/english"],
       ["/trust", "/trust"],
@@ -105,7 +94,7 @@ test("a page comes in the language of the browser, unless one was chosen", async
 
 test("programs and files stay where they are", async () => {
   for (const address of [
-    "/api/jobs",
+    "/api/yachts",
     "/api",
     "/_next/static/chunks/a.js",
     "/_next/image",
@@ -133,7 +122,7 @@ test("the inner addresses lead to the ones everybody knows", async () => {
   for (const [address, redirect] of [
     ["/tr", "/"],
     ["/en", "/"],
-    ["/tr/jobs", "/jobs"],
+    ["/tr/yachts", "/yachts"],
     ["/EN/yachts/1/crew", "/yachts/1/crew"],
   ]) {
     assert.deepEqual(await delivered(address, turkish), { redirect });
@@ -146,8 +135,10 @@ test("addresses that were given out earlier still lead somewhere", async () => {
     ["/guides", "/blog"],
     ["/guides/crew-cv-hazirlama", "/blog/yacht-crew-cv"],
     ["/guides/first-week-onboard", "/blog/first-week-onboard"],
-    ["/services", "/yacht-os"],
-    ["/management", "/yacht-os"],
+    ["/yacht-os", "/features"],
+    ["/my-blue", "/profile/photos"],
+    ["/services", "/features"],
+    ["/management", "/features"],
   ]) {
     assert.deepEqual(await delivered(address), { redirect });
     assert.ok(pageExists(redirect), redirect);
@@ -157,8 +148,8 @@ test("addresses that were given out earlier still lead somewhere", async () => {
 test("a program sees the same address as the visitor", () => {
   for (const [inside, address] of [
     ["/tr", "/"],
-    ["/en/jobs", "/jobs"],
-    ["/jobs", "/jobs"],
+    ["/en/yachts", "/yachts"],
+    ["/yachts", "/yachts"],
     ["/trust", "/trust"],
     ["/", "/"],
     [null, "/"],
@@ -168,7 +159,7 @@ test("a program sees the same address as the visitor", () => {
 });
 
 test("no page takes the place of a language", () => {
-  assert.ok(pageAddresses.includes("/jobs"));
+  assert.ok(pageAddresses.includes("/yachts"));
   for (const address of pageAddresses) {
     assert.doesNotMatch(address, /^\/(en|tr|api|_next)(\/|$)/);
   }

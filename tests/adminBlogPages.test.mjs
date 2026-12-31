@@ -53,8 +53,8 @@ test("the list shows every article and how far it is", () => {
   const row = (change) => ({
     id,
     state: "draft",
-    titles: { en: "Your first yacht job", tr: "Yatta ilk işiniz" },
-    categoryId: "career",
+    titles: { en: "Your first night watch", tr: "İlk gece vardiyanız" },
+    categoryId: "yacht-management",
     updatedAt: "2026-10-02T09:00:00Z",
     ...change,
   });
@@ -66,10 +66,13 @@ test("the list shows every article and how far it is", () => {
     ],
   });
   assert.deepEqual(some.links.slice(1), [
-    ["Yatta ilk işiniz Kariyer · 2 Eki 2026 Taslak", `/admin/blog/${id}`],
-    ["Only English Kariyer · 2 Eki 2026 Yayında", "/admin/blog/b"],
     [
-      "Yatta ilk işiniz Teknede yaşam · 2 Eki 2026 Değişiklik bekliyor",
+      "İlk gece vardiyanız Yat yönetimi · 2 Eki 2026 Taslak",
+      `/admin/blog/${id}`,
+    ],
+    ["Only English Yat yönetimi · 2 Eki 2026 Yayında", "/admin/blog/b"],
+    [
+      "İlk gece vardiyanız Teknede yaşam · 2 Eki 2026 Değişiklik bekliyor",
       "/admin/blog/c",
     ],
   ]);
@@ -94,12 +97,12 @@ test("an article stands there as its readers see it, with its next step", () => 
     );
   const online = open(article());
   assert.match(online.text, /Okuyucular yazıyı aşağıdaki gibi görüyor/);
-  assert.match(online.text, /Adres bluedeck\.app\/blog\/first-yacht-job/);
-  assert.match(online.html, /<h1[^>]*>Yatta ilk işiniz/);
+  assert.match(online.text, /Adres bluedeck\.app\/blog\/first-night-watch/);
+  assert.match(online.html, /<h1[^>]*>İlk gece vardiyanız/);
   assert.deepEqual(online.actions, ["Yayından kaldır", "English", "Türkçe"]);
   assert.deepEqual(online.links.slice(1, 3), [
     ["Düzenle", `/admin/blog/${id}/edit`],
-    ["Sitede gör", "/blog/first-yacht-job"],
+    ["Sitede gör", "/blog/first-night-watch"],
   ]);
 
   const changed = open(article({ state: "changed" }));
@@ -413,8 +416,8 @@ test("a new cover goes along once and is known by its address then", async () =>
 });
 
 test("the address follows the title until a reader knows it", () => {
-  const document = onlyIn("tr", { title: "Yatta ilk işiniz" });
-  document.slug = "yatta-ilk-isiniz";
+  const document = onlyIn("tr", { title: "İlk gece vardiyanız" });
+  document.slug = "ilk-gece-vardiyaniz";
   const form = editor({ state: "draft", publishedAt: null, document });
   form.write({ title: "Göcek’te ilk gün" });
   assert.equal(form.fields().address.slug, "gocek-te-ilk-gun");
@@ -425,7 +428,7 @@ test("the address follows the title until a reader knows it", () => {
 
   const online = editor({ document });
   online.write({ title: "Göcek’te ilk gün" });
-  assert.equal(online.fields().address.slug, "yatta-ilk-isiniz");
+  assert.equal(online.fields().address.slug, "ilk-gece-vardiyaniz");
   assert.equal(online.fields().address.fixed, true);
 });
 
@@ -438,7 +441,7 @@ test("the other language is offered, and can be taken out again", async () => {
   assert.equal(form.find("EmptyState").title, "Bu yazının İngilizce metni yok");
   form.find("EmptyState").action.props.onClick();
   assert.equal(form.fields().language, "en");
-  form.write({ title: "Your first yacht job" });
+  form.write({ title: "Your first night watch" });
   form.submit();
   await settled();
   assert.deepEqual(Object.keys(form.saved().content), ["en", "tr"]);
@@ -494,10 +497,9 @@ test("a button leads to a page of BlueDeck, and an old one stays", () => {
     partsOf(props.children).map(({ props }) => props.value);
   assert.deepEqual(offered(choice), [
     "",
-    "/jobs",
-    "/find-crew",
-    "/yacht-os",
+    "/features",
     "/profile",
+    "/profile/cv",
     "/support",
     "/signup",
   ]);
@@ -506,8 +508,8 @@ test("a button leads to a page of BlueDeck, and an old one stays", () => {
       .filter(({ type }) => type.name === "Field")
       .map(({ props }) => props.label);
   assert.ok(!labels(without).includes("Düğmenin yazısı"));
-  choice.onChange({ target: { value: "/jobs" } });
-  assert.deepEqual(changes, [{ ctaHref: "/jobs" }]);
+  choice.onChange({ target: { value: "/features" } });
+  assert.deepEqual(changes, [{ ctaHref: "/features" }]);
 
   const old = fields("/login?mode=signup&role=crew");
   assert.ok(labels(old).includes("Düğmenin yazısı"));

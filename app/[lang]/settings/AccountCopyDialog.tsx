@@ -13,7 +13,7 @@ import type { AccountCopyState } from "./useAccountCopy";
 const copy = {
   en: {
     title: "Download your data",
-    text: "Your profile, documents, photos, applications and yachts in one ZIP file.",
+    text: "Your profile, documents, photos, messages and yachts in one ZIP file.",
     collecting: "Collecting your data…",
     files: (done: number, total: number) => `${done} of ${total} files`,
     ready: (size: string) => `Your file is ready (${size})`,
@@ -29,7 +29,7 @@ const copy = {
   },
   tr: {
     title: "Verilerinizi indirin",
-    text: "Profiliniz, belgeleriniz, fotoğraflarınız, başvurularınız ve yatlarınız tek bir ZIP dosyasında.",
+    text: "Profiliniz, belgeleriniz, fotoğraflarınız, mesajlarınız ve yatlarınız tek bir ZIP dosyasında.",
     collecting: "Verileriniz toplanıyor…",
     files: (done: number, total: number) => `${total} dosyadan ${done} tanesi`,
     ready: (size: string) => `Dosyanız hazır (${size})`,

@@ -7,7 +7,6 @@ import {
   memberRateLimit,
   readMemberJson,
 } from "../../../lib/memberRequestServer";
-import { renewHomePage } from "../../../lib/pageRenewal";
 import { privateNextResponse } from "../../../lib/privateApiResponse";
 import { drainStorageDeletions } from "../../../lib/storageDeletionServer";
 
@@ -70,7 +69,6 @@ export async function POST(request: Request) {
   }
   // "not_found" means that another tab was faster: the account is gone.
 
-  renewHomePage();
   // The records are gone already; the files follow right after the answer.
   // Whatever fails here is tried again by the nightly job.
   after(async () => {
@@ -83,8 +81,8 @@ export async function POST(request: Request) {
 const collisions = ["23503", "40001", "40P01", "55P03"];
 
 /**
- * All or nothing. When an employer answers an application at the very moment
- * it is being deleted, nothing was deleted and the next attempt succeeds.
+ * All or nothing. When somebody else changes one of the records at the very
+ * moment, nothing was deleted and the next attempt succeeds.
  */
 async function deleteAccount(service: SupabaseClient, userId: string) {
   for (let attempt = 1; ; attempt += 1) {

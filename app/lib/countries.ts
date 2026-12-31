@@ -47,15 +47,6 @@ export const nationalityOptions: BlueDeckNationalityOption[] = countryList
   })
   .sort((a, b) => sortBlueDeckCountries(a, b, "en"));
 
-export const nationalityFilterValues = Array.from(
-  new Set(
-    nationalityOptions.flatMap((country) => [
-      country.countryEn,
-      country.nationality,
-    ]),
-  ),
-);
-
 export function countryNameForLanguage(
   country: BlueDeckNationalityOption,
   language: CountryLanguage,
@@ -96,25 +87,6 @@ export function canonicalNationalityValue(value: unknown) {
   const trimmedValue = value.trim();
   const country = countryOptionFromNationalityValue(trimmedValue);
   return country ? nationalityStorageValue(country) : trimmedValue;
-}
-
-export function nationalityValueMatchesCountry(
-  nationalityValue: string,
-  countryValue: string,
-) {
-  const selectedCountry = countryOptionFromNationalityValue(countryValue);
-  if (!selectedCountry) return false;
-
-  const normalizedValue = normalizeCountrySearchText(nationalityValue);
-  return [
-    selectedCountry.code,
-    selectedCountry.country,
-    selectedCountry.countryEn,
-    selectedCountry.countryTr,
-    selectedCountry.nationality,
-  ].some(
-    (candidate) => normalizeCountrySearchText(candidate) === normalizedValue,
-  );
 }
 
 export function searchNationalityOptions(

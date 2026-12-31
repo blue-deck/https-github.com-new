@@ -14,35 +14,34 @@ const copy = {
     title: "Trust and privacy",
     intro:
       "Who sees your information, how your account is protected, and what you can do yourself.",
-    who: "Who sees what of a crew profile",
+    who: "Who sees what of you",
     viewers: [
       {
-        title: "Everyone",
-        text: "A shortened name, position, location, nationality, availability, languages, experience and the photos you choose. Your phone number, email and documents are not shown.",
-      },
-      {
-        title: "Captains, owners and yacht management",
-        text: "When they are logged in, also the personal details you added, such as height or visible tattoos.",
-      },
-      {
-        title: "An employer you apply to",
-        text: "Your full CV with your name and contact details. This ends when you withdraw the application.",
+        title: "Only you",
+        text: "Your profile, your CV, your photos and the files of your documents. You decide who gets your CV.",
       },
       {
         title: "The captain or owner of the yacht you join",
-        text: "Your contact details, the names and expiry dates of the documents you show on your CV, and what the official crew list needs.",
+        text: "Your contact details, the names and expiry dates of the documents you show on your CV, and what the official crew list needs. This ends when you leave the yacht.",
       },
-      { title: "Only you", text: "The files of your documents." },
+      {
+        title: "People you write with",
+        text: "Your name and your messages.",
+      },
+      {
+        title: "Everyone else",
+        text: "Nothing. BlueDeck has no public list of its members.",
+      },
     ],
     login: "A safe login",
     loginText:
       "An account opens once its email address is confirmed. On a shared computer you are logged out after two hours without activity.",
     yacht: "Every yacht for itself",
     yachtText:
-      "Only the people who run a yacht see its records. Crew see the checklists they were given.",
+      "Only whoever runs a yacht sees all of its records. Crew see the checklists they were given and the documents shared with them.",
     report: "Report and block",
     reportText:
-      "You can report people, job posts and conversations, and block people. We do not tell them that it was you.",
+      "You can report people and conversations, and block people. We do not tell them that it was you.",
     data: "Your data is yours",
     dataText:
       "Download a copy of your data or delete your account at any time in Settings. We do not sell personal information and use no advertising or tracking cookies.",
@@ -55,35 +54,34 @@ const copy = {
     title: "Güven ve gizlilik",
     intro:
       "Bilgilerinizi kim görür, hesabınız nasıl korunur ve siz neler yapabilirsiniz.",
-    who: "Mürettebat profilinde kim neyi görür",
+    who: "Sizinle ilgili kim neyi görür",
     viewers: [
       {
-        title: "Herkes",
-        text: "Kısaltılmış adınızı, pozisyonunuzu, konumunuzu, uyruğunuzu, uygunluğunuzu, dillerinizi, deneyiminizi ve seçtiğiniz fotoğrafları. Telefonunuz, e-postanız ve belgeleriniz görünmez.",
-      },
-      {
-        title: "Kaptanlar, yat sahipleri ve yat yönetimleri",
-        text: "Giriş yaptıklarında, eklediğiniz boy veya görünür dövme gibi kişisel bilgileri de.",
-      },
-      {
-        title: "Başvurduğunuz işveren",
-        text: "Adınız ve iletişim bilgilerinizle birlikte CV’nizin tamamını. Başvurunuzu geri çektiğinizde bu erişim sona erer.",
+        title: "Yalnızca siz",
+        text: "Profilinizi, CV’nizi, fotoğraflarınızı ve belgelerinizin dosyalarını. CV’nizin kime gideceğine siz karar verirsiniz.",
       },
       {
         title: "Katıldığınız yatın kaptanı veya sahibi",
-        text: "İletişim bilgilerinizi, CV’nizde gösterdiğiniz belgelerin adını ve geçerlilik tarihini, resmi mürettebat listesi için gerekenleri.",
+        text: "İletişim bilgilerinizi, CV’nizde gösterdiğiniz belgelerin adını ve geçerlilik tarihini, resmi mürettebat listesi için gerekenleri. Yattan ayrıldığınızda bu erişim sona erer.",
       },
-      { title: "Yalnızca siz", text: "Belgelerinizin dosyalarını." },
+      {
+        title: "Yazıştığınız kişiler",
+        text: "Adınızı ve mesajlarınızı.",
+      },
+      {
+        title: "Diğer herkes",
+        text: "Hiçbir şeyi. BlueDeck’te üyelerin herkese açık bir listesi yoktur.",
+      },
     ],
     login: "Güvenli giriş",
     loginText:
       "Hesap, e-posta adresi onaylandığında açılır. Ortak bir bilgisayarda iki saat işlem yapılmazsa oturum kendiliğinden kapanır.",
     yacht: "Her yat kendi içinde",
     yachtText:
-      "Bir yatın kayıtlarını yalnızca o yatı yönetenler görür. Mürettebat kendisine verilen kontrol listelerini görür.",
+      "Bir yatın bütün kayıtlarını yalnızca o yatı yöneten görür. Mürettebat kendisine verilen kontrol listelerini ve kendisiyle paylaşılan belgeleri görür.",
     report: "Şikâyet ve engelleme",
     reportText:
-      "Kişileri, ilanları ve yazışmaları şikâyet edebilir, kişileri engelleyebilirsiniz. Karşı tarafa bunu sizin yaptığınız söylenmez.",
+      "Kişileri ve yazışmaları şikâyet edebilir, kişileri engelleyebilirsiniz. Karşı tarafa bunu sizin yaptığınız söylenmez.",
     data: "Verileriniz sizindir",
     dataText:
       "Ayarlar’dan verilerinizin bir kopyasını indirebilir, hesabınızı istediğiniz an silebilirsiniz. Kişisel bilgi satmayız, reklam veya takip çerezi kullanmayız.",

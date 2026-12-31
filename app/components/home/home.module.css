@@ -1,4 +1,4 @@
-/* The home page: the yacht with the search, and below what BlueDeck is for. */
+/* The home page: the yacht with the way in, and below what BlueDeck does. */
 
 /* Hero --------------------------------------------------------------------- */
 
@@ -70,37 +70,19 @@
   line-height: 1.5;
 }
 
-.search {
-  display: grid;
-  width: 100%;
-  /* Leaves the yacht free, also on a tablet. */
-  max-width: min(540px, 50vw);
-  gap: 12px;
-  margin-top: 32px;
-  padding: 14px;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 18px 44px rgb(2 12 26 / 32%);
-  color: var(--bluedeck-ink);
-}
-.search > :first-child button {
-  flex-basis: 0;
-}
-.field {
+.begin {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 34px;
 }
-.field > div {
-  min-width: 0;
-  flex: 1;
+.begin a {
+  min-width: 168px;
 }
-.field input {
-  min-height: 52px;
-  border-color: var(--bluedeck-control-border);
-  background: #fff;
-}
-.field button {
-  min-width: 96px;
+/* Known before the page is drawn, see the layout. */
+:global(html:not([data-member])) .begin[data-only="member"],
+:global(html[data-member]) .begin[data-only="visitor"] {
+  display: none;
 }
 
 /* Sections ----------------------------------------------------------------- */
@@ -148,15 +130,6 @@
 .head svg {
   width: 16px;
   height: 16px;
-}
-
-.jobs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 16px;
-}
-.jobs > li {
-  display: grid;
 }
 
 .ways {
@@ -234,9 +207,9 @@
 /* Smaller screens ---------------------------------------------------------- */
 
 @media (max-width: 767px) {
-  /* The words above the yacht, and the search below it. */
+  /* The words above the yacht, and the way in below it. */
   .yacht {
-    height: calc(100% - 96px);
+    height: calc(100% - 84px);
     object-position: 50% 32%;
   }
   .hero::before {
@@ -259,7 +232,7 @@
   .waveBelow {
     display: block;
     height: 60px;
-    inset: auto 0 95px;
+    inset: auto 0 83px;
   }
   .heroContent {
     min-height: 0;
@@ -281,15 +254,16 @@
     font-size: 15px;
     line-height: 1.45;
   }
-  .search {
-    max-width: none;
-    /* The yacht gets the room that is left, so that the search is in sight. */
-    margin-top: clamp(170px, calc(var(--page-height) - 336px), 66vw);
-    padding: 12px;
-    text-align: left;
+  .begin {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 10px;
+    /* The yacht gets the room that is left, so that the way in is in sight. */
+    margin-top: clamp(230px, calc(var(--page-height) - 268px), 92vw);
   }
-  .field button {
-    min-width: 76px;
+  .begin a {
+    min-width: 0;
+    flex: 1 1 0;
   }
 
   .sections {

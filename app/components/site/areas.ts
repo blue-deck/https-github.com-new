@@ -1,21 +1,18 @@
 import {
   BookOpen,
-  BriefcaseBusiness,
   Camera,
-  ClipboardCheck,
-  Handshake,
+  FileText,
   Info,
   LayoutDashboard,
+  LayoutGrid,
   LifeBuoy,
   LockKeyhole,
-  Megaphone,
   MessageCircle,
   Settings,
   ShieldCheck,
   Ship,
   ShipWheel,
   UserRound,
-  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import type { AccountCapabilities } from "../../lib/accountCapabilities";
@@ -25,31 +22,15 @@ type Area = {
   icon: LucideIcon;
   en: string;
   tr: string;
-  /** For the narrow places at the bottom of a phone. */
-  short?: { en: string; tr: string };
 };
 
 /** What every part of BlueDeck is called, and where it is. */
 export const areas = {
-  jobs: {
-    href: "/jobs",
-    icon: BriefcaseBusiness,
-    en: "Find jobs",
-    tr: "İş Bul",
-    short: { en: "Jobs", tr: "İş Bul" },
-  },
-  crew: {
-    href: "/find-crew",
-    icon: UsersRound,
-    en: "Find crew",
-    tr: "Mürettebat Bul",
-    short: { en: "Crew", tr: "Mürettebat" },
-  },
-  yachtOs: {
-    href: "/yacht-os",
-    icon: ShipWheel,
-    en: "Yacht-OS",
-    tr: "Yacht-OS",
+  features: {
+    href: "/features",
+    icon: LayoutGrid,
+    en: "Features",
+    tr: "Özellikler",
   },
   blog: { href: "/blog", icon: BookOpen, en: "Blog", tr: "Blog" },
   about: { href: "/about", icon: Info, en: "About", tr: "Hakkımızda" },
@@ -79,32 +60,14 @@ export const areas = {
     en: "My profile",
     tr: "Profilim",
   },
+  cv: { href: "/profile/cv", icon: FileText, en: "My CV", tr: "CV’m" },
   photos: {
-    href: "/my-blue",
+    href: "/profile/photos",
     icon: Camera,
     en: "My photos",
     tr: "Fotoğraflarım",
   },
-  applications: {
-    href: "/portal/applications",
-    icon: ClipboardCheck,
-    en: "My applications",
-    tr: "Başvurularım",
-  },
-  team: {
-    href: "/portal/team",
-    icon: Handshake,
-    en: "Couple or team",
-    tr: "Çift veya ekip",
-  },
   yachts: { href: "/yachts", icon: ShipWheel, en: "My yachts", tr: "Yatlarım" },
-  jobPosts: {
-    href: "/hiring",
-    icon: Megaphone,
-    en: "My job posts",
-    tr: "İlanlarım",
-    short: { en: "Job posts", tr: "İlanlarım" },
-  },
   administration: {
     href: "/admin",
     icon: ShieldCheck,
@@ -128,35 +91,36 @@ export function memberAreas(
 ): AreaName[] {
   return [
     "dashboard",
-    // Also while posting is paused: the posts and applications are there.
-    ...(capabilities?.canManageYachts ? (["yachts", "jobPosts"] as const) : []),
-    ...(capabilities?.canUseCrewWorkspace
-      ? (["deck", "profile", "photos"] as const)
-      : []),
-    ...(capabilities?.canApplyToJobs
-      ? (["applications", "team"] as const)
-      : []),
+    ...(capabilities?.canManageYachts ? (["yachts"] as const) : []),
+    ...(capabilities?.worksOnBoard ? (["deck", "profile", "cv"] as const) : []),
     "messages",
     ...(isAdmin ? (["administration"] as const) : []),
   ];
 }
 
-/** The five places at the bottom of a phone; empty while nobody knows yet. */
+/** The four places at the bottom of a phone; empty while nobody knows yet. */
 export function memberTabs(
   capabilities: AccountCapabilities | null,
 ): Array<AreaName | null> {
-  return [
-    "dashboard",
-    ...(!capabilities
-      ? [null, null, null]
-      : capabilities.canManageYachts
-        ? (["yachts", "jobPosts", "crew"] as const)
-        : (["jobs", "deck", "profile"] as const)),
-    "messages",
-  ];
+  const [own, about] = !capabilities
+    ? [null, null]
+    : ([
+        capabilities.canManageYachts ? "yachts" : "deck",
+        capabilities.worksOnBoard ? "profile" : "settings",
+      ] as const);
+  return ["dashboard", own, "messages", about];
 }
 
+/** True on the page of an area and below it, unless that is its own area. */
 export function isCurrent(pathname: string, area: AreaName) {
   const { href } = areas[area];
-  return pathname === href || pathname.startsWith(`${href}/`);
+  if (pathname === href) return true;
+  return (
+    pathname.startsWith(`${href}/`) &&
+    !Object.values(areas).some(
+      (other) =>
+        other.href.length > href.length &&
+        (pathname === other.href || pathname.startsWith(`${other.href}/`)),
+    )
+  );
 }

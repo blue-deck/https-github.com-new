@@ -36,9 +36,9 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
         paragraphs: ["All of this is deleted at once and for good:"],
         bullets: [
           "Account: your name, email address, phone number and login.",
-          "Profile: your CV, experience, references, documents, photos and availability.",
-          "Work: your applications, invitations, places on board, team links, and saved jobs and crew.",
-          "Yachts and job posts you manage: with crew lists, checklists, documents and the applications you received.",
+          "Profile: your CV, experience, references, documents and photos.",
+          "On board: your invitations and your places on yachts.",
+          "Yachts you manage: with crew lists, checklists and documents.",
           "Messages: your conversations with other members and what you wrote to BlueDeck.",
         ],
         closing: "The files of photos and documents follow within minutes.",
@@ -49,7 +49,6 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
         paragraphs: ["Nothing of this shows who you were:"],
         bullets: [
           "Tasks you finished: they stay in the checklists of the yacht, without your name.",
-          "Applications another person sent with you as a couple or team: they stay, without your name and details.",
           "Reports you sent: they stay until they are done, without your name and your messages.",
           "The number of the deleted account: for 90 days, so that a restored backup cannot bring it back.",
         ],
@@ -90,9 +89,9 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
         paragraphs: ["Bunların tamamı hemen ve kalıcı olarak silinir:"],
         bullets: [
           "Hesap: adınız, e-posta adresiniz, telefon numaranız ve giriş bilgileriniz.",
-          "Profil: CV’niz, deneyiminiz, referanslarınız, belgeleriniz, fotoğraflarınız ve müsaitlik durumunuz.",
-          "İş: başvurularınız, davetleriniz, yattaki görevleriniz, ekip bağlantılarınız, kaydettiğiniz ilanlar ve mürettebat.",
-          "Yönettiğiniz yatlar ve ilanlar: ekip listeleri, kontrol listeleri, belgeler ve aldığınız başvurularla birlikte.",
+          "Profil: CV’niz, deneyiminiz, referanslarınız, belgeleriniz ve fotoğraflarınız.",
+          "Yattaki yeriniz: davetleriniz ve yatlardaki görevleriniz.",
+          "Yönettiğiniz yatlar: ekip listeleri, kontrol listeleri ve belgelerle birlikte.",
           "Mesajlar: diğer üyelerle yazışmalarınız ve BlueDeck’e yazdıklarınız.",
         ],
         closing: "Fotoğraf ve belge dosyaları da birkaç dakika içinde silinir.",
@@ -103,7 +102,6 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
         paragraphs: ["Bunların hiçbiri kim olduğunuzu göstermez:"],
         bullets: [
           "Tamamladığınız görevler: yatın kontrol listelerinde adınız olmadan kalır.",
-          "Bir başkasının çift veya ekip olarak sizinle birlikte gönderdiği başvurular: adınız ve bilgileriniz olmadan kalır.",
           "Gönderdiğiniz şikâyetler: işlemi bitene kadar adınız ve mesajlarınız olmadan kalır.",
           "Silinen hesabın numarası: geri yüklenen bir yedek hesabı geri getirmesin diye 90 gün tutulur.",
         ],

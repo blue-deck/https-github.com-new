@@ -1,6 +1,6 @@
 "use client";
 
-import { Laptop, UsersRound } from "lucide-react";
+import { ShipWheel, UsersRound } from "lucide-react";
 import Image from "next/image";
 import { useLanguage } from "../../components/LanguageProvider";
 import {
@@ -13,7 +13,7 @@ import { ButtonLink } from "../../components/ui/Button";
 import { aboutContent } from "./about-content";
 import styles from "./about.module.css";
 
-const icons = [UsersRound, Laptop];
+const icons = [ShipWheel, UsersRound];
 
 export function AboutPage() {
   const { language } = useLanguage();

@@ -7,9 +7,7 @@ export const dynamic = "force-dynamic";
 
 const publicRoutes = [
   { path: "", changeFrequency: "weekly", priority: 1 },
-  { path: "/jobs", changeFrequency: "daily", priority: 0.95 },
-  { path: "/find-crew", changeFrequency: "daily", priority: 0.9 },
-  { path: "/yacht-os", changeFrequency: "monthly", priority: 0.9 },
+  { path: "/features", changeFrequency: "monthly", priority: 0.9 },
   { path: "/trust", changeFrequency: "yearly", priority: 0.6 },
   { path: "/about", changeFrequency: "yearly", priority: 0.6 },
   { path: "/support", changeFrequency: "yearly", priority: 0.55 },

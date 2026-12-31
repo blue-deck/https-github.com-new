@@ -1,29 +1,22 @@
 import "server-only";
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { isAccountRole, type AccountRole } from "./accountRoles";
 import {
   emailChangeMinutes,
   type AccountSettings,
   type AccountTies,
 } from "./accountSettings";
-import {
-  isMarketplaceAccountRole,
-  type MarketplaceAccountRole,
-} from "./marketplaceCapabilities";
 import { noteFailure } from "./siteErrorsServer";
 
 export type OpenedAccount = {
-  role: MarketplaceAccountRole;
+  role: AccountRole;
   position: string;
   name: string;
   /** Where the photo is stored; empty without one. */
   photo: string;
   profileId: string;
   crewId: string;
-  /** False while the administrator has paused publishing for this account. */
-  canPublishJobs: boolean;
-  /** True while the administrator has taken the profile out of Find Crew. */
-  profileHidden: boolean;
   /** True when a block stands between this member and somebody else. */
   blocksPeople: boolean;
 };
@@ -40,7 +33,7 @@ export async function openAccount(
     p_user_id: userId,
   });
   if (error) throw error;
-  if (!isMarketplaceAccountRole(data?.role) || data.complete !== true) {
+  if (!isAccountRole(data?.role) || data.complete !== true) {
     throw new Error("The account is not complete.");
   }
   return {
@@ -50,8 +43,6 @@ export async function openAccount(
     photo: text(data.photo),
     profileId: text(data.profileId),
     crewId: text(data.crewId),
-    canPublishJobs: data.canPublishJobs === true,
-    profileHidden: data.profileHidden === true,
     blocksPeople: data.blocksPeople === true,
   };
 }
@@ -64,7 +55,7 @@ export async function loadAccountSettings(
     p_user_id: user.id,
   });
   if (error) throw error;
-  if (!isMarketplaceAccountRole(data?.role)) {
+  if (!isAccountRole(data?.role)) {
     throw new Error("The account is not complete.");
   }
   return {
@@ -81,10 +72,7 @@ export function readAccountTies(value: unknown): AccountTies {
   const ties = (value || {}) as Record<string, unknown>;
   return {
     yachts: Number(ties.yachts) || 0,
-    openJobPosts: Number(ties.openJobPosts) || 0,
     yachtsOnBoard: Number(ties.yachtsOnBoard) || 0,
-    openApplications: Number(ties.openApplications) || 0,
-    teamLinks: Number(ties.teamLinks) || 0,
   };
 }
 

@@ -34,7 +34,7 @@ const copy = {
     title: "Messages",
     emptyTitle: "No messages yet",
     emptyText:
-      "When you write with somebody about an application, an invitation or a yacht, you find it here.",
+      "When you write with somebody about an invitation or a yacht, you find it here.",
     you: "You",
     unsent: "Not sent",
     news: (count: number) => `${count} new`,
@@ -45,7 +45,7 @@ const copy = {
     title: "Mesajlar",
     emptyTitle: "Henüz mesajınız yok",
     emptyText:
-      "Bir başvuru, davet veya yat hakkında yazıştığınız kişiler burada görünür.",
+      "Bir davet veya yat hakkında yazıştığınız kişiler burada görünür.",
     you: "Siz",
     unsent: "Gönderilmedi",
     news: (count: number) => `${count} yeni`,
@@ -150,7 +150,7 @@ function ConversationRow({
           </span>
           {entry.about ? (
             <span className={styles.entryAbout}>
-              {occasionLabel(entry.about, language)}
+              {occasionLabel(entry.about)}
             </span>
           ) : null}
         </>

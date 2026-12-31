@@ -6,7 +6,7 @@ const { emptyBlogText } = loadModule("app/lib/blog.ts");
 export const articleTexts = {
   en: {
     ...emptyBlogText(),
-    title: "Your first yacht job",
+    title: "Your first night watch",
     description: "Where to begin.",
     imageAlt: "A white motor yacht",
     takeaway: "Say clearly what you can do.",
@@ -23,12 +23,12 @@ export const articleTexts = {
     ctaDescription: "Everything in one place.",
     ctaLabel: "Open my profile",
     ctaHref: "/profile",
-    seoTitle: "How to find your first yacht job | BlueDeck Blog",
+    seoTitle: "How to keep your first night watch | BlueDeck Blog",
     seoDescription: "The first steps.",
   },
   tr: {
     ...emptyBlogText(),
-    title: "Yatta ilk işiniz </script>",
+    title: "İlk gece vardiyanız </script>",
     description: "Nereden başlamalı?",
     imageAlt: "Beyaz bir motor yat",
     sections: [
@@ -46,9 +46,9 @@ export const articleTexts = {
 /** An article with everything it needs. */
 export const articleDocument = (change = {}) =>
   structuredClone({
-    slug: "first-yacht-job",
-    categoryId: "career",
-    coverImage: "/media/guides/yacht-career-v1.webp",
+    slug: "first-night-watch",
+    categoryId: "yacht-management",
+    coverImage: "/media/guides/yacht-cruising-v1.webp",
     author: "BlueDeck Blog",
     content: articleTexts,
     ...change,

@@ -77,8 +77,8 @@ export function WaitingTiles() {
   return (
     <div role="status">
       <span className="sr-only">{copy[language].loading}</span>
-      <ul className={styles.tiles} data-columns={3} aria-hidden>
-        {Array.from({ length: 6 }, (_, place) => (
+      <ul className={styles.tiles} data-columns={4} aria-hidden>
+        {Array.from({ length: 4 }, (_, place) => (
           <li key={place}>
             <div className={styles.tile}>
               <span className={styles.icon} />

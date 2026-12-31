@@ -5,36 +5,24 @@ import {
   BriefcaseBusiness,
   Camera,
   Contact,
-  Eye,
   Languages,
-  Search,
   Sparkles,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { useState } from "react";
-import { crewAvailabilityLabel } from "../../components/crewProfileTexts";
 import { useLanguage } from "../../components/LanguageProvider";
 import { areas } from "../../components/site/areas";
 import { Card, CardBody, CardHint, Row, Rows } from "../../components/ui/Card";
-import { Field } from "../../components/ui/Form";
 import { Progress } from "../../components/ui/State";
-import {
-  crewAvailabilityStatuses,
-  type CrewAvailabilityStatus,
-} from "../../lib/crewDiscovery";
 import type { CrewExperience, CrewProfile } from "../../lib/crewProfile";
 import type { ProfilePart } from "../../lib/crewProfileCompletion";
-import { failureText } from "../../lib/failureText";
-import { notify } from "../../lib/feedback";
-import { changeOwnProfile } from "../../lib/ownProfile";
 import type { ProfileWindow } from "./ProfileCards";
 
 const copy = {
   en: {
-    percent: (percent: number) => `Your profile is ${percent}% complete`,
-    complete: "Your profile is complete",
-    completeText: "Find Crew shows it as a complete profile.",
+    percent: (percent: number) => `Your CV is ${percent}% complete`,
+    complete: "Your CV is complete",
+    completeText: "Open it to save it as a PDF or to hand it on.",
     steps: {
       photo: "Add your photo",
       basics: "Complete your basics",
@@ -43,23 +31,16 @@ const copy = {
       experience: "Add your experience",
       languages: "Add your languages",
       skills: "Choose your skills and strengths",
-      wishes: "Say what job you are looking for",
     },
     moreAbout: "Tell a little more about yourself",
     moreDetails: (name: string) => `Tell more about ${name}`,
     anotherExperience: "Add another experience",
-    availability: "Availability",
-    start: "When can you start?",
-    listed: "You are shown in Find Crew.",
-    unlisted:
-      "You are not shown in Find Crew. Employers you apply to still see your profile.",
-    saved: "Your availability was saved.",
-    ownListing: "How others see my profile",
+    photosDetail: "Up to four of them stand on your CV",
   },
   tr: {
-    percent: (percent: number) => `Profiliniz %${percent} dolu`,
-    complete: "Profiliniz eksiksiz",
-    completeText: "Mürettebat Bul’da “Eksiksiz profil” olarak görünür.",
+    percent: (percent: number) => `CV’niz %${percent} dolu`,
+    complete: "CV’niz eksiksiz",
+    completeText: "Açıp PDF olarak kaydedebilir veya paylaşabilirsiniz.",
     steps: {
       photo: "Fotoğrafınızı ekleyin",
       basics: "Temel bilgilerinizi tamamlayın",
@@ -68,18 +49,11 @@ const copy = {
       experience: "Deneyiminizi ekleyin",
       languages: "Konuştuğunuz dilleri ekleyin",
       skills: "Becerilerinizi ve güçlü yönlerinizi seçin",
-      wishes: "Nasıl bir iş aradığınızı belirtin",
     },
     moreAbout: "Kendinizi biraz daha anlatın",
     moreDetails: (name: string) => `${name} deneyiminizi biraz daha anlatın`,
     anotherExperience: "Bir deneyim daha ekleyin",
-    availability: "Müsaitlik",
-    start: "Ne zaman başlayabilirsiniz?",
-    listed: "Mürettebat Bul’da görünüyorsunuz.",
-    unlisted:
-      "Mürettebat Bul’da görünmüyorsunuz. Başvurduğunuz işverenler profilinizi yine görür.",
-    saved: "Müsaitliğiniz kaydedildi.",
-    ownListing: "Başkaları profilimi nasıl görüyor?",
+    photosDetail: "En fazla dördü CV’nizde yer alır",
   },
 } as const;
 
@@ -91,11 +65,10 @@ const stepIcons: Record<ProfilePart, LucideIcon> = {
   experience: BriefcaseBusiness,
   languages: Languages,
   skills: Sparkles,
-  wishes: Search,
 };
 const mostSteps = 3;
 
-/** How much of a profile is there, and what would help the most. */
+/** How much of a CV is there, and what would help the most. */
 export function CompletionCard({
   profile,
   onOpen,
@@ -170,94 +143,19 @@ function isBrief(experience: CrewExperience) {
   );
 }
 
-/** From when somebody can work. It decides who finds them. */
-export function AvailabilityCard({
-  availability,
-  hidden,
-  readOnly,
-}: {
-  availability: CrewAvailabilityStatus;
-  /** BlueDeck itself has taken the profile out of Find Crew. */
-  hidden: boolean;
-  readOnly: boolean;
-}) {
+/** The photos have a page of their own. */
+export function PhotosCard() {
   const { language } = useLanguage();
-  const c = copy[language];
-  const [saving, setSaving] = useState<CrewAvailabilityStatus | null>(null);
-  const listed = availability !== "Not available";
-
-  async function save(chosen: CrewAvailabilityStatus) {
-    setSaving(chosen);
-    try {
-      await changeOwnProfile({
-        method: "PATCH",
-        body: { availability: chosen },
-      });
-      notify.success(c.saved);
-    } catch (error) {
-      notify.error(failureText(error, language));
-    } finally {
-      setSaving(null);
-    }
-  }
-
-  return (
-    <Card title={c.availability}>
-      <CardBody>
-        <Field
-          label={c.start}
-          hint={hidden ? undefined : listed ? c.listed : c.unlisted}
-        >
-          {(control) => (
-            <select
-              {...control}
-              value={saving || availability}
-              disabled={readOnly || saving !== null}
-              onChange={(event) =>
-                void save(event.target.value as CrewAvailabilityStatus)
-              }
-            >
-              {crewAvailabilityStatuses.map((status) => (
-                <option key={status} value={status}>
-                  {crewAvailabilityLabel(status, language)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-      </CardBody>
-    </Card>
-  );
-}
-
-/** What else belongs to a profile and has a page of its own. */
-export function OtherPages({
-  crewId,
-  listed,
-}: {
-  crewId: string;
-  listed: boolean;
-}) {
-  const { language } = useLanguage();
-  const { photos, team } = areas;
+  const { href, icon, [language]: title } = areas.photos;
   return (
     <Card>
       <Rows>
-        {listed ? (
-          <Row
-            icon={Eye}
-            title={copy[language].ownListing}
-            href={`/find-crew/${encodeURIComponent(crewId)}`}
-          />
-        ) : null}
-        {[photos, team].map((area) => (
-          <Row
-            key={area.href}
-            icon={area.icon}
-            title={area[language]}
-            href={area.href}
-          />
-        ))}
+        <Row
+          icon={icon}
+          title={title}
+          detail={copy[language].photosDetail}
+          href={href}
+        />
       </Rows>
     </Card>
   );

@@ -79,3 +79,39 @@ test("nobody is called back who has gone on meanwhile", (t) => {
   saves(false);
   assert.equal(document.activeElement, body);
 });
+
+test("the Enter key in a window sends no form around it", (t) => {
+  class Input {
+    constructor(form) {
+      this.form = form;
+    }
+  }
+  globalThis.HTMLInputElement = Input;
+  t.after(() => delete globalThis.HTMLInputElement);
+  const { react, show } = stage();
+  const { Dialog } = loadModule("app/components/ui/Dialog.tsx", {
+    react,
+    "app/components/LanguageProvider.tsx": {
+      useLanguage: () => ({ language: "tr" }),
+    },
+  });
+  const { onKeyDown } = show(() => Dialog({ title: "" })).now.props;
+  const outside = {};
+  const inside = {};
+  const held = (key, target) => {
+    let count = 0;
+    onKeyDown({
+      key,
+      target,
+      currentTarget: { contains: (form) => form === inside },
+      preventDefault: () => (count += 1),
+    });
+    return count === 1;
+  };
+  assert.equal(held("Enter", new Input(outside)), true);
+  assert.equal(held(" ", new Input(outside)), false);
+  assert.equal(held("Enter", new Input(inside)), false);
+  assert.equal(held("Enter", new Input(null)), false);
+  // A button is pressed with the same key.
+  assert.equal(held("Enter", {}), false);
+});

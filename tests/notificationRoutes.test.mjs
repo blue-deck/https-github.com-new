@@ -9,7 +9,6 @@ import {
 } from "./helpers/loadModule.mjs";
 
 const member = "11111111-1111-4111-8111-111111111111";
-const alertId = "20000000-0000-4000-8000-00000000000a";
 const administrator = { app_metadata: { bluedeck_admin: true } };
 const address = "https://fcm.googleapis.com/fcm/send/device";
 const p256dh =
@@ -56,15 +55,13 @@ function open(path, answers = {}, account) {
 test("notifications are for members only", async () => {
   for (const [path, method, body, params] of [
     ["notifications", "GET"],
-    ["notifications", "PATCH", { link: "/jobs" }],
+    ["notifications", "PATCH", { link: "/yachts" }],
     ["notifications/unread", "GET"],
     ["notifications/settings", "GET"],
     ["notifications/settings", "PATCH", { byEmail: true }],
     ["notifications/device", "GET"],
     ["notifications/device", "PUT", device],
     ["notifications/device", "DELETE"],
-    ["job-alerts", "POST", { search: "" }],
-    ["job-alerts/[alertId]", "DELETE", undefined, { alertId }],
     ["admin/mail-service", "GET"],
     ["admin/mail-service", "PUT", { key: "x".repeat(40), language: "tr" }],
     ["admin/mail-service", "DELETE"],
@@ -93,14 +90,6 @@ test("a failure of the database never leaves BlueDeck in its own words", async (
     ["notifications/device", "GET", "bluedeck_read_delivery_keys"],
     ["notifications/device", "PUT", "bluedeck_register_push_device", device],
     ["notifications/device", "DELETE", "bluedeck_forget_push_device"],
-    ["job-alerts", "POST", "bluedeck_save_job_alert", { search: "" }],
-    [
-      "job-alerts/[alertId]",
-      "DELETE",
-      "bluedeck_delete_job_alert",
-      undefined,
-      { alertId },
-    ],
   ]) {
     const ask = open(path, { [called]: refused("XX000") });
     const answer = await ask(method, { body }, params);
@@ -131,7 +120,7 @@ test("the list comes page by page", async () => {
 
 test("a member marks one page or everything up to an entry as read", async () => {
   const ask = open("notifications");
-  const link = `/messages/${alertId}`;
+  const link = `/messages/${member}`;
   assert.deepEqual((await ask("PATCH", { body: { link } })).calls[0].args, {
     p_user_id: member,
     p_link: link,
@@ -193,8 +182,8 @@ test("only what is named in the settings changes", async () => {
     [{ language: "en" }, { p_language: "en" }],
     [{ topicsOff: [] }, { p_topics_off: [] }],
     [
-      { topicsOff: ["documents", "always", "work", "work"] },
-      { p_topics_off: ["work", "documents"] },
+      { topicsOff: ["documents", "always", "yacht", "yacht"] },
+      { p_topics_off: ["yacht", "documents"] },
     ],
   ]) {
     const answer = await ask("PATCH", { body });
@@ -210,7 +199,7 @@ test("only what is named in the settings changes", async () => {
   for (const body of [
     { language: "de" },
     { byEmail: "yes" },
-    { topicsOff: "work" },
+    { topicsOff: "yacht" },
   ]) {
     const answer = await ask("PATCH", { body });
     assert.deepEqual([answer.status, answer.calls], [400, []]);
@@ -285,50 +274,6 @@ test("a device is told as long as its login lasts", async () => {
       args: { p_user_id: member, p_session_id: memberSession },
     },
   ]);
-});
-
-test("a saved search is kept the way the job page writes it", async () => {
-  const ask = open("job-alerts", {
-    bluedeck_save_job_alert: found({ ok: true, id: alertId }),
-  });
-  const saved = await ask("POST", {
-    body: { search: "location=Göcek&position=Chef&sort=start_soonest" },
-  });
-  assert.equal(saved.status, 200);
-  assert.equal(saved.calls[0].args.p_user_id, member);
-  const { search } = saved.alert;
-  assert.equal(saved.calls[0].args.p_search, search);
-  assert.deepEqual(
-    [...new URLSearchParams(search)],
-    [
-      ["position", "Chef"],
-      ["location", "Göcek"],
-    ],
-  );
-  // Every job post.
-  assert.equal((await ask("POST", { body: { search: "" } })).alert.search, "");
-
-  for (const search of ["position=Pirate", "salaryMin=5", undefined, 7]) {
-    const answer = await ask("POST", { body: { search } });
-    assert.deepEqual([answer.status, answer.calls], [400, []], String(search));
-  }
-
-  const full = open("job-alerts", {
-    bluedeck_save_job_alert: found({ ok: false, reason: "too_many" }),
-  });
-  const refusedOne = await full("POST", { body: { search: "" } });
-  assert.deepEqual([refusedOne.status, refusedOne.code], [409, "too_many"]);
-});
-
-test("a member removes only the own saved search", async () => {
-  const ask = open("job-alerts/[alertId]");
-  const removed = await ask("DELETE", {}, { alertId });
-  assert.deepEqual(removed.calls[0].args, {
-    p_user_id: member,
-    p_alert_id: alertId,
-  });
-  const wrong = await ask("DELETE", {}, { alertId: "../1" });
-  assert.deepEqual([wrong.status, wrong.calls], [400, []]);
 });
 
 test("the key for emails is kept only once an email has arrived with it", async (t) => {

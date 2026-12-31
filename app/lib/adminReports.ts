@@ -2,21 +2,13 @@ import type { ReportReason, SubjectKind } from "./memberSubjects";
 
 /** What was reported, as it looked at that moment. */
 export type ReportedContent = {
-  crewId?: string;
   position?: string | null;
-  location?: string | null;
-  title?: string;
-  number?: string;
   yacht?: string;
   text?: string | null;
   messages?: Array<{ from: "reported" | "reporter"; text: string; at: string }>;
 };
 
-export const reportOutcomes = [
-  "no_problem",
-  "content_removed",
-  "account_suspended",
-] as const;
+export const reportOutcomes = ["no_problem", "account_suspended"] as const;
 
 export type ReportOutcome = (typeof reportOutcomes)[number];
 
@@ -65,16 +57,7 @@ export type AdminOverview = {
 export const adminReportListSize = 100;
 export const decisionNoteLimit = 500;
 
-/** Only a profile or a job post can be taken down; a person can be suspended. */
-export function hasRemovableContent(kind: SubjectKind) {
-  return kind === "crew" || kind === "job";
-}
-
-/** True while a measure is in force that can be taken back. */
+/** True while the account is suspended because of this report. */
 export function canBeLifted(report: AdminReport) {
-  return (
-    !report.liftedAt &&
-    (report.outcome === "account_suspended" ||
-      (report.outcome === "content_removed" && report.kind === "crew"))
-  );
+  return !report.liftedAt && report.outcome === "account_suspended";
 }

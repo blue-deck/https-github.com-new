@@ -42,15 +42,6 @@ function gallery({
           ...profile,
         },
       ],
-      marketplace_entitlements: [
-        {
-          user_id: crew,
-          account_role: role,
-          posting_status: "enabled",
-          plan_code: "free",
-          entitlement_source: "self_service",
-        },
-      ],
       crew_portfolio_photos: [
         {
           id: photoId,
@@ -67,7 +58,11 @@ function gallery({
         },
       ],
     },
-    { onRpc: (name) => say[name] || { data: null, error: null }, fail },
+    {
+      account: { role, profileId, crewId: "55DF22F1", name: "Elif Kaya" },
+      onRpc: (name) => say[name] || { data: null, error: null },
+      fail,
+    },
   );
 }
 
@@ -97,7 +92,7 @@ test("a member sees the own photos through private links", async () => {
   assert.deepEqual(rest, { profileId, crewId: "55DF22F1" });
   assert.deepEqual(
     own.map((photo) => ({ ...photo, url: fileBehind(photo.url) })),
-    [{ id: photoId, url: `crew-portfolio/${file}`, onProfile: true }],
+    [{ id: photoId, url: `crew-portfolio/${file}`, onCv: true }],
   );
 });
 
@@ -174,7 +169,7 @@ test("a photo is shown, hidden or put first by the database", async () => {
   }
 });
 
-test("a fifth photo does not fit on the profile", async (t) => {
+test("a fifth photo does not fit on the CV", async (t) => {
   const answer = (result, change = "show") =>
     arrange(
       gallery({ answers: { bluedeck_arrange_crew_photo: result } }),
@@ -216,7 +211,7 @@ test("a deleted photo takes its file along", async () => {
 });
 
 test("a photo that something still shows keeps its file", async (t) => {
-  // An application it was sent with, the profile or an experience.
+  // The profile or an experience.
   const shown = gallery({
     answers: { bluedeck_crew_photo_is_used: used(true) },
   });
@@ -250,22 +245,4 @@ test("the file of a photo is only removed from the member's own folder", async (
   });
   assert.equal((await remove(database)).status, 200);
   assert.deepEqual(database.removedFiles, []);
-});
-
-test("the public profile shows the chosen photos in their order", () => {
-  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
-  const { selectOwnedPublicCrewGallerySources } = loadModule(
-    "app/lib/publicCrewSafety.ts",
-  );
-  const show = (...paths) =>
-    selectOwnedPublicCrewGallerySources(
-      paths.map((image_url) => ({ image_url })),
-      [profileId, crew],
-    );
-
-  // Photos from the early days lie in a folder named after the account.
-  assert.deepEqual(show(`${crew}/old.jpg`, file), [`${crew}/old.jpg`, file]);
-  assert.deepEqual(show(file, `${somebodyElse}/deck.jpg`, file, null), [file]);
-  const many = [1, 2, 3, 4, 5].map((number) => `${profileId}/${number}.jpg`);
-  assert.deepEqual(show(...many), many.slice(0, 4));
 });

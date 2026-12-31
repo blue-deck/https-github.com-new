@@ -1,24 +1,33 @@
 "use client";
 
 import { getImageProps } from "next/image";
+import { useSignedInUser } from "../../lib/signedInUser";
 import { useLanguage } from "../LanguageProvider";
-import { HomeSearch } from "./HomeSearch";
+import { ButtonLink } from "../ui/Button";
 import styles from "./home.module.css";
 
 const copy = {
   en: {
-    title: ["Your career.", "Your crew.", "Your BlueDeck."],
+    title: ["Your yacht.", "Your crew.", "Your BlueDeck."],
     intro: [
-      "Find your next role. Build your team.",
+      "The operations system for yachts.",
       "Keep life onboard connected.",
     ],
+    signUp: "Create account",
+    features: "See the features",
+    dashboard: "Open my dashboard",
+    messages: "Messages",
   },
   tr: {
-    title: ["Kariyerin.", "Ekibin.", "Senin BlueDeck’in."],
+    title: ["Yatın.", "Ekibin.", "Senin BlueDeck’in."],
     intro: [
-      "Yeni işini bul. Ekibini kur.",
+      "Yatlar için operasyon sistemi.",
       "Teknedeki yaşamı birbirine bağla.",
     ],
+    signUp: "Hesap aç",
+    features: "Özellikleri gör",
+    dashboard: "Panelimi aç",
+    messages: "Mesajlar",
   },
 };
 
@@ -39,7 +48,7 @@ const { props: below } = getImageProps({
 export function HomeHero() {
   const c = copy[useLanguage().language];
   return (
-    <section className={styles.hero}>
+    <section className={styles.hero} data-on-dark>
       <picture>
         <source media="(min-width: 768px)" srcSet={beside} sizes="100vw" />
         <img {...below} alt="" className={styles.yacht} style={undefined} />
@@ -56,10 +65,56 @@ export function HomeHero() {
             <span key={line}>{line} </span>
           ))}
         </p>
-        <HomeSearch />
+        <Begin />
       </div>
     </section>
   );
+}
+
+/**
+ * The way in. Only the browser knows who looks at the page: until it is asked,
+ * both ways are there and the style sheet shows the right one.
+ */
+function Begin() {
+  const c = copy[useLanguage().language];
+  const user = useSignedInUser();
+  const ways = [
+    {
+      only: "visitor",
+      here: user !== null && !user,
+      links: [
+        { href: "/signup", label: c.signUp },
+        { href: "/features", label: c.features },
+      ],
+    },
+    {
+      only: "member",
+      here: Boolean(user),
+      links: [
+        { href: "/dashboard", label: c.dashboard },
+        { href: "/messages", label: c.messages },
+      ],
+    },
+  ];
+  return ways
+    .filter(({ here }) => user === null || here)
+    .map(({ only, links }) => (
+      <div
+        key={only}
+        className={styles.begin}
+        data-only={user === null ? only : undefined}
+      >
+        {links.map(({ href, label }, index) => (
+          <ButtonLink
+            key={href}
+            href={href}
+            tone={index ? "secondary" : "primary"}
+          >
+            {label}
+          </ButtonLink>
+        ))}
+      </div>
+    ));
 }
 
 /** The metal line between the navy and the sea. */

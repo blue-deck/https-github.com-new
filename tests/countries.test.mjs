@@ -11,7 +11,6 @@ const {
   nationalityOptions,
   nationalityOptionsForLanguage,
   nationalityStorageValue,
-  nationalityValueMatchesCountry,
   searchNationalityOptions,
 } = loadModule("app/lib/countries.ts");
 
@@ -83,14 +82,10 @@ test("country values are unique for new profiles and recognize legacy demonyms",
   const germany = countryOptionFromNationalityValue("German");
   assert.equal(germany?.code, "DE");
   assert.equal(germany && nationalityStorageValue(germany), "Germany");
-  assert.equal(nationalityValueMatchesCountry("German", "Germany"), true);
-  assert.equal(nationalityValueMatchesCountry("Germany", "Germany"), true);
-  assert.equal(nationalityValueMatchesCountry("German", "France"), false);
 
   const turkey = countryOptionFromNationalityValue("Turkish");
   assert.equal(turkey?.code, "TR");
   assert.equal(turkey && nationalityStorageValue(turkey), "Turkey");
   assert.equal(canonicalNationalityValue("Turkish"), "Turkey");
   assert.equal(canonicalNationalityValue(" turkish "), "Turkey");
-  assert.equal(nationalityValueMatchesCountry("Turkish", "Turkey"), true);
 });

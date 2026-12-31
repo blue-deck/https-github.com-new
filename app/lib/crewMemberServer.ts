@@ -1,7 +1,8 @@
 import "server-only";
 
-import { loadOwnCrewProfile, type OwnCrewProfile } from "./crewWorkspaceServer";
-import { loadMarketplaceEntitlement } from "./marketplaceEntitlementsServer";
+import { worksOnBoard } from "./accountRoles";
+import { openAccount } from "./accountServer";
+import type { OwnCrewProfile } from "./crewWorkspaceServer";
 import {
   apiFailure,
   authenticateMember,
@@ -36,15 +37,14 @@ export async function authenticateCrewMember(
   if (limited) return { response: limited };
 
   try {
-    const [account, profile] = await Promise.all([
-      loadMarketplaceEntitlement(member.service, member.user.id),
-      loadOwnCrewProfile(member.service, member.user.id),
-    ]);
-    if (!account.ok) throw account.error;
-    if (!profile || !account.entitlement?.canUseCrewWorkspace) {
+    const { role, profileId, crewId, name } = await openAccount(
+      member.service,
+      member.user.id,
+    );
+    if (!profileId || !worksOnBoard(role)) {
       return { response: apiFailure(crewOnly, 403, "crew_only") };
     }
-    return { ...member, profile };
+    return { ...member, profile: { id: profileId, crewId, name } };
   } catch (error) {
     noteFailure(area, "owner_not_loaded", error);
     return { response: apiFailure(notLoaded, 500) };

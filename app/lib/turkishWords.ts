@@ -4,7 +4,7 @@
  * end of a group are no longer offered but still stand in older profiles.
  */
 export const turkishWords: Readonly<Record<string, string>> = {
-  // Jobs on board
+  // Positions on board
   Master: "Kaptan (Master)",
   Captain: "Kaptan",
   "Fleet Captain": "Filo Kaptanı",
@@ -192,13 +192,6 @@ export const turkishWords: Readonly<Record<string, string>> = {
   "Diving Certificate": "Dalış sertifikası",
   "Medical & Other": "Sağlık ve diğer",
   Other: "Diğer",
-  "Valid Passport": "Geçerli pasaport",
-  "Seafarer's Book": "Gemi adamı cüzdanı",
-  "ENG1 Medical Certificate": "ENG1 sağlık raporu",
-  "Security Awareness": "Güvenlik farkındalığı",
-  "Designated Security Duties (PDSD)": "Belirlenmiş güvenlik görevleri (PDSD)",
-  "Certificate of Competency (CoC)": "Yeterlik belgesi (CoC)",
-  "PWC Instructor": "Jet ski eğitmeni (PWC)",
 
   // Yachts
   "Motor yacht": "Motor yat",
@@ -216,8 +209,6 @@ export const turkishWords: Readonly<Record<string, string>> = {
   Delivery: "Teslim seyri",
   "Yard period": "Tersane dönemi",
   "Race / Regatta": "Yarış / Regatta",
-  "Private yacht": "Özel yat",
-  "Charter yacht": "Kiralık yat",
 
   // Languages
   English: "İngilizce",
@@ -279,23 +270,6 @@ export const turkishWords: Readonly<Record<string, string>> = {
   Advanced: "İleri",
   Fluent: "Akıcı",
   Native: "Ana dil",
-
-  // Availability, employment and regions
-  Available: "Müsait",
-  "In 1 week": "1 hafta içinde",
-  "In 1 month": "1 ay içinde",
-  "Open to offers": "Tekliflere açık",
-  "Not available": "Müsait değil",
-  Permanent: "Sürekli",
-  Seasonal: "Sezonluk",
-  Rotational: "Rotasyonlu",
-  Temporary: "Geçici",
-  Mediterranean: "Akdeniz",
-  Caribbean: "Karayipler",
-  "United States": "Amerika Birleşik Devletleri",
-  "Middle East": "Orta Doğu",
-  "Northern Europe": "Kuzey Avrupa",
-  Worldwide: "Dünya çapında",
 
   // Skills
   Navigation: "Seyir",

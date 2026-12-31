@@ -34,10 +34,7 @@ const copy = {
     reasonMissing: "Choose what is wrong.",
     note: "What happened?",
     block: "Also block this person",
-    blockText: "You no longer hear from or see each other.",
-    blockJob: "Also block this employer",
-    blockJobText:
-      "You no longer see their job posts. Your applications to them are withdrawn.",
+    blockText: "You can no longer write to or invite each other.",
     send: "Send report",
     sent: "Thank you. We have received your report.",
   },
@@ -50,10 +47,7 @@ const copy = {
     reasonMissing: "Sorunun ne olduğunu seçin.",
     note: "Ne oldu?",
     block: "Bu kişiyi de engelle",
-    blockText: "Artık birbirinize ulaşamaz ve birbirinizi görmezsiniz.",
-    blockJob: "İlan sahibini de engelle",
-    blockJobText:
-      "İlanlarını artık görmezsiniz. Ona yaptığınız başvurular geri çekilir.",
+    blockText: "Artık birbirinize yazamaz ve davet gönderemezsiniz.",
     send: "Şikâyeti gönder",
     sent: "Teşekkür ederiz. Şikâyetiniz bize ulaştı.",
   },
@@ -74,7 +68,6 @@ export function ReportDialog({
 }) {
   const { language } = useLanguage();
   const c = copy[language];
-  const job = subject.kind === "job";
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState("");
   const [block, setBlock] = useState(false);
@@ -155,8 +148,8 @@ export function ReportDialog({
         </Field>
         {blocked ? null : (
           <Switch
-            label={job ? c.blockJob : c.block}
-            hint={job ? c.blockJobText : c.blockText}
+            label={c.block}
+            hint={c.blockText}
             checked={block}
             disabled={sending}
             onChange={setBlock}

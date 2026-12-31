@@ -2,26 +2,15 @@ import type { Language } from "./languages";
 
 /** Everything a member is told about; the database makes the entries. */
 export type NotificationKind =
-  | "application_received"
-  | "application_shared"
-  | "application_decided"
-  | "application_closed"
-  | "job_ending"
-  | "job_ended"
-  | "job_removed"
-  | "job_match"
   | "crew_invited"
   | "invitation_answered"
   | "crew_left"
   | "crew_removed"
-  | "team_invited"
-  | "team_accepted"
   | "checklist_assigned"
   | "checklist_returned"
   | "checklist_done"
   | "checklists_due"
   | "document_expiring"
-  | "profile_hidden"
   | "report_received"
   | "support_message";
 
@@ -54,19 +43,8 @@ export type UnreadOverview = {
 };
 
 /** What a member can switch off in the settings. */
-export const notificationTopics = [
-  "work",
-  "yacht",
-  "messages",
-  "documents",
-] as const;
+export const notificationTopics = ["yacht", "messages", "documents"] as const;
 export type NotificationTopic = (typeof notificationTopics)[number];
-
-export type JobAlert = {
-  id: string;
-  /** The search as it stands in the address of the job page. */
-  search: string;
-};
 
 export type NotificationSettings = {
   topicsOff: NotificationTopic[];
@@ -74,13 +52,11 @@ export type NotificationSettings = {
   /** False while BlueDeck has no service that sends emails. */
   sendsEmail: boolean;
   onThisDevice: boolean;
-  jobAlerts: JobAlert[];
 };
 
 export const notificationsAddress = "/api/notifications";
 export const unreadAddress = "/api/notifications/unread";
 export const notificationSettingsAddress = "/api/notifications/settings";
 export const pushDeviceAddress = "/api/notifications/device";
-export const jobAlertsAddress = "/api/job-alerts";
 
 export const notificationPageSize = 30;
