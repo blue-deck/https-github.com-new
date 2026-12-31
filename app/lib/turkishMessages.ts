@@ -292,6 +292,8 @@ export const turkishMessages: Readonly<Record<string, string>> = {
     "Çok hızlı mesaj gönderiyorsunuz. Biraz bekleyip yeniden deneyin.",
   "You have started many conversations today. Please try again tomorrow.":
     "Bugün çok sayıda yeni yazışma başlattınız. Yarın yeniden deneyin.",
+  "Notifications cannot be switched on in the app yet.":
+    "Uygulamada bildirimler henüz açılamıyor.",
   "This browser cannot receive notifications from BlueDeck.":
     "Bu tarayıcı BlueDeck bildirimlerini alamıyor.",
   "Choose a reason.": "Bir neden seçin.",

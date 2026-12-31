@@ -29,6 +29,9 @@ function phone(
     userAgent: "Mozilla/5.0 (Linux; Android 16) Chrome/140",
     supported: true,
     standalone: false,
+    /** The app for iPhone and iPad around the page. */
+    app: null,
+    apple: true,
     ...more,
   };
   const pushManager = {
@@ -69,6 +72,9 @@ function phone(
         removeItem: (name) => device.memory.delete(name),
       },
       ...(device.supported && { PushManager: {}, Notification: {} }),
+      ...(device.app && {
+        webkit: { messageHandlers: { bluedeck: device.app } },
+      }),
     },
     Notification: {
       get permission() {
@@ -110,8 +116,9 @@ function phone(
           assert.equal(address, "/api/notifications/device");
           if (device.offline) throw new Error("no connection");
           device.requests.push(body ? [method, body] : [method]);
-          return { key: device.key };
+          return { key: device.key, app: device.apple };
         },
+        MemberApiError: class extends Error {},
       },
     });
     // Without React around it the hook is a plain question.
@@ -290,4 +297,88 @@ test("a device that cannot do it says why", async (t) => {
     await state({ userAgent: iPhone, standalone: true }),
     "unsupported",
   );
+});
+
+/** The app around the page: what it was asked, and what it answers. */
+function iPhoneApp({ permission = "default", answer = "granted" } = {}) {
+  const app = {
+    permission,
+    asked: [],
+    token: 1,
+    async postMessage({ ask, ...more }) {
+      app.asked.push(ask);
+      if (ask === "permission") {
+        if (more.first && app.permission === "default") app.permission = answer;
+        return app.permission;
+      }
+      if (ask === "address") {
+        return { address: `apple/${app.token}`, p256dh: "p", auth: "a" };
+      }
+      return null;
+    },
+  };
+  return app;
+}
+const inApp = (app, more) => ({
+  app,
+  supported: false,
+  userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)",
+  ...more,
+});
+
+test("in the app an iPhone takes them in by itself", async (t) => {
+  const app = iPhoneApp();
+  const device = phone(t, inApp(app));
+  assert.equal(await device.visit(mert), "off");
+  assert.deepEqual(device.requests, []);
+  assert.ok(!app.asked.includes("address"), "nobody has asked for it");
+
+  const page = device.load();
+  await page.keepDevicePush(mert);
+  assert.equal(await page.turnOnDevicePush(), "on");
+  assert.deepEqual(device.requests, [
+    ["GET"],
+    ["PUT", { address: "apple/1", p256dh: "p", auth: "a", language: "tr" }],
+  ]);
+  assert.equal(await device.visit(mert), "on");
+  assert.deepEqual(device.requests, []);
+  // Apple gives a device a new address now and then.
+  app.token = 2;
+  assert.equal(await device.visit(mert), "on");
+  assert.equal(device.requests[0][1].address, "apple/2");
+
+  app.asked.length = 0;
+  await device.load().turnOffDevicePush();
+  assert.ok(app.asked.includes("forget"));
+  assert.equal(await device.visit(mert), "off");
+});
+
+test("the app does not ask in vain, and a refusal stays one", async (t) => {
+  const app = iPhoneApp({ answer: "denied" });
+  const device = phone(t, inApp(app, { apple: false }));
+  const early = device.load();
+  await early.keepDevicePush(mert);
+  await assert.rejects(early.turnOnDevicePush());
+  assert.equal(app.permission, "default", "the only question is still there");
+
+  device.apple = true;
+  const page = device.load();
+  await page.keepDevicePush(mert);
+  assert.equal(await page.turnOnDevicePush(), "blocked");
+  assert.equal(await device.visit(mert), "blocked");
+  // Allowed in the settings of the phone afterwards.
+  app.permission = "granted";
+  assert.equal(await device.visit(mert), "off");
+});
+
+test("signing out in the app leaves nothing on the screen", async (t) => {
+  const app = iPhoneApp({ permission: "granted" });
+  const device = phone(t, inApp(app));
+  const page = device.load();
+  await page.keepDevicePush(mert);
+  await page.turnOnDevicePush();
+  app.asked.length = 0;
+  await loadModule("app/lib/deviceNews.ts").endDeviceNews();
+  assert.deepEqual(app.asked.sort(), ["clear", "count", "forget"]);
+  assert.equal(await device.visit(elif), "off");
 });

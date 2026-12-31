@@ -2,9 +2,11 @@
 
 import { WifiOff } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
+import { askApp, isInApp } from "../lib/appShell";
 import { clearLegacySensitiveClientStorage } from "../lib/clientStorageSecurity";
 import { formatMoment } from "../lib/dates";
 import { keepPage, tidyCopies } from "../lib/deviceCopies";
+import { isInstalledApp } from "../lib/deviceKind";
 import { askToLogIn, confirmShownData, useAgeOfScreen } from "../lib/memberApi";
 import { isMemberPage } from "../lib/memberPages";
 import { isSaving } from "../lib/saving";
@@ -93,11 +95,12 @@ export function PlatformBridge() {
     const installed = window.matchMedia("(display-mode: standalone)");
     const show = () => {
       document.documentElement.dataset.displayMode =
-        installed.matches || (navigator as IosNavigator).standalone
+        isInstalledApp() || (navigator as IosNavigator).standalone
           ? "standalone"
           : "browser";
     };
     show();
+    if (isInApp()) void askApp("ready").catch(() => {});
     installed.addEventListener("change", show);
     return () => installed.removeEventListener("change", show);
   }, []);

@@ -12,8 +12,9 @@ const list = "/api/notifications";
 const overview = "/api/notifications/unread";
 const settings = "/api/notifications/settings";
 
-const device = (state) => ({
+const device = (state, installed = false) => ({
   "app/lib/devicePush.ts": { useDevicePush: () => state },
+  "app/lib/useInstalledApp.ts": { useInstalledApp: () => installed },
 });
 const ago = (days, hour = 9) => {
   const moment = new Date();
@@ -175,13 +176,22 @@ const chosen = (change = {}) => ({
 });
 const settingsPage = (
   answer,
-  { role = "crew", state = "on", language = "tr" } = {},
+  {
+    role = "crew",
+    state = "on",
+    language = "tr",
+    installed = false,
+    inApp = false,
+  } = {},
 ) =>
   drawing({
     language,
     account: signedIn(role),
     answers: answer ? { [settings]: answer } : {},
-    mocks: device(state),
+    mocks: {
+      ...device(state, installed),
+      "app/lib/appShell.ts": { isInApp: () => inApp },
+    },
   }).draw(
     "app/[lang]/settings/notifications/NotificationSettingsPage.tsx",
     "NotificationSettingsPage",
@@ -215,6 +225,17 @@ test("the settings show how and about what somebody is told", () => {
     false,
     true,
   ]);
+});
+
+test("in the app nobody is sent to the settings of a browser", () => {
+  const state = "blocked";
+  const onAndroid = settingsPage(chosen(), { state, installed: true });
+  assert.match(readable(onAndroid), /Cihazın ayarlarından izin verin/);
+  assert.doesNotMatch(readable(onAndroid), /[Tt]arayıcı/);
+  // The app for iPhone can open them, a page alone cannot.
+  assert.ok(!buttons(onAndroid).includes("Ayarları aç"));
+  const given = { state, installed: true, inApp: true };
+  assert.ok(buttons(settingsPage(chosen(), given)).includes("Ayarları aç"));
 });
 
 test("an administrator sees whether emails go out", () => {

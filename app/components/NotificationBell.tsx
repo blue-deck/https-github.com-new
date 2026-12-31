@@ -4,6 +4,7 @@ import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { listenToApp } from "../lib/appShell";
 import {
   clearShownNews,
   openedFromNews,
@@ -153,7 +154,7 @@ function rememberTold(told: string) {
   }
 }
 
-/** Notifications of this device, and what its service worker reports. */
+/** Notifications of this device, and what its worker or its app reports. */
 function useDevice(userId: string) {
   const router = useRouter();
   useEffect(() => {
@@ -164,20 +165,27 @@ function useDevice(userId: string) {
 
   useEffect(() => {
     const worker = navigator.serviceWorker;
-    if (!worker) return;
+    const arrived = (link: string) => {
+      reloadShownData();
+      return isReading(link);
+    };
+    const open = (link: string, isNews: boolean) => {
+      if (isNews) markRead(link);
+      follow(link, (page) => router.push(page));
+    };
     const listen = ({ data, ports }: MessageEvent) => {
-      if (data?.type === "news") {
-        ports[0]?.postMessage(isReading(data.link));
-        reloadShownData();
-      }
+      if (data?.type === "news") ports[0]?.postMessage(arrived(data.link));
       if (data?.type === "open") {
         ports[0]?.postMessage(true);
-        markRead(data.link);
-        follow(data.link, (link) => router.push(link));
+        open(data.link, true);
       }
     };
-    worker.addEventListener("message", listen);
-    return () => worker.removeEventListener("message", listen);
+    worker?.addEventListener("message", listen);
+    const stop = listenToApp({ news: arrived, open });
+    return () => {
+      worker?.removeEventListener("message", listen);
+      stop();
+    };
   }, [router]);
 }
 

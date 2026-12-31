@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { after } from "next/server";
+import { isAppleDevice, openAppleLine } from "./applePushServer";
 import type { Language } from "./languages";
 import { invitationMail, memberMail, sendMail } from "./mailServer";
 import type { NotificationFacts, NotificationKind } from "./notifications";
@@ -14,15 +15,17 @@ import { noteFailure } from "./siteErrorsServer";
 import { mapWithConcurrency } from "./storageDeletionServer";
 import { sendWebPush, type WebPushKeys } from "./webPushServer";
 
+type Device = {
+  id: string;
+  address: string;
+  secrets: { p256dh: string; auth: string };
+};
+
 /** What the database hands over: once for every device and email address. */
 export type Delivery = {
   id: number;
   userId: string | null;
-  device: {
-    id: string;
-    address: string;
-    secrets: { p256dh: string; auth: string };
-  } | null;
+  device: Device | null;
   email: string | null;
   language: Language;
   unread: number | null;
@@ -46,7 +49,7 @@ export type Delivery = {
   } | null;
 };
 
-/** What the service worker of a browser reads (public/sw.js). */
+/** What the service worker of a browser and the app on an iPhone read. */
 export type PushText = {
   title: string;
   body: string;
@@ -145,20 +148,28 @@ async function sendOut(
     }
   }
 
+  const apple = openAppleLine();
+  const push = (delivery: Delivery, { address, secrets }: Device) => {
+    const text = pushText(delivery);
+    const to = { endpoint: address, ...secrets };
+    if (isAppleDevice(address)) return apple.send(to, text, delivery.language);
+    if (!publicKey || !privateKey) return "later";
+    return sendWebPush(
+      to,
+      JSON.stringify(text),
+      { publicKey, privateKey } satisfies WebPushKeys,
+      { subject: text.tag, urgent: Boolean(delivery.conversation) },
+    );
+  };
+
   await Promise.all([
     mapWithConcurrency(pushes, 10, async (delivery) => {
       const { device } = delivery;
-      if (!device || !publicKey || !privateKey || Date.now() > deadline) return;
-      const text = pushText(delivery);
-      const result = await sendWebPush(
-        { endpoint: device.address, ...device.secrets },
-        JSON.stringify(text),
-        { publicKey, privateKey } satisfies WebPushKeys,
-        { subject: text.tag, urgent: Boolean(delivery.conversation) },
-      );
+      if (!device || Date.now() > deadline) return;
+      const result = await push(delivery, device);
       if (result === "sent") delivered.push(delivery.id);
       if (result === "gone") lostDevices.push(device.id);
-    }),
+    }).finally(apple.close),
     mapWithConcurrency([...mails.values()], 3, async (together) => {
       const [{ email }] = together;
       if (!email || !mailKey || Date.now() > deadline) return;

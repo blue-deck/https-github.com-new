@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Camera, Images } from "lucide-react";
+import { useRef, useState, type ChangeEvent } from "react";
+import { isAndroid } from "../../lib/deviceKind";
 import { notify } from "../../lib/feedback";
 import { offerReload } from "../../lib/missingPart";
 import { photoInputAccept, preparePhotoUpload } from "../../lib/photoUpload";
@@ -10,10 +12,25 @@ import {
   safeImageUploadMimeTypes,
 } from "../../lib/storage";
 import { useLanguage } from "../LanguageProvider";
+import { Button } from "./Button";
+import { Dialog } from "./Dialog";
+import { Stack } from "./Page";
 
 const copy = {
-  en: "This photo could not be used. Choose a JPG, PNG, WebP or iPhone photo of up to 10 MB.",
-  tr: "Bu fotoğraf kullanılamadı. En fazla 10 MB büyüklüğünde bir JPG, PNG, WebP ya da iPhone fotoğrafı seçin.",
+  en: {
+    unusable:
+      "This photo could not be used. Choose a JPG, PNG, WebP or iPhone photo of up to 10 MB.",
+    add: "Add a photo",
+    take: "Take a photo",
+    choose: "Choose from the gallery",
+  },
+  tr: {
+    unusable:
+      "Bu fotoğraf kullanılamadı. En fazla 10 MB büyüklüğünde bir JPG, PNG, WebP ya da iPhone fotoğrafı seçin.",
+    add: "Fotoğraf ekle",
+    take: "Fotoğraf çek",
+    choose: "Galeriden seç",
+  },
 } as const;
 
 /**
@@ -33,8 +50,11 @@ export function usePhotosPicker(
   },
 ) {
   const { language } = useLanguage();
+  const c = copy[language];
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [preparing, setPreparing] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   async function prepare(chosen: File[]) {
     setPreparing(true);
@@ -49,11 +69,11 @@ export function usePhotosPicker(
         ) {
           ready.push(photo);
         } else {
-          notify.error(copy[language]);
+          notify.error(c.unusable);
         }
       }
     } catch (error) {
-      if (!offerReload(error)) notify.error(copy[language]);
+      if (!offerReload(error)) notify.error(c.unusable);
     } finally {
       if (ready.length) onPhotos(ready);
       setPreparing(false);
@@ -61,22 +81,66 @@ export function usePhotosPicker(
     }
   }
 
+  function take(event: ChangeEvent<HTMLInputElement>) {
+    const chosen = [...(event.target.files || [])].slice(0, most);
+    event.target.value = "";
+    if (chosen.length) void prepare(chosen);
+  }
+
   return {
     preparing,
-    open: () => inputRef.current?.click(),
+    open() {
+      // Chrome shows an Android phone the gallery alone, without the camera.
+      // An iPhone offers both by itself.
+      if (isAndroid()) setAsking(true);
+      else inputRef.current?.click();
+    },
     input: (
-      <input
-        ref={inputRef}
-        type="file"
-        accept={photoInputAccept}
-        multiple={most > 1}
-        hidden
-        onChange={(event) => {
-          const chosen = [...(event.target.files || [])].slice(0, most);
-          event.target.value = "";
-          if (chosen.length) void prepare(chosen);
-        }}
-      />
+      <>
+        <input
+          ref={inputRef}
+          type="file"
+          accept={photoInputAccept}
+          multiple={most > 1}
+          hidden
+          onChange={take}
+        />
+        <input
+          ref={cameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={take}
+        />
+        {asking ? (
+          <Dialog size="small" title={c.add} onClose={() => setAsking(false)}>
+            <Stack>
+              <Button
+                wide
+                tone="primary"
+                icon={Camera}
+                onClick={() => {
+                  cameraRef.current?.click();
+                  setAsking(false);
+                }}
+              >
+                {c.take}
+              </Button>
+              <Button
+                wide
+                icon={Images}
+                onClick={() => {
+                  inputRef.current?.click();
+                  setAsking(false);
+                }}
+              >
+                {c.choose}
+              </Button>
+            </Stack>
+          </Dialog>
+        ) : null}
+      </>
     ),
   };
 }

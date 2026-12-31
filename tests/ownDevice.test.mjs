@@ -10,7 +10,7 @@ const phone = "(hover: none) and (pointer: coarse)";
 const installed = "(display-mode: standalone)";
 
 /** A device that answers these questions of the page with yes. */
-function device(t, { matches = [], storage = true } = {}) {
+function device(t, { matches = [], storage = true, app = false } = {}) {
   const stored = new Map();
   const refuse = () => {
     throw new Error("storage is blocked");
@@ -24,6 +24,7 @@ function device(t, { matches = [], storage = true } = {}) {
           removeItem: (key) => stored.delete(key),
         }
       : { getItem: refuse, setItem: refuse, removeItem: refuse },
+    ...(app && { webkit: { messageHandlers: { bluedeck: {} } } }),
   };
   t.after(() => delete globalThis.window);
 }
@@ -32,6 +33,9 @@ test("a phone and an installed BlueDeck are somebody's own", (t) => {
   device(t, { matches: [phone] });
   assert.equal(isOwnDevice(), true);
   device(t, { matches: [installed] });
+  assert.equal(isOwnDevice(), true);
+  // The app for iPhone and iPad, also with a keyboard and a mouse.
+  device(t, { app: true });
   assert.equal(isOwnDevice(), true);
 });
 

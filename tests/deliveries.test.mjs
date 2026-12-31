@@ -140,6 +140,59 @@ test("every device and address is told once, and what worked is crossed off", as
   assert.match(one.htmlContent, /M\/Y &lt;Deniz&gt;/);
 });
 
+test("the app on an iPhone hears through Apple, on one line for all", async (t) => {
+  quiet(t);
+  const sent = [];
+  let closed = 0;
+  const results = { a: "sent", b: "gone", c: "later" };
+  const iPhone = (id, name) =>
+    toDevice(id, {
+      language: "en",
+      notification,
+      device: {
+        id: `d${id}`,
+        address: `https://api.push.apple.com/3/device/${name.repeat(64)}`,
+        secrets: { p256dh: phone.publicKey, auth: "BTBZMqHH6r4Tts7J_aSIgg" },
+      },
+    });
+  const post = office({
+    rounds: [
+      [
+        iPhone(1, "a"),
+        iPhone(2, "b"),
+        iPhone(3, "c"),
+        toDevice(4, { notification }),
+      ],
+    ],
+    mocks: {
+      "app/lib/applePushServer.ts": {
+        ...loadModule("app/lib/applePushServer.ts"),
+        openAppleLine: () => ({
+          async send({ endpoint, p256dh }, news, language) {
+            assert.equal(p256dh, phone.publicKey);
+            sent.push([news.title, news.link, news.unread, language]);
+            return results[endpoint.at(-1)];
+          },
+          close: () => (closed += 1),
+        }),
+      },
+    },
+  });
+  t.mock.method(globalThis, "fetch", post.fetch);
+  const counts = await post.deliverWaiting(post.database, minute());
+  assert.deepEqual(counts, { delivered: 2, waiting: 2 });
+  const [finished] = post.calls("bluedeck_finish_deliveries");
+  assert.deepEqual([...finished.p_delivered].sort(), [1, 4]);
+  assert.deepEqual(finished.p_lost_devices, ["d2"]);
+  assert.deepEqual(sent[0], ["Crew member left", "/yachts/1/crew", 3, "en"]);
+  assert.equal(sent.length, 3);
+  assert.equal(closed, 1);
+  assert.deepEqual(
+    post.sent.map(({ address }) => address),
+    ["https://fcm.googleapis.com/fcm/send/4"],
+  );
+});
+
 test("a wrong address is not tried for ever, a missing key is waited for", async (t) => {
   quiet(t);
   const mail = [toAddress(1, "wrong@example", { notification })];

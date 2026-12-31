@@ -1,12 +1,14 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useLanguage } from "../../../components/LanguageProvider";
+import { Button } from "../../../components/ui/Button";
 import { Card, CardBody, CardHint } from "../../../components/ui/Card";
 import { Fields, Switch } from "../../../components/ui/Form";
 import { Page, PageHeader, Stack } from "../../../components/ui/Page";
 import { ErrorState, Loading } from "../../../components/ui/State";
-import type { DevicePushState } from "../../../lib/devicePush";
+import { askApp, isInApp } from "../../../lib/appShell";
+import { keepDevicePush, type DevicePushState } from "../../../lib/devicePush";
 import { failureText } from "../../../lib/failureText";
 import { notify } from "../../../lib/feedback";
 import { memberApi, useMemberData } from "../../../lib/memberApi";
@@ -15,6 +17,8 @@ import {
   notificationTopics,
   type NotificationSettings,
 } from "../../../lib/notifications";
+import { useSignedInUser } from "../../../lib/signedInUser";
+import { useInstalledApp } from "../../../lib/useInstalledApp";
 import { useDevicePushSwitch } from "../../notifications/useDevicePushSwitch";
 
 const copy = {
@@ -33,6 +37,9 @@ const copy = {
         "On an iPhone, put BlueDeck on your home screen first: tap Share in Safari, then “Add to Home Screen”.",
       unsupported: "This browser cannot receive notifications.",
     },
+    blockedInApp:
+      "This device blocks the notifications of BlueDeck. Allow them in the settings of the device.",
+    openSettings: "Open the settings",
     email: "By email",
     emailText: "For what you have not seen after a while.",
     what: "What you hear about",
@@ -61,6 +68,9 @@ const copy = {
         "iPhone’da önce BlueDeck’i ana ekranınıza ekleyin: Safari’de Paylaş’a, ardından “Ana Ekrana Ekle”ye dokunun.",
       unsupported: "Bu tarayıcı bildirim alamıyor.",
     },
+    blockedInApp:
+      "Bu cihaz BlueDeck bildirimlerini engelliyor. Cihazın ayarlarından izin verin.",
+    openSettings: "Ayarları aç",
     email: "E-posta ile",
     emailText: "Bir süre görmediğiniz bildirimler için.",
     what: "Neleri haber verelim?",
@@ -169,13 +179,34 @@ const switchable: DevicePushState[] = ["on", "off"];
 function DeviceSwitch() {
   const c = copy[useLanguage().language];
   const { state, busy, change } = useDevicePushSwitch();
+  const userId = useSignedInUser();
+  const installed = useInstalledApp();
+  const isBlocked = state === "blocked";
+
+  useEffect(() => {
+    if (!isBlocked || !userId) return;
+    // Somebody comes back from the settings of the device.
+    const look = () => {
+      if (document.visibilityState === "visible") void keepDevicePush(userId);
+    };
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, [isBlocked, userId]);
+
   return (
-    <Switch
-      label={c.device}
-      hint={c.deviceStates[state]}
-      checked={state === "on"}
-      disabled={busy || !switchable.includes(state)}
-      onChange={(on) => void change(on)}
-    />
+    <>
+      <Switch
+        label={c.device}
+        hint={isBlocked && installed ? c.blockedInApp : c.deviceStates[state]}
+        checked={state === "on"}
+        disabled={busy || !switchable.includes(state)}
+        onChange={(on) => void change(on)}
+      />
+      {isBlocked && installed && isInApp() ? (
+        <Button size="small" onClick={() => void askApp("settings")}>
+          {c.openSettings}
+        </Button>
+      ) : null}
+    </>
   );
 }
