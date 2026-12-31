@@ -122,7 +122,6 @@ export const turkishMessages: Readonly<Record<string, string>> = {
   // Yachts
   "Yacht not found.": "Yat bulunamadı.",
   "Write a short reason first.": "Önce kısa bir neden yazın.",
-  "This captain cannot invite crew.": "Bu kaptan zaten davet gönderemiyor.",
   "The document could not be saved. Please try again.":
     "Belge kaydedilemedi. Lütfen yeniden deneyin.",
   "The document could not be deleted. Please try again.":

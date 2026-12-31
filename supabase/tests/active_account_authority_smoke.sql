@@ -70,13 +70,6 @@ begin
     (unconfirmed_session_id, unconfirmed_user_id, now(), now()),
     (deleted_session_id, deleted_user_id, now(), now());
 
-  insert into public.marketplace_entitlements (
-    user_id, account_role, entitlement_source, posting_status
-  ) values
-    (active_rls_user_id, 'crew', 'self_service', 'enabled'),
-    (unconfirmed_user_id, 'crew', 'self_service', 'enabled'),
-    (deleted_user_id, 'crew', 'self_service', 'enabled');
-
   insert into public.crew_profiles (
     id, user_id, full_name, email, status
   ) values

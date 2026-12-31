@@ -10,7 +10,6 @@ declare
   captain_account_email text := 'signup-auto-captain-' || gen_random_uuid() || '@example.invalid';
   crew_profile_id uuid;
   captain_profile_id uuid;
-  directory_page jsonb;
   provisioned boolean;
 begin
   insert into auth.users (
@@ -44,7 +43,6 @@ begin
   );
 
   if (select role from public.profiles where id = account_id) <> 'crew'
-    or (select account_role from public.marketplace_entitlements where user_id = account_id) <> 'crew'
     or (select state from private.bluedeck_account_provisioning where user_id = account_id) <> 'pending'
     or not exists (
       select 1
@@ -110,7 +108,6 @@ begin
   end if;
 
   if (select role from public.profiles where id = account_id) <> 'owner'
-    or (select account_role from public.marketplace_entitlements where user_id = account_id) <> 'owner'
     or (select current_position from public.crew_profiles where user_id = account_id) <> 'Owner'
     or (select raw_app_meta_data ->> 'bluedeck_account_role' from auth.users where id = account_id) <> 'owner'
     or (select state from private.bluedeck_account_provisioning where user_id = account_id) <> 'ready'
@@ -231,28 +228,15 @@ begin
   select id into captain_profile_id
   from public.crew_profiles where user_id = captain_account_id;
 
-  if exists (
-    select 1
-    from public.crew_profiles
-    where id in (crew_profile_id, captain_profile_id)
-      and coalesce(notes, '') like '__BLUDECK_FIND_CREW__%'
-  ) then
-    raise exception 'Automatic directory eligibility unexpectedly depends on saved visibility settings.';
-  end if;
-
-  select public.bluedeck_public_crew_page(null, null, 48)
-  into directory_page;
-
-  if not exists (
-    select 1
-    from jsonb_array_elements(directory_page -> 'rows') as row_data
-    where row_data ->> 'id' = crew_profile_id::text
-  ) or not exists (
-    select 1
-    from jsonb_array_elements(directory_page -> 'rows') as row_data
-    where row_data ->> 'id' = captain_profile_id::text
-  ) then
-    raise exception 'New confirmed Crew/Captain signups were not listed automatically.';
+  -- Each of them has a kind of account, a position and a Crew ID from the start.
+  if (
+    select array_agg(profile.role || '/' || crew.current_position order by profile.role)
+    from public.profiles as profile
+    inner join public.crew_profiles as crew on crew.user_id = profile.id
+    where crew.id in (crew_profile_id, captain_profile_id)
+      and crew.public_crew_id ~ '^[A-F0-9]{8}$'
+  ) is distinct from array['captain/Captain', 'crew/Deckhand'] then
+    raise exception 'New confirmed Crew/Captain signups are not complete.';
   end if;
 end;
 $test$;

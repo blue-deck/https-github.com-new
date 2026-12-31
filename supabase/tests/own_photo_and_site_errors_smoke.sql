@@ -42,13 +42,8 @@ begin
     jsonb_build_object('bluedeck_admin', p_admin),
     jsonb_build_object('full_name', p_name) || p_more, now(), now()
   );
-  insert into public.marketplace_entitlements (
-    user_id, account_role, entitlement_source, posting_status
-  )
-  values (person_id, p_role, 'self_service', 'enabled')
-  on conflict (user_id) do update
-  set account_role = excluded.account_role;
   perform public.bluedeck_open_account(person_id);
+  update public.profiles set role = p_role where id = person_id;
   return person_id;
 end;
 $$;
@@ -175,10 +170,10 @@ declare
 begin
   delete from private.bluedeck_site_errors where true;
   perform public.bluedeck_note_site_error(
-    'browser', '/jobs/[id]', 'x is not a function', 'at Page', 'a1'
+    'browser', '/yachts/[id]', 'x is not a function', 'at Page', 'a1'
   );
   perform public.bluedeck_note_site_error(
-    'browser', '/jobs/[id]', 'x is not a function', 'at Page (2)', 'a2'
+    'browser', '/yachts/[id]', 'x is not a function', 'at Page (2)', 'a2'
   );
   perform public.bluedeck_note_site_error('server', '', repeat('y', 900), null, null);
   listed := public.bluedeck_list_site_errors(admin_account);
@@ -234,7 +229,7 @@ begin
   update private.bluedeck_site_errors
   set last_at = now() - interval '31 days'
   where true;
-  perform public.bluedeck_note_site_error('server', '/api/jobs', 'fresh', '', '');
+  perform public.bluedeck_note_site_error('server', '/api/yachts', 'fresh', '', '');
   perform pg_temp.expect(
     private.bluedeck_purge_site_errors() = 1,
     'Old faults stay, or fresh ones go'

@@ -42,13 +42,8 @@ begin
     'checklist-' || person_id || '@example.invalid', '', now(), '{}',
     jsonb_build_object('full_name', p_name), now(), now()
   );
-  insert into public.marketplace_entitlements (
-    user_id, account_role, entitlement_source, posting_status
-  )
-  values (person_id, p_role, 'self_service', 'enabled')
-  on conflict (user_id) do update
-  set account_role = excluded.account_role;
   perform public.bluedeck_open_account(person_id);
+  update public.profiles set role = p_role where id = person_id;
   return person_id;
 end;
 $$;
@@ -503,21 +498,6 @@ begin
         yacht || '/' || second_task || '/after.webp'
       ) ->> 'reason' = 'not_found',
     'the lists stay with the yacht'
-  );
-
-  -- 6. Couples and teams ----------------------------------------------------
-
-  insert into public.crew_team_relationships (
-    requester_user_id, recipient_user_id, status
-  )
-  values (elif, mert, 'pending');
-  perform pg_temp.expect(
-    (
-      select array_agg(link) = array['/portal/team']
-      from private.bluedeck_notifications
-      where user_id = mert and kind = 'team_invited'
-    ),
-    'a request leads to the page about it'
   );
 end;
 $$;

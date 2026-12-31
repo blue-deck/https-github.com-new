@@ -47,8 +47,6 @@ begin
     'public.touch_updated_at()',
     'private.bluedeck_lock_resource_quota(text,text)',
     'private.bluedeck_guard_yacht_resource_quota()',
-    'private.bluedeck_guard_job_post_resource_quota()',
-    'private.bluedeck_guard_job_application_resource_quota()',
     'private.bluedeck_guard_crew_invitation_resource_quota()',
     'private.bluedeck_storage_object_size_bytes(jsonb)',
     'private.bluedeck_storage_tenant_id(text)',
@@ -119,8 +117,6 @@ begin
   foreach function_signature in array array[
     'private.bluedeck_lock_resource_quota(text,text)',
     'private.bluedeck_guard_yacht_resource_quota()',
-    'private.bluedeck_guard_job_post_resource_quota()',
-    'private.bluedeck_guard_job_application_resource_quota()',
     'private.bluedeck_guard_crew_invitation_resource_quota()',
     'private.bluedeck_guard_storage_resource_quota()'
   ]
@@ -180,8 +176,6 @@ begin
 
   foreach expected_trigger in array array[
     'public.yachts:yachts_zz_bluedeck_resource_quota',
-    'public.job_posts:job_posts_zz_bluedeck_resource_quota',
-    'public.job_applications:job_applications_zz_bluedeck_resource_quota',
     'public.crew_invitations:crew_invitations_zz_bluedeck_resource_quota',
     'storage.objects:objects_zz_bluedeck_resource_quota'
   ]
@@ -204,21 +198,6 @@ begin
     from pg_catalog.pg_indexes
     where schemaname = 'public'
       and indexname = 'yachts_owner_id_quota_idx'
-  ) or not exists (
-    select 1
-    from pg_catalog.pg_indexes
-    where schemaname = 'public'
-      and indexname = 'job_posts_creator_created_at_quota_idx'
-  ) or not exists (
-    select 1
-    from pg_catalog.pg_indexes
-    where schemaname = 'public'
-      and indexname = 'job_posts_creator_published_quota_idx'
-  ) or not exists (
-    select 1
-    from pg_catalog.pg_indexes
-    where schemaname = 'public'
-      and indexname = 'job_applications_applicant_created_at_quota_idx'
   ) or not exists (
     select 1
     from pg_catalog.pg_indexes
@@ -284,63 +263,12 @@ from unnest(array[
   'yacht_transfer_owner',
   'yacht_multi_owner',
   'fixture_owner',
-  'job_total_creator',
-  'job_daily_creator',
-  'job_active_creator',
-  'application_job_creator',
-  'application_total_user',
-  'application_daily_user',
-  'application_job_overflow_user',
   'invitation_total_issuer',
   'invitation_pending_issuer',
   'invitation_daily_issuer',
   'storage_crew_user',
   'storage_dashboard_only_user'
 ]) as account(label);
-
-create temporary table quota_test_job_applicants (
-  sequence_number integer primary key,
-  id uuid not null unique
-) on commit drop;
-
-insert into quota_test_job_applicants (sequence_number, id)
-select value, pg_catalog.gen_random_uuid()
-from pg_catalog.generate_series(1, 500) as series(value);
-
-create temporary table quota_test_listing_numbers (
-  sequence_number integer primary key,
-  listing_number text not null unique
-) on commit drop;
-
-insert into quota_test_listing_numbers (sequence_number, listing_number)
-select
-  pg_catalog.row_number() over (order by candidate.value)::integer,
-  candidate.value::text
-from pg_catalog.generate_series(10000, 99999) as candidate(value)
-where not exists (
-  select 1
-  from public.job_posts as existing_post
-  where existing_post.listing_number = candidate.value::text
-)
-order by candidate.value
-limit 900;
-
-do $listing_capacity$
-begin
-  if (select pg_catalog.count(*) from quota_test_listing_numbers) <> 900 then
-    raise exception 'The smoke test could not reserve 900 unused listing numbers.';
-  end if;
-end;
-$listing_capacity$;
-
-create temporary table quota_test_application_jobs (
-  sequence_number integer primary key,
-  id uuid not null unique
-) on commit drop;
-
-insert into quota_test_application_jobs (sequence_number, id)
-select value, pg_catalog.gen_random_uuid()
-from pg_catalog.generate_series(1, 502) as series(value);
 
 create temporary table quota_test_storage_tenants (
   label text primary key,
@@ -392,31 +320,6 @@ select
   pg_catalog.statement_timestamp(),
   pg_catalog.statement_timestamp()
 from quota_test_accounts as account;
-
-insert into auth.users (
-  id,
-  aud,
-  role,
-  email,
-  encrypted_password,
-  email_confirmed_at,
-  raw_app_meta_data,
-  raw_user_meta_data,
-  created_at,
-  updated_at
-)
-select
-  applicant.id,
-  'authenticated',
-  'authenticated',
-  'quota-job-applicant-' || applicant.id::text || '@example.invalid',
-  '',
-  pg_catalog.statement_timestamp(),
-  '{}'::jsonb,
-  '{}'::jsonb,
-  pg_catalog.statement_timestamp(),
-  pg_catalog.statement_timestamp()
-from quota_test_job_applicants as applicant;
 
 insert into public.crew_profiles (
   id,
@@ -487,228 +390,6 @@ from (
 ) as invitation_fixture(label)
 cross join quota_test_accounts as account
 where account.label = 'fixture_owner';
-
--- 250 historical posts exercise the retained-record ceiling.
-insert into public.job_posts (
-  id,
-  created_by,
-  updated_by,
-  position,
-  department,
-  employment_type,
-  status,
-  created_at,
-  updated_at,
-  listing_number
-)
-select
-  pg_catalog.gen_random_uuid(),
-  account.id,
-  account.id,
-  'Captain',
-  'Command',
-  'permanent',
-  'draft',
-  pg_catalog.statement_timestamp() - (series.value + 30) * interval '1 day',
-  pg_catalog.statement_timestamp(),
-  listing.listing_number
-from quota_test_accounts as account
-cross join pg_catalog.generate_series(1, 250) as series(value)
-inner join quota_test_listing_numbers as listing
-  on listing.sequence_number = series.value
-where account.label = 'job_total_creator';
-
--- 20 recent posts exercise the rolling creation ceiling.
-insert into public.job_posts (
-  id,
-  created_by,
-  updated_by,
-  position,
-  department,
-  employment_type,
-  status,
-  created_at,
-  updated_at,
-  listing_number
-)
-select
-  pg_catalog.gen_random_uuid(),
-  account.id,
-  account.id,
-  'Captain',
-  'Command',
-  'permanent',
-  'draft',
-  pg_catalog.statement_timestamp() - interval '1 hour',
-  pg_catalog.statement_timestamp(),
-  listing.listing_number
-from quota_test_accounts as account
-cross join pg_catalog.generate_series(251, 270) as series(value)
-inner join quota_test_listing_numbers as listing
-  on listing.sequence_number = series.value
-where account.label = 'job_daily_creator';
-
--- Published is the durable definition of an active marketplace listing.
-insert into public.job_posts (
-  id,
-  created_by,
-  updated_by,
-  position,
-  department,
-  employment_type,
-  status,
-  published_at,
-  published_by,
-  closes_at,
-  created_at,
-  updated_at,
-  listing_number
-)
-select
-  pg_catalog.gen_random_uuid(),
-  account.id,
-  account.id,
-  'Captain',
-  'Command',
-  'permanent',
-  'published',
-  pg_catalog.statement_timestamp() - interval '2 days',
-  account.id,
-  (
-    (
-      (pg_catalog.statement_timestamp() - interval '2 days')
-      at time zone 'UTC'
-    ) + interval '1 month'
-  ) at time zone 'UTC',
-  pg_catalog.statement_timestamp() - interval '3 days',
-  pg_catalog.statement_timestamp(),
-  listing.listing_number
-from quota_test_accounts as account
-cross join pg_catalog.generate_series(271, 320) as series(value)
-inner join quota_test_listing_numbers as listing
-  on listing.sequence_number = series.value
-where account.label = 'job_active_creator';
-
-insert into public.job_posts (
-  id,
-  created_by,
-  updated_by,
-  position,
-  department,
-  employment_type,
-  status,
-  created_at,
-  updated_at,
-  listing_number
-)
-select
-  job.id,
-  account.id,
-  account.id,
-  'Deckhand',
-  'Deck',
-  'permanent',
-  'draft',
-  pg_catalog.statement_timestamp() - interval '60 days',
-  pg_catalog.statement_timestamp(),
-  listing.listing_number
-from quota_test_application_jobs as job
-cross join quota_test_accounts as account
-inner join quota_test_listing_numbers as listing
-  on listing.sequence_number = 320 + job.sequence_number
-where account.label = 'application_job_creator';
-
--- One applicant across 500 jobs.
-insert into public.job_applications (
-  job_post_id,
-  applicant_user_id,
-  applicant_role,
-  applicant_name_snapshot,
-  applicant_email_snapshot,
-  status,
-  submitted_at,
-  status_changed_at,
-  created_at,
-  updated_at,
-  updated_by
-)
-select
-  job.id,
-  account.id,
-  'crew',
-  'Quota Total Applicant',
-  'quota-total-applicant@example.invalid',
-  'submitted',
-  pg_catalog.statement_timestamp() - interval '60 days',
-  pg_catalog.statement_timestamp() - interval '60 days',
-  pg_catalog.statement_timestamp() - interval '60 days',
-  pg_catalog.statement_timestamp(),
-  account.id
-from quota_test_application_jobs as job
-cross join quota_test_accounts as account
-where account.label = 'application_total_user'
-  and job.sequence_number <= 500;
-
--- 500 distinct applicants on one job.
-insert into public.job_applications (
-  job_post_id,
-  applicant_user_id,
-  applicant_role,
-  applicant_name_snapshot,
-  applicant_email_snapshot,
-  status,
-  submitted_at,
-  status_changed_at,
-  created_at,
-  updated_at,
-  updated_by
-)
-select
-  job.id,
-  applicant.id,
-  'crew',
-  'Quota Job Applicant ' || applicant.sequence_number,
-  'quota-job-' || applicant.sequence_number || '@example.invalid',
-  'submitted',
-  pg_catalog.statement_timestamp() - interval '60 days',
-  pg_catalog.statement_timestamp() - interval '60 days',
-  pg_catalog.statement_timestamp() - interval '60 days',
-  pg_catalog.statement_timestamp(),
-  applicant.id
-from quota_test_application_jobs as job
-cross join quota_test_job_applicants as applicant
-where job.sequence_number = 501;
-
--- 20 recent applications for one applicant.
-insert into public.job_applications (
-  job_post_id,
-  applicant_user_id,
-  applicant_role,
-  applicant_name_snapshot,
-  applicant_email_snapshot,
-  status,
-  submitted_at,
-  status_changed_at,
-  created_at,
-  updated_at,
-  updated_by
-)
-select
-  job.id,
-  account.id,
-  'crew',
-  'Quota Daily Applicant',
-  'quota-daily-applicant@example.invalid',
-  'submitted',
-  pg_catalog.statement_timestamp() - interval '1 hour',
-  pg_catalog.statement_timestamp() - interval '1 hour',
-  pg_catalog.statement_timestamp() - interval '1 hour',
-  pg_catalog.statement_timestamp(),
-  account.id
-from quota_test_application_jobs as job
-cross join quota_test_accounts as account
-where account.label = 'application_daily_user'
-  and job.sequence_number <= 20;
 
 -- Invitation yacht identifiers are resolved by their fixture name below.
 insert into public.crew_invitations (
@@ -927,10 +608,6 @@ set local session_replication_role = origin;
 -- whole smoke test rolls back.
 alter table public.yachts disable trigger user;
 alter table public.yachts enable trigger yachts_zz_bluedeck_resource_quota;
-alter table public.job_posts disable trigger user;
-alter table public.job_posts enable trigger job_posts_zz_bluedeck_resource_quota;
-alter table public.job_applications disable trigger user;
-alter table public.job_applications enable trigger job_applications_zz_bluedeck_resource_quota;
 alter table public.crew_invitations disable trigger user;
 alter table public.crew_invitations enable trigger crew_invitations_zz_bluedeck_resource_quota;
 
@@ -942,14 +619,6 @@ declare
   transfer_owner uuid;
   multi_owner uuid;
   transfer_yacht uuid;
-  total_creator uuid;
-  daily_creator uuid;
-  active_creator uuid;
-  application_total_user uuid;
-  application_daily_user uuid;
-  application_job_overflow_user uuid;
-  application_job_501 uuid;
-  application_job_502 uuid;
   total_inviter uuid;
   pending_inviter uuid;
   daily_inviter uuid;
@@ -1007,151 +676,6 @@ begin
     or exists (select 1 from public.yachts where owner_id = multi_owner)
   then
     raise exception 'A single multi-row statement raced past the yacht quota.';
-  end if;
-
-  select id into total_creator from quota_test_accounts where label = 'job_total_creator';
-  select id into daily_creator from quota_test_accounts where label = 'job_daily_creator';
-  select id into active_creator from quota_test_accounts where label = 'job_active_creator';
-
-  rejected := false;
-  begin
-    insert into public.job_posts (
-      created_by, updated_by, position, department, employment_type,
-      status, created_at, updated_at, listing_number
-    ) values (
-      total_creator, total_creator, 'Captain', 'Command', 'permanent',
-      'draft', statement_timestamp() - interval '60 days', statement_timestamp(),
-      (select listing_number from quota_test_listing_numbers where sequence_number = 823)
-    );
-  exception
-    when program_limit_exceeded then
-      get stacked diagnostics captured_message = message_text;
-      rejected := captured_message = 'An account can retain at most 250 job posts.';
-  end;
-  if not rejected then
-    raise exception 'The 250-job retained-record ceiling was bypassed.';
-  end if;
-
-  rejected := false;
-  begin
-    insert into public.job_posts (
-      created_by, updated_by, position, department, employment_type,
-      status, created_at, updated_at, listing_number
-    ) values (
-      daily_creator, daily_creator, 'Captain', 'Command', 'permanent',
-      'draft', statement_timestamp(), statement_timestamp(),
-      (select listing_number from quota_test_listing_numbers where sequence_number = 824)
-    );
-  exception
-    when program_limit_exceeded then
-      get stacked diagnostics captured_message = message_text;
-      rejected := captured_message = 'An account can create at most 20 job posts in 24 hours.';
-  end;
-  if not rejected then
-    raise exception 'The rolling 20-job creation ceiling was bypassed.';
-  end if;
-
-  rejected := false;
-  begin
-    insert into public.job_posts (
-      created_by, updated_by, position, department, employment_type,
-      status, published_at, published_by, closes_at,
-      created_at, updated_at, listing_number
-    ) values (
-      active_creator, active_creator, 'Captain', 'Command', 'permanent',
-      'published', statement_timestamp() - interval '2 days', active_creator,
-      (
-        (((statement_timestamp() - interval '2 days') at time zone 'UTC')
-        + interval '1 month') at time zone 'UTC'
-      ),
-      statement_timestamp() - interval '3 days', statement_timestamp(),
-      (select listing_number from quota_test_listing_numbers where sequence_number = 825)
-    );
-  exception
-    when program_limit_exceeded then
-      get stacked diagnostics captured_message = message_text;
-      rejected := captured_message = 'An account can publish at most 50 active job posts.';
-  end;
-  if not rejected then
-    raise exception 'The 50-active-job ceiling was bypassed.';
-  end if;
-
-  select id into application_total_user
-  from quota_test_accounts where label = 'application_total_user';
-  select id into application_daily_user
-  from quota_test_accounts where label = 'application_daily_user';
-  select id into application_job_overflow_user
-  from quota_test_accounts where label = 'application_job_overflow_user';
-  select id into application_job_501
-  from quota_test_application_jobs where sequence_number = 501;
-  select id into application_job_502
-  from quota_test_application_jobs where sequence_number = 502;
-
-  rejected := false;
-  begin
-    insert into public.job_applications (
-      job_post_id, applicant_user_id, applicant_role,
-      applicant_name_snapshot, applicant_email_snapshot,
-      submitted_at, status_changed_at, created_at, updated_at, updated_by
-    ) values (
-      application_job_502, application_total_user, 'crew',
-      'Quota Total Applicant', 'quota-total-applicant@example.invalid',
-      statement_timestamp() - interval '60 days',
-      statement_timestamp() - interval '60 days',
-      statement_timestamp() - interval '60 days',
-      statement_timestamp(), application_total_user
-    );
-  exception
-    when program_limit_exceeded then
-      get stacked diagnostics captured_message = message_text;
-      rejected := captured_message = 'An account can retain at most 500 job applications.';
-  end;
-  if not rejected then
-    raise exception 'The 500-application applicant ceiling was bypassed.';
-  end if;
-
-  rejected := false;
-  begin
-    insert into public.job_applications (
-      job_post_id, applicant_user_id, applicant_role,
-      applicant_name_snapshot, applicant_email_snapshot,
-      submitted_at, status_changed_at, created_at, updated_at, updated_by
-    ) values (
-      application_job_502, application_daily_user, 'crew',
-      'Quota Daily Applicant', 'quota-daily-applicant@example.invalid',
-      statement_timestamp(), statement_timestamp(), statement_timestamp(),
-      statement_timestamp(), application_daily_user
-    );
-  exception
-    when program_limit_exceeded then
-      get stacked diagnostics captured_message = message_text;
-      rejected := captured_message = 'An account can submit at most 20 job applications in 24 hours.';
-  end;
-  if not rejected then
-    raise exception 'The rolling 20-application ceiling was bypassed.';
-  end if;
-
-  rejected := false;
-  begin
-    insert into public.job_applications (
-      job_post_id, applicant_user_id, applicant_role,
-      applicant_name_snapshot, applicant_email_snapshot,
-      submitted_at, status_changed_at, created_at, updated_at, updated_by
-    ) values (
-      application_job_501, application_job_overflow_user, 'crew',
-      'Quota Job Overflow', 'quota-job-overflow@example.invalid',
-      statement_timestamp() - interval '60 days',
-      statement_timestamp() - interval '60 days',
-      statement_timestamp() - interval '60 days',
-      statement_timestamp(), application_job_overflow_user
-    );
-  exception
-    when program_limit_exceeded then
-      get stacked diagnostics captured_message = message_text;
-      rejected := captured_message = 'A job post can retain at most 500 applications.';
-  end;
-  if not rejected then
-    raise exception 'The 500-applications-per-job ceiling was bypassed.';
   end if;
 
   select id into total_inviter
@@ -1230,8 +754,6 @@ end;
 $public_boundaries$;
 
 alter table public.yachts enable trigger user;
-alter table public.job_posts enable trigger user;
-alter table public.job_applications enable trigger user;
 alter table public.crew_invitations enable trigger user;
 
 do $storage_boundaries$

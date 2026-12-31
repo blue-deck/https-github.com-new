@@ -54,12 +54,6 @@ begin
     '', now(), '{"bluedeck_admin": false}'::jsonb,
     jsonb_build_object('full_name', p_name), now(), now()
   );
-  insert into public.marketplace_entitlements (
-    user_id, account_role, entitlement_source, posting_status
-  )
-  values (person_id, p_role, 'self_service', 'enabled')
-  on conflict (user_id) do update
-  set account_role = excluded.account_role;
   perform public.bluedeck_open_account(person_id);
   update public.profiles set role = p_role where id = person_id;
   return person_id;
@@ -81,33 +75,6 @@ language sql as $$
   insert into public.yachts (name, owner_id)
   values (p_name, p_owner)
   returning id;
-$$;
-
-create function pg_temp.post(
-  p_owner uuid,
-  p_status text default 'published',
-  p_text text default 'A role that exists only inside this transaction, to check who can reach whom.'
-)
-returns uuid
-language sql as $$
-  insert into public.job_posts (
-    created_by, updated_by, title, position, department, employment_type,
-    location, start_date, yacht_type, yacht_length, yacht_length_unit,
-    description, salary_min, salary_currency, salary_period, status,
-    candidate_type
-  )
-  values (
-    p_owner, p_owner, 'Deckhand', 'Deckhand', 'Deck', 'permanent',
-    'Antibes, France', current_date + 30, 'motor_yacht', 40, 'm',
-    p_text, 3000, 'EUR', 'month', p_status, 'any'
-  )
-  returning id;
-$$;
-
-create function pg_temp.apply(p_person uuid, p_post uuid) returns uuid
-language sql as $$
-  select id
-  from public.bluedeck_submit_job_application_v2(p_post, p_person, 'Hello', false);
 $$;
 
 create function pg_temp.invite(
@@ -147,11 +114,6 @@ language sql as $$
   ) as answer;
 $$;
 
-create function pg_temp.status_of(p_application uuid) returns text
-language sql as $$
-  select status from public.job_applications where id = p_application;
-$$;
-
 create function pg_temp.on_board(p_yacht uuid, p_person uuid) returns text
 language sql as $$
   select status from public.yacht_crew_memberships
@@ -169,8 +131,6 @@ begin
     'public.bluedeck_unblock_member(uuid,uuid)',
     'public.bluedeck_list_blocks(uuid)',
     'public.bluedeck_find_block(uuid,text,text,uuid)',
-    'public.bluedeck_member_is_out_of_reach(uuid,uuid)',
-    'public.bluedeck_people_to_hide(uuid)',
     'public.bluedeck_open_conversation(uuid,text,text,uuid)',
     'public.bluedeck_send_message(uuid,uuid,text,uuid)',
     'public.bluedeck_list_conversations(uuid,integer)',
@@ -182,11 +142,8 @@ begin
     'public.bluedeck_count_open_reports()',
     'public.bluedeck_list_reports_for_admin(uuid,text,integer)',
     'public.bluedeck_decide_report(uuid,uuid,text,text)',
-    'public.bluedeck_profile_is_hidden(uuid)',
     'public.bluedeck_account_is_suspended(text,text)',
-    'public.bluedeck_export_account(uuid)',
-    'public.bluedeck_can_apply_to_job(uuid,uuid)',
-    'public.bluedeck_public_crew_page(timestamptz,uuid,integer)'
+    'public.bluedeck_export_account(uuid)'
   ]
   loop
     perform pg_temp.expect(
@@ -204,13 +161,12 @@ begin
       and procedure.proname in (
         'bluedeck_is_objectionable', 'bluedeck_refuse_objectionable_text',
         'bluedeck_person_name', 'bluedeck_are_apart',
-        'bluedeck_is_out_of_reach', 'bluedeck_is_behind_block',
+        'bluedeck_lock_two_people',
         'bluedeck_person_behind', 'bluedeck_refuse_blocked_pair',
-        'bluedeck_guard_application_blocks',
-        'bluedeck_guard_invitation_blocks', 'bluedeck_guard_team_blocks',
+        'bluedeck_guard_invitation_blocks',
         'bluedeck_conversation_state', 'bluedeck_current_opening',
         'bluedeck_conversation_occasion',
-        'bluedeck_reported_content', 'bluedeck_mark_removed_job_post',
+        'bluedeck_reported_content',
         'bluedeck_forget_conversations_of_account',
         'bluedeck_export_account_records',
         'bluedeck_purge_conversations_and_reports',
@@ -229,8 +185,7 @@ begin
   foreach hidden in array array[
     'private.bluedeck_member_blocks', 'private.bluedeck_conversations',
     'private.bluedeck_conversation_members', 'private.bluedeck_messages',
-    'private.bluedeck_conversation_openings', 'private.bluedeck_known_employers',
-    'private.bluedeck_reports', 'private.bluedeck_hidden_profiles'
+    'private.bluedeck_conversation_openings', 'private.bluedeck_reports'
   ]
   loop
     perform pg_temp.expect(
@@ -244,7 +199,7 @@ begin
   -- A misspelt column would leave a text unchecked without a word.
   perform pg_temp.expect(
     (
-      select count(*) = 10
+      select count(*) = 8
         and bool_and(not exists (
           select 1
           from unnest(string_to_array(
@@ -316,7 +271,7 @@ begin
 end;
 $words$;
 
--- A captain who hires, two crew, another captain, a stranger, an administrator.
+-- A captain with a yacht, two crew, another captain, an administrator.
 do $people$
 declare
   captain uuid := pg_temp.keep('captain', pg_temp.account('captain', 'Kay Captain'));
@@ -332,9 +287,6 @@ begin
   set current_position = 'Deckhand', current_positions = array['Deckhand']
   where user_id in (crew, partner);
   perform pg_temp.keep('yacht', pg_temp.yacht(captain, 'M/Y Quiet'));
-  perform pg_temp.keep('post', pg_temp.post(captain));
-  perform pg_temp.keep('second_post', pg_temp.post(captain));
-  perform pg_temp.keep('third_post', pg_temp.post(captain));
 end;
 $people$;
 
@@ -344,27 +296,6 @@ declare
   crew uuid := pg_temp.kept('crew');
   own_profile uuid := pg_temp.profile_of(crew);
 begin
-  perform pg_temp.expect(
-    pg_temp.refusal(format(
-      'select pg_temp.post(%L, %L, %L)', captain, 'draft',
-      'Looking for a deckhand, no fucking beginners please, and nothing else to say.'
-    )) = 'BD010',
-    'A job post may contain anything.'
-  );
-  perform pg_temp.expect(
-    pg_temp.refusal(format(
-      'update public.job_posts set requirements = array[''STCW'', ''no whores''], updated_by = %L where id = %L',
-      captain, pg_temp.kept('post')
-    )) = 'BD010',
-    'A list in a job post is not checked.'
-  );
-  perform pg_temp.expect(
-    pg_temp.refusal(format(
-      'select public.bluedeck_submit_job_application_v2(%L, %L, %L, false)',
-      pg_temp.kept('post'), crew, 'amk'
-    )) = 'BD010',
-    'A cover note may contain anything.'
-  );
   perform pg_temp.expect(
     pg_temp.refusal(format(
       'update public.crew_profiles set bio = ''Pezevenk'' where id = %L',
@@ -409,123 +340,35 @@ declare
   partner uuid := pg_temp.kept('partner');
   stranger uuid := pg_temp.kept('stranger');
   yacht_id uuid := pg_temp.kept('yacht');
-  post uuid := pg_temp.kept('post');
-  draft uuid := pg_temp.post(captain, 'draft');
-  link_id uuid;
-  application uuid;
-  joint uuid;
   code uuid;
   place uuid;
-  person record;
+  kind text;
 begin
-  select * into person from private.bluedeck_person_behind(
-    stranger, 'crew', lower(pg_temp.crew_id_of(crew)), null
-  );
+  foreach kind in array array['account', 'crew', 'job', 'application', 'team']
+  loop
+    perform pg_temp.expect(
+      pg_temp.refusal(format(
+        'select private.bluedeck_person_behind(%L, %L, %L)', crew, kind, captain
+      )) = '22023',
+      'Something the site does not show has somebody behind it: ' || kind
+    );
+  end loop;
   perform pg_temp.expect(
-    person.person_id = crew
-      and person.known_as = jsonb_build_object(
-        'kind', 'crew', 'crewId', pg_temp.crew_id_of(crew),
-        'position', 'Deckhand'
-      ),
-    'A Crew ID leads nowhere, or tells the name.'
-  );
-  update public.crew_profiles
-  set notes = '__BLUDECK_FIND_CREW__{"availabilityStatus":"Not available"}'
-  where user_id = crew;
-  select * into person from private.bluedeck_person_behind(
-    stranger, 'crew', pg_temp.crew_id_of(crew), null
-  );
-  perform pg_temp.expect(
-    person.person_id = crew and person.known_as -> 'position' = 'null'::jsonb,
-    'Somebody who left Find Crew is described.'
-  );
-  update public.crew_profiles set notes = null where user_id = crew;
-
-  select * into person
-  from private.bluedeck_person_behind(crew, 'job', post::text, null);
-  perform pg_temp.expect(
-    person.person_id = captain
-      and person.known_from = 'job:' || post
-      and not person.known_as::text ~ 'Kay',
-    'A job post leads nowhere, or names the employer.'
-  );
-  perform pg_temp.expect(
-    not exists (
-      select 1 from private.bluedeck_person_behind(crew, 'job', draft::text, null)
-    )
-      and not exists (
-        select 1
-        from private.bluedeck_person_behind(crew, 'crew', 'NOBODY01', null)
-      )
-      and pg_temp.refusal(format(
-        'select private.bluedeck_person_behind(%L, ''account'', %L, null)',
-        crew, captain
-      )) = '22023'
-      and pg_temp.refusal(format(
-        'select private.bluedeck_person_behind(%L, ''job'', ''x'', null)', crew
-      )) = '22P02',
-    'Something invisible has somebody behind it.'
-  );
-
-  link_id := public.bluedeck_invite_team_couple(crew, pg_temp.crew_id_of(partner));
-  perform pg_temp.expect(
-    (
-      select behind.person_id = partner
-        and behind.known_as =
-          jsonb_build_object('kind', 'crew', 'crewId', pg_temp.crew_id_of(partner))
-      from private.bluedeck_person_behind(crew, 'team', link_id::text, null) as behind
-    )
-      and (
-        select behind.person_id = crew and behind.known_as ->> 'name' = 'Cleo Crew'
-        from private.bluedeck_person_behind(partner, 'team', link_id::text, null) as behind
-      )
-      and not exists (
-        select 1
-        from private.bluedeck_person_behind(stranger, 'team', link_id::text, null)
-      ),
-    'A team request names the wrong things.'
-  );
-  perform public.bluedeck_respond_team_couple(partner, link_id, 1);
-  application := (
-    select id from public.bluedeck_submit_job_application_v2(post, crew, 'We two', true)
-  );
-  joint := (
-    select id from public.job_application_team_members
-    where application_id = application and not is_primary
-  );
-  perform pg_temp.expect(
-    (
-      select behind.person_id = crew and behind.known_as ->> 'name' = 'Cleo Crew'
-      from private.bluedeck_person_behind(captain, 'application', application::text, null) as behind
-    )
-      and (
-        select behind.person_id = partner
-        from private.bluedeck_person_behind(captain, 'application', application::text, joint) as behind
-      )
-      and not exists (
-        select 1
-        from private.bluedeck_person_behind(captain, 'application', application::text, gen_random_uuid())
-      )
-      and not exists (
-        select 1
-        from private.bluedeck_person_behind(stranger, 'application', application::text, null)
-      )
-      and not exists (
-        select 1
-        from private.bluedeck_person_behind(crew, 'application', application::text, null)
-      ),
-    'An application leads to the wrong person.'
+    pg_temp.refusal(format(
+      'select private.bluedeck_person_behind(%L, ''captain'', ''x'')', crew
+    )) = '22P02',
+    'A yacht without a number has a captain.'
   );
 
   code := pg_temp.invite(captain, yacht_id, pg_temp.crew_id_of(crew));
   perform pg_temp.expect(
     (
-      select behind.person_id = captain and behind.known_as ->> 'name' = 'Kay Captain'
-      from private.bluedeck_person_behind(crew, 'invitation', code::text, null) as behind
+      select behind.person_id = captain and behind.name = 'Kay Captain'
+      from private.bluedeck_person_behind(crew, 'invitation', code::text) as behind
     )
       and not exists (
         select 1
-        from private.bluedeck_person_behind(partner, 'invitation', code::text, null)
+        from private.bluedeck_person_behind(partner, 'invitation', code::text)
       ),
     'An invitation leads to the wrong person.'
   );
@@ -546,7 +389,7 @@ begin
   perform pg_temp.expect(
     not exists (
       select 1
-      from private.bluedeck_person_behind(crew, 'invitation', code::text, null)
+      from private.bluedeck_person_behind(crew, 'invitation', code::text)
     ),
     'A declined invitation still opens a way to the captain.'
   );
@@ -555,461 +398,124 @@ begin
   perform pg_temp.expect(
     (
       select behind.person_id = captain
-      from private.bluedeck_person_behind(partner, 'captain', yacht_id::text, null) as behind
+      from private.bluedeck_person_behind(partner, 'captain', yacht_id::text) as behind
     )
       and (
-        select behind.person_id = partner
-        from private.bluedeck_person_behind(captain, 'crew_member', place::text, null) as behind
+        select behind.person_id = partner and behind.name = 'Pat Partner'
+        from private.bluedeck_person_behind(captain, 'crew_member', place::text) as behind
       )
       and not exists (
         select 1
-        from private.bluedeck_person_behind(crew, 'captain', yacht_id::text, null)
+        from private.bluedeck_person_behind(crew, 'captain', yacht_id::text)
       )
       and not exists (
         select 1
-        from private.bluedeck_person_behind(stranger, 'crew_member', place::text, null)
+        from private.bluedeck_person_behind(stranger, 'crew_member', place::text)
       ),
-    'Captain and crew of a yacht do not find each other.'
+    'A place on board leads to the wrong person.'
   );
-  perform pg_temp.keep('team_application', application);
-  perform pg_temp.keep('joint_member', joint);
-  perform pg_temp.keep('link', link_id);
 end;
 $behind$;
 
--- The employer blocks an applicant.
-do $employer_blocks$
+-- A block ends what waits between two people, for both of them.
+do $blocks$
 declare
   captain uuid := pg_temp.kept('captain');
   crew uuid := pg_temp.kept('crew');
   partner uuid := pg_temp.kept('partner');
-  stranger uuid := pg_temp.kept('stranger');
-  second_post uuid := pg_temp.kept('second_post');
-  third_post uuid := pg_temp.kept('third_post');
-  -- A yacht to which this person has not declined an invitation before.
   other_yacht uuid := pg_temp.keep('other_yacht', pg_temp.yacht(captain, 'M/Y Second'));
-  waiting uuid := pg_temp.apply(crew, second_post);
-  hired uuid := pg_temp.apply(crew, pg_temp.post(captain));
-  together uuid;
+  code uuid := pg_temp.invite(captain, other_yacht, pg_temp.crew_id_of(crew));
+  own_yacht uuid := pg_temp.yacht(captain, 'M/Y Third');
+  own_code uuid;
   answer jsonb;
   block_id uuid;
 begin
-  update public.job_applications set status = 'hired', updated_by = captain
-  where id = hired;
-  insert into public.saved_crew_profiles (user_id, crew_profile_id)
-  values (captain, pg_temp.profile_of(crew)), (stranger, pg_temp.profile_of(crew));
-  insert into public.saved_job_posts (user_id, job_post_id)
-  values (crew, third_post), (partner, third_post);
   perform pg_temp.expect(
-    public.bluedeck_can_apply_to_job(crew, third_post)
-      and public.bluedeck_open_account(captain) -> 'blocksPeople' = 'false',
+    public.bluedeck_open_account(captain) -> 'blocksPeople' = 'false'
+      and public.bluedeck_find_block(crew, 'invitation', code::text) is null,
     'The people are apart before anybody blocked.'
   );
-
-  answer := public.bluedeck_block_member(
-    captain, 'application', waiting::text, null
-  );
+  -- The invited person blocks the captain.
+  answer := public.bluedeck_block_member(crew, 'invitation', code::text);
   block_id := (answer ->> 'blockId')::uuid;
   perform pg_temp.expect(
     (answer ->> 'ok')::boolean
-      and public.bluedeck_block_member(captain, 'application', hired::text, null)
-        ->> 'blockId' = block_id::text
-      and public.bluedeck_list_blocks(captain) #>> '{0,knownAs,name}' = 'Cleo Crew'
-      and jsonb_array_length(public.bluedeck_list_blocks(captain)) = 1
-      and public.bluedeck_list_blocks(crew) = '[]'::jsonb,
-    'The list of blocked people is wrong: ' || answer::text
-  );
-  perform pg_temp.expect(
-    pg_temp.status_of(waiting) = 'rejected'
-      and pg_temp.status_of(pg_temp.kept('team_application')) = 'rejected'
-      and pg_temp.status_of(hired) = 'hired',
-    'The applications of a blocked person are not closed as they should be.'
-  );
-  perform pg_temp.expect(
-    not exists (
-      select 1 from public.saved_crew_profiles where user_id = captain
-    )
-      and exists (
-        select 1 from public.saved_crew_profiles where user_id = stranger
+      and (
+        select status = 'declined' and declined_at is not null
+        from public.crew_invitations where token = code::text
       )
-      and not exists (
-        select 1 from public.saved_job_posts where user_id = crew
-      )
-      and exists (
-        select 1 from public.saved_job_posts where user_id = partner
-      ),
-    'The saved lists are not cleaned, or too much is.'
+      and pg_temp.on_board(other_yacht, crew) is null
+      and public.bluedeck_list_blocks(crew) #>> '{0,knownAs,name}' = 'Kay Captain'
+      and jsonb_array_length(public.bluedeck_list_blocks(crew)) = 1
+      and public.bluedeck_list_blocks(captain) = '[]'::jsonb,
+    'An invitation survives a block.'
   );
   perform pg_temp.expect(
-    not public.bluedeck_can_apply_to_job(crew, third_post)
-      and public.bluedeck_can_apply_to_job(partner, third_post)
-      and pg_temp.refusal(format('select pg_temp.apply(%L, %L)', crew, third_post))
-        = '42501'
-      and pg_temp.refusal(format(
-        'select pg_temp.invite(%L, %L, %L)',
-        captain, other_yacht, pg_temp.crew_id_of(crew)
-      )) = 'BD002'
+    -- The captain hears that it does not work, and nothing about the block.
+    pg_temp.refusal(format(
+      'select pg_temp.invite(%L, %L, %L)',
+      captain, own_yacht, pg_temp.crew_id_of(crew)
+    )) = '22023'
       and pg_temp.refusal(format(
         'select pg_temp.invite(%L, %L, '''', %L)',
-        captain, other_yacht, pg_temp.address(crew)
-      )) = 'BD002'
-      and pg_temp.refusal(format(
-        'select public.bluedeck_invite_team_couple(%L, %L)',
-        captain, pg_temp.crew_id_of(crew)
-      )) = 'BD002'
-      and pg_temp.refusal(format(
-        'select public.bluedeck_invite_team_couple(%L, %L)',
-        crew, pg_temp.crew_id_of(captain)
-      )) = '22023',
+        captain, own_yacht, pg_temp.address(crew)
+      )) = '22023'
+      and public.bluedeck_open_account(crew) -> 'blocksPeople' = 'true'
+      and public.bluedeck_open_account(captain) -> 'blocksPeople' = 'false',
     'Two people still reach each other across a block.'
   );
   perform pg_temp.expect(
-    public.bluedeck_people_to_hide(captain) = jsonb_build_object(
-        'crew', jsonb_build_array(crew),
-        'employers', jsonb_build_array(crew),
-        'exceptJobs', '[]'::jsonb
-      )
-      and public.bluedeck_people_to_hide(crew) = jsonb_build_object(
-        'crew', jsonb_build_array(captain),
-        'employers', jsonb_build_array(captain),
-        'exceptJobs', '[]'::jsonb
-      )
-      and public.bluedeck_people_to_hide(stranger) =
-        '{"crew": [], "employers": [], "exceptJobs": []}'
-      and public.bluedeck_open_account(captain) -> 'blocksPeople' = 'true'
-      -- Whoever was blocked does not find out.
-      and public.bluedeck_open_account(crew) -> 'blocksPeople' = 'false'
-      and public.bluedeck_member_is_out_of_reach(crew, captain)
-      and public.bluedeck_member_is_out_of_reach(captain, crew)
-      and not public.bluedeck_member_is_out_of_reach(captain, stranger),
-    'The lists do not hide the two from each other.'
-  );
-  perform pg_temp.expect(
-    public.bluedeck_find_block(captain, 'crew', pg_temp.crew_id_of(crew), null)
-        = block_id
-      and public.bluedeck_find_block(crew, 'job', third_post::text, null) is null,
-    'A block is shown to the wrong person.'
-  );
-  perform pg_temp.expect(
-    not public.bluedeck_unblock_member(crew, block_id)
-      and public.bluedeck_unblock_member(captain, block_id)
-      and not public.bluedeck_unblock_member(captain, block_id),
+    not public.bluedeck_unblock_member(captain, block_id)
+      and public.bluedeck_unblock_member(crew, block_id)
+      and not public.bluedeck_unblock_member(crew, block_id)
+      and public.bluedeck_open_account(crew) -> 'blocksPeople' = 'false',
     'A block is ended by the wrong person, or more than once.'
   );
-  perform pg_temp.expect(
-    public.bluedeck_can_apply_to_job(crew, third_post)
-      and public.bluedeck_people_to_hide(crew) -> 'employers' = '[]'
-      and public.bluedeck_open_account(captain) -> 'blocksPeople' = 'false',
-    'A block does not end.'
-  );
-  -- Two people applied together: blocking one of them answers both.
-  together := (
-    select id
-    from public.bluedeck_submit_job_application_v2(
-      pg_temp.post(captain), crew, 'We two', true
-    )
-  );
-  perform public.bluedeck_block_member(
-    captain, 'crew', pg_temp.crew_id_of(partner), null
-  );
-  perform pg_temp.expect(
-    pg_temp.status_of(together) = 'rejected',
-    'A joint application survives a block of the second person.'
-  );
-  delete from private.bluedeck_member_blocks where blocker_user_id = captain;
-  perform pg_temp.expect(
-    public.bluedeck_block_member(
-      captain, 'crew', pg_temp.crew_id_of(captain), null
-    ) ->> 'reason' = 'yourself'
-      and public.bluedeck_block_member(captain, 'crew', 'NOBODY01', null)
-        ->> 'reason' = 'not_found',
-    'Somebody can block nobody or themselves.'
-  );
-end;
-$employer_blocks$;
 
--- An applicant blocks the unnamed employer behind a job post. Nothing the
--- applicant can see may tell that it is a captain known from elsewhere.
-do $applicant_blocks$
-declare
-  captain uuid := pg_temp.kept('captain');
-  crew uuid := pg_temp.kept('crew');
-  stranger uuid := pg_temp.kept('stranger');
-  third_post uuid := pg_temp.kept('third_post');
-  other_yacht uuid := pg_temp.kept('other_yacht');
-  -- The employer turned the first down, hired for the second and is going to
-  -- write about the third.
-  decided uuid := pg_temp.apply(crew, pg_temp.post(captain));
-  hired uuid := pg_temp.apply(crew, pg_temp.post(captain));
-  known_post uuid := pg_temp.keep('known_post', pg_temp.post(captain));
-  known uuid := pg_temp.keep('known_application', pg_temp.apply(crew, known_post));
-  own uuid := pg_temp.apply(crew, third_post);
-  code uuid := pg_temp.invite(captain, other_yacht, pg_temp.crew_id_of(crew));
-  link_id uuid := public.bluedeck_invite_team_couple(
-    captain, pg_temp.crew_id_of(crew)
-  );
-  chat uuid;
-  answer jsonb;
-begin
-  update public.job_applications set status = 'rejected', updated_by = captain
-  where id = decided;
-  update public.job_applications set status = 'hired', updated_by = captain
-  where id = hired;
-  insert into public.saved_crew_profiles (user_id, crew_profile_id)
-  values (crew, pg_temp.profile_of(captain)), (captain, pg_temp.profile_of(crew));
-  insert into public.saved_job_posts (user_id, job_post_id)
-  values (crew, third_post), (crew, known_post);
-  chat := (public.bluedeck_open_conversation(
-    crew, 'invitation', code::text, null
-  ) ->> 'conversationId')::uuid;
-  perform pg_temp.expect(
-    pg_temp.on_board(other_yacht, crew) = 'invited'
-      and pg_temp.say(crew, chat, 'Where is the yacht?') = 'sent'
-      and pg_temp.say(captain, chat, 'In Antibes.') = 'sent',
-    'An invited person cannot ask the captain.'
-  );
-  -- Opening the conversation from an application tells nothing. Writing does.
-  perform public.bluedeck_open_conversation(
-    captain, 'application', known::text, null
-  );
-  perform pg_temp.expect(
-    public.bluedeck_read_conversation(crew, chat) #>> '{about,kind}' = 'yacht'
-      and public.bluedeck_read_conversation(captain, chat)
-        #>> '{about,applicationId}' = known::text
-      and (
-        select known_from = 'job:' || known_post
-        from private.bluedeck_person_behind(crew, 'job', known_post::text, null)
-      )
-      and pg_temp.say(captain, chat, 'You applied to me as well.') = 'sent',
-    'An employer is named before writing about the job post.'
-  );
-  perform pg_temp.expect(
-    public.bluedeck_read_conversation(crew, chat) #>> '{about,kind}' = 'job'
-      and (
-        select known_from = 'person' and known_as ->> 'name' = 'Kay Captain'
-        from private.bluedeck_person_behind(crew, 'job', known_post::text, null)
-      )
-      and not exists (
-        select 1 from private.bluedeck_known_employers
-        where job_post_id <> known_post or user_id <> crew
-      ),
-    'An employer who wrote about a job post is still unnamed.'
-  );
-
-  answer := public.bluedeck_block_member(crew, 'job', third_post::text, null);
-  perform pg_temp.expect(
-    (answer ->> 'ok')::boolean
-      and pg_temp.status_of(own) = 'withdrawn'
-      and pg_temp.status_of(decided) = 'withdrawn'
-      and pg_temp.status_of(hired) = 'hired'
-      and not exists (
-        select 1 from private.bluedeck_job_application_member_reservations
-        where application_id = own
-      )
-      and not exists (
-        select 1 from public.saved_job_posts
-        where user_id = crew and job_post_id <> known_post
-      )
-      and not exists (
-        select 1 from public.saved_crew_profiles where user_id = captain
-      )
-      and not public.bluedeck_can_apply_to_job(crew, third_post)
-      and not public.bluedeck_can_apply_to_job(crew, pg_temp.kept('post')),
-    'Blocking an employer leaves something open.'
-  );
-  -- What the captain wrote about must not change: it would tell that the
-  -- captain is also the unnamed employer.
-  perform pg_temp.expect(
-    pg_temp.status_of(known) = 'submitted'
-      and exists (
-        select 1 from public.saved_job_posts
-        where user_id = crew and job_post_id = known_post
-      )
-      and public.bluedeck_can_apply_to_job(crew, known_post)
-      and public.bluedeck_find_block(crew, 'job', known_post::text, null) is null,
-    'A job post that is known to be the captain''s gives the block away.'
-  );
-  perform pg_temp.expect(
-    not public.bluedeck_list_blocks(crew)::text ~ 'Kay'
-      and (select status = 'pending' from public.crew_invitations where token = code::text)
-      and exists (select 1 from public.crew_team_relationships where id = link_id)
-      and exists (select 1 from public.saved_crew_profiles where user_id = crew)
-      and pg_temp.say(crew, chat, 'Thank you.') = 'sent'
-      and pg_temp.say(captain, chat, 'You are welcome.') = 'sent'
-      and public.bluedeck_people_to_hide(crew) = jsonb_build_object(
-        'crew', '[]'::jsonb,
-        'employers', jsonb_build_array(captain),
-        'exceptJobs', jsonb_build_array(known_post)
-      )
-      and not public.bluedeck_member_is_out_of_reach(crew, captain)
-      and public.bluedeck_find_block(crew, 'crew', pg_temp.crew_id_of(captain), null)
-        is null
-      and public.bluedeck_find_block(crew, 'job', third_post::text, null)::text
-        = answer ->> 'blockId',
-    'The block gives the employer away.'
-  );
-  -- The employer does not get through any more, and does not hear why.
-  perform public.bluedeck_decline_crew_invitation(code::text, crew);
-  delete from public.crew_team_relationships where id = link_id;
-  perform pg_temp.expect(
-    public.bluedeck_people_to_hide(captain) -> 'crew' = jsonb_build_array(crew)
-      and public.bluedeck_member_is_out_of_reach(captain, crew)
-      and pg_temp.refusal(format(
-        'select pg_temp.invite(%L, %L, %L)',
-        captain, pg_temp.yacht(captain, 'M/Y Third'), pg_temp.crew_id_of(crew)
-      )) = '22023'
-      and pg_temp.refusal(format(
-        'select public.bluedeck_invite_team_couple(%L, %L)',
-        captain, pg_temp.crew_id_of(crew)
-      )) = '22023',
-    'A blocked employer still gets through.'
-  );
-  -- An invitation by another captain is nobody else's business.
-  perform pg_temp.invite(
-    stranger, pg_temp.yacht(stranger, 'M/Y Fourth'), pg_temp.crew_id_of(crew)
-  );
-  -- What was begun goes on, or it would tell who was blocked. A new one is
-  -- refused, also from an application that the block left as it was.
-  perform pg_temp.expect(
-    public.bluedeck_open_conversation(
-      captain, 'application', decided::text, null
-    ) ->> 'reason' = 'not_found'
-      and public.bluedeck_open_conversation(
-        captain, 'application', hired::text, null
-      ) ->> 'conversationId' = chat::text,
-    'A conversation ends with a block behind a job post.'
-  );
-  perform public.bluedeck_clear_conversation(crew, chat);
-  perform public.bluedeck_clear_conversation(captain, chat);
-  perform pg_temp.expect(
-    public.bluedeck_open_conversation(
-      captain, 'application', hired::text, null
-    ) = '{"ok": false, "reason": "unavailable"}',
-    'A blocked employer begins a new conversation.'
-  );
-
-  -- From the known post it is a block by name, and that ends everything.
-  perform pg_temp.expect(
-    public.bluedeck_block_member(crew, 'job', known_post::text, null)
-      ->> 'blockId' <> answer ->> 'blockId',
-    'A block of a known employer is not one by name.'
-  );
-  perform pg_temp.expect(
-    pg_temp.status_of(known) = 'withdrawn'
-      and public.bluedeck_list_blocks(crew)::text ~ 'Kay Captain'
-      and not public.bluedeck_can_apply_to_job(crew, known_post)
-      and public.bluedeck_people_to_hide(crew) -> 'exceptJobs' = '[]'
-      and public.bluedeck_member_is_out_of_reach(crew, captain),
-    'A block by name leaves something open.'
-  );
-  delete from private.bluedeck_member_blocks where blocker_user_id = crew;
-end;
-$applicant_blocks$;
-
--- Whoever joined somebody else's application takes both out of it.
-do $partner_blocks$
-declare
-  captain uuid := pg_temp.kept('captain');
-  crew uuid := pg_temp.kept('crew');
-  partner uuid := pg_temp.kept('partner');
-  post uuid := pg_temp.post(captain);
-  together uuid := (
-    select id
-    from public.bluedeck_submit_job_application_v2(post, crew, 'We two', true)
-  );
-begin
-  perform public.bluedeck_block_member(partner, 'job', post::text, null);
-  perform pg_temp.expect(
-    (
-      select status = 'withdrawn' and updated_by = crew
-      from public.job_applications where id = together
-    )
-      and not exists (
-        select 1 from private.bluedeck_job_application_member_reservations
-        where application_id = together
-      )
-      and public.bluedeck_can_apply_to_job(crew, post)
-      and not public.bluedeck_can_apply_to_job(partner, post),
-    'A blocked employer still has the application of two people.'
-  );
-  -- The lock comes with a second look, right where the person is entered.
-  perform pg_temp.expect(
-    (
-      select count(*) = 1
-      from pg_trigger
-      where tgrelid = 'public.job_application_team_members'::regclass
-        and tgfoid = 'private.bluedeck_guard_application_blocks()'::regprocedure
-        and tgenabled = 'O'
-    ),
-    'Nobody looks again when an application is stored.'
-  );
-  delete from private.bluedeck_member_blocks where blocker_user_id = partner;
-end;
-$partner_blocks$;
-
--- By name everything ends: here the invited person blocks the captain.
-do $named_block$
-declare
-  captain uuid := pg_temp.kept('captain');
-  crew uuid := pg_temp.kept('crew');
-  other_yacht uuid := pg_temp.yacht(captain, 'M/Y Fifth');
-  code uuid := pg_temp.invite(captain, other_yacht, pg_temp.crew_id_of(crew));
-  own_yacht uuid := pg_temp.yacht(captain, 'M/Y Sixth');
-  own_code uuid;
-  answer jsonb;
-begin
-  answer := public.bluedeck_block_member(crew, 'invitation', code::text, null);
-  perform pg_temp.expect(
-    (
-      select status = 'declined' and declined_at is not null
-      from public.crew_invitations where token = code::text
-    )
-      and pg_temp.on_board(other_yacht, crew) is null
-      and public.bluedeck_list_blocks(crew) #>> '{0,knownAs,name}' = 'Kay Captain',
-    'An invitation survives a block.'
-  );
-  perform public.bluedeck_unblock_member(crew, (answer ->> 'blockId')::uuid);
-
-  own_code := pg_temp.invite(captain, own_yacht, pg_temp.crew_id_of(crew));
+  -- The captain blocks somebody who is on board and invited to another yacht.
+  own_code := pg_temp.invite(captain, own_yacht, pg_temp.crew_id_of(partner));
   answer := public.bluedeck_block_member(
-    captain, 'crew', pg_temp.crew_id_of(crew), null
+    captain, 'crew_member', pg_temp.kept('partner_place')::text, null
   );
+  block_id := (answer ->> 'blockId')::uuid;
   perform pg_temp.expect(
     (
       select status = 'revoked' and revoked_by = captain
       from public.crew_invitations where token = own_code::text
     )
-      and pg_temp.on_board(own_yacht, crew) is null,
-    'An own invitation survives a block.'
-  );
-  perform public.bluedeck_unblock_member(captain, (answer ->> 'blockId')::uuid);
-end;
-$named_block$;
-
-do $team_block$
-declare
-  crew uuid := pg_temp.kept('crew');
-  partner uuid := pg_temp.kept('partner');
-  answer jsonb;
-begin
-  answer := public.bluedeck_block_member(
-    crew, 'team', pg_temp.kept('link')::text, null
+      and pg_temp.on_board(own_yacht, partner) is null
+      and pg_temp.on_board(pg_temp.kept('yacht'), partner) = 'active',
+    'An own invitation survives a block, or a place on board does not.'
   );
   perform pg_temp.expect(
-    (answer ->> 'ok')::boolean
-      and not exists (
-        select 1 from public.crew_team_relationships
-        where id = pg_temp.kept('link')
-      )
-      and pg_temp.refusal(format(
-        'select public.bluedeck_invite_team_couple(%L, %L)',
-        partner, pg_temp.crew_id_of(crew)
-      )) = '22023',
-    'A team survives a block.'
+    pg_temp.refusal(format(
+      'select pg_temp.invite(%L, %L, %L)',
+      captain, own_yacht, pg_temp.crew_id_of(partner)
+    )) = 'BD002'
+      and public.bluedeck_block_member(
+        captain, 'crew_member', pg_temp.kept('partner_place')::text
+      ) ->> 'blockId' = block_id::text
+      and jsonb_array_length(public.bluedeck_list_blocks(captain)) = 1
+      and public.bluedeck_find_block(
+        captain, 'crew_member', pg_temp.kept('partner_place')::text
+      ) = block_id
+      and public.bluedeck_find_block(
+        partner, 'captain', pg_temp.kept('yacht')::text
+      ) is null,
+    'Whoever blocks is not told so, or somebody else is.'
   );
-  perform public.bluedeck_unblock_member(crew, (answer ->> 'blockId')::uuid);
+  perform public.bluedeck_unblock_member(captain, block_id);
+  perform pg_temp.expect(
+    public.bluedeck_block_member(
+      captain, 'captain', pg_temp.kept('yacht')::text
+    ) ->> 'ok' = 'false'
+      and public.bluedeck_block_member(
+        captain, 'crew_member', gen_random_uuid()::text
+      ) ->> 'reason' = 'not_found',
+    'Somebody can block nobody or themselves.'
+  );
 end;
-$team_block$;
+$blocks$;
 
 do $messages$
 declare
@@ -1017,8 +523,9 @@ declare
   crew uuid := pg_temp.kept('crew');
   partner uuid := pg_temp.kept('partner');
   stranger uuid := pg_temp.kept('stranger');
-  post uuid := pg_temp.post(captain);
-  application uuid := pg_temp.apply(crew, post);
+  yacht_id uuid := pg_temp.yacht(captain, 'M/Y Fourth');
+  place text := pg_temp.board(yacht_id, crew)::text;
+  code uuid;
   answer jsonb;
   chat uuid;
   first_id bigint;
@@ -1026,35 +533,34 @@ declare
 begin
   perform pg_temp.expect(
     pg_temp.refusal(format(
-      'select public.bluedeck_open_conversation(%L, ''crew'', %L, null)',
+      'select public.bluedeck_open_conversation(%L, ''crew'', %L)',
       captain, pg_temp.crew_id_of(crew)
     )) = '22023'
       and pg_temp.refusal(format(
-        'select public.bluedeck_open_conversation(%L, ''job'', %L, null)', crew, post
+        'select public.bluedeck_open_conversation(%L, ''conversation'', %L)',
+        crew, yacht_id
       )) = '22023'
       and pg_temp.refusal(format(
-        'select public.bluedeck_open_conversation(%L, null, %L, null)', crew, post
+        'select public.bluedeck_open_conversation(%L, null, %L)', crew, yacht_id
       )) = '22023'
       and public.bluedeck_open_conversation(
-        stranger, 'application', application::text, null
+        stranger, 'crew_member', place
       ) ->> 'reason' = 'not_found',
     'Somebody can write out of the blue.'
   );
 
-  answer := public.bluedeck_open_conversation(
-    captain, 'application', application::text, null
-  );
+  answer := public.bluedeck_open_conversation(captain, 'crew_member', place);
   chat := (answer ->> 'conversationId')::uuid;
   perform pg_temp.expect(
     public.bluedeck_open_conversation(
-      captain, 'application', application::text, null
+      captain, 'crew_member', place, null
     ) ->> 'conversationId' = chat::text
       and public.bluedeck_list_conversations(captain) = '[]'::jsonb
       and public.bluedeck_read_conversation(captain, chat) ->> 'name' = 'Cleo Crew'
       and public.bluedeck_read_conversation(captain, chat) -> 'messages' = '[]'::jsonb
       and public.bluedeck_read_conversation(captain, chat) ->> 'state' = 'open'
-      and public.bluedeck_read_conversation(captain, chat) #>> '{about,applicationId}'
-        = application::text
+      and public.bluedeck_read_conversation(captain, chat) #>> '{about,name}'
+        = 'M/Y Fourth'
       and public.bluedeck_list_conversations(crew) = '[]'::jsonb,
     'An empty conversation is not what it should be.'
   );
@@ -1086,8 +592,8 @@ begin
       and answer #>> '{0,name}' = 'Kay Captain'
       and answer #> '{0,unread}' = '1'
       and answer #> '{0,mine}' = 'false'
-      and answer #>> '{0,about,kind}' = 'job'
-      and answer #> '{0,about,applicationId}' = 'null'
+      and answer #>> '{0,about,kind}' = 'yacht'
+      and answer #> '{0,about,own}' = 'false'
       and public.bluedeck_count_unread_conversations(crew) = 1
       and public.bluedeck_count_unread_conversations(captain) = 0
       and public.bluedeck_list_conversations(captain) #> '{0,unread}' = '0',
@@ -1152,23 +658,26 @@ begin
 
   -- An opening from somewhere else counts until somebody writes.
   perform public.bluedeck_open_conversation(
-    captain, 'application', pg_temp.keep(
-      'other_application', pg_temp.apply(crew, pg_temp.post(captain))
-    )::text, null
+    captain, 'crew_member',
+    pg_temp.board(pg_temp.yacht(captain, 'M/Y Fifth'), crew)::text
   );
   perform pg_temp.expect(
-    public.bluedeck_read_conversation(captain, chat) #>> '{about,applicationId}'
-        = pg_temp.kept('other_application')::text
-      and pg_temp.say(crew, chat, 'One question about the first job.') = 'sent',
+    public.bluedeck_read_conversation(captain, chat) #>> '{about,name}'
+        = 'M/Y Fifth'
+      and public.bluedeck_read_conversation(crew, chat) #>> '{about,name}'
+        = 'M/Y Fourth'
+      and pg_temp.say(crew, chat, 'One more thing about the first yacht.')
+        = 'sent',
     'A conversation does not show what it was opened from.'
   );
   perform pg_temp.expect(
-    public.bluedeck_read_conversation(captain, chat) #>> '{about,applicationId}'
-      = application::text,
+    public.bluedeck_read_conversation(captain, chat) #>> '{about,name}'
+      = 'M/Y Fourth',
     'The heading changes although the other person wrote in between.'
   );
   delete from private.bluedeck_messages
-  where conversation_id = chat and body = 'One question about the first job.';
+  where conversation_id = chat
+    and body = 'One more thing about the first yacht.';
 
   -- Deleting a conversation is one person's own affair until both did.
   perform pg_temp.expect(
@@ -1200,9 +709,18 @@ begin
   );
 
   -- At most 20 messages a minute.
+  -- Somebody who is invited to another yacht asks the captain in the same place.
+  code := pg_temp.invite(
+    captain, pg_temp.yacht(captain, 'M/Y Sixth'), pg_temp.crew_id_of(crew)
+  );
   chat := (public.bluedeck_open_conversation(
-    captain, 'application', application::text, null
+    crew, 'invitation', code::text
   ) ->> 'conversationId')::uuid;
+  perform pg_temp.expect(
+    public.bluedeck_open_conversation(captain, 'crew_member', place)
+      ->> 'conversationId' = chat::text,
+    'An invited person and the captain do not meet in one conversation.'
+  );
   update private.bluedeck_messages set created_at = now() - interval '5 minutes'
   where sender_user_id = captain;
   for turn in 1..20 loop
@@ -1218,7 +736,7 @@ begin
   update private.bluedeck_messages set created_at = now() - interval '5 minutes'
   where conversation_id = chat;
   perform pg_temp.keep('chat', chat);
-  perform pg_temp.keep('application', application);
+  perform set_config('safety.code', code::text, true);
 end;
 $messages$;
 
@@ -1271,7 +789,10 @@ declare
 begin
   answer := public.bluedeck_block_member(crew, 'conversation', chat::text, null);
   perform pg_temp.expect(
-    pg_temp.status_of(pg_temp.kept('application')) = 'withdrawn'
+    (
+      select status = 'declined' from public.crew_invitations
+      where token = pg_temp.kept('code')::text
+    )
       and pg_temp.say(crew, chat, 'Hi') = 'blocked'
       and pg_temp.say(captain, chat, 'Hi') = 'unavailable'
       and public.bluedeck_read_conversation(crew, chat) ->> 'state' = 'blocked'
@@ -1309,47 +830,49 @@ declare
   stranger uuid := pg_temp.kept('stranger');
   admin uuid := pg_temp.kept('admin');
   chat uuid := pg_temp.kept('chat');
-  third_post uuid := pg_temp.kept('third_post');
+  place text := pg_temp.kept('partner_place')::text;
+  yacht text := pg_temp.kept('yacht')::text;
   listed jsonb;
   report jsonb;
   opened integer := public.bluedeck_count_open_reports();
 begin
+  -- Another season on the same yacht.
+  update public.yacht_crew_memberships set status = 'active'
+  where id = place::uuid;
   perform pg_temp.expect(
     public.bluedeck_report_member(
-      crew, 'job', third_post::text, null, 'fraud', '  Asks for money  '
+      partner, 'captain', yacht, null, 'fraud', '  Asks for money  '
     ) = '{"ok": true}'
       and public.bluedeck_report_member(
-        crew, 'job', third_post::text, null, 'spam', 'Again'
+        partner, 'captain', yacht, null, 'spam', 'Again'
       ) = '{"ok": true}'
       -- The answer was lost, so the same is sent once more.
       and public.bluedeck_report_member(
-        crew, 'job', third_post::text, null, 'spam', ' Again '
-      ) = '{"ok": true}'
-      and public.bluedeck_report_member(
-        partner, 'job', third_post::text, null, 'fraud', ''
+        partner, 'captain', yacht, null, 'spam', ' Again '
       ) = '{"ok": true}'
       and public.bluedeck_report_member(
         crew, 'conversation', chat::text, null, 'harassment', ''
       ) = '{"ok": true}'
       and public.bluedeck_report_member(
-        captain, 'crew', pg_temp.crew_id_of(crew), null, 'false_information', ''
+        captain, 'crew_member', place, null, 'false_information', ''
       ) = '{"ok": true}',
     'A report is refused.'
   );
   perform pg_temp.expect(
-    public.bluedeck_count_open_reports() = opened + 5,
+    public.bluedeck_count_open_reports() = opened + 4,
     'A report is lost, replaced or counted twice.'
   );
   perform pg_temp.expect(
     public.bluedeck_report_member(
       stranger, 'conversation', chat::text, null, 'spam', ''
     ) ->> 'reason' = 'not_found'
-      and public.bluedeck_report_member(
-        crew, 'crew', pg_temp.crew_id_of(crew), null, 'spam', ''
-      ) ->> 'reason' = 'yourself'
       and pg_temp.refusal(format(
-        'select public.bluedeck_report_member(%L, ''job'', %L, null, ''boring'', '''')',
-        crew, third_post
+        'select public.bluedeck_report_member(%L, ''job'', %L, null, ''spam'', '''')',
+        partner, yacht
+      )) = '22023'
+      and pg_temp.refusal(format(
+        'select public.bluedeck_report_member(%L, ''captain'', %L, null, ''boring'', '''')',
+        partner, yacht
       )) = '23514',
     'A report may be about anything.'
   );
@@ -1366,19 +889,18 @@ begin
 
   listed := public.bluedeck_list_reports_for_admin(admin, 'open', 200);
   select entry into report from jsonb_array_elements(listed) as entry
-  where entry ->> 'kind' = 'job' and entry ->> 'reporter' = 'Cleo Crew'
+  where entry ->> 'kind' = 'captain' and entry ->> 'reporter' = 'Pat Partner'
     and entry ->> 'reason' = 'fraud';
   perform pg_temp.expect(
     report ->> 'note' = 'Asks for money'
-      and report #>> '{content,title}' = 'Deckhand'
-      and regexp_count(report #>> '{content,text}', 'who can reach whom') = 1
       and report #>> '{person,name}' = 'Kay Captain'
       and report #>> '{person,email}' = pg_temp.address(captain)
-      and report #> '{person,reports}' = '4'
+      and report #>> '{person,role}' = 'captain'
+      and report #> '{person,reports}' = '3'
       and report #> '{person,suspended}' = 'false',
     'A report does not say what happened: ' || report::text
   );
-  perform set_config('safety.job_report', report ->> 'id', true);
+  perform set_config('safety.captain_report', report ->> 'id', true);
   select entry into report from jsonb_array_elements(listed) as entry
   where entry ->> 'kind' = 'conversation';
   perform pg_temp.expect(
@@ -1389,9 +911,6 @@ begin
     'A reported conversation is not kept: ' || report::text
   );
   perform set_config('safety.chat_report', report ->> 'id', true);
-  select entry into report from jsonb_array_elements(listed) as entry
-  where entry ->> 'kind' = 'crew';
-  perform set_config('safety.crew_report', report ->> 'id', true);
 end;
 $reports$;
 
@@ -1407,83 +926,43 @@ language sql as $$
   ) as answer;
 $$;
 
--- A job post is taken down, for everybody who reported it.
-do $job_decision$
+-- Nothing happened: this answers only what was asked, and only once.
+do $no_problem$
 declare
-  captain uuid := pg_temp.kept('captain');
-  third_post uuid := pg_temp.kept('third_post');
-  second_post uuid := pg_temp.kept('second_post');
-  report_id uuid := pg_temp.kept('job_report');
+  report_id uuid := pg_temp.kept('captain_report');
 begin
   perform pg_temp.expect(
-    pg_temp.decide(report_id, 'content_removed', 'Asks for money') = 'done',
-    'A job post cannot be taken down.'
+    pg_temp.decide(report_id, 'no_problem', 'Looked at it') = 'done'
+      and pg_temp.decide(report_id, 'no_problem') = 'already_decided'
+      and pg_temp.decide(report_id, 'lift') = 'not_possible',
+    'A report cannot be closed, or more than once.'
   );
   perform pg_temp.expect(
     (
-      select status = 'closed' and closure_reason = 'removed'
-      from public.job_posts where id = third_post
-    )
-      and (
-        select actor_user_id is null and action = 'closed'
-        from public.job_post_events where job_post_id = third_post
-        order by version desc limit 1
+        select status = 'closed' and outcome = 'no_problem'
+          and decided_by = pg_temp.kept('admin')
+          and decision_note = 'Looked at it'
+        from private.bluedeck_reports where id = report_id
       )
       and (
         select count(*) = 3 from private.bluedeck_reports
-        where subject_id = third_post and status = 'closed'
-          and outcome = 'content_removed'
-          and decided_by = pg_temp.kept('admin')
-          and decision_note = 'Asks for money'
+        where status = 'open' and reporter_user_id in (
+          pg_temp.kept('crew'), pg_temp.kept('partner'), pg_temp.kept('captain')
+        )
       ),
-    'A job post is not taken down as it should be.'
+    'A decision about one report closes others with it.'
   );
+  -- Taking down belonged to the job board.
   perform pg_temp.expect(
-    pg_temp.decide(report_id, 'no_problem') = 'already_decided'
-      and pg_temp.decide(report_id, 'lift') = 'not_possible',
-    'A decision can be made twice.'
-  );
-  -- An ordinary closing is still an ordinary closing.
-  update public.job_posts
-  set status = 'closed', closure_reason = 'filled', updated_by = captain
-  where id = second_post;
-  perform pg_temp.expect(
-    (select closure_reason = 'filled' from public.job_posts where id = second_post),
-    'Every closed post counts as taken down.'
+    pg_temp.refusal(format(
+      'select pg_temp.decide(%L, ''content_removed'')', pg_temp.kept('chat_report')
+    )) = '22023',
+    'Something can still be taken down.'
   );
 end;
-$job_decision$;
+$no_problem$;
 
--- A profile leaves Find Crew and comes back.
-do $profile_decision$
-declare
-  crew uuid := pg_temp.kept('crew');
-  report_id uuid := pg_temp.kept('crew_report');
-  own_profile text := pg_temp.profile_of(crew)::text;
-begin
-  perform pg_temp.expect(
-    public.bluedeck_public_crew_page()::text ~ own_profile
-      and pg_temp.decide(report_id, 'content_removed') = 'done',
-    'A profile cannot be hidden.'
-  );
-  perform pg_temp.expect(
-    not public.bluedeck_public_crew_page()::text ~ own_profile
-      and public.bluedeck_profile_is_hidden(own_profile::uuid)
-      and public.bluedeck_open_account(crew) -> 'profileHidden' = 'true'
-      and pg_temp.decide(report_id, 'lift') = 'done',
-    'A hidden profile is still shown.'
-  );
-  perform pg_temp.expect(
-    public.bluedeck_public_crew_page()::text ~ own_profile
-      and not public.bluedeck_profile_is_hidden(own_profile::uuid)
-      and public.bluedeck_open_account(crew) -> 'profileHidden' = 'false'
-      and pg_temp.decide(report_id, 'lift') = 'not_possible',
-    'A profile does not come back.'
-  );
-end;
-$profile_decision$;
-
--- A conversation has no content to take down; the account can be stopped.
+-- An account can be stopped, and comes back as it was.
 do $account_decision$
 declare
   captain uuid := pg_temp.kept('captain');
@@ -1519,10 +998,7 @@ begin
   update private.bluedeck_reports set decided_at = now() - interval '1 hour'
   where status = 'closed';
   perform pg_temp.expect(
-    pg_temp.decide(report_id, 'content_removed') = 'not_possible'
-      and public.bluedeck_bearer_session_is_live(captain, session_id)
-      and public.bluedeck_public_crew_page()::text
-        ~ pg_temp.profile_of(captain)::text
+    public.bluedeck_bearer_session_is_live(captain, session_id)
       and pg_temp.decide(report_id, 'account_suspended', repeat('x', 600)) = 'done',
     'An account cannot be suspended.'
   );
@@ -1556,12 +1032,10 @@ begin
         from public.yacht_crew_memberships where id = place
       )
       and pg_temp.say(crew, pg_temp.kept('chat'), 'Hello?') = 'unavailable'
-      and not public.bluedeck_public_crew_page()::text
-        ~ pg_temp.profile_of(captain)::text
+      -- One suspension answers everybody who reported this person.
       and not exists (
-        select 1 from public.bluedeck_current_public_job_post_ids(
-          (select array_agg(id) from public.job_posts where created_by = captain)
-        )
+        select 1 from private.bluedeck_reports
+        where reported_user_id = captain and status = 'open'
       ),
     'A suspended account goes on.'
   );
@@ -1569,7 +1043,8 @@ begin
     pg_temp.kept('admin'), 'closed', 200
   );
   perform pg_temp.expect(
-    closed #>> '{0,id}' = report_id::text
+    closed #>> '{0,outcome}' = 'account_suspended'
+      and closed #>> '{2,id}' = pg_temp.kept('captain_report')::text
       and closed #> '{0,person,suspended}' = 'true'
       and char_length(closed #>> '{0,decisionNote}') = 500,
     'The closed reports are not listed with the latest first.'
@@ -1610,9 +1085,12 @@ $account_decision$;
 do $administrator$
 declare
   admin uuid := pg_temp.kept('admin');
+  yacht_id uuid;
 begin
+  yacht_id := pg_temp.yacht(admin, 'M/Y Watch');
+  perform pg_temp.board(yacht_id, pg_temp.kept('crew'));
   perform public.bluedeck_report_member(
-    pg_temp.kept('crew'), 'crew', pg_temp.crew_id_of(admin), null, 'other', ''
+    pg_temp.kept('crew'), 'captain', yacht_id::text, null, 'other', ''
   );
   perform pg_temp.expect(
     pg_temp.decide(
@@ -1636,15 +1114,16 @@ do $report_limit$
 declare
   stranger uuid := pg_temp.kept('stranger');
   captain uuid := pg_temp.kept('captain');
+  place uuid := pg_temp.board(pg_temp.yacht(stranger, 'M/Y Ninth'), captain);
 begin
   insert into private.bluedeck_reports (
     reporter_user_id, reported_user_id, kind, subject_id, reason, content
   )
-  select stranger, captain, 'crew', gen_random_uuid(), 'spam', '{}'
+  select stranger, captain, 'crew_member', gen_random_uuid(), 'spam', '{}'
   from generate_series(1, 20);
   perform pg_temp.expect(
     public.bluedeck_report_member(
-      stranger, 'crew', pg_temp.crew_id_of(captain), null, 'spam', ''
+      stranger, 'crew_member', place::text, null, 'spam', ''
     ) ->> 'reason' = 'too_many',
     'Somebody can report without a limit.'
   );
@@ -1659,7 +1138,11 @@ declare
   copy jsonb;
 begin
   perform public.bluedeck_block_member(
-    crew, 'crew', pg_temp.crew_id_of(pg_temp.kept('stranger')), null
+    crew, 'invitation', pg_temp.invite(
+      pg_temp.kept('stranger'),
+      pg_temp.yacht(pg_temp.kept('stranger'), 'M/Y Tenth'),
+      pg_temp.crew_id_of(crew)
+    )::text
   );
   copy := public.bluedeck_export_account(crew);
   perform pg_temp.expect(
@@ -1669,7 +1152,7 @@ begin
       and jsonb_array_length(copy #> '{conversations,0,messages}') = 23
       and copy #>> '{conversations,0,messages,22,text}' = 'Hello!'
       and jsonb_array_length(copy -> 'blockedPeople') = 1
-      and jsonb_array_length(copy -> 'reports') = 4
+      and jsonb_array_length(copy -> 'reports') = 2
       and public.bluedeck_export_account(gen_random_uuid()) is null,
     'The copy of the own data is not complete: ' || copy::text
   );
@@ -1690,10 +1173,6 @@ declare
   partner uuid := pg_temp.kept('partner');
   chat_report uuid := pg_temp.kept('chat_report');
 begin
-  delete from public.job_application_events as event
-  using public.job_applications as application
-  where application.id = event.application_id
-    and application.applicant_user_id = crew;
   perform public.bluedeck_delete_account(crew);
   perform pg_temp.expect(
     not exists (
@@ -1770,16 +1249,15 @@ begin
     decided_at, lifted_at, note
   )
   values
-    (captain, 'crew', gen_random_uuid(), 'spam', '{}', 'closed', 'no_problem', now() - interval '13 months', null, 'old'),
-    (captain, 'job', gen_random_uuid(), 'spam', '{}', 'closed', 'content_removed', now() - interval '13 months', null, 'old'),
-    (captain, 'crew', gen_random_uuid(), 'spam', '{}', 'closed', 'account_suspended', now() - interval '3 years', now() - interval '13 months', 'old'),
-    (captain, 'crew', gen_random_uuid(), 'spam', '{}', 'closed', 'content_removed', now() - interval '13 months', null, 'in force'),
-    (captain, 'crew', gen_random_uuid(), 'spam', '{}', 'closed', 'account_suspended', now() - interval '3 years', now() - interval '1 month', 'lately lifted'),
-    (captain, 'crew', gen_random_uuid(), 'spam', '{}', 'closed', 'no_problem', now() - interval '11 months', null, 'recent');
+    (captain, 'crew_member', gen_random_uuid(), 'spam', '{}', 'closed', 'no_problem', now() - interval '13 months', null, 'old'),
+    (captain, 'crew_member', gen_random_uuid(), 'spam', '{}', 'closed', 'account_suspended', now() - interval '3 years', now() - interval '13 months', 'old'),
+    (captain, 'captain', gen_random_uuid(), 'spam', '{}', 'closed', 'account_suspended', now() - interval '13 months', null, 'in force'),
+    (captain, 'crew_member', gen_random_uuid(), 'spam', '{}', 'closed', 'account_suspended', now() - interval '3 years', now() - interval '1 month', 'lately lifted'),
+    (captain, 'crew_member', gen_random_uuid(), 'spam', '{}', 'closed', 'no_problem', now() - interval '11 months', null, 'recent');
   insert into private.bluedeck_reports (
     reported_user_id, kind, subject_id, reason, content, created_at, note
   )
-  values (captain, 'crew', gen_random_uuid(), 'spam', '{}', now() - interval '3 years', 'open');
+  values (captain, 'crew_member', gen_random_uuid(), 'spam', '{}', now() - interval '3 years', 'open');
 
   perform pg_temp.expect(
     private.bluedeck_run_retention_database_phase() -> 'purgedConversations' = '3',

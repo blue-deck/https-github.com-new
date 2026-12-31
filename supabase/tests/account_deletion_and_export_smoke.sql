@@ -45,12 +45,6 @@ begin
     '{"bluedeck_admin": false}'::jsonb,
     jsonb_build_object('full_name', p_name), now(), now()
   );
-  insert into public.marketplace_entitlements (
-    user_id, account_role, entitlement_source, posting_status
-  )
-  values (person_id, p_role, 'self_service', 'enabled')
-  on conflict (user_id) do update
-  set account_role = excluded.account_role;
   perform public.bluedeck_open_account(person_id);
   update public.profiles set role = p_role where id = person_id;
   return person_id;
@@ -71,23 +65,6 @@ create function pg_temp.yacht(p_owner uuid, p_name text) returns uuid
 language sql as $$
   insert into public.yachts (name, owner_id)
   values (p_name, p_owner)
-  returning id;
-$$;
-
-create function pg_temp.post(p_owner uuid) returns uuid
-language sql as $$
-  insert into public.job_posts (
-    created_by, updated_by, title, position, department, employment_type,
-    location, start_date, yacht_type, yacht_length, yacht_length_unit,
-    description, salary_min, salary_currency, salary_period, status,
-    candidate_type
-  )
-  values (
-    p_owner, p_owner, 'Deckhand', 'Deckhand', 'Deck', 'permanent',
-    'Antibes, France', current_date + 30, 'motor_yacht', 40, 'm',
-    'A role that exists only inside this transaction, to check the rules of the job board.',
-    3000, 'EUR', 'month', 'published', 'any'
-  )
   returning id;
 $$;
 
@@ -196,15 +173,11 @@ declare
   own_profile uuid := pg_temp.keep('profile', pg_temp.profile_of(leaving));
   own_yacht uuid := pg_temp.keep('own_yacht', pg_temp.yacht(leaving, 'Leaving Yacht'));
   other_yacht uuid := pg_temp.keep('other_yacht', pg_temp.yacht(captain, 'Staying Yacht'));
-  own_post uuid := pg_temp.keep('own_post', pg_temp.post(leaving));
-  other_post uuid := pg_temp.keep('other_post', pg_temp.post(captain));
-  second_post uuid := pg_temp.keep('second_post', pg_temp.post(captain));
   photo_path text := own_profile || '/portrait.jpg';
   gallery_path text := own_profile || '/upload-1-deck.jpg';
   paper_path text := own_profile || '/certificate.pdf';
   yacht_paper_path text := own_yacht || '/insurance.pdf';
   yacht_photo_path text := leaving || '/' || own_yacht || '/' || gen_random_uuid() || '.jpg';
-  link_id uuid;
   experience_id uuid;
   checklist_id uuid;
   placeholder_id uuid;
@@ -240,10 +213,6 @@ begin
   values (own_profile, 'STCW Basic Safety Training', 'STCW', true, paper_path);
   insert into public.yacht_documents (yacht_id, title, category, file_url)
   values (own_yacht, 'Insurance', 'Insurance', yacht_paper_path);
-  insert into public.saved_crew_profiles (user_id, crew_profile_id)
-  values (leaving, pg_temp.profile_of(partner)), (captain, own_profile);
-  insert into public.saved_job_posts (user_id, job_post_id)
-  values (leaving, other_post), (partner, own_post);
   insert into public.contact_messages (name, email, topic, message, language)
   values ('Zoltan Weggang', pg_temp.address(leaving), 'account', 'Hello', 'en');
   insert into private.bluedeck_signup_intents (
@@ -280,6 +249,21 @@ begin
     checklist_id, task_text, completed, completed_at, completed_by
   )
   values (checklist_id, 'Check the rafts', true, now(), leaving::text);
+  -- One of the lists repeats every day; it must not hold anybody back.
+  perform public.bluedeck_create_checklist(
+    captain,
+    jsonb_build_object(
+      'yacht_id', other_yacht,
+      'title', 'Every morning',
+      'department', 'Deck',
+      'checklist_type', 'Deck Operations',
+      'assigned_to', own_profile,
+      'recurrence_enabled', true,
+      'recurrence_time_zone', 'Europe/Istanbul',
+      'items', '{"frequency": "daily", "tasks": ["Raise the flag"]}'::jsonb
+    ),
+    '[{"text": "Raise the flag"}]'::jsonb
+  );
   insert into public.yacht_checklists (yacht_id, title, department, status)
   values (own_yacht, 'Own round', 'Deck', 'open')
   returning id into checklist_id;
@@ -314,21 +298,6 @@ begin
     yacht_id, normalized_email, crew_profile_id
   )
   values (other_yacht, pg_temp.address(leaving), placeholder_id);
-
-  -- The couple applies twice: each of them sends one application.
-  link_id := public.bluedeck_invite_team_couple(
-    leaving, pg_temp.crew_id_of(partner)
-  );
-  perform public.bluedeck_respond_team_couple(partner, link_id, 1);
-  perform public.bluedeck_submit_job_application_v2(
-    other_post, leaving, 'My cover note', true
-  );
-  perform public.bluedeck_submit_job_application_v2(
-    second_post, partner, 'Our cover note', true
-  );
-  perform public.bluedeck_submit_job_application_v2(
-    own_post, partner, 'To the leaving captain', false
-  );
 end;
 $people$;
 
@@ -412,15 +381,11 @@ begin
       and copy #>> '{yachts,0,photo,bucket}' = 'yacht-photos'
       and copy #>> '{yachts,0,crew,0,name}' = 'Partner Crew'
       and copy #>> '{finishedTasks,0,yacht}' = 'Staying Yacht'
-      and copy #>> '{applications,0,coverNote}' = 'My cover note'
-      and copy #>> '{applications,0,sentWith,0}' = 'Partner Crew'
-      and copy #>> '{jobPosts,0,applications,0,name}' = 'Partner Crew'
       and copy #>> '{messagesToBlueDeck,0,message}' = 'Hello',
     'The copy of the own data is not complete: ' || copy::text
   );
   foreach part in array array[
-    'experiences', 'references', 'savedJobs', 'savedCrew', 'teamLinks',
-    'placesOnBoard', 'invitations'
+    'experiences', 'references', 'placesOnBoard', 'invitations'
   ]
   loop
     perform pg_temp.expect(
@@ -471,47 +436,19 @@ begin
     person::text,
     pg_temp.kept('profile')::text,
     pg_temp.kept('own_yacht')::text,
-    pg_temp.kept('own_post')::text,
     pg_temp.address(person),
     current_setting('leaving.crew_id'),
     'Weggang',
     'P-1234567'
   ]);
-  -- What may stay are numbers that lead nowhere: of the yacht in the list of
-  -- used task numbers, of the job post behind its listing number, and of the
-  -- member in the application somebody else sent for both.
+  -- What may stay is a number that leads nowhere: of the yacht in the list of
+  -- used task numbers.
   perform pg_temp.expect(
-    remaining = 'private.bluedeck_checklist_item_tombstones (1) '
-      || 'private.job_listing_number_slots (1) '
-      || 'public.job_application_team_members (1) ',
+    remaining = 'private.bluedeck_checklist_item_tombstones (1) ',
     'A deleted account is still named in: ' || remaining
   );
   perform pg_temp.expect(
-    (
-      select member_name_snapshot = 'Deleted account'
-        and member_public_crew_id_snapshot = ''
-        and candidate_snapshot = '{}'::jsonb
-        and media_snapshot = '{}'::jsonb
-        and purged_at is not null
-        and crew_profile_id is null
-      from public.job_application_team_members
-      where member_user_id = person
-    ),
-    'A shared application still describes the deleted member.'
-  );
-  perform pg_temp.expect(
     exists (
-      select 1 from public.job_applications
-      where job_post_id = pg_temp.kept('second_post')
-        and applicant_user_id = pg_temp.kept('partner')
-    )
-      and not exists (
-        select 1 from public.job_applications
-        where job_post_id in (
-          pg_temp.kept('own_post'), pg_temp.kept('other_post')
-        )
-      )
-      and exists (
         select 1
         from public.yacht_checklist_items as item
         where item.checklist_id = pg_temp.kept('checklist')
@@ -522,6 +459,10 @@ begin
       and (
         select assigned_to is null from public.yacht_checklists
         where id = pg_temp.kept('checklist')
+      )
+      and (
+        select bool_and(assigned_to is null and not recurrence_enabled)
+        from public.yacht_checklists where title = 'Every morning'
       )
       and (
         select draft -> 'crew' = '[]'::jsonb from public.yacht_imo_crew_lists
@@ -543,15 +484,10 @@ begin
       and public.bluedeck_delete_account(person) ->> 'reason' = 'not_found',
     'The files of a deleted account are not on their way out.'
   );
-  -- The partner can apply again and leave as well.
+  -- The partner can leave as well.
   result := public.bluedeck_delete_account(pg_temp.kept('partner'));
   perform pg_temp.expect(
-    result ->> 'ok' = 'true'
-      and not exists (
-        select 1 from public.job_applications
-        where applicant_user_id = pg_temp.kept('partner')
-      ),
-    'The partner of a deleted member cannot leave.'
+    result ->> 'ok' = 'true', 'The crew of a deleted captain cannot leave.'
   );
 end;
 $deletion$;
@@ -563,7 +499,6 @@ declare
   removed uuid := pg_temp.account('crew', 'Removed By Hand');
   captain uuid := pg_temp.kept('captain');
   yacht uuid := pg_temp.kept('other_yacht');
-  sent_application uuid;
   yacht_photo_path text := captain || '/' || yacht || '/' || gen_random_uuid() || '.jpg';
   used uuid[];
   left_over uuid[];
@@ -627,30 +562,11 @@ begin
     )
   );
 
-  -- An employer still sees the photo that came with an application.
+  -- A photo leaves the CV and the profile: from then on nothing shows it.
   delete from private.bluedeck_storage_deletion_queue
   where storage_object_id = any (left_over);
-  select id
-  into sent_application
-  from public.bluedeck_submit_job_application_v2(
-    pg_temp.kept('other_post'), person, '', false
-  );
   delete from public.crew_portfolio_photos where crew_profile_id = profile;
   update public.crew_profiles set profile_photo_url = null where id = profile;
-  perform pg_temp.expect(
-    private.bluedeck_portfolio_file_is_used(profile || '/portrait.jpg'),
-    'A photo in an open application counts as unused.'
-  );
-  update public.job_application_snapshots
-  set candidate_snapshot = '{}'::jsonb,
-      media_snapshot = '{}'::jsonb,
-      purged_at = now()
-  where application_id = sent_application;
-  update public.job_application_team_members
-  set candidate_snapshot = '{}'::jsonb,
-      media_snapshot = '{}'::jsonb,
-      purged_at = now()
-  where application_id = sent_application;
   perform pg_temp.expect(
     not private.bluedeck_portfolio_file_is_used(profile || '/portrait.jpg')
       and not private.bluedeck_portfolio_file_is_used('not-a-folder/x.jpg'),

@@ -10,7 +10,6 @@ declare
   account_email text;
   profile_before jsonb;
   crew_before jsonb;
-  entitlement_before jsonb;
   metadata_before jsonb;
   provisioning_before jsonb;
   recovered boolean;
@@ -55,7 +54,6 @@ begin
 
     if scenario = 'trusted_captain' then
       update public.profiles set role = 'captain' where id = account_id;
-      update public.marketplace_entitlements set account_role = 'captain' where user_id = account_id;
       update auth.users set raw_app_meta_data = raw_app_meta_data ||
         '{"role":"captain","bluedeck_account_role":"captain"}'::jsonb where id = account_id;
     elsif scenario = 'banned' then
@@ -94,7 +92,6 @@ begin
 
     select to_jsonb(p) into profile_before from public.profiles p where id = account_id;
     select to_jsonb(p) into crew_before from public.crew_profiles p where user_id = account_id;
-    select to_jsonb(p) into entitlement_before from public.marketplace_entitlements p where user_id = account_id;
     select raw_app_meta_data into metadata_before from auth.users where id = account_id;
     select to_jsonb(p) into provisioning_before from private.bluedeck_account_provisioning p where user_id = account_id;
 
@@ -134,7 +131,6 @@ begin
 
     if profile_before is distinct from (select to_jsonb(p) from public.profiles p where id = account_id)
       or crew_before is distinct from (select to_jsonb(p) from public.crew_profiles p where user_id = account_id)
-      or entitlement_before is distinct from (select to_jsonb(p) from public.marketplace_entitlements p where user_id = account_id)
       or metadata_before is distinct from (select raw_app_meta_data from auth.users where id = account_id)
     then
       raise exception 'Recovery overwrote existing account data for scenario %.',scenario;
@@ -157,12 +153,10 @@ begin
   end if;
   select to_jsonb(p) into profile_before from public.profiles p where id = account_id;
   select to_jsonb(p) into crew_before from public.crew_profiles p where user_id = account_id;
-  select to_jsonb(p) into entitlement_before from public.marketplace_entitlements p where user_id = account_id;
   select raw_app_meta_data into metadata_before from auth.users where id = account_id;
   if not public.bluedeck_provision_signup_account(account_id,account_email,'Replacement','owner','Owner')
     or profile_before is distinct from (select to_jsonb(p) from public.profiles p where id = account_id)
     or crew_before is distinct from (select to_jsonb(p) from public.crew_profiles p where user_id = account_id)
-    or entitlement_before is distinct from (select to_jsonb(p) from public.marketplace_entitlements p where user_id = account_id)
     or metadata_before is distinct from (select raw_app_meta_data from auth.users where id = account_id)
   then
     raise exception 'Completed signup retry overwrote account data.';

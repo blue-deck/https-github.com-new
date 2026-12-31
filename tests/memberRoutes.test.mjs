@@ -332,7 +332,7 @@ test("pausing a captain needs a clear request", async (t) => {
   const answers = {
     [captain]: { data: { ok: false, reason: "note_required" }, error: null },
     [stranger]: { data: { ok: true }, error: null },
-    [crew]: { data: { ok: false, reason: "not_changed" }, error: null },
+    [crew]: { data: { ok: false, reason: "not_found" }, error: null },
   };
   const database = fakeDatabase(
     {},
@@ -369,8 +369,8 @@ test("pausing a captain needs a clear request", async (t) => {
     "not_found",
   ]);
   assert.deepEqual(await change(crew, { paused: true, reason: "Fake" }), [
-    409,
-    "not_changed",
+    404,
+    "not_found",
   ]);
 });
 

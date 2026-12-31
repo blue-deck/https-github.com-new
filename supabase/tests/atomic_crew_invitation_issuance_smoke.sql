@@ -33,7 +33,6 @@ declare
   deletion_victim_profile uuid := gen_random_uuid();
   legacy_email_profile uuid := gen_random_uuid();
   poisoned_email_profile uuid := gen_random_uuid();
-  access_id uuid;
   invitation jsonb;
   automatic_crew_invitation jsonb;
   second_invitation jsonb;
@@ -71,14 +70,11 @@ begin
     (attacker_id, 'authenticated', 'authenticated', 'invite-attacker-' || attacker_id || '@example.invalid', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
     (deletion_victim_id, 'authenticated', 'authenticated', 'invite-delete-' || deletion_victim_id || '@example.invalid', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now());
 
-  insert into public.marketplace_entitlements (
-    user_id, account_role, entitlement_source, posting_status
-  )
-  values
-    (issuer_id, 'owner', 'self_service', 'enabled'),
-    (victim_id, 'crew', 'self_service', 'enabled'),
-    (attacker_id, 'crew', 'self_service', 'enabled'),
-    (deletion_victim_id, 'crew', 'self_service', 'enabled');
+  insert into public.profiles (id, email, role)
+  select account.id, account.email, case account.id when issuer_id then 'owner' else 'crew' end
+  from auth.users as account
+  where account.id in (issuer_id, victim_id, attacker_id, deletion_victim_id)
+  on conflict (id) do update set role = excluded.role;
 
   insert into private.bluedeck_account_provisioning (
     user_id, state, failure_code
@@ -92,20 +88,8 @@ begin
   insert into public.yachts (id, name, model, flag, owner_id)
   values (fixture_yacht_id, 'Invitation Integrity Yacht', 'Test', 'Malta', issuer_id);
 
-  insert into public.employer_access (
-    user_id, yacht_id, requested_role, status, request_note
-  )
-  values (
-    issuer_id, fixture_yacht_id, 'owner', 'pending',
-    'Atomic invitation issuance smoke test.'
-  )
-  returning id into access_id;
-  update public.employer_access
-  set status = 'verified', reviewed_by = reviewer_id, review_note = 'Verified.'
-  where id = access_id;
-
   insert into public.crew_profiles (
-    id, user_id, full_name, email, current_position, notes, status
+    id, user_id, full_name, email, current_position, bio, status
   )
   values
     (
@@ -114,7 +98,7 @@ begin
       'Invitation Victim',
       'invite-victim-' || victim_id || '@example.invalid',
       'Deckhand',
-      '__BLUDECK_FIND_CREW__{"discoverable":true,"availabilityStatus":"Available","preferredLocations":[],"employmentTypes":[],"contactVisibility":"request_only"}',
+      'Works on deck.',
       'active'
     ),
     (
@@ -638,12 +622,12 @@ begin
     'https://www.bluedeck.app/invitations/' || second_token
   ) into second_invitation;
 
-  update public.marketplace_entitlements
-  set posting_status = 'suspended',
-      suspension_reason = 'Invitation smoke suspension',
-      suspended_at = statement_timestamp(),
-      suspended_by = reviewer_id
-  where user_id = issuer_id;
+  update auth.users
+  set raw_app_meta_data = '{"bluedeck_admin": true}'::jsonb
+  where id = reviewer_id;
+  perform public.bluedeck_set_yacht_suspension(
+    reviewer_id, fixture_yacht_id, true, 'Invitation smoke suspension'
+  );
 
   if not exists (
     select 1
@@ -651,15 +635,12 @@ begin
     where id = (second_invitation ->> 'id')::uuid
       and status = 'revoked'
   ) then
-    raise exception 'Entitlement suspension left a pending invitation active.';
+    raise exception 'A pause left a pending invitation active.';
   end if;
 
-  update public.marketplace_entitlements
-  set posting_status = 'enabled',
-      suspension_reason = '',
-      suspended_at = null,
-      suspended_by = null
-  where user_id = issuer_id;
+  perform public.bluedeck_set_yacht_suspension(
+    reviewer_id, fixture_yacht_id, false, ''
+  );
   update auth.users
   set banned_until = statement_timestamp() + interval '1 day'
   where id = issuer_id;

@@ -125,14 +125,7 @@ begin
       person_id, person.key || '-' || person_id || '@example.invalid',
       person.key, person.account_role
     )
-    on conflict (id) do nothing;
-    insert into public.marketplace_entitlements (
-      user_id, account_role, entitlement_source, posting_status
-    )
-    values (person_id, person.account_role, 'self_service', 'enabled')
-    on conflict (user_id) do update
-    set account_role = excluded.account_role,
-        posting_status = excluded.posting_status;
+    on conflict (id) do update set role = excluded.role;
     perform set_config('bluedeck_smoke.' || person.key, person_id::text, true);
     perform set_config(
       'bluedeck_smoke.' || person.key || '_session', session_id::text, true
@@ -196,41 +189,25 @@ declare
   renewed_token uuid := gen_random_uuid();
   stand_in uuid;
   crew_id text := current_setting('bluedeck_smoke.deckhand_crew_id');
-  opened_access uuid;
   later_yacht uuid := gen_random_uuid();
   refused boolean;
 begin
-  perform pg_temp.as_database();
-  perform pg_temp.expect(
-    not exists (
-      select 1 from public.employer_access
-      where yacht_id = pg_temp.setting('yacht')
-    ),
-    'A new yacht already carries an access decision.'
-  );
-
-  -- The first invitation opens the yacht; nobody has to approve it.
+  -- The captain of a yacht invites from the first day; nobody has to approve it.
   perform pg_temp.as_server();
   issued := pg_temp.invite(crew_id, null);
   first_id := (issued ->> 'id')::uuid;
-  perform pg_temp.as_database();
-  select access.id into opened_access
-  from public.employer_access as access
-  where access.yacht_id = pg_temp.setting('yacht')
-    and access.status = 'verified'
-    and access.can_post_jobs;
-  perform pg_temp.expect(
-    opened_access is not null
-      and (
-        select array_agg(event.action)
-        from public.employer_access_events as event
-        where event.access_id = opened_access
-      ) = array['opened'],
-    'The first invitation did not open the yacht exactly once.'
-  );
+  refused := false;
+  begin
+    perform public.bluedeck_issue_crew_invitation(
+      pg_temp.setting('stranger'), pg_temp.setting('yacht'), crew_id, null,
+      'Deckhand', 'Deck', later_yacht::text,
+      'https://www.bluedeck.app/invitations/' || later_yacht::text
+    );
+  exception when insufficient_privilege then refused := true;
+  end;
+  perform pg_temp.expect(refused, 'A captain invited crew to the yacht of another.');
 
   -- An administrator can pause a captain; nobody else can.
-  perform pg_temp.as_server();
   perform pg_temp.invite(
     current_setting('bluedeck_smoke.steward_crew_id'), null,
     gen_random_uuid(), 'tender'
@@ -326,30 +303,13 @@ begin
   perform pg_temp.expect(
     result ->> 'reason' = 'paused', 'A paused captain deleted a yacht.'
   );
-  perform pg_temp.as_database();
-  refused := false;
-  begin
-    update public.employer_access
-    set status = 'verified', reviewed_by = null
-    where id = opened_access;
-  exception when not_null_violation then refused := true;
-  end;
-  perform pg_temp.expect(refused, 'A suspended yacht opened by itself.');
-  perform pg_temp.as_server();
   result := public.bluedeck_set_yacht_suspension(
     pg_temp.setting('admin'), pg_temp.setting('yacht'), false, ''
   );
   perform pg_temp.as_database();
   perform pg_temp.expect(
     (result ->> 'ok')::boolean
-      and (
-        select status = 'verified' and reviewed_by = pg_temp.setting('admin')
-        from public.employer_access where id = opened_access
-      )
-      and not exists (
-        select 1 from public.employer_access
-        where user_id = pg_temp.setting('captain') and status <> 'verified'
-      ),
+      and not private.bluedeck_is_captain_paused(pg_temp.setting('captain')),
     'An administrator could not end a pause.'
   );
   perform pg_temp.as_server();
@@ -363,25 +323,29 @@ begin
   perform pg_temp.expect(
     (result ->> 'ok')::boolean, 'A yacht could not be deleted after the pause.'
   );
-  -- An account that may not invite anybody has nothing to pause.
+  -- Saying it twice changes nothing, and the first reason stays.
   perform pg_temp.as_database();
   insert into public.yachts (id, name, flag, owner_id)
   values (later_yacht, 'Smoke Stranger', 'Malta', pg_temp.setting('stranger'));
-  update public.marketplace_entitlements
-  set posting_status = 'suspended', suspension_reason = 'Smoke'
-  where user_id = pg_temp.setting('stranger');
   perform pg_temp.as_server();
+  perform public.bluedeck_set_yacht_suspension(
+    pg_temp.setting('admin'), later_yacht, true, 'First reason'
+  );
   result := public.bluedeck_set_yacht_suspension(
-    pg_temp.setting('admin'), later_yacht, true, 'Smoke'
+    pg_temp.setting('admin'), later_yacht, true, 'Second reason'
+  );
+  listed := public.bluedeck_list_yachts_for_admin(
+    pg_temp.setting('admin'), 'smoke stranger', 10
   );
   perform pg_temp.expect(
-    result ->> 'reason' = 'not_changed',
-    'A pause that did not happen was reported as saved.'
+    (result ->> 'ok')::boolean
+      and listed -> 0 ->> 'pause_reason' = 'First reason',
+    'A second pause replaced the reason of the first.'
+  );
+  perform public.bluedeck_set_yacht_suspension(
+    pg_temp.setting('admin'), later_yacht, false, ''
   );
   perform pg_temp.as_database();
-  update public.marketplace_entitlements
-  set posting_status = 'enabled'
-  where user_id = pg_temp.setting('stranger');
   delete from public.yachts where id = later_yacht;
 
   -- Cancelling gives the reserved place back.

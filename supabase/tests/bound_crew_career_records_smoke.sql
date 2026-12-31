@@ -39,10 +39,6 @@ begin
     statement_timestamp()
   );
 
-  insert into public.marketplace_entitlements (
-    user_id, account_role, entitlement_source, posting_status
-  ) values (test_user_id, 'crew', 'self_service', 'enabled');
-
   insert into public.crew_profiles (
     id, user_id, public_crew_id, full_name, email, current_position, status
   ) values (

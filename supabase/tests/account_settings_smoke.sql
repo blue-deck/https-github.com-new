@@ -32,12 +32,6 @@ begin
     '', now(), '{"bluedeck_admin": false}'::jsonb,
     jsonb_build_object('full_name', p_name), now(), now()
   );
-  insert into public.marketplace_entitlements (
-    user_id, account_role, entitlement_source, posting_status
-  )
-  values (person_id, p_role, 'self_service', 'enabled')
-  on conflict (user_id) do update
-  set account_role = excluded.account_role;
   perform public.bluedeck_open_account(person_id);
   update public.profiles set role = p_role where id = person_id;
   return person_id;
@@ -53,22 +47,6 @@ create function pg_temp.yacht(p_owner uuid) returns uuid
 language sql as $$
   insert into public.yachts (name, owner_id)
   values ('Settings Yacht', p_owner)
-  returning id;
-$$;
-
-create function pg_temp.post(p_owner uuid) returns uuid
-language sql as $$
-  insert into public.job_posts (
-    created_by, updated_by, title, position, department, employment_type,
-    location, start_date, yacht_type, yacht_length, yacht_length_unit,
-    description, salary_min, salary_currency, salary_period, status
-  )
-  values (
-    p_owner, p_owner, 'Deckhand', 'Deckhand', 'Deck', 'permanent',
-    'Antibes, France', current_date + 30, 'motor_yacht', 40, 'm',
-    'A role that exists only inside this transaction, to check the rules of the job board.',
-    3000, 'EUR', 'month', 'published'
-  )
   returning id;
 $$;
 
@@ -102,8 +80,7 @@ begin
     'public.bluedeck_add_crew_photo(uuid,text)',
     'public.bluedeck_arrange_crew_photo(uuid,uuid,text)',
     'public.bluedeck_accept_crew_invitation(text,uuid,text)',
-    'public.bluedeck_decline_crew_invitation(text,uuid)',
-    'public.bluedeck_public_crew_media_manifest(uuid[],boolean)'
+    'public.bluedeck_decline_crew_invitation(text,uuid)'
   ]
   loop
     perform pg_temp.expect(
@@ -120,7 +97,6 @@ begin
     'private.bluedeck_lock_photo_owner(uuid)',
     'private.bluedeck_follow_login_email()',
     'private.bluedeck_guard_profile_photos()',
-    'private.bluedeck_job_application_media_snapshot(public.job_applications)',
     'public.bluedeck_accept_crew_invitation_core(text,uuid,text)'
   ]
   loop
@@ -185,15 +161,13 @@ begin
     '{"full_name": "  Older Account "}'::jsonb, now(), now()
   );
   delete from public.crew_profiles where user_id = person_id;
-  delete from public.marketplace_entitlements where user_id = person_id;
   delete from public.profiles where id = person_id;
 
   overview := public.bluedeck_open_account(person_id);
   perform pg_temp.expect(
     overview = jsonb_build_object(
       'role', 'captain', 'position', 'Relief Captain',
-      'canPublishJobs', true, 'complete', true,
-      'profileHidden', false, 'blocksPeople', false,
+      'complete', true, 'blocksPeople', false,
       'name', 'Older Account', 'photo', ''
     ) || (
       select jsonb_build_object('crewId', public_crew_id, 'profileId', id)
@@ -221,13 +195,6 @@ begin
     'Opening an account changed a finished profile.'
   );
 
-  update public.marketplace_entitlements
-  set posting_status = 'suspended', suspension_reason = 'Check'
-  where user_id = person_id;
-  perform pg_temp.expect(
-    (public.bluedeck_open_account(person_id) ->> 'canPublishJobs')::boolean is false,
-    'A paused account may publish.'
-  );
   perform pg_temp.expect(
     public.bluedeck_open_account(gen_random_uuid()) is null,
     'An unknown account was opened.'
@@ -268,9 +235,7 @@ do $types$
 declare
   person_id uuid := pg_temp.account('crew', 'Changing Member');
   captain_id uuid := pg_temp.account('captain', 'Busy Captain');
-  partner_id uuid := pg_temp.account('crew', 'Partner');
   yacht_id uuid;
-  post_id uuid;
   answer jsonb;
 begin
   -- Crew becomes captain: everywhere at once.
@@ -281,7 +246,6 @@ begin
   );
   perform pg_temp.expect(
     (select role from public.profiles where id = person_id) = 'captain'
-      and (select account_role from public.marketplace_entitlements where user_id = person_id) = 'captain'
       and (select current_position || current_positions::text from public.crew_profiles where user_id = person_id)
         = 'Captain{Captain}'
       and (
@@ -292,32 +256,22 @@ begin
     'The new account type is not the same everywhere.'
   );
   perform pg_temp.expect(
-    public.bluedeck_resolve_account_role(person_id) = 'captain'
-      and (public.bluedeck_open_account(person_id) ->> 'canPublishJobs')::boolean,
-    'A new captain cannot publish.'
+    public.bluedeck_open_account(person_id) ->> 'role' = 'captain',
+    'A new captain is still opened as crew.'
   );
 
-  -- A yacht or an open job post must not be left behind.
+  -- A yacht must not be left behind.
   yacht_id := pg_temp.yacht(captain_id);
   answer := public.bluedeck_change_account_role(captain_id, 'crew', 'Bosun');
   perform pg_temp.expect(
     answer ->> 'reason' = 'open_work' and (answer -> 'ties' ->> 'yachts')::integer = 1,
     'A captain with a yacht became crew: ' || answer::text
   );
-  delete from public.yachts where id = yacht_id;
-  post_id := pg_temp.post(captain_id);
-  answer := public.bluedeck_change_account_role(captain_id, 'crew', 'Bosun');
-  perform pg_temp.expect(
-    answer ->> 'reason' = 'open_work' and (answer -> 'ties' ->> 'openJobPosts')::integer = 1
-      and (select status from public.job_posts where id = post_id) = 'published'
-      and (select role from public.profiles where id = captain_id) = 'captain',
-    'A captain with an open job post became crew: ' || answer::text
-  );
   -- To another account that runs yachts it is no obstacle.
   answer := public.bluedeck_change_account_role(captain_id, 'management', 'Yacht Manager');
   perform pg_temp.expect(
     (answer ->> 'ok')::boolean
-      and (select status from public.job_posts where id = post_id) = 'published',
+      and exists (select 1 from public.yachts where id = yacht_id and owner_id = captain_id),
     'A captain could not become yacht management: ' || answer::text
   );
   answer := public.bluedeck_change_account_role(captain_id, 'captain', 'Captain');
@@ -326,8 +280,7 @@ begin
     'Yacht management could not become captain: ' || answer::text
   );
 
-  -- Somebody on board, with an open application or in a team stays crew.
-  yacht_id := pg_temp.yacht(captain_id);
+  -- Somebody on board stays crew.
   insert into public.yacht_crew_memberships (yacht_id, crew_profile_id, position, department, status)
   values (yacht_id, pg_temp.profile_of(person_id), 'Captain', 'Command', 'active');
   perform pg_temp.expect(
@@ -338,26 +291,12 @@ begin
   set status = 'inactive'
   where crew_profile_id = pg_temp.profile_of(person_id);
 
-  insert into public.crew_team_relationships (requester_user_id, recipient_user_id, status, accepted_at)
-  values (partner_id, person_id, 'accepted', now());
-  perform pg_temp.expect(
-    public.bluedeck_change_account_role(person_id, 'owner', 'Owner') -> 'ties' ->> 'teamLinks' = '1',
-    'Somebody in a team became an owner.'
-  );
-  delete from public.crew_team_relationships where recipient_user_id = person_id;
-  insert into public.crew_team_relationships (requester_user_id, recipient_user_id, status)
-  values (partner_id, person_id, 'pending');
-
-  update public.marketplace_entitlements
-  set posting_status = 'suspended', suspension_reason = 'Check'
-  where user_id = person_id;
+  insert into private.bluedeck_paused_captains (user_id, reason)
+  values (person_id, 'Check');
   answer := public.bluedeck_change_account_role(person_id, ' Owner ', ' Owner ');
   perform pg_temp.expect(
     (answer ->> 'ok')::boolean
-      and (select posting_status from public.marketplace_entitlements where user_id = person_id) = 'suspended'
-      and not exists (
-        select 1 from public.crew_team_relationships where recipient_user_id = person_id
-      ),
+      and private.bluedeck_is_captain_paused(person_id),
     'A paused member could not become an owner, or was released: ' || answer::text
   );
 
@@ -389,7 +328,6 @@ declare
   photo_paths text[] := '{}';
   photo_ids uuid[] := '{}';
   answer jsonb;
-  gallery jsonb;
 begin
   for number in 1..5 loop
     photo_paths := photo_paths || pg_temp.stored_photo(
@@ -450,33 +388,6 @@ begin
     when program_limit_exceeded then null;
   end;
 
-  -- What an employer sees follows the same choice.
-  select manifest.gallery into gallery
-  from public.bluedeck_public_crew_media_manifest(array[profile_id], true) as manifest;
-  perform pg_temp.expect(
-    gallery = jsonb_build_array(
-      jsonb_build_object('id', photo_ids[5], 'image_url', photo_paths[5]),
-      jsonb_build_object('id', photo_ids[1], 'image_url', photo_paths[1]),
-      jsonb_build_object('id', photo_ids[3], 'image_url', photo_paths[3]),
-      jsonb_build_object('id', photo_ids[4], 'image_url', photo_paths[4])
-    ),
-    'The public profile shows other photos: ' || gallery::text
-  );
-  gallery := private.bluedeck_job_application_media_snapshot(
-    jsonb_populate_record(
-      null::public.job_applications,
-      jsonb_build_object('crew_profile_id', profile_id, 'applicant_user_id', person_id)
-    )
-  ) -> 'gallery';
-  perform pg_temp.expect(
-    gallery = jsonb_build_array(
-      jsonb_build_object('image_url', photo_paths[5]),
-      jsonb_build_object('image_url', photo_paths[1]),
-      jsonb_build_object('image_url', photo_paths[3]),
-      jsonb_build_object('image_url', photo_paths[4])
-    ),
-    'The copy for an application shows other photos: ' || gallery::text
-  );
 end;
 $photos$;
 
@@ -492,12 +403,6 @@ declare
 begin
   for number in 1..2 loop
     yacht_ids := yacht_ids || pg_temp.yacht(captain_id);
-    insert into public.employer_access (user_id, yacht_id, requested_role, status, request_note)
-    values (captain_id, yacht_ids[number], 'captain', 'pending', '')
-    on conflict (user_id, yacht_id) do nothing;
-    update public.employer_access
-    set status = 'verified', review_note = '', reviewed_by = captain_id
-    where yacht_id = yacht_ids[number];
     tokens := tokens || gen_random_uuid()::text;
     answer := public.bluedeck_issue_crew_invitation(
       captain_id, yacht_ids[number], null, previous_address, 'Deckhand', 'Deck',

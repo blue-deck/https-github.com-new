@@ -91,7 +91,6 @@ begin
   if has_table_privilege('service_role', 'private.bluedeck_legal_versions', 'INSERT')
     or has_table_privilege('authenticated', 'private.bluedeck_legal_versions', 'SELECT')
     or has_function_privilege('authenticated', 'private.bluedeck_signup_legal_version(jsonb)', 'EXECUTE')
-    or has_function_privilege('authenticated', 'public.bluedeck_team_couple_dashboard(uuid)', 'EXECUTE')
   then
     raise exception 'A private object is open to the wrong role.';
   end if;
@@ -155,39 +154,5 @@ begin
 end;
 $test$;
 reset role;
-
--- A Team/Couple invitation shows the sender a Crew ID, not a person.
-do $test$
-declare
-  crew uuid := current_setting('bluedeck.test_crew')::uuid;
-  captain uuid := current_setting('bluedeck.test_captain')::uuid;
-  crew_id text;
-  relationship uuid;
-  dashboard jsonb;
-begin
-  select public_crew_id into crew_id
-  from public.crew_profiles where user_id = crew;
-  relationship := public.bluedeck_invite_team_couple(captain, crew_id);
-
-  dashboard := public.bluedeck_team_couple_dashboard(captain);
-  if dashboard::text like '%Private Crew Name%'
-    or dashboard::text like '%Deckhand%'
-    or dashboard #>> '{outgoingInvites,0,publicCrewId}' <> crew_id
-  then
-    raise exception 'A sent invitation reveals the invited person.';
-  end if;
-
-  dashboard := public.bluedeck_team_couple_dashboard(crew);
-  if dashboard #>> '{incomingInvites,0,fullName}' <> 'Private Captain Name' then
-    raise exception 'The invited person cannot see who is inviting.';
-  end if;
-
-  perform public.bluedeck_respond_team_couple(crew, relationship, 1);
-  dashboard := public.bluedeck_team_couple_dashboard(captain);
-  if dashboard #>> '{members,0,fullName}' <> 'Private Crew Name' then
-    raise exception 'An accepted member stayed anonymous.';
-  end if;
-end;
-$test$;
 
 rollback;
