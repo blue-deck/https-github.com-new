@@ -7,6 +7,7 @@ final class OnBoard: XCTestCase {
   private let app = XCUIApplication()
   private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   private let site = "http://localhost:3000"
+  private let yacht = "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf"
   private var pictures = 0
 
   private var page: XCUIElement { app.webViews.firstMatch }
@@ -61,7 +62,6 @@ final class OnBoard: XCTestCase {
 
   /// In these sizes the store takes the pictures as they are.
   func test4PicturesForTheStore() async throws {
-    let yacht = "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf"
     for (language, place, headlines) in [
       ("tr", "tr_TR", ["Arızalar ve işler", "Bakım", "Envanter", "Seyir defteri"]),
       ("en", "en_GB", ["Defects and work", "Maintenance", "Inventory", "Logbook"]),
@@ -123,7 +123,10 @@ final class OnBoard: XCTestCase {
   }
 
   private func workOnBoard() async throws {
-    page.buttons["Listeyi PDF olarak kaydet"].tap()
+    launch(at: yacht + "/work")
+    let asPDF = page.buttons["Listeyi PDF olarak kaydet"]
+    XCTAssertTrue(asPDF.waitForExistence(timeout: 30))
+    asPDF.tap()
     try await readAndClose("pdf")
 
     page.staticTexts["Sintine pompası damlatıyor"].tap()
@@ -151,11 +154,11 @@ final class OnBoard: XCTestCase {
     let edge = app.coordinate(withNormalizedOffset: .init(dx: 0, dy: 0.5))
     edge.press(
       forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.85, dy: 0.5)))
-    XCTAssertTrue(page.buttons["Listeyi PDF olarak kaydet"].waitForExistence(timeout: 15))
+    XCTAssertTrue(asPDF.waitForExistence(timeout: 15))
   }
 
   private func papers() async throws {
-    launch(at: "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/documents")
+    launch(at: yacht + "/documents")
     let paper = page.staticTexts["Bayrak sertifikası"].firstMatch
     see(paper, "documents")
     paper.tap()

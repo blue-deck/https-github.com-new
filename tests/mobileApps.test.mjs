@@ -65,6 +65,25 @@ test("the app for iPhone answers everything a page can ask", () => {
   assert.deepEqual(answered.sort(), asked.sort());
 });
 
+test("the app and the part that opens its notifications share the keys", () => {
+  const news = read("mobile/ios/News/Info.plist");
+  assert.match(news, /<string>com\.apple\.usernotifications\.service</);
+  const [name] = all(news, /<string>\$\(PRODUCT_MODULE_NAME\)\.(\w+)</g);
+  assert.ok(
+    read(`mobile/ios/News/${name}.swift`).includes(
+      `class ${name}: UNNotificationServiceExtension`,
+    ),
+  );
+  const groups = ["BlueDeck/BlueDeck", "News/News"].map((path) =>
+    all(
+      read(`mobile/ios/${path}.entitlements`),
+      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>([^<]+)</g,
+    ),
+  );
+  assert.equal(groups[0].length, 1);
+  assert.deepEqual(groups[0], groups[1]);
+});
+
 test("without this setting an iPhone keeps nothing for later", () => {
   // Pages without a connection, and a login that is not cleared after a week.
   assert.match(
