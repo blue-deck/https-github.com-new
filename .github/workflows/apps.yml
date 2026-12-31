@@ -28,8 +28,13 @@ jobs:
             machine: macos-26
           - device: iPad Pro 13-inch (M5)
             machine: macos-26
+          # The newest iOS, and a phone that opens.
           - device: iPhone Duo
             machine: xcode-27
+          # An older iOS, and the smallest screen.
+          - device: iPhone SE (3rd generation)
+            machine: macos-15
+            system: iOS-18-6
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
     steps:
@@ -51,10 +56,11 @@ jobs:
         timeout-minutes: 12
         run: |
           node mobile/trial/site.mjs > "$RUNNER_TEMP/stand-in.txt" 2>&1 &
-          # The newest iOS that has this device.
+          # The newest iOS with this device, unless it says which one.
           id=$(xcrun simctl list devices available -j | node -e '
             const { devices } = JSON.parse(require("fs").readFileSync(0));
-            const all = Object.entries(devices).sort().flatMap(([, some]) => some);
+            const all = Object.entries(devices).sort()
+              .flatMap(([system, some]) => system.includes(process.env.SYSTEM) ? some : []);
             console.log(all.findLast(({ name }) => name === process.env.DEVICE).udid);')
           echo "SIMULATOR=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id"
@@ -65,6 +71,7 @@ jobs:
             || (cat "$RUNNER_TEMP/stand-in.txt" && exit 1)
         env:
           DEVICE: ${{ matrix.device }}
+          SYSTEM: ${{ matrix.system || 'iOS-' }}
 
       - name: A day on board
         timeout-minutes: 15
