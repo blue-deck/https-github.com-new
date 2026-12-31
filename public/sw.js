@@ -103,7 +103,7 @@ async function showPage(event, url) {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Security-Policy":
-        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'",
+        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'",
       "Cache-Control": "no-store"
     }
   });
@@ -220,14 +220,28 @@ function offlinePage(hasDashboard) {
       function again() { location.reload(); }
       document.querySelector("button").onclick = again;
       addEventListener("online", again);
+      // A weak connection comes and goes without the device noticing it.
+      function look() {
+        setTimeout(function () {
+          if (document.visibilityState !== "visible") return look();
+          fetch(location.href, { method: "HEAD", cache: "no-store" }).then(
+            function (answer) { answer.status < 500 ? again() : look(); },
+            look
+          );
+        }, 15000);
+      }
+      look();
+      // What somebody has chosen, otherwise what the device speaks.
+      var language = navigator.language;
       try {
-        if (localStorage.getItem("bluedeck.language") === "tr") {
-          document.documentElement.lang = "tr";
-          document.querySelectorAll("[data-tr]").forEach(function (part) {
-            part.textContent = part.dataset.tr;
-          });
-        }
+        language = localStorage.getItem("bluedeck.language") || language;
       } catch {}
+      if (/^tr/i.test(language)) {
+        document.documentElement.lang = "tr";
+        document.querySelectorAll("[data-tr]").forEach(function (part) {
+          part.textContent = part.dataset.tr;
+        });
+      }
     </script>
   </body>
 </html>`;

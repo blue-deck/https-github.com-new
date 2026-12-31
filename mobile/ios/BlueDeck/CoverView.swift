@@ -12,13 +12,12 @@ final class CoverView: UIView {
   private let text = UILabel()
   private let retry = UIButton(type: .system)
   private lazy var words = UIStackView(arrangedSubviews: [title, text, retry])
-  private var later: DispatchWorkItem?
+  private var later: [DispatchWorkItem] = []
 
   override init(frame: CGRect) {
     super.init(frame: frame)
     backgroundColor = .header
     turning.color = .white
-    title.text = String(localized: "No connection")
     title.font = .preferredFont(forTextStyle: .title2).bold
     text.text = String(
       localized: "BlueDeck needs the internet the first time. It opens by itself once you are connected.")
@@ -63,27 +62,32 @@ final class CoverView: UIView {
   required init?(coder: NSCoder) { fatalError("There is no storyboard.") }
 
   func wait() {
+    stopWaiting()
     saysOffline = false
     words.isHidden = true
     // Most of the time the page is quicker, and nothing has to turn.
-    later?.cancel()
-    let turn = DispatchWorkItem { [weak self] in self?.turning.startAnimating() }
-    later = turn
-    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: turn)
+    after(1.2) { $0.turning.startAnimating() }
+    // At sea it can take minutes. The page may still come while this is said.
+    after(15) { $0.say(String(localized: "Weak connection")) }
   }
 
   func sayOffline() {
-    stopTurning()
+    saysOffline = true
+    say(String(localized: "No connection"))
+  }
+
+  private func say(_ what: String) {
+    stopWaiting()
+    title.text = what
     alpha = 1
     isHidden = false
-    saysOffline = true
     words.isHidden = false
     UIAccessibility.post(notification: .screenChanged, argument: title)
   }
 
   /// The page is there.
   func lift() {
-    stopTurning()
+    stopWaiting()
     saysOffline = false
     guard !isHidden, alpha == 1 else { return }
     UIView.animate(withDuration: 0.25) {
@@ -93,8 +97,17 @@ final class CoverView: UIView {
     }
   }
 
-  private func stopTurning() {
-    later?.cancel()
+  private func after(_ seconds: Double, _ work: @escaping (CoverView) -> Void) {
+    let item = DispatchWorkItem { [weak self] in
+      if let self { work(self) }
+    }
+    later.append(item)
+    DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: item)
+  }
+
+  private func stopWaiting() {
+    later.forEach { $0.cancel() }
+    later = []
     turning.stopAnimating()
   }
 }

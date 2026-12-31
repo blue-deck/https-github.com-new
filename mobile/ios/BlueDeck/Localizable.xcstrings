@@ -102,6 +102,23 @@
           }
         }
       }
+    },
+    "Weak connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weak connection"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı zayıf"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

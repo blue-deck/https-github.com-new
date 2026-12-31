@@ -297,6 +297,93 @@ test("a page that was never open here says so", async () => {
   assert.doesNotMatch(await first.text(), /<a /);
 });
 
+test("that page opens by itself and speaks the language of the device", async () => {
+  const here = await device({ answer: offline });
+  const page = await here.open("/dashboard");
+  assert.match(
+    page.headers.get("content-security-policy"),
+    /connect-src 'self'/,
+  );
+  const [, program] = (await page.text()).match(/<script>([\s\S]*)<\/script>/);
+
+  /** The page in a browser: what it shows, asks for and does. */
+  const open = ({ chosen = null, speaks = "en-GB", answers = [] } = {}) => {
+    const did = [];
+    const waits = [];
+    const part = {
+      textContent: "No connection",
+      dataset: { tr: "Bağlantı yok" },
+    };
+    const root = { lang: "en" };
+    const button = {};
+    const document = {
+      visibilityState: "visible",
+      documentElement: root,
+      querySelector: () => button,
+      querySelectorAll: () => [part],
+    };
+    runInContext(
+      program,
+      createContext({
+        document,
+        navigator: { language: speaks },
+        localStorage: {
+          getItem() {
+            if (chosen instanceof Error) throw chosen;
+            return chosen;
+          },
+        },
+        location: {
+          href: `${site}/dashboard`,
+          reload: () => did.push("reload"),
+        },
+        addEventListener: (name, listener) => did.push([name, listener]),
+        setTimeout: (work, time) => waits.push([work, time]),
+        fetch: async (address, { method }) => {
+          did.push(`${method} ${address.slice(site.length)}`);
+          const status = answers.shift();
+          if (!status) throw new TypeError("Failed to fetch");
+          return { status };
+        },
+      }),
+    );
+    const [[heard, again]] = did.splice(0);
+    assert.equal(heard, "online");
+    return {
+      did,
+      button,
+      again,
+      document,
+      says: () => [root.lang, part.textContent],
+      async wait() {
+        const [[work, time]] = waits.splice(0);
+        assert.equal(time, 15_000);
+        work();
+        await new Promise(setImmediate);
+      },
+    };
+  };
+
+  assert.deepEqual(open().says(), ["en", "No connection"]);
+  assert.deepEqual(open({ speaks: "tr-TR" }).says(), ["tr", "Bağlantı yok"]);
+  assert.deepEqual(open({ chosen: "tr" }).says(), ["tr", "Bağlantı yok"]);
+  const english = open({ chosen: "en", speaks: "tr-TR" });
+  assert.deepEqual(english.says(), ["en", "No connection"]);
+  const blocked = open({ chosen: new Error("blocked"), speaks: "tr" });
+  assert.deepEqual(blocked.says(), ["tr", "Bağlantı yok"]);
+
+  // The device believes to be connected all the time, so nothing tells it.
+  const { did, document, wait } = open({ answers: [0, 503, 200] });
+  await wait();
+  await wait();
+  document.visibilityState = "hidden";
+  await wait();
+  assert.deepEqual(did, ["HEAD /dashboard", "HEAD /dashboard"]);
+  document.visibilityState = "visible";
+  await wait();
+  assert.deepEqual(did.slice(2), ["HEAD /dashboard", "reload"]);
+});
+
 test("the program is kept only where pages are kept", async () => {
   const file = "/_next/static/chunks/b.js";
   const answer = () => new Response("code");

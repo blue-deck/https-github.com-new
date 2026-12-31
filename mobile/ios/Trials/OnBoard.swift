@@ -36,7 +36,12 @@ final class OnBoard: XCTestCase {
     app.launch()
     let email = page.textFields["E-posta adresi"]
     let name = page.staticTexts["Kaan Demir"]
-    try await until("the login") { email.exists || name.exists }
+    try await until("the login") {
+      // What somebody would do whose connection has got stuck.
+      let again = self.app.buttons["Yeniden dene"].firstMatch
+      if again.exists, again.isHittable { again.tap() }
+      return email.exists || name.exists
+    }
     if email.exists {
       write("captain@local.test", in: email)
       // The return key sends it. On a small screen the keyboard hides the button.
@@ -121,7 +126,9 @@ final class OnBoard: XCTestCase {
     print("** the seal of the notification was \(isOpened ? "opened" : "left closed")")
     words.tap()
     see(
-      page.staticTexts[isOpened ? "Sintine pompası damlatıyor" : "Bildirimler"],
+      isOpened
+        ? called("Sintine pompası damlatıyor", among: page.links)
+        : page.staticTexts["Bildirimler"],
       "opened-from-notification")
   }
 
@@ -142,18 +149,23 @@ final class OnBoard: XCTestCase {
     try await readAndClose("pdf")
 
     let before = try await photos()
-    page.staticTexts["Sintine pompası damlatıyor"].tap()
-    let add = page.buttons["Fotoğraf ekle"]
-    XCTAssertTrue(add.waitForExistence(timeout: 20))
+    called("Sintine pompası damlatıyor", among: page.links).tap()
+    let add = called("Fotoğraf ekle", among: page.buttons)
+    XCTAssertTrue(add.waitForExistence(timeout: 20), app.debugDescription)
     add.tap()
-    let library = called("Fotoğraf Arşivi", "Photo Library", among: app.buttons)
+    let library = called(
+      "Fotoğraf Arşivi", "Fotoğraf Kitaplığı", "Photo Library", among: app.buttons)
     XCTAssertTrue(library.waitForExistence(timeout: 15), app.debugDescription)
     keep("photo-choice")
     library.tap()
+    // The names of a photo differ between the versions of iOS.
     let photo = app.images.matching(
-      NSPredicate(format: "identifier == 'PXGGridLayout-Info'")
+      NSPredicate(
+        format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo'"
+          + " OR label BEGINSWITH 'Fotoğraf,'")
     ).firstMatch
     XCTAssertTrue(photo.waitForExistence(timeout: 30), app.debugDescription)
+    keep("photos")
     photo.tap()
     let done = called("Ekle", "Add", "Bitti", "Done", among: app.buttons)
     if done.waitForExistence(timeout: 5) { done.tap() }
@@ -170,11 +182,12 @@ final class OnBoard: XCTestCase {
 
   private func papers() async throws {
     launch(at: yacht + "/documents")
-    let paper = page.staticTexts["Bayrak sertifikası"].firstMatch
+    let paper = called(
+      "Bayrak sertifikası", among: page.descendants(matching: .any))
     see(paper, "documents")
     paper.tap()
-    let open = page.links["Dosyayı aç"].firstMatch
-    XCTAssertTrue(open.waitForExistence(timeout: 15))
+    let open = called("Dosyayı aç", among: page.descendants(matching: .any))
+    XCTAssertTrue(open.waitForExistence(timeout: 15), app.debugDescription)
     open.tap()
     try await readAndClose("document")
   }
