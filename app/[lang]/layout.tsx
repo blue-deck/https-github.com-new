@@ -81,9 +81,10 @@ export const viewport: Viewport = {
 /**
  * Runs before anything is painted. A form that is sent before its program has
  * arrived waits for it, see useEarlyForm. In the app on an Android phone the
- * colour of the header goes on behind the clock, as on an iPhone. And the pages
- * are the same for everybody: only this device knows whether somebody is signed
- * in on it.
+ * colour of the header goes on behind the clock, as on an iPhone, and Chrome
+ * does not offer to translate what speaks the language chosen in it. And the
+ * pages are the same for everybody: only this device knows whether somebody is
+ * signed in on it.
  */
 const beforeFirstPaint = `document.addEventListener("submit", (event) => {
   const { dataset } = event.target;
@@ -100,6 +101,9 @@ if (
     document.head.appendChild(document.createElement("meta"));
   colour.name = "theme-color";
   colour.content = "#041629";
+  const translation = document.head.appendChild(document.createElement("meta"));
+  translation.name = "google";
+  translation.content = "notranslate";
 }
 try {
   for (const name of Object.keys(localStorage)) {

@@ -41,7 +41,7 @@ test("browser chrome stays white across regular, installed, and offline routes",
   );
 });
 
-test("in the app on Android the header goes on behind the clock", async () => {
+test("in the app on Android the header goes on behind the clock, and Chrome does not offer to translate", async () => {
   const layout = await source("app/[lang]/layout.tsx");
   const [, script] = layout.match(/beforeFirstPaint = `([^`]+)`/);
   const [, header] = (await source("app/globals.css")).match(
@@ -50,8 +50,8 @@ test("in the app on Android the header goes on behind the clock", async () => {
   const phone = "Mozilla/5.0 (Linux; Android 16; K) Chrome/143.0.0.0 Mobile";
   const iPhone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)";
 
-  /** The colours a page names, the first of them counts. */
-  function colours({ userAgent, installed, known = true }) {
+  /** What a page tells Chrome. */
+  function told({ userAgent, installed, known = true }) {
     const metas = known ? [{ name: "theme-color", content: "#ffffff" }] : [];
     const document = {
       addEventListener() {},
@@ -76,15 +76,14 @@ test("in the app on Android the header goes on behind the clock", async () => {
   }
 
   const inApp = { userAgent: phone, installed: true };
-  assert.deepEqual(colours(inApp), [`theme-color ${header}`]);
+  const app = [`theme-color ${header}`, "google notranslate"];
+  assert.deepEqual(told(inApp), app);
   // The page can still be on its way when this runs.
-  assert.deepEqual(colours({ ...inApp, known: false }), [
-    `theme-color ${header}`,
-  ]);
+  assert.deepEqual(told({ ...inApp, known: false }), app);
   for (const elsewhere of [
     { userAgent: phone, installed: false },
     { userAgent: iPhone, installed: true },
   ]) {
-    assert.deepEqual(colours(elsewhere), ["theme-color #ffffff"]);
+    assert.deepEqual(told(elsewhere), ["theme-color #ffffff"]);
   }
 });

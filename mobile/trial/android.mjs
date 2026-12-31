@@ -253,7 +253,13 @@ async function firstStart() {
   await speak("tr");
   await go("/dashboard");
   await read("Giriş yapın");
+  // Chrome takes a moment until it has read what language this is.
+  await pause(3);
   keep("login");
+  const offers = screen()
+    .flatMap(({ names }) => names)
+    .filter((name) => /translate/i.test(name));
+  check("Chrome does not offer a translation", !offers.length, offers);
   check(
     "the page fills the window, without the bars of a browser",
     await run(`return matchMedia("(display-mode: standalone)").matches;`),
@@ -482,11 +488,9 @@ async function picturesForTheStore() {
 adb("reverse", "tcp:3000", "tcp:3000");
 // On a computer nobody can prove that the site and the app belong together.
 shell(
-  `echo '_ --disable-fre --no-first-run --disable-features=Translate --disable-digital-asset-link-verification-for-url=${site}' > /data/local/tmp/chrome-command-line`,
+  `echo '_ --disable-fre --no-first-run --disable-digital-asset-link-verification-for-url=${site}' > /data/local/tmp/chrome-command-line`,
 );
 shell(`am set-debug-app --persistent ${chrome}`);
-// Whoever reads both languages is not offered a translation.
-shell(`cmd locale set-app-locales ${chrome} --user 0 --locales en-US,tr-TR`);
 shell(`pm set-app-links-allowed --user 0 --package ${app} true`);
 shell(
   `pm set-app-links-user-selection --user 0 --package ${app} true localhost`,
