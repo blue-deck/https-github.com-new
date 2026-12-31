@@ -1,4 +1,4 @@
-import type { YachtPerson } from "./yachtWork";
+import type { YachtPerson } from "./yachtRecords";
 
 /** The crew of one yacht as the captain sees it. */
 

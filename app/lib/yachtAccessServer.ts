@@ -6,6 +6,7 @@ import {
   authenticateMember,
   type MemberRequest,
 } from "./memberRequestServer";
+import { privateNextResponse } from "./privateApiResponse";
 import { noteFailure } from "./siteErrorsServer";
 import type { YachtPlace, YachtWorkspaceCard } from "./yachtWorkspace";
 
@@ -89,6 +90,58 @@ export async function authenticateYachtOwner(
       "captain_only",
     ),
   };
+}
+
+/** Answers whoever is on board with what `load` finds; null is nothing. */
+export async function readYacht(
+  request: Request,
+  rawYachtId: string,
+  load: (member: YachtMember) => Promise<object | null>,
+  whom: "everybody" | "captain" = "everybody",
+) {
+  const member = await (
+    whom === "captain" ? authenticateYachtOwner : authenticateYachtMember
+  )(request, rawYachtId);
+  if ("response" in member) return member.response;
+  try {
+    const found = await load(member);
+    return found
+      ? privateNextResponse.json({ ok: true, ...found })
+      : recordFailure("not_found");
+  } catch (error) {
+    logYachtFailure("part_not_loaded", error, member.yacht.id);
+    return apiFailure("This could not be loaded. Please try again.", 500);
+  }
+}
+
+/** Why the database left a record of the yacht as it was. */
+export function recordFailure(reason: unknown) {
+  switch (reason) {
+    case "not_allowed":
+      return apiFailure(
+        "Only the captain or whoever wrote this can change it.",
+        403,
+        "not_allowed",
+      );
+    case "person_left":
+      return apiFailure(
+        "This person is no longer on board.",
+        409,
+        "person_left",
+      );
+    case "limit":
+      return apiFailure(
+        "There is no room for more. Delete something first.",
+        409,
+        "limit",
+      );
+    default:
+      return apiFailure(
+        "This entry no longer exists.",
+        404,
+        "record_not_found",
+      );
+  }
 }
 
 export function yachtNotFound() {

@@ -1,0 +1,120 @@
+/* A day from midnight to midnight, with a mark every six hours. */
+.bar {
+  position: relative;
+  display: block;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+  background:
+    linear-gradient(to right, transparent calc(100% - 1px), #c3d2de 0) 0 0 / 25%
+      100%,
+    #e6eef4;
+}
+.bar > span {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 3px;
+  background: #0d6b83;
+}
+.bar[data-unknown] {
+  border: 1px dashed #b7c6d3;
+  background: none;
+}
+
+.days {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.days li + li {
+  border-top: 1px solid var(--bluedeck-hairline);
+}
+.day {
+  display: grid;
+  width: 100%;
+  min-height: 60px;
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 11px 22px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.day {
+  cursor: pointer;
+}
+button.day:hover {
+  background: #f6fafc;
+}
+.day > strong {
+  color: var(--ocean-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.day > em {
+  color: var(--bluedeck-muted);
+  font-size: 13px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.day > small {
+  display: flex;
+  grid-column: 2 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--bluedeck-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.day > small b {
+  color: var(--bluedeck-danger-ink);
+  font-weight: 600;
+}
+
+/* From … to …, and the button that takes it away. */
+.period {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.period + .period {
+  margin-top: 10px;
+}
+.period select {
+  margin-top: 0 !important;
+}
+.period > span {
+  color: var(--bluedeck-muted);
+}
+.preview {
+  display: grid;
+  gap: 8px;
+  color: var(--ocean-ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+.preview .bar {
+  height: 18px;
+}
+.scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--bluedeck-muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+@media (max-width: 560px) {
+  .day {
+    grid-template-columns: 74px minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    padding: 11px 18px;
+  }
+}

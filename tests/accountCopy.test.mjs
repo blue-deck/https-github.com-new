@@ -52,7 +52,7 @@ const everything = () => ({
       addedAt: "2026-12-30T09:00:00Z",
     },
   ],
-  workPhotos: [
+  yachtPhotos: [
     {
       title: "Sintine pompası",
       yacht: "M/Y Deniz",
@@ -291,7 +291,7 @@ async function pack(t, language, unreachable = "nothing") {
           documents: [{ name: "Sigorta", file: file("paper", "pdf") }],
         },
       ],
-      workPhotos: [{ title: "Pompa", file: file("pump", "webp") }],
+      yachtPhotos: [{ title: "Pompa", file: file("pump", "webp") }],
     },
     language,
     (done, total) => steps.push([done, total]),

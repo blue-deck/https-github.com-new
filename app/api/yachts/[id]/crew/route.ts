@@ -10,7 +10,7 @@ import {
   authenticateYachtMember,
   logYachtFailure,
 } from "../../../../lib/yachtAccessServer";
-import { loadYachtPeople } from "../../../../lib/yachtWorkServer";
+import { loadYachtPeople } from "../../../../lib/yachtPeopleServer";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

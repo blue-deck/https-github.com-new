@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { FormDialog, textsFor } from "../../../../components/FormDialog";
 import { useLanguage } from "../../../../components/LanguageProvider";
-import { Combobox } from "../../../../components/ui/Combobox";
+import { PersonField } from "../../../../components/PersonField";
+import { PlaceField } from "../../../../components/PlaceField";
 import {
   Field,
   FieldGroup,
@@ -13,22 +14,24 @@ import {
 } from "../../../../components/ui/Form";
 import { NewPhotos, type NewPhoto } from "../../../../components/ui/NewPhotos";
 import { memberApi } from "../../../../lib/memberApi";
+import { useRecordSaver } from "../../../../lib/useRecordSaver";
 import { sendRecordPhotos } from "../../../../lib/recordPhotos";
 import { kindLabels, priorityLabels } from "../../../../lib/workLabels";
-import { departmentLabel, positionLabel } from "../../../../lib/yachtLabels";
+import { departmentLabel } from "../../../../lib/yachtLabels";
 import { yachtDepartments } from "../../../../lib/yachtOperations";
-import { placeFrom, placeIdeas, placeLabel } from "../../../../lib/yachtPlaces";
+import { placeFrom, placeLabel } from "../../../../lib/yachtPlaces";
+import {
+  newRecordPhotos,
+  type YachtPerson,
+} from "../../../../lib/yachtRecords";
 import {
   maximumWorkDetails,
-  maximumWorkPlace,
   maximumWorkTitle,
-  newWorkPhotos,
   workKinds,
   workPriorities,
   type WorkKind,
   type WorkOrderDetail,
   type WorkPriority,
-  type YachtPerson,
 } from "../../../../lib/yachtWork";
 
 const copy = {
@@ -44,16 +47,11 @@ const copy = {
       work: "Polish the rails on the foredeck",
     },
     titleMissing: "Say in a few words what it is.",
-    place: "Where?",
-    placeExample: "Engine room",
     priority: "How urgent is it?",
     more: "Add details",
     details: "Details",
     department: "Department",
     noDepartment: "Not chosen",
-    person: "Who does it?",
-    nobody: "Nobody yet",
-    me: (name: string) => `${name} (me)`,
     due: "To be done by",
     send: { defect: "Report", work: "Add" },
     added: { defect: "Defect reported.", work: "Work added." },
@@ -75,16 +73,11 @@ const copy = {
       work: "Baş güvertedeki vardavelalar parlatılacak",
     },
     titleMissing: "Ne olduğunu birkaç kelimeyle yazın.",
-    place: "Nerede?",
-    placeExample: "Makine dairesi",
     priority: "Ne kadar acil?",
     more: "Ayrıntı ekle",
     details: "Ayrıntılar",
     department: "Departman",
     noDepartment: "Seçilmedi",
-    person: "Kim yapacak?",
-    nobody: "Henüz kimse",
-    me: (name: string) => `${name} (ben)`,
     due: "Son gün",
     send: { defect: "Bildir", work: "Ekle" },
     added: { defect: "Arıza bildirildi.", work: "İş eklendi." },
@@ -142,6 +135,7 @@ export function WorkDialog({
   const [id] = useState(() => work?.id || crypto.randomUUID());
   const [more, setMore] = useState(Boolean(work));
   const address = `/api/yachts/${yachtId}/work`;
+  const { save } = useRecordSaver();
   // The crew takes work on; only the captain gives it to others.
   const people = help.people.filter(
     ({ profileId }) =>
@@ -175,8 +169,8 @@ export function WorkDialog({
         if (work) {
           await memberApi(`${address}/${id}`, { method: "PATCH", body });
         } else {
-          await memberApi(address, { method: "POST", body: { ...body, id } });
-          await sendRecordPhotos(yachtId, id, photos || []);
+          await save(address, id, body);
+          await sendRecordPhotos(yachtId, { kind: "work", id }, photos || []);
         }
         onSaved(id);
       }}
@@ -215,7 +209,7 @@ export function WorkDialog({
             <NewPhotos
               label={c.photos}
               photos={form.photos}
-              most={newWorkPhotos}
+              most={newRecordPhotos}
               disabled={disabled}
               onChange={(photos) => set("photos", photos)}
               onPreparing={onPreparing}
@@ -235,23 +229,12 @@ export function WorkDialog({
               />
             )}
           </Field>
-          <Field label={c.place} optional>
-            {(control) => {
-              const ideas = placeIdeas(form.place, places, language);
-              return (
-                <Combobox
-                  control={control}
-                  value={form.place}
-                  placeholder={c.placeExample}
-                  maxLength={maximumWorkPlace}
-                  disabled={disabled}
-                  options={ideas.map((label) => ({ key: label, label }))}
-                  onType={(text) => set("place", text)}
-                  onSelect={(index) => set("place", ideas[index])}
-                />
-              );
-            }}
-          </Field>
+          <PlaceField
+            value={form.place}
+            places={places}
+            disabled={disabled}
+            onChange={(place) => set("place", place)}
+          />
           <FieldGroup label={c.priority}>
             <Segments
               label={c.priority}
@@ -276,29 +259,13 @@ export function WorkDialog({
                 />
               )}
             </Field>
-            {people.length ? (
-              <Field label={c.person} optional>
-                {(control) => (
-                  <select
-                    {...control}
-                    value={form.personId}
-                    disabled={disabled}
-                    onChange={(event) => set("personId", event.target.value)}
-                  >
-                    <option value="">{c.nobody}</option>
-                    {people.map(({ profileId, name, position }) => (
-                      <option key={profileId} value={profileId}>
-                        {profileId === me.profileId
-                          ? c.me(name)
-                          : [name, positionLabel(position, language)]
-                              .filter(Boolean)
-                              .join(", ")}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-            ) : null}
+            <PersonField
+              value={form.personId}
+              people={people}
+              me={me.profileId}
+              disabled={disabled}
+              onChange={(personId) => set("personId", personId)}
+            />
             <FieldPair>
               <Field label={c.department} optional>
                 {(control) => (

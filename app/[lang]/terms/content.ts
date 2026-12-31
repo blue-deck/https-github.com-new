@@ -39,7 +39,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "operations",
         title: "Yacht operations and safety",
         paragraphs: [
-          "Checklists, alerts, documents and crew records help you stay organised. They do not replace the captain's judgement, flag state or class rules, ISM procedures, medical or legal advice, or required safety systems. The people in charge of the yacht remain responsible for navigation, seaworthiness, safety, employment and legal compliance.",
+          "Checklists, alerts, suggested service intervals, the logbook, the hours of rest, documents and crew records help you stay organised. They do not replace the captain's judgement, the maker's manual, an official logbook, flag state or class rules, ISM procedures, medical or legal advice, or required safety systems. The people in charge of the yacht remain responsible for navigation, seaworthiness, safety, employment and legal compliance.",
           "Notifications and emails can arrive late or not at all. Do not rely on them alone for dates and safety.",
         ],
       },
@@ -141,7 +141,7 @@ export const termsContent: Record<"en" | "tr", LegalContent> = {
         id: "operations",
         title: "Yat operasyonları ve güvenlik",
         paragraphs: [
-          "Kontrol listeleri, uyarılar, belgeler ve mürettebat kayıtları düzenli kalmanıza yardım eder. Kaptanın kararının, bayrak devleti veya klas kurallarının, ISM prosedürlerinin, tıbbi veya hukuki danışmanlığın ya da zorunlu güvenlik sistemlerinin yerini tutmaz. Seyir, denize elverişlilik, güvenlik, istihdam ve yasalara uygunluktan yatın sorumluları sorumlu olmaya devam eder.",
+          "Kontrol listeleri, uyarılar, önerilen bakım aralıkları, seyir defteri, dinlenme saatleri, belgeler ve mürettebat kayıtları düzenli kalmanıza yardım eder. Kaptanın kararının, üreticinin kılavuzunun, resmî gemi jurnalinin, bayrak devleti veya klas kurallarının, ISM prosedürlerinin, tıbbi veya hukuki danışmanlığın ya da zorunlu güvenlik sistemlerinin yerini tutmaz. Seyir, denize elverişlilik, güvenlik, istihdam ve yasalara uygunluktan yatın sorumluları sorumlu olmaya devam eder.",
           "Bildirimler ve e-postalar geç gelebilir veya hiç gelmeyebilir. Tarihler ve güvenlik için yalnızca onlara güvenmeyin.",
         ],
       },

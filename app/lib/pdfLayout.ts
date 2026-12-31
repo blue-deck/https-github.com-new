@@ -230,6 +230,34 @@ export function pdfLayout(doc: jsPDF) {
     };
 
   /**
+   * A strip of equal steps, 1 for the filled ones: the hours of a day. A thin
+   * line stands after every `group` of them.
+   */
+  const strip =
+    (
+      marks: string,
+      group: number,
+      height: number,
+      { filled, line }: { filled: string; line: string },
+    ): PdfPart =>
+    (width) => ({
+      height,
+      draw(x, top) {
+        const step = width / marks.length;
+        doc.setFillColor(filled);
+        for (const { index, 0: run } of marks.matchAll(/1+/g)) {
+          doc.rect(x + index * step, top, run.length * step, height, "F");
+        }
+        doc.setDrawColor(line).setLineWidth(0.4);
+        for (let at = 0; at <= marks.length; at += group) {
+          doc.line(x + at * step, top, x + at * step, top + height);
+        }
+        doc.line(x, top, x + width, top);
+        doc.line(x, top + height, x + width, top + height);
+      },
+    });
+
+  /**
    * Puts blocks below each other, on as many pages as they need, and answers
    * the number of the last one. A block goes on over the end of a page only
    * when much of that page would stay empty otherwise.
@@ -317,6 +345,7 @@ export function pdfLayout(doc: jsPDF) {
     marked,
     withPicture,
     pictures,
+    strip,
     fill,
   };
 }

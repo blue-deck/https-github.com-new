@@ -1,15 +1,14 @@
-import { after } from "next/server";
 import { isCanonicalUuid } from "../../../../../lib/activeBearerClaims";
 import {
   apiFailure,
   memberRateLimit,
 } from "../../../../../lib/memberRequestServer";
 import { privateNextResponse } from "../../../../../lib/privateApiResponse";
-import { drainStorageDeletions } from "../../../../../lib/storageDeletionServer";
 import {
   authenticateYachtMember,
   logYachtFailure,
 } from "../../../../../lib/yachtAccessServer";
+import { emptyStorageSoon } from "../../../../../lib/yachtRecordsServer";
 
 type RouteContext = { params: Promise<{ id: string; photoId: string }> };
 
@@ -44,12 +43,6 @@ export async function DELETE(request: Request, context: RouteContext) {
         )
       : gone();
   }
-  after(async () => {
-    try {
-      await drainStorageDeletions(service, Date.now() + 15_000);
-    } catch (drainError) {
-      logYachtFailure("record_photo_pending", drainError, yacht.id);
-    }
-  });
+  emptyStorageSoon(member);
   return privateNextResponse.json({ ok: true });
 }

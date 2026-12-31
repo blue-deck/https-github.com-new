@@ -10,6 +10,8 @@ export async function pictureOf(
   width: number,
   height: number,
   background = "#052440",
+  /** All of it, with a margin, instead of a part that fills the place. */
+  whole = false,
 ) {
   if (!link) return "";
   const response = await fetch(photoInSize(link, "medium"));
@@ -24,7 +26,10 @@ export async function pictureOf(
   surface.fillStyle = background;
   surface.fillRect(0, 0, width, height);
   surface.imageSmoothingQuality = "high";
-  const scale = Math.max(width / photo.width, height / photo.height);
+  const scale = Math[whole ? "min" : "max"](
+    width / photo.width,
+    height / photo.height,
+  );
   const wide = photo.width * scale;
   const high = photo.height * scale;
   surface.drawImage(photo, (width - wide) / 2, (height - high) / 2, wide, high);

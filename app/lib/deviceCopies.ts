@@ -17,7 +17,7 @@ const answersStore = "bluedeck-answers";
  * understand what an older one has kept. Should that be forgotten, the page
  * for faults puts it right; see forgetOldAnswers in memberApi.ts.
  */
-const shapeOfAnswers = 2;
+const shapeOfAnswers = 3;
 /** The program itself, without anything personal; the worker adds to it. */
 const filesStore = "bluedeck-files";
 

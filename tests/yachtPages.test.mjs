@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
-import {
-  buttons,
-  drawing,
-  links,
-  readable,
-  signedIn,
-} from "./helpers/drawing.mjs";
+import { drawing } from "./helpers/drawing.mjs";
 import { loadModule } from "./helpers/loadModule.mjs";
+import { folder, page } from "./helpers/yachtPage.mjs";
 
-const folder = "app/[lang]/yachts/[id]";
 const { modulesFor, yachtModules } = loadModule(`${folder}/modules.ts`);
 const { moduleState } = loadModule(`${folder}/moduleState.ts`);
 
@@ -37,6 +31,10 @@ const summary = (change) => ({
   openWork: 0,
   urgentWork: 0,
   lateWork: 0,
+  maintenance: { services: 0, late: 0, soon: 0 },
+  stock: { items: 0, missing: 0, expired: 0 },
+  log: { entries: 0, distance: 0 },
+  rest: { keepers: 0, broken: 0, missing: 0 },
   documents: 0,
   captain: null,
   ...change,
@@ -66,7 +64,7 @@ const forCaptain = (change) => ({
   },
   place: "captain",
   boarding: null,
-  mine: { checklists: [], work: [] },
+  mine: { checklists: [], work: [], services: [] },
   summary: summary({ captain: captainSummary() }),
   ...change,
 });
@@ -84,42 +82,6 @@ const forCrew = (change) =>
     ...change,
   });
 
-/** Draws one of the pages of the yacht. */
-function page(name, answers, { language = "tr", path = "", props, part } = {}) {
-  const address = `/yachts/Y1${path}`;
-  const { draw } = drawing({
-    language,
-    address,
-    account: signedIn("captain"),
-    answers,
-    mocks: {
-      "next/navigation": {
-        useParams: () => ({ id: "Y1", workId: "W1" }),
-        useRouter: () => ({}),
-        usePathname: () => address,
-        useSearchParams: () =>
-          new URL(address, "https://bluedeck.local").searchParams,
-      },
-      "app/lib/checklists.ts": {
-        ...loadModule("app/lib/checklists.ts"),
-        localDay: () => "2026-12-31",
-      },
-      "app/components/safety/MessageButton.tsx": {
-        MessageButton: ({ children }) => children,
-      },
-    },
-  });
-  const html = draw(`${folder}/${name}.tsx`, part || name.split("/").at(-1), {
-    ...props,
-  });
-  return {
-    html,
-    text: readable(html),
-    links: links(html),
-    places: links(html).map(([, href]) => href),
-    actions: buttons(html),
-  };
-}
 const overviewAt = "/api/yachts/Y1?today=2026-12-31";
 const yachtPage = (overview, more) =>
   page("YachtPage", { [overviewAt]: overview }, more);
@@ -131,8 +93,10 @@ test("every part of a yacht has a page and a name", () => {
     assert.ok(existsSync(new URL(file, import.meta.url)), file);
   }
   assert.deepEqual(modulesFor("captain"), Object.keys(yachtModules));
-  // The crew list of the port holds the papers of everybody.
-  assert.ok(!modulesFor("crew").includes("crewList"));
+  // These hold the papers of everybody, and every expense.
+  for (const name of ["crewList", "report"]) {
+    assert.ok(!modulesFor("crew").includes(name), name);
+  }
 });
 
 test("the captain finds every part, and what waits there first", () => {
@@ -143,6 +107,10 @@ test("the captain finds every part, and what waits there first", () => {
         openWork: 6,
         urgentWork: 1,
         lateWork: 2,
+        maintenance: { services: 7, late: 0, soon: 2 },
+        stock: { items: 40, missing: 3, expired: 0 },
+        log: { entries: 5, distance: 110.5 },
+        rest: { keepers: 2, broken: 1, missing: 2 },
         documents: 4,
         captain: captainSummary({
           openChecklists: 3,
@@ -158,9 +126,18 @@ test("the captain finds every part, and what waits there first", () => {
   assert.deepEqual(links, [
     ["Yatlarım", "/yachts"],
     ["Arızalar ve işler 1 acil 6 açık", "/yachts/Y1/work"],
+    ["Bakım 2 yaklaştı 7 bakım planlı", "/yachts/Y1/maintenance"],
     ["Kontrol listeleri 2 gecikti 3 açık", "/yachts/Y1/checklists"],
+    ["Seyir defteri Bu ay 110,5 mil", "/yachts/Y1/logbook"],
+    ["Envanter 3 alınacak 40 kalem", "/yachts/Y1/inventory"],
+    ["Masraflar Fişler, ay ay", "/yachts/Y1/expenses"],
+    [
+      "Dinlenme saatleri 1 ihlal Çalışma ve dinlenme, gün gün",
+      "/yachts/Y1/rest",
+    ],
     ["Mürettebat 1 belge 3 kişi", "/yachts/Y1/crew"],
     ["Belgeler 1 doldu 4 belge", "/yachts/Y1/documents"],
+    ["Aylık rapor Yat sahibine tek PDF", "/yachts/Y1/report"],
     [
       "IMO mürettebat listesi Ekibinizden doldurulur",
       "/yachts/Y1/imo-crew-list",
@@ -188,6 +165,21 @@ test("the crew finds the own tasks, and the way to leave", () => {
         work: [
           work({ status: "doing", personId: me, personName: "Elif Kaya" }),
         ],
+        services: [
+          {
+            id: "S1",
+            yachtId: "Y1",
+            title: "Engine oil and filter",
+            equipmentId: "E1",
+            equipmentName: "Main engine",
+            equipmentKind: "engine",
+            personId: me,
+            hours: 1240,
+            everyHours: 250,
+            nextDueOn: null,
+            nextDueHours: 1250,
+          },
+        ],
       },
       summary: summary({ openWork: 1, documents: 2 }),
     }),
@@ -196,12 +188,21 @@ test("the crew finds the own tasks, and the way to leave", () => {
   assert.deepEqual(links, [
     ["My yachts", "/yachts"],
     ["Defects and work 1 open", "/yachts/Y1/work"],
+    ["Maintenance Never miss a service", "/yachts/Y1/maintenance"],
     ["Checklists 1 late 1 to do", "/yachts/Y1/checklists"],
+    ["Logbook Voyages, fuel, drills", "/yachts/Y1/logbook"],
+    ["Inventory What is on board", "/yachts/Y1/inventory"],
+    ["Expenses Receipts, month by month", "/yachts/Y1/expenses"],
+    ["Hours of rest Work and rest, day by day", "/yachts/Y1/rest"],
     ["Crew 2 people", "/yachts/Y1/crew"],
     ["Documents 2 documents", "/yachts/Y1/documents"],
     [
       "Bilge pump is leaking #1 · Engine room In progress",
       "/yachts/Y1/work/W1",
+    ],
+    [
+      "Engine oil and filter Main engine 10 hours left",
+      "/yachts/Y1/maintenance/E1",
     ],
     ["Deck wash 1 of 4 done Late · 30 Dec", "/crew/tasks/C1"],
   ]);
@@ -270,7 +271,8 @@ test("beside every page stand the parts of the yacht", () => {
 
 const list = (change) => ({
   yacht: { id: "Y1", name: "M/Y Aurora" },
-  me: { profileId: me, department: "Deck" },
+  me: { profileId: me },
+  department: "Deck",
   isCaptain: false,
   people: [
     { profileId: "P0", name: "Kaan Demir", position: "Captain" },
@@ -420,7 +422,7 @@ test("the history says what happened in words", () => {
 test("an entry that is gone leads back to the list", () => {
   const { MemberApiError } = drawing();
   const { links, text } = orderPage(
-    new MemberApiError("Gone", 404, "work_not_found"),
+    new MemberApiError("Gone", 404, "record_not_found"),
     { language: "en" },
   );
   assert.deepEqual(links, [["Defects and work", "/yachts/Y1/work"]]);

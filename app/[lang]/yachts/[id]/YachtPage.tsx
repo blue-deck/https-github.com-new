@@ -11,6 +11,7 @@ import { Page, PageHeader, Stack } from "../../../components/ui/Page";
 import { Banner } from "../../../components/ui/Photo";
 import { Loading } from "../../../components/ui/State";
 import { Tile, Tiles } from "../../../components/ui/Tiles";
+import { ServiceRow } from "../../../components/ServiceRow";
 import { WorkRow } from "../../../components/WorkRow";
 import { checklistDueState } from "../../../lib/checklists";
 import { formatCountryWithFlag } from "../../../lib/countries";
@@ -188,7 +189,9 @@ function OwnTasks({
 }) {
   const { language } = useLanguage();
   const c = copy[language];
-  if (!mine.checklists.length && !mine.work.length) return null;
+  if (!mine.checklists.length && !mine.work.length && !mine.services.length) {
+    return null;
+  }
   return (
     <Card title={c.mine}>
       <Rows>
@@ -197,6 +200,16 @@ function OwnTasks({
             key={work.id}
             work={{ ...work, personName: "" }}
             href={`${base}/work/${work.id}`}
+          />
+        ))}
+        {mine.services.map((service) => (
+          <ServiceRow
+            key={service.id}
+            service={service}
+            hours={service.hours}
+            kind={service.equipmentKind}
+            detail={service.equipmentName}
+            href={`${base}/maintenance/${service.equipmentId}`}
           />
         ))}
         {mine.checklists.map((checklist) => {

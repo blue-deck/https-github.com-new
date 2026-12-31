@@ -3,7 +3,7 @@ import test from "node:test";
 import { elif, mert, openDevice, settle, site } from "./helpers/device.mjs";
 
 const day = 24 * 60 * 60 * 1_000;
-const answersOf = (user) => `bluedeck-answers-2-${user}`;
+const answersOf = (user) => `bluedeck-answers-3-${user}`;
 
 /** A page as Next.js builds it, with the files it needs. */
 const html = (build, files = ["app-1.js", "style-1.css"]) =>

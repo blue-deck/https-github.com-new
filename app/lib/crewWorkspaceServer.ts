@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { localDay } from "./checklists";
 import {
   countFinishedChecklists,
   countOpenChecklists,
@@ -14,9 +15,10 @@ import type {
   CrewPastYacht,
   CrewWorkspace,
   CrewYacht,
-  OwnWork,
 } from "./crewWorkspace";
 import { ownedYachtColumns, type OwnedYacht } from "./yachtAccessServer";
+import { isServiceDue } from "./yachtCare";
+import { loadStandingServices } from "./yachtCareServer";
 import { yachtCards } from "./yachtCards";
 import { loadOwnWork } from "./yachtWorkServer";
 
@@ -58,15 +60,21 @@ export async function loadCrewWorkspace(
 ): Promise<CrewWorkspace> {
   const { profileId, active, boardings } = await board(service, userId);
   if (!profileId) {
-    return { ...boardings, checklists: [], finishedChecklists: 0, work: [] };
+    return {
+      ...boardings,
+      checklists: [],
+      finishedChecklists: 0,
+      work: [],
+      services: [],
+    };
   }
   const scope = checklistScope(profileId, active);
-  const [checklists, finishedChecklists, work] = await Promise.all([
+  const [checklists, finishedChecklists, given] = await Promise.all([
     loadOpenChecklists(service, scope),
     countFinishedChecklists(service, scope),
     loadWorkEverywhere(service, userId, profileId, active),
   ]);
-  return { ...boardings, checklists, finishedChecklists, work };
+  return { ...boardings, checklists, finishedChecklists, ...given };
 }
 
 async function board(service: SupabaseClient, userId: string) {
@@ -86,13 +94,16 @@ async function board(service: SupabaseClient, userId: string) {
   return { profileId: profile?.id, active, boardings };
 }
 
-/** Work on every yacht this member is on; a captain also has the own ones. */
+/**
+ * Work and maintenance given to this member on every yacht they are on; a
+ * captain also has the own ones.
+ */
 async function loadWorkEverywhere(
   service: SupabaseClient,
   userId: string,
   profileId: string,
   active: Row[],
-): Promise<OwnWork[]> {
+): Promise<Pick<CrewWorkspace, "work" | "services">> {
   const own = await service
     .from("yachts")
     .select("id,name")
@@ -109,14 +120,22 @@ async function loadWorkEverywhere(
       text(row.name),
     ]),
   ]);
-  const work = await loadOwnWork(service, profileId, [...names.keys()]);
-  return work.map((entry) => ({
+  const [work, services] = await Promise.all([
+    loadOwnWork(service, profileId, [...names.keys()]),
+    loadStandingServices(service, { profileId }),
+  ]);
+  const named = <T extends { yachtId: string }>(entry: T) => ({
     ...entry,
     yachtName: names.get(entry.yachtId) || "",
-  }));
+  });
+  const today = localDay();
+  return {
+    work: work.map(named),
+    services: services.filter((entry) => isServiceDue(entry, today)).map(named),
+  };
 }
 
-/** How many checklists and works wait for somebody, on all yachts together. */
+/** How much waits for somebody, on all yachts together. */
 export async function countOwnTasks(
   service: SupabaseClient,
   crewProfileId: string,
@@ -124,8 +143,9 @@ export async function countOwnTasks(
   const active = (await loadMemberships(service, crewProfileId)).filter(
     (row) => row.status === "active",
   );
-  const [checklists, work] = await Promise.all([
+  const [checklists, services, work] = await Promise.all([
     countOpenChecklists(service, checklistScope(crewProfileId, active)),
+    loadStandingServices(service, { profileId: crewProfileId }),
     service
       .from("yacht_work_orders")
       .select("id", { count: "exact", head: true })
@@ -133,7 +153,9 @@ export async function countOwnTasks(
       .neq("status", "done"),
   ]);
   if (work.error) throw work.error;
-  return checklists + (work.count || 0);
+  const today = localDay();
+  const due = services.filter((entry) => isServiceDue(entry, today));
+  return checklists + due.length + (work.count || 0);
 }
 
 /** Checklists stay with the yacht once somebody has left it. */

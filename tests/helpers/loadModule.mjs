@@ -289,6 +289,10 @@ export function fakeDatabase(
         filters.push((row) => (row[key] ?? null) === value),
         builder
       ),
+      not: (key, _is, value) => (
+        filters.push((row) => (row[key] ?? null) !== value),
+        builder
+      ),
       in: (key, values) => (
         filters.push((row) => values.includes(row[key])),
         builder

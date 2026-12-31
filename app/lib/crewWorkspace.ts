@@ -1,4 +1,5 @@
 import type { ChecklistRecord } from "./checklists";
+import type { StandingService } from "./yachtCare";
 import type { WorkOrder } from "./yachtWork";
 
 /** What waits for a member who works on board, on any yacht. */
@@ -51,4 +52,6 @@ export type CrewWorkspace = CrewBoardings & {
   finishedChecklists: number;
   /** Open defects and work, also on the own yachts of a captain. */
   work: OwnWork[];
+  /** Maintenance that has come close. */
+  services: Array<StandingService & { yachtName: string }>;
 };

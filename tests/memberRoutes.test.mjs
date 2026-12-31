@@ -62,6 +62,12 @@ test("every address of a yacht answers its own captain only", async () => {
             invitationId: recordId,
             documentId: recordId,
             checklistId: recordId,
+            workId: recordId,
+            photoId: recordId,
+            equipmentId: recordId,
+            itemId: recordId,
+            recordId,
+            kind: "log",
           }),
         );
         assert.deepEqual(database.writes, [], `${method} ${path} wrote`);
@@ -124,6 +130,10 @@ test("the crew opens what is shared; the captain keeps the rest", async (t) => {
           taskId: recordId,
           workId: recordId,
           photoId: recordId,
+          equipmentId: recordId,
+          itemId: recordId,
+          recordId,
+          kind: "log",
         }),
       );
       const { code } = await response.json();
@@ -147,8 +157,19 @@ test("the crew opens what is shared; the captain keeps the rest", async (t) => {
     // Leaving the yacht oneself.
     "/crew/[membershipId]": ["DELETE"],
     "/documents": ["GET"],
+    "/expenses": ["GET"],
+    "/inventory": ["GET"],
+    "/inventory/[itemId]": ["GET", "POST"],
+    "/logbook": ["GET"],
+    "/maintenance": ["GET"],
+    "/maintenance/[equipmentId]": ["GET"],
+    "/maintenance/hours": ["PUT"],
     "/photos": ["POST"],
     "/photos/[photoId]": ["DELETE"],
+    // What of it is their own is decided by the database.
+    "/records/[kind]": ["POST"],
+    "/records/[kind]/[recordId]": ["DELETE", "PATCH"],
+    "/rest": ["GET", "POST", "PUT"],
     "/work": ["GET", "POST"],
     "/work/[workId]": ["DELETE", "GET", "PATCH"],
     "/work/[workId]/notes": ["POST"],
