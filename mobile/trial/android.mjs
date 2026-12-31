@@ -342,13 +342,10 @@ async function workOnBoard() {
     const name = inFront();
     return name && !isBlueDeck(name);
   };
-  const isOffered = () => screen().some(({ names }) => names.includes("Open"));
-  await until("the file", () => isRead() || isOffered());
-  await pause(2);
-  if (!isRead()) {
-    keep("pdf-offered");
-    await press(/^Open$/);
-  }
+  const offer = () => screen().find(({ names }) => names.includes("Open"));
+  const found = await until("the file", () => isRead() || offer());
+  // It is said for a few seconds only.
+  if (found.middle) shell(`input tap ${found.middle.join(" ")}`);
   await until("the reader", isRead);
   await pause(4);
   keep("pdf");
