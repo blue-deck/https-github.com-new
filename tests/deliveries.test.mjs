@@ -261,6 +261,22 @@ test("the answer to a request does not wait for the notifications", async (t) =>
   assert.equal(post.sent.length, 1);
 });
 
+test("a device is not given up in its first seconds", async (t) => {
+  quiet(t);
+  const post = office({
+    rounds: [[toDevice(1, { notification }), toDevice(2, { notification })]],
+    // What Google says of an address that it does not know yet.
+    answer: (address) => (address.endsWith("/2") ? 410 : 201),
+  });
+  t.mock.method(globalThis, "fetch", post.fetch);
+  post.deliverSoon(post.database);
+  await post.later[0]();
+  // It stays in the queue; the next round is the one that believes it.
+  assert.deepEqual(post.calls("bluedeck_finish_deliveries"), [
+    { p_delivered: [1], p_lost_devices: [] },
+  ]);
+});
+
 test("the service worker gets a text that is ready to show", () => {
   const { pushText } = office();
   assert.deepEqual(pushText(toDevice(1, { notification })), {

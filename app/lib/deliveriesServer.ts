@@ -67,12 +67,17 @@ const roundSize = 50;
  * /api/maintenance/deliveries).
  */
 export function deliverSoon(service: SupabaseClient) {
-  after(() => deliverWaiting(service, Date.now() + 10_000));
+  // For its first seconds Google calls a new address gone. Only the next try,
+  // two minutes later, is believed.
+  after(() =>
+    deliverWaiting(service, Date.now() + 10_000, { forgetsDevices: false }),
+  );
 }
 
 export async function deliverWaiting(
   service: SupabaseClient,
   deadline: number,
+  { forgetsDevices = true } = {},
 ) {
   const counts = { delivered: 0, waiting: 0 };
   let keys: Keys | null = null;
@@ -89,7 +94,8 @@ export async function deliverWaiting(
     keys ??= await loadKeys(service);
     if (!keys) break;
 
-    const { delivered, lostDevices } = await sendOut(taken, keys, deadline);
+    const { delivered, gone } = await sendOut(taken, keys, deadline);
+    const lostDevices = forgetsDevices ? gone : [];
     counts.delivered += delivered.length;
     counts.waiting += taken.length - delivered.length;
     if (delivered.length || lostDevices.length) {
@@ -130,7 +136,7 @@ async function sendOut(
   deadline: number,
 ) {
   const delivered: number[] = [];
-  const lostDevices: string[] = [];
+  const gone: string[] = [];
   const mails = new Map<string, Delivery[]>();
   const pushes: Delivery[] = [];
   for (const delivery of taken) {
@@ -168,7 +174,7 @@ async function sendOut(
       if (!device || Date.now() > deadline) return;
       const result = await push(delivery, device);
       if (result === "sent") delivered.push(delivery.id);
-      if (result === "gone") lostDevices.push(device.id);
+      if (result === "gone") gone.push(device.id);
     }).finally(apple.close),
     mapWithConcurrency([...mails.values()], 3, async (together) => {
       const [{ email }] = together;
@@ -181,7 +187,7 @@ async function sendOut(
       if (result !== "later") delivered.push(...together.map(({ id }) => id));
     }),
   ]);
-  return { delivered, lostDevices };
+  return { delivered, gone };
 }
 
 export function pushText(delivery: Delivery): PushText {
