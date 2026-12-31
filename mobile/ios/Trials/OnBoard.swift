@@ -78,9 +78,8 @@ final class OnBoard: XCTestCase {
     let work = page.staticTexts["Arızalar ve işler"].firstMatch
     see(work, "yacht-on-its-side")
     try await Task.sleep(for: .seconds(2))
-    goBack()
-    XCTAssertTrue(work.waitForNonExistence(timeout: 20))
-    see(captain, "back-on-its-side")
+    goBack(to: captain)
+    keep("back-on-its-side")
   }
 
   func test04Notifications() async throws {
@@ -161,8 +160,7 @@ final class OnBoard: XCTestCase {
     try await until("the photo has arrived") { try await self.photos() == before + 1 }
     try await Task.sleep(for: .seconds(2))
     keep("photo-added")
-    goBack()
-    XCTAssertTrue(asPDF.waitForExistence(timeout: 15))
+    goBack(to: asPDF)
   }
 
   func test07APaper() async throws {
@@ -195,6 +193,32 @@ final class OnBoard: XCTestCase {
     see(page.staticTexts["S/Y Poyraz"], "invitation")
     let errors = try await seen()["errors"] as? [Any]
     XCTAssertEqual(errors?.count, 0, "no page has complained: \(errors ?? [])")
+  }
+
+  /// Only to compare: what iOS does with the same finger in an app of its own.
+  func test99TheFingerInSettings() async throws {
+    let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+    settings.launch()
+    for speed in [XCUIGestureVelocity.fast, .default] {
+      let general = settings.descendants(matching: .any)
+        .matching(NSPredicate(format: "label == 'General' OR identifier == 'com.apple.settings.general'"))
+        .firstMatch
+      guard general.waitForExistence(timeout: 20) else {
+        print("** no General: \(settings.debugDescription.prefix(2_000))")
+        return
+      }
+      general.tap()
+      let about = settings.descendants(matching: .any)
+        .matching(NSPredicate(format: "label == 'About'")).firstMatch
+      _ = about.waitForExistence(timeout: 10)
+      try await Task.sleep(for: .seconds(2))
+      keep("settings-general")
+      swipeFromEdge(of: settings, speed)
+      let isBack = about.waitForNonExistence(timeout: 8)
+      print("** in Settings a finger at \(speed.rawValue) \(isBack ? "goes back" : "stays")")
+      keep("settings-after")
+      if !isBack { settings.navigationBars.buttons.firstMatch.tap() }
+    }
   }
 
   /// In these sizes the store takes the pictures as they are.
@@ -271,10 +295,21 @@ final class OnBoard: XCTestCase {
   }
 
   /// With a finger from the edge, as everywhere on an iPhone.
-  private func goBack() {
-    let edge = app.coordinate(withNormalizedOffset: .init(dx: 0, dy: 0.5))
-    edge.press(
-      forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.85, dy: 0.5)))
+  private func goBack(to part: XCUIElement) {
+    for speed in [XCUIGestureVelocity.fast, .default] {
+      swipeFromEdge(of: app, speed)
+      let isBack = part.waitForExistence(timeout: 10)
+      print("** a finger at \(speed.rawValue) \(isBack ? "goes back" : "stays")")
+      if isBack { return }
+    }
+    keep("not-back")
+    XCTFail("no way back: \(app.debugDescription.prefix(3_000))")
+  }
+
+  private func swipeFromEdge(of app: XCUIApplication, _ speed: XCUIGestureVelocity) {
+    app.coordinate(withNormalizedOffset: .init(dx: 0, dy: 0.5)).press(
+      forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.85, dy: 0.5)),
+      withVelocity: speed, thenHoldForDuration: 0)
   }
 
   /// A slow machine loses letters while its keyboard is still coming.
