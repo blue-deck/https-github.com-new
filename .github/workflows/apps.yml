@@ -112,6 +112,7 @@ jobs:
           retention-days: 14
 
       - name: Build as for the store, without a signature
+        if: ${{ !cancelled() }}
         run: |
           xcodebuild build -quiet \
             -project mobile/ios/BlueDeck.xcodeproj -scheme BlueDeck \
@@ -182,6 +183,7 @@ jobs:
           retention-days: 14
 
       - name: Look for mistakes
+        if: ${{ !cancelled() }}
         run: |
           cd mobile/android
           ./gradlew --no-daemon -q :app:lintRelease \

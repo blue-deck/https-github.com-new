@@ -119,6 +119,19 @@ final class SiteViewController: UIViewController {
     cover.lift()
   }
 
+  /// A page did not come. To try again means this one.
+  private func missed(_ error: Error) {
+    let error = error as NSError
+    // Given up for another page, or turned into a download.
+    let isOver =
+      error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled
+      || error.domain == "WebKitErrorDomain" && error.code == 102
+    if isOver { return }
+    let missing = error.userInfo[NSURLErrorFailingURLErrorKey] as? URL
+    waiting = missing.flatMap(Site.path(of:)) ?? waiting
+    cover.sayOffline()
+  }
+
   /// Everything that does not belong in this window.
   private func openBeside(_ url: URL) {
     guard ["http", "https"].contains(url.scheme) else {
@@ -188,12 +201,12 @@ extension SiteViewController: WKNavigationDelegate {
   func webView(
     _: WKWebView, didFailProvisionalNavigation _: WKNavigation!, withError error: Error
   ) {
-    let error = error as NSError
-    // Given up for another page, or turned into a download.
-    let isOver =
-      error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled
-      || error.domain == "WebKitErrorDomain" && error.code == 102
-    if !isOver { cover.sayOffline() }
+    missed(error)
+  }
+
+  func webView(_: WKWebView, didFail _: WKNavigation!, withError error: Error) {
+    // Only half of it has come. That does not matter once the page works.
+    if !stands { missed(error) }
   }
 
   func webViewWebContentProcessDidTerminate(_ page: WKWebView) {

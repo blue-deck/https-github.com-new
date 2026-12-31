@@ -66,7 +66,10 @@ async function openLine() {
   line = null;
   const target = await until("a page of BlueDeck", async () => {
     adb("forward", "tcp:9222", "localabstract:chrome_devtools_remote");
-    const pages = await (await fetch("http://127.0.0.1:9222/json/list")).json();
+    const list = await fetch("http://127.0.0.1:9222/json/list", {
+      signal: AbortSignal.timeout(5_000),
+    });
+    const pages = await list.json();
     return pages.find(
       ({ type, url }) => type === "page" && url.startsWith(site),
     );
@@ -198,10 +201,13 @@ async function press(pattern, seconds = 15) {
   shell(`input tap ${middle.join(" ")}`);
 }
 
+/** The app in front, or nothing while it changes. */
 const inFront = () =>
   shell("dumpsys activity activities").match(
-    /(?:topResumedActivity|mResumedActivity)[^\n]*? ([\w.]+)\/([\w.]+)/,
-  );
+    /(?:topResumedActivity|mResumedActivity)[^\n]*? ([\w.]+)\//,
+  )?.[1] || "";
+/** Chrome shows the pages of BlueDeck. */
+const isBlueDeck = (name) => name === app || name === chrome;
 
 // A day on board -------------------------------------------------------------
 
@@ -273,7 +279,7 @@ async function notifications() {
     shown,
   );
   shell("cmd statusbar expand-notifications");
-  await pause(2);
+  await pause(4);
   keep("notification");
   await press(/Sintine pompası/);
   await pause(3);
@@ -290,8 +296,15 @@ async function workOnBoard() {
   await until("the PDF among the downloads", () =>
     shell("ls /sdcard/Download").includes(".pdf"),
   );
-  await pause(2);
+  // It opens at once, in what the phone reads such files with.
+  await until("the reader", () => {
+    const name = inFront();
+    return name && !isBlueDeck(name);
+  });
+  await pause(4);
   keep("pdf");
+  shell("input keyevent KEYCODE_BACK");
+  await until("BlueDeck behind the reader", () => isBlueDeck(inFront()));
 
   await tap("Sintine pompası damlatıyor");
   await tap("Fotoğraf ekle");
@@ -301,7 +314,7 @@ async function workOnBoard() {
   await press(
     /^(While using the app|Uygulamayı kullanırken|Allow|Only this time)$/,
   );
-  await until("the camera", () => /camera/i.test(inFront()?.[1] || ""), 30);
+  await until("the camera", () => /camera/i.test(inFront()));
   await pause(4);
   keep("camera");
   for (const name of [
@@ -324,7 +337,8 @@ async function workOnBoard() {
 }
 
 async function withoutConnection() {
-  await go("/dashboard");
+  start();
+  await openLine();
   await read("Kaan Demir");
   // The site keeps a page some seconds after it was opened.
   await pause(8);
@@ -352,6 +366,7 @@ async function links() {
   );
   await openLine();
   await read("S/Y Poyraz");
+  await pause(2);
   keep("invitation");
   const path = await run("return location.pathname;");
   check(
@@ -361,11 +376,10 @@ async function links() {
   );
   shell("input keyevent KEYCODE_BACK");
   await pause(2);
-  const [, place] = inFront() || [];
   check(
     "back from the first page leaves the app",
-    !/chrome|bluedeck/.test(place),
-    place,
+    !isBlueDeck(inFront()),
+    inFront(),
   );
 }
 

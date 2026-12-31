@@ -62,6 +62,12 @@ Hesap açma, ücret ve sözleşme onayı yalnızca sizin yapabileceğiniz işler
 Bunlar hazır olunca kalan işler (imzalı sürüm, mağaza sayfası, denetime
 gönderme hazırlığı) Claude'undur. Son "gönder" düğmesine siz basarsınız.
 
+**Bilmeniz gereken bir risk:** Apple, yalnızca bir siteyi gösteren uygulamaları
+geri çevirebiliyor (kural 4.2). BlueDeck'te bildirimler, kamera, dosya
+görüntüleyici, davet bağlantıları ve bağlantısız okuma telefonun kendi
+araçlarıyla çalıştığı için kurala uyduğunu düşünüyoruz, ama karar denetçinindir.
+Geri çevrilirse sebebini yazarlar; düzeltip yeniden göndermek ücretsizdir.
+
 ## Mağaza metinleri
 
 |                   | Türkçe                                                                                        | İngilizce                                                                                 |

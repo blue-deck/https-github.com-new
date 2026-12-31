@@ -78,8 +78,8 @@
                 <data android:pathPrefix="/signup" />
                 <data android:pathPrefix="/yachts" />
             </intent-filter>
-            <!-- Not for links: Chrome looks here whether the app speaks for the
-                 whole site before it leaves the notifications to it. -->
+            <!-- Not for links: before Chrome leaves a notification to the app it
+                 looks for one that speaks for the whole site. -->
             <intent-filter tools:ignore="AppLinkUrlError,AppLinkWarning">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -103,7 +103,10 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
-        <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />
+        <!-- The question of Android stands in front of the page, not alone. -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
         <!-- What Android calls "Manage space". The app does not start without
              it. -->
