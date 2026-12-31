@@ -198,13 +198,8 @@ begin
     'closed-' || person_id || '@example.invalid', '', now(), '{}',
     jsonb_build_object('full_name', p_name), now(), now()
   );
-  insert into public.marketplace_entitlements (
-    user_id, account_role, entitlement_source, posting_status
-  )
-  values (person_id, p_role, 'self_service', 'enabled')
-  on conflict (user_id) do update
-  set account_role = excluded.account_role;
   perform public.bluedeck_open_account(person_id);
+  update public.profiles set role = p_role where id = person_id;
   -- The session has the number of its account.
   insert into auth.sessions (id, user_id, created_at, updated_at)
   values (person_id, person_id, now(), now());
@@ -497,8 +492,7 @@ begin
       and not pg_temp.changes(elif, path),
     'a photo of the gallery is taken away by the server only'
   );
-  -- The server asks the same before it removes the file of a deleted photo;
-  -- immutable_job_application_snapshots_smoke.sql tries it with an application.
+  -- The server asks the same before it removes the file of a deleted photo.
   perform set_config('role', 'service_role', true);
   perform pg_temp.expect(
     public.bluedeck_crew_photo_is_used(path)

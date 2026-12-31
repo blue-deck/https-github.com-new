@@ -37,12 +37,6 @@ begin
     'profile-' || person_id || '@example.invalid', '', now(), '{}',
     jsonb_build_object('full_name', p_name) || p_more, now(), now()
   );
-  insert into public.marketplace_entitlements (
-    user_id, account_role, entitlement_source, posting_status
-  )
-  values (person_id, 'crew', 'self_service', 'enabled')
-  on conflict (user_id) do update
-  set account_role = excluded.account_role;
   perform public.bluedeck_open_account(person_id);
   return person_id;
 end;

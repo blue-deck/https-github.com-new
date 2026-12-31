@@ -47,12 +47,8 @@ export async function PATCH(request: Request, context: RouteContext) {
   );
   if (error) return administratorFailure("yacht_change_failed", error);
   if (data?.ok !== true) {
-    if (data?.reason === "note_required") {
-      return apiFailure("Write a short reason first.", 400, "note_required");
-    }
-    // An account that may not manage yachts has no invitations to pause.
-    return data?.reason === "not_changed"
-      ? apiFailure("This captain cannot invite crew.", 409, "not_changed")
+    return data?.reason === "note_required"
+      ? apiFailure("Write a short reason first.", 400, "note_required")
       : apiFailure("Yacht not found.", 404, "not_found");
   }
   return privateNextResponse.json({ ok: true });

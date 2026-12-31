@@ -64,12 +64,17 @@ Sunucu adresleri: `/api/jobs…`, `/api/employer/job-posts…`, `/api/applicatio
 
 ## Veritabanı
 
-Kayıtlar silinmedi, kapalı bir arşiv bölümüne taşındı (taşıma dosyası `supabase/migrations/` içinde). Site bu bölümü okumaz. Üye hesabını sildiğinde kayıtları da silinir; en geç iki yılda bir kendiliğinden temizlenir.
+Kayıtlar silinmedi; veritabanında `job_archive` adlı kapalı bölüme taşındı (`supabase/migrations/20261231190000_job_board_archive.sql`). Site bu bölümü açamaz, yalnızca veritabanının sahibi görür. Üye kendi kayıtlarını "Verilerimi indir" dosyasında bulur. Hesabını sildiğinde kayıtları da silinir; başvurularla gelen profil kopyaları söz verilen günde, geri kalan her şey en geç iki yılda kendiliğinden silinir (`job_archive.purge()`, her gece).
 
 - `job_posts`, `job_post_events`, `job_applications`, `job_application_events`, `job_application_snapshots`, `job_application_team_members`
-- `saved_job_posts`, `saved_crew_profiles`, `crew_team_relationships`, `bluedeck_job_alerts`
-- `employer_access`, `employer_access_events`, `bluedeck_hidden_profiles`
-- Profildeki alanlar: aranan pozisyonlar, çalışma tercihleri, müsaitlik
+- `saved_job_posts`, `saved_crew_profiles`, `crew_team_relationships`, `job_alerts`
+- `employer_access`, `employer_access_events`, `marketplace_entitlements`, `hidden_profiles`
+- `wishes`: profildeki aranan pozisyonlar, çalışma tercihleri ve müsaitlik
+- `notifications`, `reports`: ilanlarla ilgili bildirimler ve şikâyetler
+
+İlanlara hizmet eden 100'den fazla işlev, tetikleyici ve saatlik iş kaldırıldı. Hepsinin son hâli etiketteki `supabase/migrations/` klasöründedir.
+
+Arşiv ileride tamamen silinecekse önce `bluedeck_export_account` işlevinden `olderRecords` satırı çıkarılır, `bluedeck-purge-job-archive` zamanlaması kaldırılır, sonra bölüm silinir.
 
 ## Kaldırılan blog yazısı
 

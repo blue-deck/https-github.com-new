@@ -12,10 +12,6 @@ declare
   status_default text;
   status_not_null boolean;
   inserted_status text;
-  status_index_columns text[];
-  status_index_predicate text;
-  status_index_valid boolean;
-  status_index_unique boolean;
   null_status_rejected boolean := false;
 begin
   select
@@ -53,47 +49,6 @@ begin
       or btrim(profile.status) = ''
   ) then
     raise exception 'The crew-profile status backfill left a NULL/blank row.';
-  end if;
-
-  select
-    index_row.indisvalid and index_row.indisready,
-    index_row.indisunique,
-    pg_catalog.pg_get_expr(index_row.indpred, index_row.indrelid),
-    array(
-      select attribute.attname
-      from unnest(index_row.indkey) with ordinality
-        as key_column(attnum, ordinality)
-      inner join pg_catalog.pg_attribute as attribute
-        on attribute.attrelid = index_row.indrelid
-        and attribute.attnum = key_column.attnum
-      where key_column.attnum > 0
-      order by key_column.ordinality
-    )
-  into
-    status_index_valid,
-    status_index_unique,
-    status_index_predicate,
-    status_index_columns
-  from pg_catalog.pg_index as index_row
-  where index_row.indexrelid =
-    to_regclass('public.crew_profiles_active_directory_idx');
-
-  if not found
-    or not status_index_valid
-    or status_index_unique
-    or status_index_columns is distinct from array['public_crew_id', 'user_id']::text[]
-    or status_index_predicate is null
-    or pg_catalog.regexp_replace(
-      lower(status_index_predicate),
-      '[[:space:]()]',
-      '',
-      'g'
-    ) <> 'status=''active''::text'
-  then
-    raise exception
-      'The active crew-directory index is missing or malformed: columns=%, predicate=%',
-      status_index_columns,
-      status_index_predicate;
   end if;
 
   insert into auth.users (

@@ -62,7 +62,6 @@ begin
     -- must already contain the intended role even if the HTTP route dies.
     if (select state from private.bluedeck_account_provisioning where user_id = account_id) is distinct from 'ready'
       or (select role from public.profiles where id = account_id) is distinct from expected_role
-      or (select account_role from public.marketplace_entitlements where user_id = account_id) is distinct from expected_role
       or (select full_name from public.crew_profiles where user_id = account_id) is distinct from 'Trusted Signup'
       or (select current_position from public.crew_profiles where user_id = account_id) is distinct from 'Captain'
       or (select raw_app_meta_data ->> 'bluedeck_account_role' from auth.users where id = account_id) is distinct from expected_role

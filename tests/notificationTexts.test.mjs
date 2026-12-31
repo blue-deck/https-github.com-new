@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { loadModule } from "./helpers/loadModule.mjs";
 
@@ -8,13 +8,19 @@ const { messageText, messagesWaitingText, notificationText } = loadModule(
 );
 const { notificationLook } = loadModule("app/[lang]/notifications/looks.ts");
 
-const migration = readFileSync(
-  new URL(
-    "../supabase/migrations/20261231120000_notifications.sql",
-    import.meta.url,
-  ),
-  "utf8",
-);
+const folder = new URL("../supabase/migrations/", import.meta.url);
+
+/** The kinds the newest migration allows that says anything about them. */
+const known = readdirSync(folder)
+  .sort()
+  .map((name) => readFileSync(new URL(name, folder), "utf8"))
+  .flatMap((migration) => [
+    ...migration.matchAll(
+      /bluedeck_notifications_kind_check check \(\s*kind in \(([^)]*)\)/g,
+    ),
+  ])
+  .at(-1)[1]
+  .match(/\w+/g);
 
 /** Everything the database can tell a member, with all it knows about it. */
 const facts = {
@@ -40,10 +46,7 @@ const facts = {
 };
 
 test("the site has words and a picture for everything the database tells", () => {
-  const known = migration
-    .match(/kind text not null check \(kind in \(([^)]*)\)/)[1]
-    .match(/\w+/g);
-  for (const kind of Object.keys(facts)) assert.ok(known.includes(kind), kind);
+  assert.deepEqual(Object.keys(facts).sort(), [...known].sort());
 
   for (const [kind, about] of Object.entries(facts)) {
     assert.ok(notificationLook(kind).icon, kind);

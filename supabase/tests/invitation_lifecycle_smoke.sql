@@ -4,7 +4,7 @@ begin;
 
 do $test$
 declare
-  access_row public.employer_access%rowtype;
+  issuing_yacht public.yachts%rowtype;
   account_id uuid;
   account_email text;
   expired_invitation_id uuid;
@@ -15,23 +15,24 @@ declare
   acceptance_result jsonb;
   stored_invitation public.crew_invitations%rowtype;
 begin
-  select access.*
-  into access_row
-  from public.employer_access as access
-  where access.status = 'verified'
-    and access.can_post_jobs = true
-  order by access.created_at
+  select yacht.*
+  into issuing_yacht
+  from public.yachts as yacht
+  where private.bluedeck_has_yacht_invitation_authority(
+    yacht.owner_id, yacht.id
+  )
+  order by yacht.created_at
   limit 1;
 
-  if access_row.id is null then
-    raise exception 'No verified employer access is available for smoke test.';
+  if issuing_yacht.id is null then
+    raise exception 'No yacht that may invite crew is available for smoke test.';
   end if;
 
   select account.id, lower(btrim(account.email))
   into account_id, account_email
   from auth.users as account
   where account.email_confirmed_at is not null
-    and account.id <> access_row.user_id
+    and account.id <> issuing_yacht.owner_id
     and nullif(btrim(account.email), '') is not null
   order by account.created_at
   limit 1;
@@ -41,8 +42,8 @@ begin
   end if;
 
   select public.bluedeck_issue_crew_invitation(
-    access_row.user_id,
-    access_row.yacht_id,
+    issuing_yacht.owner_id,
+    issuing_yacht.id,
     null,
     account_email,
     'Deckhand',
@@ -65,7 +66,7 @@ begin
   from public.crew_invitations as invitation
   where invitation.id = expired_invitation_id;
 
-  if stored_invitation.invited_by is distinct from access_row.user_id then
+  if stored_invitation.invited_by is distinct from issuing_yacht.owner_id then
     raise exception 'Invitation issuer was not derived from current yacht owner.';
   end if;
 
@@ -80,8 +81,8 @@ begin
   end if;
 
   select public.bluedeck_issue_crew_invitation(
-    access_row.user_id,
-    access_row.yacht_id,
+    issuing_yacht.owner_id,
+    issuing_yacht.id,
     null,
     account_email,
     'Deckhand',
@@ -91,11 +92,14 @@ begin
   ) into issued_invitation;
   revocable_invitation_id := (issued_invitation ->> 'id')::uuid;
 
-  update public.employer_access
-  set status = 'suspended',
-      reviewed_by = coalesce(access_row.reviewed_by, access_row.user_id),
-      review_note = 'Transactional invitation lifecycle smoke test.'
-  where id = access_row.id;
+  update auth.users
+  set raw_app_meta_data = '{"bluedeck_admin": true}'::jsonb
+  where id = account_id;
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  perform public.bluedeck_set_yacht_suspension(
+    account_id, issuing_yacht.id, true,
+    'Transactional invitation lifecycle smoke test.'
+  );
 
   select invitation.*
   into stored_invitation
@@ -105,7 +109,7 @@ begin
   if stored_invitation.status is distinct from 'revoked'
     or stored_invitation.revoked_at is null
   then
-    raise exception 'Employer suspension did not revoke pending invitations.';
+    raise exception 'A pause did not revoke pending invitations.';
   end if;
 end;
 $test$;

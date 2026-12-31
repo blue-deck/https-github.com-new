@@ -24,7 +24,6 @@ import { formatDay } from "../../../lib/dates";
 import { notify } from "../../../lib/feedback";
 import {
   memberApi,
-  MemberApiError,
   refreshMemberData,
   useMemberData,
 } from "../../../lib/memberApi";
@@ -55,8 +54,6 @@ const copy = {
     resume: "Allow invitations again",
     pausedDone: "Invitations paused.",
     resumedDone: "The captain can invite crew again.",
-    notChanged:
-      "This account cannot invite crew, so there is nothing to pause.",
     failed: "This could not be saved. Please try again.",
   },
   tr: {
@@ -83,7 +80,6 @@ const copy = {
     resume: "Davetlere yeniden izin ver",
     pausedDone: "Davetler durduruldu.",
     resumedDone: "Kaptan yeniden davet gönderebilir.",
-    notChanged: "Bu hesap zaten davet gönderemiyor, durdurulacak bir şey yok.",
     failed: "Kaydedilemedi. Lütfen tekrar deneyin.",
   },
 } as const;
@@ -193,12 +189,8 @@ function YachtDialog({
       refreshMemberData(address);
       notify.success(paused ? c.resumedDone : c.pausedDone);
       onClose();
-    } catch (failure) {
-      setProblem(
-        failure instanceof MemberApiError && failure.code === "not_changed"
-          ? c.notChanged
-          : c.failed,
-      );
+    } catch {
+      setProblem(c.failed);
       setSaving(false);
     }
   }

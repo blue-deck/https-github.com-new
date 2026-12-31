@@ -36,7 +36,7 @@ begin
   perform public.submit_contact_message('Inbox smoke test', fixture_email, 'account', 'Rollback-only inbox test.', 'tr');
   perform public.submit_contact_message('Inbox smoke test', fixture_email, 'yacht-os', 'Rollback-only inbox test.', 'en');
   begin
-    perform public.submit_contact_message('Inbox smoke test', fixture_email, 'recruitment', 'Must exceed quota.', 'en');
+    perform public.submit_contact_message('Inbox smoke test', fixture_email, 'yacht-os', 'Must exceed quota.', 'en');
     raise exception 'Expected the durable per-email quota to reject the fourth message';
   exception when sqlstate 'P0001' then
     if sqlerrm <> 'contact_email_rate_limit' then raise; end if;
