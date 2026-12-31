@@ -134,10 +134,19 @@ async function tap(text, kind) {
     run(`${find(text, kind)} return Boolean(part);`),
   );
   const [x, y] = await run(`${find(text, kind)}
-    part.scrollIntoView({ block: "center" });
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    const { left, top, width, height } = part.getBoundingClientRect();
-    return [left + width / 2, top + height / 2];`);
+    const place = async () => {
+      part.scrollIntoView({ block: "center" });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const { left, top, width, height } = part.getBoundingClientRect();
+      return [left + width / 2, top + height / 2];
+    };
+    // What comes in later can still move it.
+    let before = "", now = await place();
+    while (String(now) !== before) {
+      before = String(now);
+      now = await place();
+    }
+    return now;`);
   await ask("Input.synthesizeTapGesture", { x, y });
 }
 
