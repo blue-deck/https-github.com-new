@@ -59,6 +59,30 @@ test("a page that was seen before opens without a connection", async (t) => {
   assert.equal(age.now.unconfirmedSince, 0);
 });
 
+test("a page that broke over something old begins without it", async (t) => {
+  const { device, visit } = opened(t);
+  await visit();
+  await settle();
+  device.offline = true;
+  const { api, open, page } = visit();
+  await settle();
+  assert.deepEqual(shown(page).yachts, ["Aurora"]);
+
+  await api.forgetOldAnswers();
+  const again = open();
+  await settle();
+  assert.deepEqual(shown(again), {
+    yachts: null,
+    old: false,
+    loading: false,
+    error: "offline",
+  });
+  assert.deepEqual(
+    device.kept().filter(([name]) => name.startsWith("bluedeck-answers")),
+    [],
+  );
+});
+
 test("a pass that ran out at sea keeps nobody waiting", async (t) => {
   const { device, visit } = opened(t);
   await visit();

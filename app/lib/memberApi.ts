@@ -6,7 +6,12 @@ import {
   isExpiredAuthSession,
 } from "./authSessionErrors";
 import { noteBrowserProblem } from "./browserErrors";
-import { forgetAnswer, keepAnswer, keptAnswer } from "./deviceCopies";
+import {
+  forgetAnswer,
+  forgetAnswers,
+  keepAnswer,
+  keptAnswer,
+} from "./deviceCopies";
 import { isMemberPage } from "./memberPages";
 import { whileSaving } from "./saving";
 import { signedInUser, watchSignedInUser } from "./signedInUser";
@@ -292,6 +297,15 @@ async function load(path: string) {
   if (change.loadedAt && !answersEveryone(path)) {
     void keepAnswer(account, path, change.data).catch(() => {});
   }
+}
+
+/**
+ * A page broke. Maybe over something that an older BlueDeck has kept on this
+ * device: the next attempt begins without it.
+ */
+export async function forgetOldAnswers() {
+  for (const [path, { old }] of [...entries]) if (old) entries.delete(path);
+  await forgetAnswers();
 }
 
 let watching = false;
