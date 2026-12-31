@@ -26,6 +26,7 @@ final class OnBoard: XCTestCase {
     try await trial("online")
     app.buttons["Yeniden dene"].tap()
     see(page.staticTexts["Giriş yapın"], "login")
+    XCTAssertTrue(page.staticTexts["Giriş yapın"].isHittable)
     app.terminate()
   }
 
@@ -206,6 +207,8 @@ final class OnBoard: XCTestCase {
 
   private func see(_ part: XCUIElement, _ name: String) {
     let isThere = part.waitForExistence(timeout: 40)
+    // It can already exist behind the cover of the start.
+    _ = part.wait(for: \.isHittable, toEqual: true, timeout: 5)
     keep(name)
     XCTAssertTrue(isThere, "\(name): \(app.debugDescription.prefix(6_000))")
   }

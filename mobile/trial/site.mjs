@@ -5,7 +5,8 @@
 // The apps open http://localhost:3000. Under /trial/ a trial learns what has
 // arrived here, sends a notification or takes the connection away.
 import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { generateKeyPairSync, randomBytes } from "node:crypto";
+import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import http from "node:http";
 import { createServer as createApple, connect } from "node:http2";
@@ -208,11 +209,16 @@ async function sendNews() {
     });
     return { ok: result === "sent", result };
   }
-  return { ok: true, ...(await throughApple(to)) };
+  return throughApple(to);
 }
 
 /** What Apple would get, handed to the simulator that is running. */
 async function throughApple(to) {
+  // Of the kind Apple gives out. Nobody here looks at what it signs.
+  process.env.APPLE_PUSH_KEY_ID ||= "TRIAL";
+  process.env.APPLE_PUSH_KEY ||= generateKeyPairSync("ec", {
+    namedCurve: "P-256",
+  }).privateKey.export({ type: "pkcs8", format: "pem" });
   const { openAppleLine } = loadModule("app/lib/applePushServer.ts", {
     "app/lib/storeApps.ts": { appId: "app.bluedeck", appleTeamId: "TRIAL" },
   });
@@ -235,6 +241,7 @@ async function throughApple(to) {
   const result = await line.send(to, news, "tr");
   line.close();
   apple.close();
+  if (result !== "sent") return { ok: false, result };
   const payload = await arrived;
   const push = spawn("xcrun", [
     ...[
@@ -250,8 +257,8 @@ async function throughApple(to) {
   for (const from of [push.stdout, push.stderr]) {
     from.on("data", (part) => (said += part));
   }
-  await new Promise((done) => push.on("exit", done));
-  return { result, size: payload.length, said };
+  const [code] = await once(push, "exit");
+  return { ok: code === 0, result, size: payload.length, said };
 }
 
 async function steer(url, response) {
