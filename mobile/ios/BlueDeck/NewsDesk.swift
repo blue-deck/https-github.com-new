@@ -83,7 +83,11 @@ final class NewsDesk: NSObject {
   /// After signing out nothing may come any more, and nobody can open what
   /// was already on its way.
   func forget() {
-    UIApplication.shared.unregisterForRemoteNotifications()
+    // A page asks for this with every start. Without Apple in reach iOS takes
+    // its time for it, so only a device that is known goes that way.
+    if UIApplication.shared.isRegisteredForRemoteNotifications {
+      UIApplication.shared.unregisterForRemoteNotifications()
+    }
     KeyChest.empty()
   }
 

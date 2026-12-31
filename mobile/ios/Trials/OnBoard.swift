@@ -12,6 +12,8 @@ final class OnBoard: XCTestCase {
   private var pictures = 0
 
   private var page: XCUIElement { app.webViews.firstMatch }
+  /// The picture of the start, or the words for a missing connection.
+  private var cover: XCUIElement { app.otherElements["cover"] }
 
   override func setUp() async throws {
     continueAfterFailure = false
@@ -28,7 +30,7 @@ final class OnBoard: XCTestCase {
     try await trial("online")
     app.buttons["Yeniden dene"].tap()
     see(page.staticTexts["Giriş yapın"], "login")
-    XCTAssertTrue(page.staticTexts["Giriş yapın"].isHittable)
+    XCTAssertTrue(cover.waitForNonExistence(timeout: 30))
     app.terminate()
   }
 
@@ -45,8 +47,10 @@ final class OnBoard: XCTestCase {
     }
     if email.exists {
       write("captain@local.test", in: email)
+      let password = page.secureTextFields["Şifre"]
+      write("Trial-2026!", in: password)
       // The return key sends it. On a small screen the keyboard hides the button.
-      write("Trial-2026!\n", in: page.secureTextFields["Şifre"])
+      password.typeText("\n")
     }
     see(name, "dashboard")
 
@@ -101,6 +105,8 @@ final class OnBoard: XCTestCase {
     launch(at: "/settings/notifications")
     let here = called("Bu cihazda", among: page.switches)
     XCTAssertTrue(here.waitForExistence(timeout: 60), app.debugDescription)
+    // The page asks iOS first what has been decided.
+    XCTAssertTrue(here.wait(for: \.isEnabled, toEqual: true, timeout: 90))
     if !called("bildirim gelir.", among: page.staticTexts).exists {
       here.tap()
       let allow = home.alerts.buttons.element(boundBy: 1)
@@ -169,15 +175,8 @@ final class OnBoard: XCTestCase {
     keep("photos")
     photo.tap()
     // Where more than one can be chosen, iOS wants to hear that this is all.
-    let done = parts(called: ["Ekle", "Add", "Bitti", "Done"], among: app.buttons)
-    for _ in 0..<10 {
-      if try await photos() > before { break }
-      if let button = done.allElementsBoundByIndex.first(where: \.isHittable) {
-        button.tap()
-        break
-      }
-      try await Task.sleep(for: .milliseconds(500))
-    }
+    let done = called("Ekle", "Add", "Bitti", "Done", among: app.buttons)
+    if done.waitForExistence(timeout: 5) { done.tap() }
     try await until("the photo has arrived") { try await self.photos() == before + 1 }
     try await Task.sleep(for: .seconds(2))
     keep("photo-added")
@@ -220,7 +219,7 @@ final class OnBoard: XCTestCase {
   /// Opens the app and waits until the page stands without its cover.
   private func start() {
     app.launch()
-    _ = app.otherElements["cover"].waitForNonExistence(timeout: 60)
+    _ = cover.waitForNonExistence(timeout: 60)
   }
 
   private func launch(at path: String) {
@@ -230,32 +229,35 @@ final class OnBoard: XCTestCase {
     app.launchEnvironment["BLUEDECK_LINK"] = nil
   }
 
-  /// All with any of these words in their name.
-  private func parts(called names: [String], among all: XCUIElementQuery) -> XCUIElementQuery {
+  /// The first one with any of these words in its name.
+  private func called(_ names: String..., among parts: XCUIElementQuery) -> XCUIElement {
     let either = names.map { NSPredicate(format: "label CONTAINS %@", $0) }
-    return all.matching(NSCompoundPredicate(orPredicateWithSubpredicates: either))
+    return parts.matching(NSCompoundPredicate(orPredicateWithSubpredicates: either)).firstMatch
   }
 
-  /// The first one of them.
-  private func called(_ names: String..., among all: XCUIElementQuery) -> XCUIElement {
-    parts(called: names, among: all).firstMatch
-  }
-
+  /// A slow machine loses letters while its keyboard is still coming.
   private func write(_ text: String, in field: XCUIElement) {
     XCTAssertTrue(field.waitForExistence(timeout: 20))
-    field.tap()
-    let lesson = called("Continue", "Devam", among: app.buttons)
-    if lesson.waitForExistence(timeout: 2) {
-      lesson.tap()
+    for _ in 0..<3 {
       field.tap()
+      let lesson = called("Continue", "Devam", among: app.buttons)
+      if lesson.waitForExistence(timeout: 2) {
+        lesson.tap()
+        field.tap()
+      }
+      _ = app.keyboards.firstMatch.waitForExistence(timeout: 10)
+      field.typeText(text)
+      let written = (field.value as? String)?.count ?? 0
+      if written == text.count { return }
+      field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: written))
     }
-    field.typeText(text)
+    XCTFail("\(field.label) stays empty")
   }
 
   private func see(_ part: XCUIElement, _ name: String) {
     let isThere = part.waitForExistence(timeout: 40)
-    // A page can still be on its way in.
-    _ = part.wait(for: \.isHittable, toEqual: true, timeout: 5)
+    // It can already exist behind the cover of the start.
+    _ = cover.waitForNonExistence(timeout: 5)
     keep(name)
     XCTAssertTrue(isThere, "\(name): \(app.debugDescription.prefix(6_000))")
   }
