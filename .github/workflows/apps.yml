@@ -73,6 +73,10 @@ jobs:
           xcrun simctl bootstatus "$id"
           xcrun simctl status_bar "$id" override --time 09:41 \
             --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          # A new device explains its keyboard first and takes no letters.
+          for lesson in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction; do
+            xcrun simctl spawn "$id" defaults write com.apple.keyboard.preferences $lesson -bool true
+          done
           curl -so /dev/null --retry 60 --retry-delay 1 --retry-all-errors http://localhost:3000/login \
             || (cat "$RUNNER_TEMP/stand-in.txt" && exit 1)
         env:
@@ -82,6 +86,10 @@ jobs:
       - name: A day on board
         timeout-minutes: 15
         run: |
+          # What is seen between the tap on the icon and the first page.
+          mkdir -p "$RUNNER_TEMP/pictures"
+          xcrun simctl io "$SIMULATOR" recordVideo --codec h264 "$RUNNER_TEMP/pictures/start.mp4" &
+          (sleep 45 && kill -INT $!) &
           xcodebuild test-without-building \
             -project mobile/ios/BlueDeck.xcodeproj -scheme BlueDeck \
             -destination "id=$SIMULATOR" \
@@ -93,21 +101,9 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: |
-          mkdir -p "$RUNNER_TEMP/pictures"
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/day.xcresult" --output-path "$RUNNER_TEMP/pictures" || true
           tail -20 "$RUNNER_TEMP/stand-in.txt" || true
 
-      - name: Look at the first moments
-        if: ${{ !cancelled() }}
-        timeout-minutes: 3
-        continue-on-error: true
-        run: |
-          # What is seen between the tap on the icon and the first page.
-          export SIMCTL_CHILD_BLUEDECK_SITE=http://localhost:3000
-          xcrun simctl launch --terminate-running-process "$SIMULATOR" app.bluedeck || true
-          for moment in 1 2 3 4 5 6; do
-            xcrun simctl io "$SIMULATOR" screenshot "$RUNNER_TEMP/pictures/start-$moment.png" || true
-          done
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:

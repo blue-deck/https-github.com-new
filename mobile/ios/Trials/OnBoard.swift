@@ -190,6 +190,11 @@ final class OnBoard: XCTestCase {
   private func write(_ text: String, in field: XCUIElement) {
     XCTAssertTrue(field.waitForExistence(timeout: 20))
     field.tap()
+    let lesson = called("Continue", "Devam", among: app.buttons)
+    if lesson.waitForExistence(timeout: 2) {
+      lesson.tap()
+      field.tap()
+    }
     field.typeText(text)
   }
 
