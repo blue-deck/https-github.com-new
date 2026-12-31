@@ -62,6 +62,25 @@ final class OnBoard: XCTestCase {
     see(page.staticTexts["S/Y Poyraz"], "invitation")
   }
 
+  /// In these sizes the store takes the pictures as they are.
+  func test4PicturesForTheStore() async throws {
+    let yacht = "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf"
+    for (name, path, headline) in [
+      ("yacht", yacht, "M/Y Deniz Yıldızı"),
+      ("work", "\(yacht)/work", "Arızalar ve işler"),
+      ("maintenance", "\(yacht)/maintenance", "Bakım"),
+      ("inventory", "\(yacht)/inventory", "Envanter"),
+      ("logbook", "\(yacht)/logbook", "Seyir defteri"),
+      ("rest", "\(yacht)/rest", "Dinlenme saatleri"),
+    ] {
+      launch(at: path)
+      XCTAssertTrue(page.staticTexts[headline].firstMatch.waitForExistence(timeout: 30), name)
+      // Until the photos have come as well.
+      try await Task.sleep(for: .seconds(2))
+      keep("store-\(name)")
+    }
+  }
+
   // MARK: Parts of the day
 
   private func notifications() async throws {

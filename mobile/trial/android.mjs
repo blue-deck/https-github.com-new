@@ -152,7 +152,7 @@ async function go(path) {
 
 function start(...more) {
   adb(
-    ...["shell", "am", "start", "-W", "-n", `${app}/.AppActivity`],
+    ...["shell", "am", "start", "-n", `${app}/.AppActivity`],
     ...["--es", "site", site, ...more],
   );
 }
@@ -199,6 +199,8 @@ const inFront = () =>
 
 async function firstStart() {
   start();
+  // What is seen between the tap on the icon and the first page.
+  for (const moment of [1, 2, 3, 4, 5]) keep(`start-${moment}`);
   await openLine();
   await run(`document.cookie = "language=tr; path=/";
     localStorage.setItem("bluedeck.language", "tr");`);

@@ -166,8 +166,9 @@ function useDevice(userId: string) {
   useEffect(() => {
     const worker = navigator.serviceWorker;
     const arrived = (link: string) => {
+      const isSeen = isReading(link);
       reloadShownData();
-      return isReading(link);
+      return isSeen;
     };
     const open = (link: string, isNews: boolean) => {
       if (isNews) markRead(link);
