@@ -67,7 +67,11 @@ export function PlatformBridge() {
     // The app takes its picture away from in front of the page, but not only
     // to show how this one gives way to the login.
     if (userId === null || mustLogIn || !isInApp()) return;
-    void askApp("ready").catch(() => {});
+    const stand = () => void askApp("ready").catch(() => {});
+    stand();
+    // Back from the memory of the phone a page does not begin anew.
+    window.addEventListener("pageshow", stand);
+    return () => window.removeEventListener("pageshow", stand);
   }, [userId, mustLogIn]);
 
   useEffect(() => {

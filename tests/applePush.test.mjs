@@ -7,7 +7,9 @@ import {
   hkdfSync,
   verify,
 } from "node:crypto";
+import { once } from "node:events";
 import { connect, createServer } from "node:http2";
+import { createServer as createPlainServer } from "node:net";
 import test from "node:test";
 import { loadModule } from "./helpers/loadModule.mjs";
 
@@ -65,7 +67,9 @@ async function apple(t, answer = () => [200]) {
     stream.on("data", (part) => (body += part));
     stream.on("end", () => {
       asked.push({ headers, body: JSON.parse(body), size: body.length });
-      const [status, reason] = answer(headers);
+      const said = answer(headers);
+      if (!said) return;
+      const [status, reason] = said;
       if (!status) return stream.destroy();
       stream.respond({ ":status": status });
       stream.end(reason ? JSON.stringify({ reason }) : "");
@@ -209,6 +213,49 @@ test("a device that is gone is forgotten, everything else is tried again", async
   const line = post.openAppleLine(() => connect("http://127.0.0.1:9"));
   assert.equal(await line.send(phone, news, "tr"), "later");
   line.close();
+});
+
+test("Apple keeps nobody waiting for longer than five seconds", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const post = sender(t);
+  const within = async (line, asked) => {
+    const answers = [1, 2].map(() => line.send(phone, news, "tr"));
+    await asked;
+    t.mock.timers.tick(4_999);
+    const early = await Promise.race([answers[0], tick()]);
+    t.mock.timers.tick(1);
+    assert.deepEqual(await Promise.all(answers), ["later", "later"]);
+    line.close();
+    return early;
+  };
+  // A few turns of the program, without its clock.
+  const tick = async () => {
+    for (let turn = 0; turn < 20; turn += 1) await new Promise(setImmediate);
+    return "waits";
+  };
+
+  // The line stands, but nobody says a word.
+  const silent = await apple(t, () => null);
+  const heard = new Promise((resolve) => {
+    const look = () =>
+      silent.asked.length < 2 ? setImmediate(look) : resolve();
+    look();
+  });
+  assert.equal(await within(post.openAppleLine(silent.open), heard), "waits");
+
+  // Somebody picks up, but the line never comes to stand.
+  const calls = [];
+  const mute = createPlainServer((call) => calls.push(call));
+  mute.listen(0, "127.0.0.1");
+  await once(mute, "listening");
+  t.after(() => {
+    for (const call of calls) call.destroy();
+    mute.close();
+  });
+  const line = post.openAppleLine(() =>
+    connect(`https://127.0.0.1:${mute.address().port}`),
+  );
+  assert.equal(await within(line, once(mute, "connection")), "waits");
 });
 
 test("the key is read however it was copied", async (t) => {

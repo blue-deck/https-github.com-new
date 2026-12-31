@@ -18,6 +18,7 @@ import {
   subscribeLanguage,
 } from "../lib/languageStore";
 import { memberApi, reloadShownData, useMemberData } from "../lib/memberApi";
+import { isMemberPage } from "../lib/memberPages";
 import {
   notificationsAddress,
   notificationSettingsAddress,
@@ -172,7 +173,11 @@ function useDevice(userId: string) {
     };
     const open = (link: string, isNews: boolean) => {
       if (isNews) markRead(link);
-      follow(link, (page) => router.push(page));
+      follow(link, (page) => {
+        // What an email leads to does its work once, when it is loaded.
+        if (isMemberPage(page.split(/[?#]/)[0])) router.push(page);
+        else window.location.assign(page);
+      });
     };
     const listen = ({ data, ports }: MessageEvent) => {
       if (data?.type === "news") ports[0]?.postMessage(arrived(data.link));

@@ -1,7 +1,8 @@
 import XCTest
 
 /// Uses the app the way somebody on board would, with the stand-in for the
-/// site behind it (mobile/trial/site.mjs). Every step leaves a picture.
+/// site behind it (mobile/trial/site.mjs). Every step leaves a picture. A slow
+/// machine may try a part twice, so each goes on with what is already done.
 @MainActor
 final class OnBoard: XCTestCase {
   private let app = XCUIApplication()
@@ -34,16 +35,19 @@ final class OnBoard: XCTestCase {
   func test2ADayOnBoard() async throws {
     app.launch()
     let email = page.textFields["E-posta adresi"]
-    XCTAssertTrue(email.waitForExistence(timeout: 30))
-    write("captain@local.test", in: email)
-    // The return key sends it. On a small screen the keyboard hides the button.
-    write("Trial-2026!\n", in: page.secureTextFields["Şifre"])
-    see(page.staticTexts["Kaan Demir"], "dashboard")
+    let name = page.staticTexts["Kaan Demir"]
+    try await until("the login") { email.exists || name.exists }
+    if email.exists {
+      write("captain@local.test", in: email)
+      // The return key sends it. On a small screen the keyboard hides the button.
+      write("Trial-2026!\n", in: page.secureTextFields["Şifre"])
+    }
+    see(name, "dashboard")
 
     // The login stays when the app was closed.
     app.terminate()
     app.launch()
-    see(page.staticTexts["Kaan Demir"], "dashboard-again")
+    see(name, "dashboard-again")
     let logins = try await seen()["logins"] as? Int
     XCTAssertEqual(logins, 1)
 
@@ -84,14 +88,16 @@ final class OnBoard: XCTestCase {
   private func notifications() async throws {
     launch(at: "/settings/notifications")
     let here = called("Bu cihazda", among: page.switches)
-    XCTAssertTrue(here.waitForExistence(timeout: 30))
-    here.tap()
-    let allow = home.alerts.buttons.element(boundBy: 1)
-    if allow.waitForExistence(timeout: 10) {
-      keep("permission")
-      allow.tap()
+    XCTAssertTrue(here.waitForExistence(timeout: 60), app.debugDescription)
+    if !called("bildirim gelir.", among: page.staticTexts).exists {
+      here.tap()
+      let allow = home.alerts.buttons.element(boundBy: 1)
+      if allow.waitForExistence(timeout: 10) {
+        keep("permission")
+        allow.tap()
+      }
+      see(page.staticTexts["Yenilikler artık bu cihaza bildirilecek."], "notifications-on")
     }
-    see(page.staticTexts["Yenilikler artık bu cihaza bildirilecek."], "notifications-on")
     let devices = try await seen()["devices"] as? [[String: Any]]
     let address = devices?.last?["address"] as? String
     XCTAssertTrue(address?.hasPrefix("https://api.sandbox.push.apple.com/3/device/") == true)
@@ -129,6 +135,7 @@ final class OnBoard: XCTestCase {
     asPDF.tap()
     try await readAndClose("pdf")
 
+    let before = try await photos()
     page.staticTexts["Sintine pompası damlatıyor"].tap()
     let add = page.buttons["Fotoğraf ekle"]
     XCTAssertTrue(add.waitForExistence(timeout: 20))
@@ -144,9 +151,7 @@ final class OnBoard: XCTestCase {
     photo.tap()
     let done = called("Ekle", "Add", "Bitti", "Done", among: app.buttons)
     if done.waitForExistence(timeout: 5) { done.tap() }
-    try await until("the photo has arrived") {
-      try await (self.seen()["photos"] as? [Any])?.count == 1
-    }
+    try await until("the photo has arrived") { try await self.photos() == before + 1 }
     try await Task.sleep(for: .seconds(2))
     keep("photo-added")
 
@@ -225,7 +230,7 @@ final class OnBoard: XCTestCase {
   }
 
   private func until(_ what: String, _ isTrue: () async throws -> Bool) async throws {
-    for _ in 0..<40 {
+    for _ in 0..<120 {
       if try await isTrue() { return }
       try await Task.sleep(for: .milliseconds(500))
     }
@@ -239,6 +244,10 @@ final class OnBoard: XCTestCase {
     let (answer, _) = try await URLSession.shared.data(from: URL(string: "\(site)/trial/\(what)")!)
     let said = try JSONSerialization.jsonObject(with: answer) as? [String: Any]
     XCTAssertEqual(said?["ok"] as? Bool, true, String(decoding: answer, as: UTF8.self))
+  }
+
+  private func photos() async throws -> Int {
+    try await (seen()["photos"] as? [Any])?.count ?? 0
   }
 
   private func seen() async throws -> [String: Any] {

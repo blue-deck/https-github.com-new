@@ -5,11 +5,11 @@ import WebKit
 /// Files that BlueDeck hands over: the PDF of a report, a document of a yacht.
 /// Each opens in the viewer of iOS, where it can be kept, printed or sent.
 final class Files: NSObject {
-  private weak var window: UIViewController?
+  private weak var window: SiteViewController?
   private var places: [WKDownload: URL] = [:]
   private var shown: URL?
 
-  init(on window: UIViewController) {
+  init(on window: SiteViewController) {
     self.window = window
   }
 
@@ -33,7 +33,7 @@ final class Files: NSObject {
       let viewer = QLPreviewController()
       viewer.dataSource = self
       viewer.delegate = self
-      window.present(viewer, animated: true)
+      window.show(viewer)
       return
     }
     let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
@@ -43,7 +43,7 @@ final class Files: NSObject {
     sheet.popoverPresentationController?.sourceRect = CGRect(
       x: window.view.bounds.midX, y: window.view.bounds.midY, width: 0, height: 0)
     sheet.popoverPresentationController?.permittedArrowDirections = []
-    window.present(sheet, animated: true)
+    window.show(sheet)
   }
 
   private func forgetShown() {
@@ -79,7 +79,7 @@ extension Files: WKDownloadDelegate {
       message: String(localized: "Check your connection and try again."),
       preferredStyle: .alert)
     note.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-    window?.present(note, animated: true)
+    window?.show(note)
   }
 }
 

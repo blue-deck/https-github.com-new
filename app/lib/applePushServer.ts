@@ -62,6 +62,10 @@ export function openAppleLine(open: typeof connect = connect) {
     const line = open(origin);
     // Whoever waits for an answer hears of it as well.
     line.on("error", () => line.destroy());
+    // Before the line stands, nothing that was asked can be taken back.
+    const limit = setTimeout(() => line.destroy(), patience);
+    line.once("connect", () => clearTimeout(limit));
+    line.once("close", () => clearTimeout(limit));
     lines.set(origin, line);
     return line;
   }
@@ -135,13 +139,15 @@ function ask(
     let status = 0;
     let answer = "";
     question.setEncoding("utf8");
-    question.setTimeout(patience, () =>
-      question.close(constants.NGHTTP2_CANCEL),
+    const limit = setTimeout(
+      () => question.close(constants.NGHTTP2_CANCEL),
+      patience,
     );
     question.on("response", (head) => (status = Number(head[":status"])));
     question.on("data", (part) => (answer += part));
     question.on("error", reject);
     question.on("close", () => {
+      clearTimeout(limit);
       if (status) resolve({ status, reason: readReason(answer) });
       else reject(new Error("no_answer"));
     });

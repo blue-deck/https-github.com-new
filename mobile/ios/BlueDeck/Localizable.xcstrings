@@ -18,23 +18,6 @@
         }
       }
     },
-    "Cancel": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vazgeç"
-          }
-        }
-      }
-    },
     "Check your connection and try again.": {
       "extractionState": "manual",
       "localizations": {

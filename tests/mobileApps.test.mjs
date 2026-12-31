@@ -58,11 +58,26 @@ test("the app for iPhone answers everything a page can ask", () => {
     /^ {2}(\w+): \{ with/gm,
   );
   assert.ok(asked.length >= 7, asked.join());
-  const answered = all(
-    read("mobile/ios/BlueDeck/Questions.swift"),
-    /case "(\w+)":/g,
-  );
+  const questions = read("mobile/ios/BlueDeck/Questions.swift");
+  const answered = all(questions, /case "(\w+)":/g);
   assert.deepEqual(answered.sort(), asked.sort());
+  // Only BlueDeck itself, never something that is shown inside of a page.
+  const [guard] = questions.match(/guard message\.frameInfo[\s\S]*?else/) || [];
+  assert.match(guard, /frameInfo\.isMainFrame/);
+  assert.match(guard, /Site\.owns\(message\.frameInfo\.securityOrigin\)/);
+});
+
+test("no page asks with a window of the browser", () => {
+  // The app for iPhone does not show them; see confirmAction instead.
+  const pages = globSync("app/**/*.{ts,tsx}", { cwd: root });
+  assert.ok(pages.length > 100);
+  for (const path of pages) {
+    assert.doesNotMatch(
+      read(path),
+      /(?<![\w.])(?:window\.)?(?:alert|confirm|prompt)\(/,
+      path,
+    );
+  }
 });
 
 test("the app and the part that opens its notifications share the keys", () => {

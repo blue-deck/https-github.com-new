@@ -137,6 +137,12 @@ test("the app shows the first page that stays, not the way to the login", (t) =>
   assert.deepEqual(says({}), ["app: ready", `tidy ${mert}`, "send"]);
   assert.deepEqual(says({ user: "", page: "/login" }), ["app: ready", "tidy "]);
   assert.deepEqual(says({ user: "" }), ["log in", "tidy "]);
+
+  // Back to a page that the phone still had in its memory.
+  const { device, did } = bridge(t, { inApp: true });
+  const before = did.length;
+  device.tell("pageshow", { persisted: true });
+  assert.deepEqual(did.slice(before), ["app: ready"]);
 });
 
 test("the note says whether it is the connection or BlueDeck", (t) => {

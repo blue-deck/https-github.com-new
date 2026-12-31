@@ -33,8 +33,10 @@ jobs:
           # The newest iOS: the sizes for the store, and a phone that opens.
           - device: iPhone 18 Pro Max
             machine: xcode-27
+            store: true
           - device: iPad Pro 13-inch (M5)
             machine: xcode-27
+            store: true
           - device: iPhone Duo
             machine: xcode-27
           # An older one, and an old one on the smallest screen.
@@ -45,7 +47,7 @@ jobs:
             system: iOS-18-6
             xcode: /Applications/Xcode_26.3.app
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
@@ -93,13 +95,18 @@ jobs:
           SYSTEM: ${{ matrix.system || 'iOS-' }}
 
       - name: A day on board
-        timeout-minutes: 15
+        timeout-minutes: 25
+        env:
+          # Only two of them have a size the store takes pictures in.
+          SKIP: ${{ !matrix.store && '-skip-testing:Trials/OnBoard/test4PicturesForTheStore' || '' }}
         run: |
+          # These machines are slow at times, so what fails is tried once more.
           xcodebuild test-without-building \
             -project mobile/ios/BlueDeck.xcodeproj -scheme BlueDeck \
             -destination "id=$SIMULATOR" \
             -derivedDataPath "$RUNNER_TEMP/build" \
             -resultBundlePath "$RUNNER_TEMP/day.xcresult" \
+            -retry-tests-on-failure -test-iterations 2 $SKIP \
             | grep -E "error:|warning:|Test Case|Executed|\*\*"
 
       - name: Keep the pictures

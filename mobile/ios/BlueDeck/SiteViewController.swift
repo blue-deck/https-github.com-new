@@ -14,6 +14,8 @@ final class SiteViewController: UIViewController {
   private var waiting: String?
   /// A page of BlueDeck stands and can be asked something.
   private var stands = false
+  /// A file or another site that the app itself has put in front of the page.
+  private weak var beside: UIViewController?
 
   override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
@@ -93,7 +95,9 @@ final class SiteViewController: UIViewController {
   /// that nobody loses what they were writing.
   func open(_ path: String, isNews: Bool = false) {
     guard Site.isPath(path) else { return }
-    dismiss(animated: false)
+    // Nothing else is closed. A choice of photos belongs to the page: taken
+    // away from here, no page could ever ask for one again.
+    if let beside, beside === presentedViewController { dismiss(animated: false) }
     let whole = isNews ? path + Site.openedFromNews : path
     guard isViewLoaded, stands else {
       waiting = whole
@@ -150,6 +154,12 @@ final class SiteViewController: UIViewController {
     cover.sayOffline()
   }
 
+  /// Puts something in front of the page until it is closed.
+  func show(_ part: UIViewController) {
+    beside = part
+    present(part, animated: true)
+  }
+
   /// Everything that does not belong in this window.
   private func openBeside(_ url: URL) {
     guard ["http", "https"].contains(url.scheme) else {
@@ -160,7 +170,7 @@ final class SiteViewController: UIViewController {
     if Site.owns(url) || !Files.isStored(url) {
       let browser = SFSafariViewController(url: url)
       browser.preferredControlTintColor = .header
-      present(browser, animated: true)
+      show(browser)
     } else {
       page.startDownload(using: URLRequest(url: url)) { $0.delegate = self.files }
     }
@@ -244,39 +254,6 @@ extension SiteViewController: WKUIDelegate {
   ) -> WKWebView? {
     if let url = action.request.url { openBeside(url) }
     return nil
-  }
-
-  func webView(
-    _: WKWebView,
-    runJavaScriptAlertPanelWithMessage message: String,
-    initiatedByFrame _: WKFrameInfo,
-    completionHandler: @escaping () -> Void
-  ) {
-    ask(message, answers: [(String(localized: "OK"), .default, completionHandler)])
-  }
-
-  func webView(
-    _: WKWebView,
-    runJavaScriptConfirmPanelWithMessage message: String,
-    initiatedByFrame _: WKFrameInfo,
-    completionHandler: @escaping (Bool) -> Void
-  ) {
-    ask(
-      message,
-      answers: [
-        (String(localized: "Cancel"), .cancel, { completionHandler(false) }),
-        (String(localized: "OK"), .default, { completionHandler(true) }),
-      ])
-  }
-
-  private func ask(
-    _ message: String, answers: [(String, UIAlertAction.Style, () -> Void)]
-  ) {
-    let question = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-    for (title, style, answer) in answers {
-      question.addAction(UIAlertAction(title: title, style: style) { _ in answer() })
-    }
-    present(question, animated: true)
   }
 }
 
