@@ -43,6 +43,7 @@ export function PlatformBridge() {
   const userId = useSignedInUser();
   const forMembers = isMemberPage(pathname);
   const sends = Boolean(userId) && forMembers;
+  const mustLogIn = userId === "" && forMembers;
 
   useEffect(() => {
     clearLegacySensitiveClientStorage();
@@ -59,8 +60,15 @@ export function PlatformBridge() {
 
   useEffect(() => {
     // A session can also end on the server or in another window.
-    if (userId === "" && forMembers) askToLogIn();
-  }, [userId, forMembers]);
+    if (mustLogIn) askToLogIn();
+  }, [mustLogIn]);
+
+  useEffect(() => {
+    // The app takes its picture away from in front of the page, but not only
+    // to show how this one gives way to the login.
+    if (userId === null || mustLogIn || !isInApp()) return;
+    void askApp("ready").catch(() => {});
+  }, [userId, mustLogIn]);
 
   useEffect(() => {
     if (userId === null) return;
@@ -100,7 +108,6 @@ export function PlatformBridge() {
           : "browser";
     };
     show();
-    if (isInApp()) void askApp("ready").catch(() => {});
     installed.addEventListener("change", show);
     return () => installed.removeEventListener("change", show);
   }, []);

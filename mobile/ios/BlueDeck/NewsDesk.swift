@@ -54,6 +54,10 @@ final class NewsDesk: NSObject {
   }()
 
   private func deviceToken() async throws -> Data {
+    #if DEBUG
+      // The computers of the trials are nobody's phone. Apple does not answer.
+      if Trial.site != nil { return Data(repeating: 0xAB, count: 32) }
+    #endif
     let mine = UUID()
     return try await withCheckedThrowingContinuation { answer in
       asking[mine] = answer
@@ -68,13 +72,7 @@ final class NewsDesk: NSObject {
 
   func deviceIsKnown(_ token: Data) { answer(.success(token)) }
 
-  func deviceStaysUnknown(_ error: Error) {
-    #if DEBUG
-      // The computers of the trials are nobody's phone.
-      if Trial.site != nil { return answer(.success(Data(repeating: 0xAB, count: 32))) }
-    #endif
-    answer(.failure(error))
-  }
+  func deviceStaysUnknown(_ error: Error) { answer(.failure(error)) }
 
   private func answer(_ result: Result<Data, Error>) {
     let all = asking.values

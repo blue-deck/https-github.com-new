@@ -34,8 +34,8 @@ final class OnBoard: XCTestCase {
     let email = page.textFields["E-posta adresi"]
     XCTAssertTrue(email.waitForExistence(timeout: 30))
     write("captain@local.test", in: email)
-    write("Trial-2026!", in: page.secureTextFields["Şifre"])
-    page.buttons["Giriş yap"].tap()
+    // The return key sends it. On a small screen the keyboard hides the button.
+    write("Trial-2026!\n", in: page.secureTextFields["Şifre"])
     see(page.staticTexts["Kaan Demir"], "dashboard")
 
     // The login stays when the app was closed.
@@ -97,13 +97,19 @@ final class OnBoard: XCTestCase {
 
     XCUIDevice.shared.press(.home)
     try await trial("news")
-    // Only this device can open what Apple has carried.
+    // Only this device can open what Apple has carried. A simulator without
+    // Apple may not let it: then the neutral words lead to the list.
     let words = called(
-      "Sintine pompası yine damlatıyor", among: home.descendants(matching: .any))
+      "Sintine pompası yine damlatıyor", "Sizi bekleyen bir yenilik var",
+      among: home.descendants(matching: .any))
     XCTAssertTrue(words.waitForExistence(timeout: 20), home.debugDescription)
     keep("notification")
+    let isOpened = words.label.contains("Sintine")
+    print("** the seal of the notification was \(isOpened ? "opened" : "left closed")")
     words.tap()
-    see(page.staticTexts["Sintine pompası damlatıyor"], "opened-from-notification")
+    see(
+      page.staticTexts[isOpened ? "Sintine pompası damlatıyor" : "Bildirimler"],
+      "opened-from-notification")
   }
 
   /// A file opens in the viewer of iOS, above the page.

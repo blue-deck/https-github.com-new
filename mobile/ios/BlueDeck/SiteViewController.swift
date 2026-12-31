@@ -24,12 +24,13 @@ final class SiteViewController: UIViewController {
     cover.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(page)
     view.addSubview(cover)
+    let free = freeArea
     NSLayoutConstraint.activate([
-      // What lies behind the clock has the colour of the header, also when the
-      // page is scrolled. The other edges are up to the page.
-      page.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-      page.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-      page.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      // What lies beside the page has the colour of the header, also when the
+      // page is scrolled. Only the bottom is up to the page.
+      page.topAnchor.constraint(equalTo: free.topAnchor),
+      page.leadingAnchor.constraint(equalTo: free.leadingAnchor),
+      page.trailingAnchor.constraint(equalTo: free.trailingAnchor),
       page.bottomAnchor.constraint(equalTo: view.bottomAnchor),
       cover.topAnchor.constraint(equalTo: view.topAnchor),
       cover.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -46,6 +47,15 @@ final class SiteViewController: UIViewController {
     }
     connection.start(queue: .global(qos: .utility))
     begin()
+  }
+
+  /// Where nothing of iOS is in the way: the clock and the camera, which some
+  /// phones have at the side, and the buttons of a window on an iPad.
+  private var freeArea: UILayoutGuide {
+    if #available(iOS 26, *), traitCollection.userInterfaceIdiom == .pad {
+      return view.layoutGuide(for: .safeArea(cornerAdaptation: .vertical))
+    }
+    return view.safeAreaLayoutGuide
   }
 
   private func makePage() -> WKWebView {

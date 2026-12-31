@@ -149,6 +149,11 @@ async function write(name, text) {
   await ask("Input.insertText", { text });
 }
 
+/** The language somebody has chosen on the site. */
+const speak = (language) =>
+  run(`document.cookie = "language=${language}; path=/";
+    localStorage.setItem("bluedeck.language", "${language}");`);
+
 async function go(path) {
   await run(`location.assign(${JSON.stringify(path)});`).catch(() => {});
   await pause(2);
@@ -216,8 +221,7 @@ async function firstStart() {
   // What is seen between the tap on the icon and the first page.
   for (const moment of [1, 2, 3, 4, 5]) keep(`start-${moment}`);
   await openLine();
-  await run(`document.cookie = "language=tr; path=/";
-    localStorage.setItem("bluedeck.language", "tr");`);
+  await speak("tr");
   await go("/dashboard");
   await read("Giriş yapın");
   keep("login");
@@ -383,10 +387,42 @@ async function links() {
   );
 }
 
+/** In a size the store takes: at most twice as high as wide. */
+async function picturesForTheStore() {
+  shell("wm size 1080x2160");
+  shell("settings put global sysui_demo_allowed 1");
+  for (const what of [
+    "enter",
+    "clock -e hhmm 0941",
+    "battery -e level 100 -e plugged false",
+    "network -e wifi show -e level 4 -e fully true",
+    "notifications -e visible false",
+  ]) {
+    shell(`am broadcast -a com.android.systemui.demo -e command ${what}`);
+  }
+  await close();
+  start();
+  await openLine();
+  const pages = ["", "/work", "/maintenance", "/inventory", "/logbook"];
+  for (const [language, headlines] of Object.entries({
+    tr: ["Arızalar ve işler", "Bakım", "Envanter", "Seyir defteri"],
+    en: ["Defects and work", "Maintenance", "Inventory", "Logbook"],
+  })) {
+    await speak(language);
+    for (const [index, page] of pages.entries()) {
+      await go(`${yacht}${page}`);
+      await read(["M/Y Deniz Yıldızı", ...headlines][index]);
+      // Until the photos have come as well.
+      await pause(2);
+      keep(`store-${language}${page.replace("/", "-")}`);
+    }
+  }
+}
+
 adb("reverse", "tcp:3000", "tcp:3000");
 // On a computer nobody can prove that the site and the app belong together.
 shell(
-  `echo '_ --disable-fre --no-first-run --disable-digital-asset-link-verification-for-url=${site}' > /data/local/tmp/chrome-command-line`,
+  `echo '_ --disable-fre --no-first-run --disable-features=Translate --disable-digital-asset-link-verification-for-url=${site}' > /data/local/tmp/chrome-command-line`,
 );
 shell(`am set-debug-app --persistent ${chrome}`);
 shell(`pm set-app-links-allowed --user 0 --package ${app} true`);
@@ -401,6 +437,7 @@ for (const part of [
   notifications,
   links,
   withoutConnection,
+  picturesForTheStore,
 ]) {
   console.log(part.name);
   try {

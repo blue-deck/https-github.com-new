@@ -36,8 +36,9 @@ to Trusted Web Activities, so the iPhone gets the smallest app that does it.
 `.github/workflows/apps.yml` builds both apps for every pull request that
 touches this folder and uses them like somebody on board: first start, login,
 notification, PDF, photo, no connection, invitation. The pictures of every step
-are kept with the run for two weeks. Behind the apps stands `trial/site.mjs`:
-the real pages with a made-up captain and no database.
+are kept with the run for two weeks; those called `store-…` have the sizes and
+languages the stores ask for. Behind the apps stands `trial/site.mjs`: the real
+pages with a made-up captain and no database.
 
 On a computer with Xcode or the Android tools, on a copy of the project:
 
