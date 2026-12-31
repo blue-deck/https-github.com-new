@@ -7,7 +7,7 @@ const root = new URL("../", import.meta.url);
 test("the pages behind the dashboard lead back to it", async () => {
   for (const path of [
     "app/[lang]/yachts/YachtsPage.tsx",
-    "app/[lang]/crew/tasks/MyDeckPage.tsx",
+    "app/[lang]/crew/tasks/TasksPage.tsx",
     "app/[lang]/admin/AdministrationPage.tsx",
   ]) {
     const source = await readFile(new URL(path, root), "utf8");

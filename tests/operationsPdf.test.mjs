@@ -124,7 +124,7 @@ test("the yacht log PDF lists what happened with its dates", async (context) => 
     "M/Y Deniz Yıldızı · Gemici",
     "05/12/2026",
     "Elif Şahin",
-    "Yat günlüğü",
+    "Yatlardaki çalışmalar",
   ]);
 });
 

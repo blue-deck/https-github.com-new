@@ -18,6 +18,8 @@ export type AccountCapabilities = {
   crewId: string;
   canManageYachts: boolean;
   worksOnBoard: boolean;
+  /** With exactly one yacht the menu leads right to it. */
+  yachts: Array<{ id: string; name: string }>;
   /** True once this member blocked somebody. Being blocked is not told. */
   blocksPeople: boolean;
 };

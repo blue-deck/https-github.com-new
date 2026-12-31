@@ -27,7 +27,11 @@ function documents(kept = [certificate]) {
   const { react, show } = stage();
   const requests = [];
   const refreshed = [];
-  let data = { yacht: { name: "M/Y Aurora" }, documents: kept };
+  let data = {
+    yacht: { name: "M/Y Aurora" },
+    isCaptain: true,
+    documents: kept,
+  };
   const mocks = {
     react,
     "next/navigation": { useParams: () => ({ id: "Y1" }) },

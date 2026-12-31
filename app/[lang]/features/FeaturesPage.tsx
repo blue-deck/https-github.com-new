@@ -28,7 +28,6 @@ const copy = {
     text: "Your crew, checklists, documents and the IMO crew list, kept together for every yacht. Made for captains, owners and yacht management.",
     signUp: "Create account",
     myYachts: "Open my yachts",
-    myDeck: "Open My Deck",
     parts: [
       {
         title: "Your crew on one list",
@@ -67,7 +66,7 @@ const copy = {
       {
         question: "Does my crew need an account?",
         answer:
-          "Yes. Everybody accepts the invitation with their own account and finds their yacht and their tasks under My Deck.",
+          "Yes. Everybody accepts the invitation with their own account and finds their yacht and their tasks right on the dashboard.",
       },
       {
         question: "Who can see what is stored here?",
@@ -95,7 +94,6 @@ const copy = {
     text: "Ekibiniz, kontrol listeleri, belgeler ve IMO mürettebat listesi her yat için bir arada. Kaptanlar, yat sahipleri ve yat yönetimleri için.",
     signUp: "Hesap aç",
     myYachts: "Yatlarımı aç",
-    myDeck: "Güvertem’i aç",
     parts: [
       {
         title: "Ekibiniz tek listede",
@@ -134,7 +132,7 @@ const copy = {
       {
         question: "Ekibimin de hesabı olmalı mı?",
         answer:
-          "Evet. Herkes daveti kendi hesabıyla kabul eder; yatını ve görevlerini Güvertem sayfasında bulur.",
+          "Evet. Herkes daveti kendi hesabıyla kabul eder; yatını ve görevlerini panelinde bulur.",
       },
       {
         question: "Buradaki bilgileri kim görür?",
@@ -209,11 +207,9 @@ export function FeaturesPage() {
 function Begin() {
   const c = copy[useLanguage().language];
   const { capabilities } = useAccountAccess();
-  const { href, label } = capabilities?.canManageYachts
+  const { href, label } = capabilities
     ? { href: "/yachts", label: c.myYachts }
-    : capabilities?.worksOnBoard
-      ? { href: "/crew/tasks", label: c.myDeck }
-      : { href: "/signup?next=%2Fyachts", label: c.signUp };
+    : { href: "/signup?next=%2Fyachts", label: c.signUp };
   return (
     <ButtonLink href={href} tone="primary">
       {label}

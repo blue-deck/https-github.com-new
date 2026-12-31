@@ -87,7 +87,7 @@ const copy = {
 
 const places: Record<keyof AccountTies, string> = {
   yachts: "/yachts",
-  yachtsOnBoard: "/crew/tasks",
+  yachtsOnBoard: "/yachts",
 };
 
 /** Turns the account into another type, or only changes the position. */

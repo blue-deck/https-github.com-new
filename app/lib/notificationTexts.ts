@@ -93,6 +93,42 @@ const texts: Record<NotificationKind, Record<Language, Words>> = {
       `Bugün bitmesi gereken ${count} kontrol listeniz var.`,
     ],
   },
+  work_reported: {
+    en: ({ name, title, yacht }) => [
+      `New on the work list of ${yacht}`,
+      `${name}: ${title}`,
+    ],
+    tr: ({ name, title, yacht }) => [
+      `${yacht} iş listesine yeni kayıt`,
+      `${name}: ${title}`,
+    ],
+  },
+  work_urgent: {
+    en: ({ name, title, yacht }) => [`Urgent: ${title}`, `${name}, ${yacht}`],
+    tr: ({ name, title, yacht }) => [`Acil: ${title}`, `${name}, ${yacht}`],
+  },
+  work_assigned: {
+    en: ({ title, yacht, day }) => [
+      "Work for you",
+      `${title}, ${yacht}${day ? `, due ${day}` : ""}`,
+    ],
+    tr: ({ title, yacht, day }) => [
+      "Size bir iş verildi",
+      `${title}, ${yacht}${day ? `, son gün ${day}` : ""}`,
+    ],
+  },
+  work_noted: {
+    en: ({ name, title, text }) => [`Note: ${title}`, `${name}: ${text}`],
+    tr: ({ name, title, text }) => [`Not: ${title}`, `${name}: ${text}`],
+  },
+  work_done: {
+    en: ({ name, title }) => ["Work finished", `${name}: ${title}`],
+    tr: ({ name, title }) => ["İş bitti", `${name}: ${title}`],
+  },
+  work_due: {
+    en: ({ title, yacht }) => ["Work due today", `${title}, ${yacht}`],
+    tr: ({ title, yacht }) => ["Bugün bitmesi gereken iş", `${title}, ${yacht}`],
+  },
   document_expiring: {
     en: ({ document, yacht, day, stage }) => [
       stage === "day" ? "Document expires" : "Document expires soon",

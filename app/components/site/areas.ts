@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Camera,
+  ClipboardCheck,
   FileText,
   Info,
   LayoutDashboard,
@@ -10,14 +11,13 @@ import {
   MessageCircle,
   Settings,
   ShieldCheck,
-  Ship,
   ShipWheel,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
 import type { AccountCapabilities } from "../../lib/accountCapabilities";
 
-type Area = {
+export type Area = {
   href: string;
   icon: LucideIcon;
   en: string;
@@ -53,7 +53,12 @@ export const areas = {
     en: "Messages",
     tr: "Mesajlar",
   },
-  deck: { href: "/crew/tasks", icon: Ship, en: "My Deck", tr: "Güvertem" },
+  tasks: {
+    href: "/crew/tasks",
+    icon: ClipboardCheck,
+    en: "My tasks",
+    tr: "Görevlerim",
+  },
   profile: {
     href: "/profile",
     icon: UserRound,
@@ -84,6 +89,25 @@ export const areas = {
 
 export type AreaName = keyof typeof areas;
 
+/**
+ * Where an area is for this account, and what it is called there: with a
+ * single yacht the way leads right to it.
+ */
+export function placeOf(
+  name: AreaName,
+  capabilities: AccountCapabilities | null,
+): Area {
+  const [only, ...more] = capabilities?.yachts || [];
+  return name === "yachts" && only && !more.length
+    ? {
+        ...areas.yachts,
+        href: `/yachts/${only.id}`,
+        en: "My yacht",
+        tr: "Yatım",
+      }
+    : areas[name];
+}
+
 /** Everything an account can do, in the order of the dashboard and the menu. */
 export function memberAreas(
   capabilities: AccountCapabilities | null,
@@ -91,8 +115,10 @@ export function memberAreas(
 ): AreaName[] {
   return [
     "dashboard",
-    ...(capabilities?.canManageYachts ? (["yachts"] as const) : []),
-    ...(capabilities?.worksOnBoard ? (["deck", "profile", "cv"] as const) : []),
+    ...(capabilities ? (["yachts"] as const) : []),
+    ...(capabilities?.worksOnBoard
+      ? (["tasks", "profile", "cv"] as const)
+      : []),
     "messages",
     ...(isAdmin ? (["administration"] as const) : []),
   ];
@@ -102,13 +128,8 @@ export function memberAreas(
 export function memberTabs(
   capabilities: AccountCapabilities | null,
 ): Array<AreaName | null> {
-  const [own, about] = !capabilities
-    ? [null, null]
-    : ([
-        capabilities.canManageYachts ? "yachts" : "deck",
-        capabilities.worksOnBoard ? "profile" : "settings",
-      ] as const);
-  return ["dashboard", own, "messages", about];
+  const about = capabilities?.worksOnBoard ? "profile" : "settings";
+  return ["dashboard", "yachts", "messages", capabilities ? about : null];
 }
 
 /** True on the page of an area and below it, unless that is its own area. */

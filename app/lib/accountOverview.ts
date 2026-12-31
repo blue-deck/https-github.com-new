@@ -10,16 +10,13 @@ export const overviewAddress = "/api/account/overview";
 export type AccountOverview = {
   /** Yachts that would like to have this member on board. */
   invitations: CrewInvitation[] | null;
-  /** The yachts somebody works on, and how many checklists are open there. */
-  deck: {
-    yachts: Array<{ name: string; position: string }>;
-    toDo: number;
-  } | null;
+  /** How many checklists and works wait for this member. */
+  toDo: number | null;
   profile: {
     /** From 0 to 100. */
     completion: number;
     complete: boolean;
   } | null;
-  /** The names of the own yachts, the newest first. */
-  yachts: string[] | null;
+  /** The names of all yachts of this account, the own ones first. */
+  yachts: string[];
 };

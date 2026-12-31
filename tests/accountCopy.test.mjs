@@ -43,6 +43,23 @@ const everything = () => ({
     { name: "Passport", noExpiry: true, file: null },
   ],
   photos: [{ title: null, file: stored("crew-portfolio", `${profile}/1.jpg`) }],
+  work: [
+    {
+      title: "Sintine pompası",
+      yacht: "M/Y Deniz",
+      place: "Engine room",
+      status: "waiting",
+      addedAt: "2026-12-30T09:00:00Z",
+    },
+  ],
+  workPhotos: [
+    {
+      title: "Sintine pompası",
+      yacht: "M/Y Deniz",
+      addedAt: "2026-12-30T09:00:00Z",
+      file: stored("yacht-records", `${profile}/${member}.webp`),
+    },
+  ],
   olderRecords: [
     { title: "Eski kayıt", description: "2026", at: "2026-11-02T09:00:00Z" },
   ],
@@ -274,6 +291,7 @@ async function pack(t, language, unreachable = "nothing") {
           documents: [{ name: "Sigorta", file: file("paper", "pdf") }],
         },
       ],
+      workPhotos: [{ title: "Pompa", file: file("pump", "webp") }],
     },
     language,
     (done, total) => steps.push([done, total]),
@@ -294,10 +312,11 @@ test("every file of the copy says what it is", async (t) => {
     "fotoğraflar/02.jpg",
     "yatlar/01 M Y Işıl.webp",
     "yatlar/02 Sigorta.pdf",
+    "yatlar/03 Pompa.webp",
   ]);
   assert.equal(files.get("belgeler/01 STCW Basic.pdf").toString(), "stcw");
-  assert.deepEqual(steps[0], [0, 6]);
-  assert.deepEqual(steps.at(-1), [6, 6]);
+  assert.deepEqual(steps[0], [0, 7]);
+  assert.deepEqual(steps.at(-1), [7, 7]);
 
   // The links of the server end after an hour and are of no use in a copy.
   const data = files.get("bluedeck.json").toString();
@@ -339,6 +358,10 @@ test("the page in the copy reads like the site and runs no code", async () => {
   assert.match(page, /S\/Y Meltem Yat türü Yelkenli yat Yat boyu 28 m/);
   assert.match(page, /Belgeler STCW temel güvenlik eğitimi/);
   assert.match(page, /BlueDeck’e mesajlarınız Hesabım Mesaj Merhaba/);
+  assert.match(
+    page,
+    /Eklediğiniz arızalar ve işler Sintine pompası Yat M\/Y Deniz Yer Makine dairesi Durum Bekliyor/,
+  );
   assert.match(page, /Mesajlaşmalar Mert Işık Yat M\/Y Deniz .*Siz Mesaj Ne zam/);
   assert.match(page, /Yarın ‹i›09:00‹\/i›/);
   assert.match(

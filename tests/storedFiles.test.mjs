@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { globSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { loadModule } from "./helpers/loadModule.mjs";
 
@@ -106,4 +107,19 @@ test("a document is sent with the place of its file in the owner's folder", asyn
   assert.equal(form.stored[0].options.contentType, "application/pdf");
   assert.equal(await save(null, async (place) => place), "");
   assert.equal(form.stored.length, 1, "without a new file nothing is stored");
+});
+
+test("files leave every place the database clears", () => {
+  const rules = globSync("supabase/migrations/*.sql")
+    .sort()
+    .flatMap((file) => [
+      ...readFileSync(file, "utf8").matchAll(
+        /add constraint bluedeck_storage_deletion_queue_bucket_check\s+check \(\s*bucket_id in \(([^)]*)\)/g,
+      ),
+    ]);
+  const places = [...rules.at(-1)[1].matchAll(/'([^']+)'/g)].map(
+    ([, place]) => place,
+  );
+  const { emptiedBuckets } = loadModule("app/lib/storageDeletionServer.ts");
+  assert.deepEqual([...emptiedBuckets].sort(), places.sort());
 });

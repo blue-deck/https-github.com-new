@@ -122,6 +122,19 @@ export const turkishMessages: Readonly<Record<string, string>> = {
   // Yachts
   "Yacht not found.": "Yat bulunamadı.",
   "Write a short reason first.": "Önce kısa bir neden yazın.",
+  "Say in a few words what it is.": "Ne olduğunu birkaç kelimeyle yazın.",
+  "This text is too long.": "Bu metin çok uzun.",
+  "Only the captain or whoever wrote this can change it.":
+    "Bunu yalnızca kaptan ya da yazan kişi değiştirebilir.",
+  "Only the captain or whoever added this photo can delete it.":
+    "Bu fotoğrafı yalnızca kaptan ya da ekleyen kişi silebilir.",
+  "There is no room for more. Delete something first.":
+    "Daha fazlasına yer yok. Önce bir şey silin.",
+  "This entry no longer exists.": "Bu kayıt artık yok.",
+  "The work could not be loaded. Please try again.":
+    "İşler yüklenemedi. Lütfen yeniden deneyin.",
+  "This could not be saved. Please try again.":
+    "Kaydedilemedi. Lütfen yeniden deneyin.",
   "The document could not be saved. Please try again.":
     "Belge kaydedilemedi. Lütfen yeniden deneyin.",
   "The document could not be deleted. Please try again.":
@@ -178,8 +191,6 @@ export const turkishMessages: Readonly<Record<string, string>> = {
   "Enter a valid Crew ID.": "Geçerli bir Crew ID girin.",
   "This yacht could not be loaded. Please try again.":
     "Yat yüklenemedi. Lütfen yeniden deneyin.",
-  "You could not leave the yacht. Please try again.":
-    "Yattan ayrılamadınız. Lütfen yeniden deneyin.",
   "Invitation could not be loaded.": "Davet yüklenemedi.",
   "This invitation changed while it was being accepted.":
     "Davet, siz kabul ederken değişti. Sayfayı yenileyip yeniden deneyin.",
@@ -227,13 +238,13 @@ export const turkishMessages: Readonly<Record<string, string>> = {
   "This person cannot be invited right now. Check the Crew ID or email address.":
     "Bu kişi şu an davet edilemiyor. Crew ID’yi ya da e-posta adresini kontrol edin.",
 
-  // Checklists and My Deck
+  // Checklists and tasks
   "The checklist could not be loaded. Please try again.":
     "Kontrol listesi yüklenemedi. Lütfen yeniden deneyin.",
   "The checklists could not be loaded. Please try again.":
     "Kontrol listeleri yüklenemedi. Lütfen yeniden deneyin.",
-  "My Deck could not be loaded. Please try again.":
-    "Güvertem açılamadı. Lütfen yeniden deneyin.",
+  "Your tasks could not be loaded. Please try again.":
+    "Görevleriniz yüklenemedi. Lütfen yeniden deneyin.",
   "Choose a valid due date.": "Geçerli bir son tarih seçin.",
   "Choose the tasks to redo.": "Yeniden yapılacak görevleri seçin.",
   "Use a shorter note.": "Daha kısa bir not yazın.",

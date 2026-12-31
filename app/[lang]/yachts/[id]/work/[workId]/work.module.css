@@ -1,0 +1,67 @@
+/* What happened one after the other, along a line like a course on a chart. */
+.history {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.history li {
+  position: relative;
+  padding-left: 26px;
+}
+.history li::before {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #8fb8c6;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+}
+.history li[data-kind="note"]::before {
+  border-color: var(--bluedeck-focus);
+  background: var(--bluedeck-focus);
+}
+.history li:not(:last-child)::after {
+  position: absolute;
+  top: 20px;
+  bottom: -20px;
+  left: 5px;
+  border-left: 1px dashed #b9cfda;
+  content: "";
+}
+.history strong {
+  color: var(--bluedeck-ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+.history li > p {
+  color: var(--bluedeck-text);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.history li:not([data-kind="note"]) > p {
+  color: var(--bluedeck-muted);
+}
+.history time {
+  display: block;
+  margin-top: 2px;
+  color: var(--bluedeck-muted);
+  font-size: 12.5px;
+}
+
+.write {
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+}
+.write > * {
+  width: 100%;
+}
+.write > button {
+  width: auto;
+}

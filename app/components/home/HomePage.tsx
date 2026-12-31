@@ -77,7 +77,7 @@ const copy = {
       picture:
         "Five professional yacht crew members together on deck in white and navy uniforms",
       create: "Create a crew account",
-      open: "Open My Deck",
+      open: "Open my dashboard",
     },
     begin: "On board in three steps",
     steps: [
@@ -164,7 +164,7 @@ const copy = {
       picture:
         "Beyaz ve lacivert üniformalarıyla güvertede bir araya gelen beş profesyonel yat çalışanı",
       create: "Mürettebat hesabı aç",
-      open: "Güvertem’i aç",
+      open: "Panelimi aç",
     },
     begin: "Üç adımda başlayın",
     steps: [
@@ -333,7 +333,7 @@ function ForWhom() {
     {
       ...c.crew,
       file: "crew-on-deck-v1",
-      href: member?.worksOnBoard ? "/crew/tasks" : "/signup/crew",
+      href: member?.worksOnBoard ? "/dashboard" : "/signup/crew",
       label: member?.worksOnBoard ? c.crew.open : c.crew.create,
       shown: !member || member.worksOnBoard,
     },

@@ -31,6 +31,10 @@ const copy = {
       "Keep certificates, insurance and manuals here. Enter an expiry date and BlueDeck reminds you in time.",
     search: "Search documents",
     nothing: "No document matches your search.",
+    crewEmptyTitle: "Nothing is shared yet",
+    crewEmptyText:
+      "When the captain shares a document with the crew, you open it here.",
+    fileMissing: "This file cannot be opened. Please tell your captain.",
   },
   tr: {
     title: "Belgeler",
@@ -42,6 +46,9 @@ const copy = {
       "Sertifika, sigorta ve kılavuzları burada tutun. Geçerlilik tarihini girin, BlueDeck zamanında hatırlatsın.",
     search: "Belge ara",
     nothing: "Aramanıza uyan belge yok.",
+    crewEmptyTitle: "Henüz paylaşılan belge yok",
+    crewEmptyText: "Kaptan ekiple bir belge paylaştığında buradan açarsınız.",
+    fileMissing: "Bu dosya açılamıyor. Lütfen kaptanınıza bildirin.",
   },
 } as const;
 
@@ -54,6 +61,7 @@ const expiryTones = {
 
 type YachtDocuments = {
   yacht: { id: string; name: string };
+  isCaptain: boolean;
   documents: YachtDocument[];
 };
 
@@ -99,12 +107,13 @@ export function DocumentsPage() {
     refreshMemberData(`/api/yachts/${yachtId}`);
   }
 
+  const { isCaptain } = data;
   const opened = data.documents.find(({ id }) => id === openId) || null;
-  const addButton = (
+  const addButton = isCaptain ? (
     <Button tone="primary" icon={Plus} onClick={() => setOpenId("new")}>
       {c.add}
     </Button>
-  );
+  ) : null;
   const wanted = searchText(query);
   const shown = sortByExpiry(data.documents).filter((document) =>
     [
@@ -137,12 +146,21 @@ export function DocumentsPage() {
                     title={document.title}
                     detail={[
                       documentCategoryLabel(document.category, language),
-                      document.shared ? c.shared : "",
+                      !isCaptain
+                        ? document.url
+                          ? ""
+                          : c.fileMissing
+                        : document.shared
+                          ? c.shared
+                          : "",
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                     trailing={<ExpiryPill date={document.expiryDate} />}
-                    onClick={() => setOpenId(document.id)}
+                    // The captain opens the window about it, the crew the file.
+                    {...(isCaptain
+                      ? { onClick: () => setOpenId(document.id) }
+                      : { file: document.url })}
                   />
                 ))}
               </Rows>
@@ -152,8 +170,12 @@ export function DocumentsPage() {
           )}
         </Stack>
       ) : (
-        <EmptyState icon={FolderOpen} title={c.emptyTitle} action={addButton}>
-          {c.emptyText}
+        <EmptyState
+          icon={FolderOpen}
+          title={isCaptain ? c.emptyTitle : c.crewEmptyTitle}
+          action={addButton}
+        >
+          {isCaptain ? c.emptyText : c.crewEmptyText}
         </EmptyState>
       )}
       {opened || openId === "new" ? (

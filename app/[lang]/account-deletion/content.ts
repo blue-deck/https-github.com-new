@@ -38,7 +38,7 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
           "Account: your name, email address, phone number and login.",
           "Profile: your CV, experience, references, documents and photos.",
           "On board: your invitations and your places on yachts.",
-          "Yachts you manage: with crew lists, checklists and documents.",
+          "Yachts you manage: with everything recorded there, such as crew lists, defects and work, checklists and documents.",
           "Messages: your conversations with other members and what you wrote to BlueDeck.",
         ],
         closing: "The files of photos and documents follow within minutes.",
@@ -49,6 +49,7 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
         paragraphs: ["Nothing of this shows who you were:"],
         bullets: [
           "Tasks you finished: they stay in the checklists of the yacht, without your name.",
+          "What you wrote and photographed about the defects and work of a yacht that belongs to somebody else: it stays there, without your name.",
           "Reports you sent: they stay until they are done, without your name and your messages.",
           "The number of the deleted account: for 90 days, so that a restored backup cannot bring it back.",
         ],
@@ -91,7 +92,7 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
           "Hesap: adınız, e-posta adresiniz, telefon numaranız ve giriş bilgileriniz.",
           "Profil: CV’niz, deneyiminiz, referanslarınız, belgeleriniz ve fotoğraflarınız.",
           "Yattaki yeriniz: davetleriniz ve yatlardaki görevleriniz.",
-          "Yönettiğiniz yatlar: ekip listeleri, kontrol listeleri ve belgelerle birlikte.",
+          "Yönettiğiniz yatlar: ekip listeleri, arızalar ve işler, kontrol listeleri ve belgeler gibi içindeki bütün kayıtlarla.",
           "Mesajlar: diğer üyelerle yazışmalarınız ve BlueDeck’e yazdıklarınız.",
         ],
         closing: "Fotoğraf ve belge dosyaları da birkaç dakika içinde silinir.",
@@ -102,6 +103,7 @@ export const accountDeletionContent: Record<"en" | "tr", LegalContent> = {
         paragraphs: ["Bunların hiçbiri kim olduğunuzu göstermez:"],
         bullets: [
           "Tamamladığınız görevler: yatın kontrol listelerinde adınız olmadan kalır.",
+          "Başkasına ait bir yatın arızaları ve işleri hakkında yazdıklarınız ve fotoğraflarınız: orada adınız olmadan kalır.",
           "Gönderdiğiniz şikâyetler: işlemi bitene kadar adınız ve mesajlarınız olmadan kalır.",
           "Silinen hesabın numarası: geri yüklenen bir yedek hesabı geri getirmesin diye 90 gün tutulur.",
         ],

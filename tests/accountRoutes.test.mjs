@@ -104,6 +104,7 @@ test("an account may do what its type allows", async () => {
     crewId: "3A77719F",
     canManageYachts: false,
     worksOnBoard: true,
+    yachts: [],
     blocksPeople: false,
   });
 
@@ -118,6 +119,12 @@ test("an account may do what its type allows", async () => {
     assert.equal(may.canManageYachts, true, role);
     assert.equal(may.worksOnBoard, false, role);
   }
+
+  // The menu knows the yachts, and nothing of them but the name.
+  const aboard = await abilities(
+    opened({ yachts: [{ id: "Y1", name: " M/Y Aurora ", owner_id: member }] }),
+  );
+  assert.deepEqual(aboard.yachts, [{ id: "Y1", name: "M/Y Aurora" }]);
 });
 
 test("every page knows whose account this is", async () => {

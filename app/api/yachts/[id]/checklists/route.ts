@@ -16,6 +16,7 @@ import {
   loadOpenChecklists,
   loadRepeatingChecklists,
   requestedChecklistIds,
+  type ChecklistScope,
 } from "../../../../lib/checklistsServer";
 import { deliverSoon } from "../../../../lib/deliveriesServer";
 import {
@@ -26,9 +27,10 @@ import {
 import { privateNextResponse } from "../../../../lib/privateApiResponse";
 import { checklistTaskCategories } from "../../../../lib/yachtOperations";
 import {
+  authenticateYachtMember,
   authenticateYachtOwner,
   logYachtFailure,
-} from "../../../../lib/yachtOwnerServer";
+} from "../../../../lib/yachtAccessServer";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -36,18 +38,23 @@ type RouteContext = { params: Promise<{ id: string }> };
 const maximumChecklistRequestBytes = 1024 * 1024;
 
 /**
- * The open and repeating checklists of the yacht. With ?finished=1 the
- * finished ones, and with ?ids= a few with everything that a PDF needs.
+ * The open and repeating checklists of the yacht; the crew sees the own ones.
+ * With ?finished=1 the finished ones, and with ?ids= a few with everything
+ * that a PDF needs.
  */
 export async function GET(request: Request, context: RouteContext) {
-  const owner = await authenticateYachtOwner(
+  const member = await authenticateYachtMember(
     request,
     (await context.params).id,
   );
-  if ("response" in owner) return owner.response;
-  const { service, user, yacht } = owner;
+  if ("response" in member) return member.response;
+  const { service, user, yacht } = member;
+  const isCaptain = member.place === "captain";
 
-  const scope = { yachtIds: [yacht.id] };
+  const scope: ChecklistScope = {
+    yachtIds: [yacht.id],
+    assigneeId: isCaptain ? undefined : member.profileId,
+  };
   const ids = requestedChecklistIds(request);
   if (!ids) {
     return apiFailure("The request is not valid.", 400, "invalid_request");
@@ -73,11 +80,12 @@ export async function GET(request: Request, context: RouteContext) {
     }
     const [open, repeating, finished] = await Promise.all([
       loadOpenChecklists(service, scope),
-      loadRepeatingChecklists(service, yacht.id),
+      isCaptain ? loadRepeatingChecklists(service, yacht.id) : [],
       countFinishedChecklists(service, scope),
     ]);
     const checklists: YachtChecklists = {
       yacht: { id: yacht.id, name: yacht.name || "" },
+      isCaptain,
       open,
       repeating,
       finished,

@@ -12,7 +12,7 @@ import { stage } from "./helpers/hooks.mjs";
 import { loadModule } from "./helpers/loadModule.mjs";
 import { pageExists } from "./helpers/pages.mjs";
 
-const { areas, isCurrent, memberAreas, memberTabs } = loadModule(
+const { areas, isCurrent, memberAreas, memberTabs, placeOf } = loadModule(
   "app/components/site/areas.ts",
 );
 const unread = "/api/notifications/unread";
@@ -41,15 +41,19 @@ test("every area has a page and a name in both languages", () => {
     assert.ok(pageExists(href), `${name} leads to ${href}`);
     assert.ok(en && tr, name);
   }
-  assert.equal(areas.deck.tr, "Güvertem");
+  assert.equal(areas.tasks.tr, "Görevlerim");
 });
 
 test("a member finds what the account can do, and nothing else", () => {
   const of = (role, isAdmin = false) =>
     memberAreas(signedIn(role).capabilities, isAdmin);
-  const own = ["deck", "profile", "cv"];
-  assert.deepEqual(of("crew"), ["dashboard", ...own, "messages"]);
-  assert.deepEqual(of("captain"), ["dashboard", "yachts", ...own, "messages"]);
+  for (const role of ["crew", "captain"]) {
+    assert.deepEqual(
+      of(role),
+      ["dashboard", "yachts", "tasks", "profile", "cv", "messages"],
+      role,
+    );
+  }
   for (const role of ["owner", "management"]) {
     assert.deepEqual(
       of(role, true),
@@ -62,28 +66,39 @@ test("a member finds what the account can do, and nothing else", () => {
 });
 
 test("the four places at the bottom of a phone fit the account", () => {
-  const of = (role) => memberTabs(signedIn(role).capabilities);
-  assert.deepEqual(of("crew"), ["dashboard", "deck", "messages", "profile"]);
-  assert.deepEqual(of("captain"), [
-    "dashboard",
-    "yachts",
-    "messages",
-    "profile",
-  ]);
-  for (const role of ["owner", "management"]) {
+  const first = ["dashboard", "yachts", "messages"];
+  for (const [role, last] of [
+    ["crew", "profile"],
+    ["captain", "profile"],
+    ["owner", "settings"],
+    ["management", "settings"],
+  ]) {
     assert.deepEqual(
-      of(role),
-      ["dashboard", "yachts", "messages", "settings"],
+      memberTabs(signedIn(role).capabilities),
+      [...first, last],
       role,
     );
   }
-  assert.deepEqual(memberTabs(null), ["dashboard", null, "messages", null]);
+  assert.deepEqual(memberTabs(null), [...first, null]);
+});
+
+test("with a single yacht the way leads right to it", () => {
+  const yachts = (...ids) =>
+    signedIn("crew", { yachts: ids.map((id) => ({ id, name: id })) })
+      .capabilities;
+  const { href, tr } = placeOf("yachts", yachts("Y1"));
+  assert.deepEqual([href, tr], ["/yachts/Y1", "Yatım"]);
+  for (const known of [yachts(), yachts("Y1", "Y2"), null]) {
+    assert.equal(placeOf("yachts", known), areas.yachts);
+  }
+  assert.equal(placeOf("messages", yachts("Y1")), areas.messages);
 });
 
 test("an area is current on its own pages only", () => {
   assert.ok(isCurrent("/yachts", "yachts"));
   assert.ok(isCurrent("/yachts/1", "yachts"));
-  assert.ok(isCurrent("/crew/tasks/yachts/1", "deck"));
+  assert.ok(isCurrent("/yachts/1/work/2", "yachts"));
+  assert.ok(isCurrent("/crew/tasks/1", "tasks"));
   assert.ok(!isCurrent("/yachtsmen", "yachts"));
   assert.ok(!isCurrent("/", "yachts"));
   // The CV has a place of its own, below the profile.
@@ -113,6 +128,7 @@ test("the header shows visitors the way in and members their areas", () => {
     "#main-content",
     "/",
     "/dashboard",
+    "/yachts",
     "/messages",
     "/blog",
     "/support",
@@ -129,7 +145,7 @@ test("before anybody is known the page is ready for both", () => {
         .map(([link]) => link)
         .join(""),
     ).map(([, href]) => href);
-  assert.deepEqual(only("member"), ["/dashboard", "/messages"]);
+  assert.deepEqual(only("member"), ["/dashboard", "/yachts", "/messages"]);
   assert.deepEqual(only("visitor"), ["/features", "/about"]);
   assert.match(html, /<div class="[^"]*" data-only="visitor">/);
   assert.ok(places.includes("/login"));
@@ -248,13 +264,13 @@ test("the bar at the bottom of a phone is for members", () => {
     frame("MemberTabs", { address: "/dashboard", ...more });
   const crew = tabs({
     user: userId,
-    account: signedIn("crew"),
+    account: signedIn("crew", { yachts: [{ id: "Y1", name: "M/Y Aurora" }] }),
     language: "tr",
     answers: { [unread]: { conversations: 12, notifications: 0 } },
   });
   assert.deepEqual(crew.links, [
     ["Panel", "/dashboard"],
-    ["Güvertem", "/crew/tasks"],
+    ["Yatım", "/yachts/Y1"],
     ["9+ Mesajlar", "/messages"],
     ["Profilim", "/profile"],
   ]);
@@ -266,10 +282,10 @@ test("the bar at the bottom of a phone is for members", () => {
   assert.match(early.html, /data-site-tabs/);
   assert.deepEqual(early.places, []);
   assert.equal(tabs({ user: "" }).html, "");
-  // The two that everybody has do not wait for the account.
+  // Those that everybody has do not wait for the account.
   assert.deepEqual(
     tabs({ user: userId, account: { status: "checking" } }).places,
-    ["/dashboard", "/messages"],
+    ["/dashboard", "/yachts", "/messages"],
   );
   // There is the field for writing.
   const conversation = { user: userId, account: signedIn("crew") };

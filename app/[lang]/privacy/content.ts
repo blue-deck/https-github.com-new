@@ -27,6 +27,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Account: name, email, phone number, account type and yacht position.",
           "Crew profile: experience, languages, skills, references, certificates and the files you add to them, profile photo and gallery. You may also add personal details such as date of birth, gender, marital status, height, weight, smoking and visible tattoos, and travel documents such as your passport or visa.",
           "Yacht workspace: yacht details, crew members, invitations, checklists, task photos, documents with their expiry dates, and the official crew list with the travel document details the captain enters.",
+          "Defects and work on a yacht: what is reported, its notes and photos, and who wrote, took on, changed or finished it and when.",
           "Messages: what you write with other members and when, whom you block, and what you report.",
           "Notifications: what we told you about and when, your notification settings, and the push address of every device that gets notifications.",
           "Support: your name, email, subject and message when you write to us.",
@@ -51,6 +52,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         bullets: [
           "Only you: your profile, your CV, your photos, your references and the files of your documents. You make the CV yourself and decide who gets it.",
           "The captain or owner of a yacht you join: your name, contact details, position and nationality, the names and expiry dates of the documents marked Show on my CV, and the date of birth and gender needed for the official crew list. This ends when you leave the yacht.",
+          "Everybody else on board of that yacht: your name and your position, and what you write, photograph and do about its defects and work. After you leave, only those entries stay with your name.",
           "A captain or owner who enters your Crew ID to invite you: that the number belongs to a member. The invitation carries your name only once you accept it.",
         ],
       },
@@ -103,6 +105,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         bullets: [
           "Completed checklists and their task photos: after six months.",
           "Unanswered invitations: 30 days after they expire. Accepted, declined or cancelled invitation records: after one year.",
+          "Defects and work with their notes and photos: until the captain or whoever wrote them deletes them, or the yacht is deleted.",
           "Your line in the official crew list of a yacht: when you leave that yacht.",
           "Conversations: two years after the last message, or as soon as both people have deleted them.",
           "Blocks: until you remove them. Reports: one year after our decision, or longer while a measure is in force.",
@@ -122,6 +125,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         ],
         bullets: [
           "Tasks you finished: they stay in the checklists of the yacht, without your name.",
+          "What you wrote and photographed about the defects and work of a yacht that belongs to somebody else: it stays there, without your name.",
           "Reports you sent: they stay until they are done, without your name and your messages.",
           "The number of the deleted account: for 90 days, so that a restored backup cannot bring it back.",
           "Copies in backups: for 30 days at most.",
@@ -190,6 +194,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
           "Hesap: ad, e-posta, telefon numarası, hesap türü ve yattaki görev.",
           "Mürettebat profili: deneyim, diller, beceriler, referanslar, sertifikalar ve bunlara eklediğiniz dosyalar, profil fotoğrafı ve galeri. İsterseniz doğum tarihi, cinsiyet, medeni durum, boy, kilo, sigara ve görünür dövme gibi kişisel bilgileri ve pasaport ya da vize gibi seyahat belgelerini de ekleyebilirsiniz.",
           "Yat çalışma alanı: yat bilgileri, mürettebat, davetler, kontrol listeleri, görev fotoğrafları, belgeler ve geçerlilik tarihleri ile kaptanın girdiği seyahat belgesi bilgilerini içeren resmi mürettebat listesi.",
+          "Yattaki arızalar ve işler: bildirilenler, notları ve fotoğrafları; bunları kimin ne zaman yazdığı, üstlendiği, değiştirdiği veya bitirdiği.",
           "Mesajlar: diğer üyelerle ne zaman ne yazıştığınız, kimi engellediğiniz ve neyi şikâyet ettiğiniz.",
           "Bildirimler: size neyi ne zaman haber verdiğimiz, bildirim ayarlarınız ve bildirim alan her cihazın bildirim adresi.",
           "Destek: bize yazdığınızda adınız, e-postanız, konu ve mesajınız.",
@@ -214,6 +219,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         bullets: [
           "Yalnızca siz: profiliniz, CV’niz, fotoğraflarınız, referanslarınız ve belgelerinizin dosyaları. CV’nizi kendiniz hazırlar, kime vereceğinize kendiniz karar verirsiniz.",
           "Katıldığınız yatın kaptanı veya sahibi: adınız, iletişim bilgileriniz, pozisyonunuz ve uyruğunuz, “CV’mde göster” olarak işaretlediğiniz belgelerin adı ve geçerlilik tarihi ile resmi mürettebat listesi için gereken doğum tarihi ve cinsiyet. Yattan ayrıldığınızda bu erişim sona erer.",
+          "O yattaki diğer kişiler: adınız ve pozisyonunuz ile yatın arızaları ve işleri hakkında yazdıklarınız, eklediğiniz fotoğraflar ve yaptıklarınız. Yattan ayrıldığınızda yalnızca bu kayıtlar adınızla kalır.",
           "Sizi davet etmek için Crew ID’nizi yazan kaptan veya yat sahibi: bu numaranın bir üyeye ait olduğu. Adınızı ancak daveti kabul ettiğinizde görür.",
         ],
       },
@@ -266,6 +272,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         bullets: [
           "Tamamlanan kontrol listeleri ve görev fotoğrafları: altı ay sonra.",
           "Yanıtlanmayan davetler: süresi dolduktan 30 gün sonra. Kabul edilen, reddedilen veya iptal edilen davet kayıtları: bir yıl sonra.",
+          "Arızalar ve işler, notları ve fotoğraflarıyla: kaptan veya yazan kişi silene ya da yat silinene kadar.",
           "Bir yatın resmi mürettebat listesindeki satırınız: o yattan ayrıldığınızda.",
           "Yazışmalar: son mesajdan iki yıl sonra ya da iki kişi de sildiğinde.",
           "Engeller: siz kaldırana kadar. Şikâyetler: kararımızdan bir yıl sonra; alınan önlem sürüyorsa daha uzun.",
@@ -285,6 +292,7 @@ export const privacyContent: Record<"en" | "tr", LegalContent> = {
         ],
         bullets: [
           "Tamamladığınız görevler: yatın kontrol listelerinde adınız olmadan kalır.",
+          "Başkasına ait bir yatın arızaları ve işleri hakkında yazdıklarınız ve fotoğraflarınız: orada adınız olmadan kalır.",
           "Gönderdiğiniz şikâyetler: işlemi bitene kadar adınız ve mesajlarınız olmadan kalır.",
           "Silinen hesabın numarası: geri yüklenen bir yedek hesabı geri getirmesin diye 90 gün tutulur.",
           "Yedeklerdeki kopyalar: en fazla 30 gün kalır.",

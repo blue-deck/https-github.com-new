@@ -5,7 +5,9 @@ import {
   FileClock,
   Flag,
   LifeBuoy,
+  MessageSquareText,
   UserRound,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import type { Tone } from "../../components/ui/Card";
@@ -22,6 +24,12 @@ const looks: Record<NotificationKind, Look> = {
   checklist_returned: { icon: ClipboardList, tone: "warning" },
   checklist_done: { icon: ClipboardList, tone: "success" },
   checklists_due: { icon: ClipboardList, tone: "warning" },
+  work_reported: { icon: Wrench },
+  work_urgent: { icon: Wrench, tone: "danger" },
+  work_assigned: { icon: Wrench },
+  work_noted: { icon: MessageSquareText },
+  work_done: { icon: Wrench, tone: "success" },
+  work_due: { icon: Wrench, tone: "warning" },
   document_expiring: { icon: FileClock, tone: "warning" },
   report_received: { icon: Flag, tone: "warning" },
   support_message: { icon: LifeBuoy },

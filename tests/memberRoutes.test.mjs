@@ -88,6 +88,73 @@ test("every address of a yacht answers its own captain only", async () => {
   assert.ok(checked >= 15, `only ${checked} addresses were checked`);
 });
 
+test("the crew opens what is shared; the captain keeps the rest", async (t) => {
+  quiet(t);
+  const open = {};
+  for (const path of globSync("app/api/yachts/[[]id]/**/route.ts", {
+    cwd: root,
+  })) {
+    const source = readFileSync(root + path, "utf8");
+    for (const [, method] of source.matchAll(
+      /export async function (GET|POST|PUT|PATCH|DELETE)\b/g,
+    )) {
+      const database = fakeDatabase({
+        yachts: yachts(),
+        crew_profiles: [{ id: profileId, user_id: crew }],
+        yacht_crew_memberships: [
+          {
+            id: recordId,
+            yacht_id: yachtId,
+            crew_profile_id: profileId,
+            status: "active",
+          },
+        ],
+      });
+      const response = await route(path, database)[method](
+        memberRequest(method, {
+          userId: crew,
+          body: method === "GET" ? null : {},
+        }),
+        context({
+          id: yachtId,
+          membershipId: recordId,
+          invitationId: recordId,
+          documentId: recordId,
+          checklistId: recordId,
+          taskId: recordId,
+          workId: recordId,
+          photoId: recordId,
+        }),
+      );
+      const { code } = await response.json();
+      const address = path.slice(
+        "app/api/yachts/[id]".length,
+        -"/route.ts".length,
+      );
+      if (code === "captain_only") {
+        assert.equal(response.status, 403);
+        assert.deepEqual(database.rpcs, [], `${method} ${path}`);
+      } else {
+        (open[address || "/"] ||= []).push(method);
+      }
+    }
+  }
+  for (const methods of Object.values(open)) methods.sort();
+  assert.deepEqual(open, {
+    "/": ["GET"],
+    "/checklists": ["GET"],
+    "/crew": ["GET"],
+    // Leaving the yacht oneself.
+    "/crew/[membershipId]": ["DELETE"],
+    "/documents": ["GET"],
+    "/photos": ["POST"],
+    "/photos/[photoId]": ["DELETE"],
+    "/work": ["GET", "POST"],
+    "/work/[workId]": ["DELETE", "GET", "PATCH"],
+    "/work/[workId]/notes": ["POST"],
+  });
+});
+
 test("a captain is told whether an invitation also goes out by email", async () => {
   const invite = async (mailKey, body) => {
     const database = fakeDatabase(

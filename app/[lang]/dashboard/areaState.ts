@@ -3,18 +3,18 @@ import type { AccountOverview } from "../../lib/accountOverview";
 import type { AdminOverview } from "../../lib/adminReports";
 import type { Language } from "../../lib/languages";
 import type { UnreadOverview } from "../../lib/notifications";
-import { positionLabel } from "../../lib/yachtLabels";
 
 const copy = {
   en: {
     yachts: {
-      about: "Crew, checklists and documents",
-      none: "Add your first yacht",
+      about: "Everything on board",
+      none: "No yacht yet",
       many: (count: number) => `${count} yachts`,
     },
-    deck: {
-      about: "Checklists and documents",
-      none: "Not on a yacht yet",
+    tasks: {
+      about: "Checklists and work for you",
+      none: "Nothing to do right now",
+      some: "Checklists and work for you",
       toDo: (count: number) => `${count} to do`,
     },
     profile: {
@@ -42,13 +42,14 @@ const copy = {
   },
   tr: {
     yachts: {
-      about: "Mürettebat, kontrol listeleri ve belgeler",
-      none: "İlk yatınızı ekleyin",
+      about: "Yatta olan her şey",
+      none: "Henüz yat yok",
       many: (count: number) => `${count} yat`,
     },
-    deck: {
-      about: "Kontrol listeleri ve belgeler",
-      none: "Henüz bir yatta değilsiniz",
+    tasks: {
+      about: "Size verilen listeler ve işler",
+      none: "Şu anda yapılacak yok",
+      some: "Size verilen listeler ve işler",
       toDo: (count: number) => `${count} yapılacak`,
     },
     profile: {
@@ -102,24 +103,11 @@ export function areaState(
       return say(overview && overview.yachts, c.yachts.about, (names) => ({
         text: named(names, c.yachts.many) || c.yachts.none,
       }));
-    case "deck":
-      return say(
-        overview && overview.deck,
-        c.deck.about,
-        ({ yachts, toDo }) => ({
-          text:
-            yachts.length === 1
-              ? together(
-                  yachts[0].name,
-                  positionLabel(yachts[0].position, language),
-                )
-              : named(
-                  yachts.map((yacht) => yacht.name),
-                  c.yachts.many,
-                ) || c.deck.none,
-          waits: toDo ? c.deck.toDo(toDo) : undefined,
-        }),
-      );
+    case "tasks":
+      return say(overview && overview.toDo, c.tasks.about, (toDo) => ({
+        text: toDo ? c.tasks.some : c.tasks.none,
+        waits: toDo ? c.tasks.toDo(toDo) : undefined,
+      }));
     case "profile":
       return say(overview && overview.profile, c.profile.about, (profile) => ({
         text: profile.complete
@@ -171,8 +159,4 @@ function named(names: readonly string[], many: (count: number) => string) {
   return names.length > 2 || known.length < names.length
     ? many(names.length)
     : known.join(", ");
-}
-
-function together(...parts: string[]) {
-  return parts.filter(Boolean).join(" · ");
 }

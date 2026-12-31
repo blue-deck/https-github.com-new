@@ -17,7 +17,7 @@ import { positionLabel } from "../../../../lib/yachtLabels";
 const copy = {
   en: {
     pending: (day: string) =>
-      `The invitation waits in My Deck and can be accepted until ${day}. You can also share the link, for example on WhatsApp.`,
+      `The invitation waits on the dashboard and can be accepted until ${day}. You can also share the link, for example on WhatsApp.`,
     expired:
       "Nobody answered in time. Send the invitation again to give another 14 days.",
     declined:
@@ -31,7 +31,7 @@ const copy = {
   },
   tr: {
     pending: (day: string) =>
-      `Davet Güvertem sayfasında bekliyor ve ${day} tarihine kadar kabul edilebilir. Bağlantıyı örneğin WhatsApp’tan da paylaşabilirsiniz.`,
+      `Davet panelinde bekliyor ve ${day} tarihine kadar kabul edilebilir. Bağlantıyı örneğin WhatsApp’tan da paylaşabilirsiniz.`,
     expired:
       "Süresi içinde yanıt gelmedi. 14 gün daha vermek için daveti yeniden gönderin.",
     declined:

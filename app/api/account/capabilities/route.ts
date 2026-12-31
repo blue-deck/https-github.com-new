@@ -33,6 +33,7 @@ export async function GET(request: Request) {
       crewId: account.crewId,
       canManageYachts: canManageYachts(account.role),
       worksOnBoard: worksOnBoard(account.role),
+      yachts: account.yachts,
       blocksPeople: account.blocksPeople,
     } satisfies AccountPerson & AccountCapabilities & { ok: true });
   } catch (error) {

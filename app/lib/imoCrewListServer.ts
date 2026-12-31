@@ -7,7 +7,7 @@ import {
 } from "./countries";
 import { createImoCrewListDraft, type ImoCrewListDraft } from "./imoCrewList";
 import { loadCrewPapers } from "./yachtCrewServer";
-import type { OwnedYacht } from "./yachtOwnerServer";
+import type { OwnedYacht } from "./yachtAccessServer";
 
 // The only place that reads birth dates for a captain: the IMO crew list is
 // the document they are needed for.

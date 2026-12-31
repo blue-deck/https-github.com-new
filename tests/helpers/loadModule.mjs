@@ -157,6 +157,29 @@ function eitherOf(condition) {
     });
 }
 
+/** What the database says about a yacht: nothing to whoever is not on it. */
+function openYacht(tables, { p_user_id: userId, p_yacht_id: yachtId }) {
+  const yacht = tables.yachts?.find(({ id }) => id === yachtId);
+  const profile = tables.crew_profiles?.find((row) => row.user_id === userId);
+  const membership =
+    profile &&
+    tables.yacht_crew_memberships?.find(
+      (row) =>
+        row.yacht_id === yachtId &&
+        row.crew_profile_id === profile.id &&
+        row.status === "active",
+    );
+  if (!yacht || (yacht.owner_id !== userId && !membership)) return null;
+  return structuredClone({
+    yacht,
+    place: yacht.owner_id === userId ? "captain" : "crew",
+    profileId: profile?.id ?? null,
+    membership: membership
+      ? { position: "", department: "", since: "", ...membership }
+      : null,
+  });
+}
+
 /**
  * A small stand-in for the Supabase client. Filters work on plain rows and
  * every write is recorded, so tests can check what a route really changed.
@@ -259,6 +282,8 @@ export function fakeDatabase(
       eq: (key, value) => (filters.push((row) => row[key] === value), builder),
       neq: (key, value) => (filters.push((row) => row[key] !== value), builder),
       gt: (key, value) => (filters.push((row) => row[key] > value), builder),
+      gte: (key, value) => (filters.push((row) => row[key] >= value), builder),
+      lt: (key, value) => (filters.push((row) => row[key] < value), builder),
       lte: (key, value) => (filters.push((row) => row[key] <= value), builder),
       is: (key, value) => (
         filters.push((row) => (row[key] ?? null) === value),
@@ -295,6 +320,12 @@ export function fakeDatabase(
         return refused
           ? failure(refused)
           : { data: { complete: true, ...account }, error: null };
+      }
+      if (name === "bluedeck_open_yacht") {
+        const refused = fail[name] || fail.yachts;
+        return refused
+          ? failure(refused)
+          : { data: openYacht(tables, args), error: null };
       }
       rpcs.push({ name, args });
       return onRpc ? onRpc(name, args) : { data: null, error: null };

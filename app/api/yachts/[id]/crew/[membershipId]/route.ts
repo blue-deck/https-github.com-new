@@ -7,9 +7,10 @@ import {
 import { privateNextResponse } from "../../../../../lib/privateApiResponse";
 import { getPosition } from "../../../../../lib/yachtOperations";
 import {
+  authenticateYachtMember,
   authenticateYachtOwner,
   logYachtFailure,
-} from "../../../../../lib/yachtOwnerServer";
+} from "../../../../../lib/yachtAccessServer";
 
 type RouteContext = {
   params: Promise<{ id: string; membershipId: string }>;
@@ -60,15 +61,25 @@ export async function PATCH(request: Request, context: RouteContext) {
     : memberNotFound();
 }
 
-/** Takes a crew member off the yacht. The profile stays with the person. */
+/**
+ * Takes a crew member off the yacht, or lets somebody leave it. The profile
+ * stays with the person.
+ */
 export async function DELETE(request: Request, context: RouteContext) {
   const params = await context.params;
-  const owner = await authenticateYachtOwner(request, params.id);
-  if ("response" in owner) return owner.response;
-  const { service, user, yacht } = owner;
+  const member = await authenticateYachtMember(request, params.id);
+  if ("response" in member) return member.response;
+  const { service, user, yacht } = member;
 
   const membershipId = params.membershipId.trim().toLowerCase();
   if (!isCanonicalUuid(membershipId)) return memberNotFound();
+  if (member.place !== "captain" && membershipId !== member.membership?.id) {
+    return apiFailure(
+      "Only the captain who added this yacht can manage it.",
+      403,
+      "captain_only",
+    );
+  }
   const limited = memberRateLimit(`yacht-crew:${user.id}`, 60, 10 * 60_000);
   if (limited) return limited;
 

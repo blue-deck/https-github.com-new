@@ -73,14 +73,10 @@ test("everybody begins where they work", () => {
     begin(),
     twice(["Create account", "/signup?next=%2Fyachts"]),
   );
-  for (const role of ["captain", "owner", "management"]) {
+  for (const role of ["crew", "captain", "owner", "management"]) {
     assert.deepEqual(
       begin(signedIn(role)),
       twice(["Open my yachts", "/yachts"]),
     );
   }
-  assert.deepEqual(
-    begin(signedIn("crew")),
-    twice(["Open My Deck", "/crew/tasks"]),
-  );
 });

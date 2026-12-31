@@ -84,10 +84,13 @@ test("articles are there as soon as there are any", () => {
 test("a member is led to the own pages", () => {
   const ways = (role) => homePage({ account: signedIn(role) }).places;
   assert.deepEqual(ways("captain").slice(0, 2), ["/dashboard", "/messages"]);
+  // Below the first two ways: what fits the kind of the account.
   const own = (role) =>
-    ways(role).filter((place) => /^\/(yachts|crew|signup.+)/.test(place));
-  assert.deepEqual(own("crew"), ["/crew/tasks"]);
-  assert.deepEqual(own("captain"), ["/yachts", "/crew/tasks"]);
+    ways(role)
+      .slice(2)
+      .filter((place) => /^\/(yachts|dashboard|signup.+)/.test(place));
+  assert.deepEqual(own("crew"), ["/dashboard"]);
+  assert.deepEqual(own("captain"), ["/yachts", "/dashboard"]);
   // Nobody is asked to open an account they cannot have as well.
   assert.deepEqual(own("owner"), ["/yachts"]);
 });

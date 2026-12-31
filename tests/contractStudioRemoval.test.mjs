@@ -40,7 +40,7 @@ test("menus, dashboard, yacht home and crew workspace no longer offer contracts"
     "app/[lang]/dashboard/DashboardPage.tsx",
     "app/[lang]/yachts/[id]/YachtPage.tsx",
     "app/[lang]/yachts/[id]/crew/YachtCrewPage.tsx",
-    "app/[lang]/crew/tasks/MyDeckPage.tsx",
+    "app/[lang]/crew/tasks/TasksPage.tsx",
     "app/[lang]/invitations/[token]/InvitationPage.tsx",
     "app/[lang]/features/FeaturesPage.tsx",
     "app/components/home/HomePage.tsx",

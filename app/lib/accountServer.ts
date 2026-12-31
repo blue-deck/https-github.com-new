@@ -19,6 +19,8 @@ export type OpenedAccount = {
   crewId: string;
   /** True when a block stands between this member and somebody else. */
   blocksPeople: boolean;
+  /** Every yacht this account opens, the own ones first. */
+  yachts: Array<{ id: string; name: string }>;
 };
 
 /**
@@ -44,6 +46,12 @@ export async function openAccount(
     profileId: text(data.profileId),
     crewId: text(data.crewId),
     blocksPeople: data.blocksPeople === true,
+    yachts: Array.isArray(data.yachts)
+      ? data.yachts.map((yacht: Record<string, unknown>) => ({
+          id: text(yacht.id),
+          name: text(yacht.name),
+        }))
+      : [],
   };
 }
 

@@ -62,6 +62,8 @@ export function FormDialog<Form extends object>({
   check = () => ({}),
   send,
   done,
+  sendLabel,
+  alwaysSend = false,
   explain,
   removal,
   onClose,
@@ -77,6 +79,10 @@ export function FormDialog<Form extends object>({
   send: (form: Form, changed: Partial<Form>) => Promise<unknown>;
   /** Said once it is saved. */
   done: string;
+  /** What the button says, unless it is "Save". */
+  sendLabel?: string;
+  /** Saving means something even when nothing was filled in. */
+  alwaysSend?: boolean;
   /** A better text for an error than the usual one. */
   explain?: (error: unknown) => string | undefined;
   /** For something that can be deleted altogether. */
@@ -134,7 +140,7 @@ export function FormDialog<Form extends object>({
     setAttempts(attempts + 1);
     setFailure(wrong ? c.correct : "");
     if (wrong) return;
-    if (changes.length) void run("save", done);
+    if (changes.length || alwaysSend) void run("save", done);
     else onClose();
   }
 
@@ -183,7 +189,7 @@ export function FormDialog<Form extends object>({
             pending={busy === "save"}
             disabled={busy !== null}
           >
-            {c.save}
+            {sendLabel || c.save}
           </Button>
         </>
       }

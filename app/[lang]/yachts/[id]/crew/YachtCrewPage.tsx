@@ -18,6 +18,7 @@ import { formatDay } from "../../../../lib/dates";
 import { worstExpiryState } from "../../../../lib/expiryAlerts";
 import { refreshMemberData, useMemberData } from "../../../../lib/memberApi";
 import type {
+  YachtCrewmates,
   YachtCrewMember,
   YachtCrewOverview,
   YachtInvitation,
@@ -71,10 +72,9 @@ export function YachtCrewPage() {
   const yachtId = String(useParams()?.id || "");
   const { language } = useLanguage();
   const c = copy[language];
-  const { data, error, reload } = useMemberData<YachtCrewOverview>(
-    `/api/yachts/${yachtId}/crew`,
-    { refreshSeconds: 60 },
-  );
+  const { data, error, reload } = useMemberData<
+    YachtCrewOverview | YachtCrewmates
+  >(`/api/yachts/${yachtId}/crew`, { refreshSeconds: 60 });
   const [inviting, setInviting] = useState(false);
   const [member, setMember] = useState<YachtCrewMember | null>(null);
   const [invitation, setInvitation] = useState<YachtInvitation | null>(null);
@@ -99,6 +99,30 @@ export function YachtCrewPage() {
     );
   }
 
+  const back = {
+    href: `/yachts/${yachtId}`,
+    label: data.yacht.name || c.yacht,
+  };
+  if (!data.isCaptain) {
+    return (
+      <Page width="narrow">
+        <PageHeader title={c.title} back={back} />
+        <Card title={c.onBoard}>
+          <Rows>
+            {data.people.map((person) => (
+              <Row
+                key={person.profileId}
+                initials={initialsOf(person.name)}
+                title={person.name}
+                detail={positionLabel(person.position, language)}
+              />
+            ))}
+          </Rows>
+        </Card>
+      </Page>
+    );
+  }
+
   const paused = data.invitationAccess === "paused";
   const inviteButton = (tone: "primary" | "secondary") => (
     <Button tone={tone} icon={UserPlus} onClick={() => setInviting(true)}>
@@ -110,7 +134,7 @@ export function YachtCrewPage() {
     <Page width="narrow">
       <PageHeader
         title={c.title}
-        back={{ href: `/yachts/${yachtId}`, label: data.yacht.name || c.yacht }}
+        back={back}
         actions={
           !paused && data.members.length ? inviteButton("primary") : null
         }

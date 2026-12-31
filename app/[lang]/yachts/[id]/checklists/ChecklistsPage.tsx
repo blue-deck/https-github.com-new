@@ -2,7 +2,10 @@
 
 import { ClipboardCheck, ClipboardList, Plus, Repeat } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
-import { DuePill, repeatLabel } from "../../../../components/checklists/ChecklistParts";
+import {
+  DuePill,
+  repeatLabel,
+} from "../../../../components/checklists/ChecklistParts";
 import { DoneChecklists } from "../../../../components/checklists/DoneChecklists";
 import { useLanguage } from "../../../../components/LanguageProvider";
 import { ButtonLink } from "../../../../components/ui/Button";
@@ -40,6 +43,8 @@ const copy = {
     repeatingEmptyText:
       "Choose “Every day”, “Every week” or “Every month” for a new checklist and BlueDeck hands it out again by itself.",
     kept: "Completed checklists are kept for 6 months.",
+    crewOpenEmpty: "No checklist for you right now",
+    crewOpenEmptyText: "New checklists from your captain appear here.",
   },
   tr: {
     title: "Kontrol listeleri",
@@ -60,6 +65,8 @@ const copy = {
     repeatingEmptyText:
       "Yeni bir liste için “Her gün”, “Her hafta” veya “Her ay” seçin; BlueDeck listeyi kendiliğinden yeniden verir.",
     kept: "Tamamlanan listeler 6 ay saklanır.",
+    crewOpenEmpty: "Şu anda size verilen liste yok",
+    crewOpenEmptyText: "Kaptanınızın vereceği yeni listeler burada görünür.",
   },
 } as const;
 
@@ -102,13 +109,20 @@ export function ChecklistsPage() {
     repeating: data.repeating.length,
   };
 
-  const createButton = (
+  const { isCaptain } = data;
+  // The crew opens a checklist where it is worked on.
+  const opens = isCaptain ? base : "/crew/tasks";
+  const createButton = isCaptain ? (
     <ButtonLink tone="primary" icon={Plus} href={`${base}/new`}>
       {c.create}
     </ButtonLink>
-  );
+  ) : null;
   const empty = {
-    open: { icon: ClipboardList, title: c.openEmpty, text: c.openEmptyText },
+    open: {
+      icon: ClipboardList,
+      title: isCaptain ? c.openEmpty : c.crewOpenEmpty,
+      text: isCaptain ? c.openEmptyText : c.crewOpenEmptyText,
+    },
     done: { icon: ClipboardCheck, title: c.doneEmpty, text: c.doneEmptyText },
     repeating: {
       icon: Repeat,
@@ -128,11 +142,14 @@ export function ChecklistsPage() {
         <Segments
           label={c.filter}
           value={view}
-          options={views.map((value) => ({
-            value,
-            label: c[value],
-            count: counts[value],
-          }))}
+          options={views
+            // Only the captain decides what repeats.
+            .filter((value) => isCaptain || value !== "repeating")
+            .map((value) => ({
+              value,
+              label: c[value],
+              count: counts[value],
+            }))}
           onChange={(value) =>
             window.history.replaceState(
               null,
@@ -146,8 +163,10 @@ export function ChecklistsPage() {
             {view === "done" ? (
               <DoneChecklists
                 address={path}
-                base={base}
-                detail={(checklist) => checklist.assigneeName}
+                base={opens}
+                detail={(checklist) =>
+                  isCaptain ? checklist.assigneeName : ""
+                }
               />
             ) : (
               <Rows>
@@ -157,9 +176,11 @@ export function ChecklistsPage() {
                 ).map((checklist) => (
                   <ChecklistRow
                     key={checklist.id}
-                    checklist={checklist}
+                    checklist={
+                      isCaptain ? checklist : { ...checklist, assigneeName: "" }
+                    }
                     repeating={view === "repeating"}
-                    href={`${base}/${checklist.id}`}
+                    href={`${opens}/${checklist.id}`}
                   />
                 ))}
               </Rows>

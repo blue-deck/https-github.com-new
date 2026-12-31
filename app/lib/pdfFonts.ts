@@ -37,8 +37,10 @@ export function registerPdfFonts(doc: jsPDF, fonts: [string, string]) {
   doc.addFont("NotoSans-Bold.ttf", pdfFontFamily, "bold");
 }
 
-/** A4 portrait document in points with the shared fonts ready to use. */
-export async function createPdfDocument(): Promise<jsPDF> {
+/** An A4 document in points with the shared fonts ready to use. */
+export async function createPdfDocument(
+  orientation: "portrait" | "landscape" = "portrait",
+): Promise<jsPDF> {
   const [{ jsPDF: PdfDocument }, fonts] = await Promise.all([
     import("jspdf"),
     loadPdfFonts(),
@@ -46,6 +48,7 @@ export async function createPdfDocument(): Promise<jsPDF> {
   const doc = new PdfDocument({
     unit: "pt",
     format: "a4",
+    orientation,
     compress: true,
     putOnlyUsedFonts: true,
   });

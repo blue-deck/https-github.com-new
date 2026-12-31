@@ -12,7 +12,7 @@ import {
 } from "../../../../../../lib/memberRequestServer";
 import { privateNextResponse } from "../../../../../../lib/privateApiResponse";
 import { drainStorageDeletions } from "../../../../../../lib/storageDeletionServer";
-import { logYachtFailure } from "../../../../../../lib/yachtOwnerServer";
+import { logYachtFailure } from "../../../../../../lib/yachtAccessServer";
 
 type RouteContext = {
   params: Promise<{ checklistId: string; taskId: string }>;

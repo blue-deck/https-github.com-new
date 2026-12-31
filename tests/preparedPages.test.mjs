@@ -32,14 +32,18 @@ test("a page that is prepared once knows nothing about a single visit", () => {
       /searchParams|next\/headers|connection\(|force-dynamic/,
       path,
     );
-    // Without a stand-in the hosting answers such a page with a fault, and
-    // neither the build nor the development version says so.
-    const asks = [...parts(path)].filter((part) =>
-      read(part).includes("useSearchParams("),
-    );
-    if (asks.length) {
-      assert.match(source, /<Suspense fallback=/, `${path}: ${asks}`);
-    }
+  }
+});
+
+test("a page that reads its address has a stand-in while it is prepared", () => {
+  const asking = pages.filter((path) =>
+    [...parts(path)].some((part) => read(part).includes("useSearchParams(")),
+  );
+  assert.ok(asking.length >= 4, String(asking));
+  // Without it the build stops, or the hosting answers with a fault; the
+  // development version says nothing.
+  for (const path of asking) {
+    assert.match(read(path), /<Suspense fallback=/, path);
   }
 });
 

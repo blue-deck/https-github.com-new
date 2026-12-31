@@ -1,7 +1,7 @@
 import type { ChecklistRecord } from "./checklists";
-import type { YachtDocument } from "./yachtDocuments";
+import type { WorkOrder } from "./yachtWork";
 
-/** What a crew member finds in My Deck. */
+/** What waits for a member who works on board, on any yacht. */
 
 export type CrewInvitation = {
   token: string;
@@ -32,19 +32,23 @@ export type CrewPastYacht = {
   until: string | null;
 };
 
-export type CrewWorkspace = {
+/** The yachts somebody works on, and those that would like to have them. */
+export type CrewBoardings = {
   /** Null until the member has a crew profile. */
   crewId: string | null;
   name: string;
   invitations: CrewInvitation[];
   yachts: CrewYacht[];
   pastYachts: CrewPastYacht[];
+};
+
+export type OwnWork = WorkOrder & { yachtId: string; yachtName: string };
+
+export type CrewWorkspace = CrewBoardings & {
   /** What is still to be done. */
   checklists: ChecklistRecord[];
   /** How many are finished; they are loaded when somebody looks at them. */
   finishedChecklists: number;
-};
-
-export type CrewYachtDetail = CrewYacht & {
-  documents: YachtDocument[];
+  /** Open defects and work, also on the own yachts of a captain. */
+  work: OwnWork[];
 };

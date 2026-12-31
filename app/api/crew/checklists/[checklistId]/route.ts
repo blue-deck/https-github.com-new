@@ -13,7 +13,7 @@ import {
   readMemberJson,
 } from "../../../../lib/memberRequestServer";
 import { privateNextResponse } from "../../../../lib/privateApiResponse";
-import { logYachtFailure } from "../../../../lib/yachtOwnerServer";
+import { logYachtFailure } from "../../../../lib/yachtAccessServer";
 
 type RouteContext = { params: Promise<{ checklistId: string }> };
 

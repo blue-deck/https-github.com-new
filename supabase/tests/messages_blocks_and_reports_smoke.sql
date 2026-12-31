@@ -199,7 +199,7 @@ begin
   -- A misspelt column would leave a text unchecked without a word.
   perform pg_temp.expect(
     (
-      select count(*) = 8
+      select count(*) = 10
         and bool_and(not exists (
           select 1
           from unnest(string_to_array(

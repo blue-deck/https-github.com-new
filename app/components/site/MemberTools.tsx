@@ -97,6 +97,7 @@ export function AccountMenu({ onClose }: { onClose: () => void }) {
       <MenuList
         label={c.areas}
         names={memberAreas(capabilities, Boolean(person?.isAdmin))}
+        capabilities={capabilities}
         news={{ messages: { count, label: c.news(count) } }}
         onLeave={onClose}
       />

@@ -48,14 +48,14 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
         {
           question: "How do I join my yacht?",
           answer:
-            "Give the captain your Crew ID or your email address. The invitation then appears on your dashboard. Once you accept it, the yacht stands under My Deck.",
-          link: { href: "/crew/tasks", label: "My Deck" },
+            "Give the captain your Crew ID or your email address. The invitation then appears on your dashboard. Once you accept it, the yacht stands under My yachts.",
+          link: { href: "/yachts", label: "My yachts" },
         },
         {
           question: "Where do I find my tasks?",
           answer:
-            "Under My Deck. Open the checklist, tick off what is done and add photos if you like. Then choose “Complete checklist”, and the captain sees it.",
-          link: { href: "/crew/tasks", label: "My Deck" },
+            "Under My tasks. Open the checklist, tick off what is done and add photos if you like. Then choose “Complete checklist”, and the captain sees it.",
+          link: { href: "/crew/tasks", label: "My tasks" },
         },
         {
           question: "How do I keep an eye on my certificates?",
@@ -85,6 +85,12 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
           question: "How do I invite my crew?",
           answer:
             "Open Crew on the page of your yacht and choose “Invite crew”. You need the Crew ID or the email address of the person, who can accept for 14 days.",
+          link: { href: "/yachts", label: "My yachts" },
+        },
+        {
+          question: "How do we report a defect?",
+          answer:
+            "Open the yacht and choose “Report a defect”. Take a photo and say in a few words what is wrong. Everybody on board can do that, and everybody sees who takes care of it.",
           link: { href: "/yachts", label: "My yachts" },
         },
         {
@@ -176,14 +182,14 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
         {
           question: "Çalıştığım yata nasıl katılırım?",
           answer:
-            "Kaptana Crew ID’nizi veya e-posta adresinizi verin. Davet panelinizde görünür; kabul ettiğinizde yat Güvertem sayfasında yer alır.",
-          link: { href: "/crew/tasks", label: "Güvertem" },
+            "Kaptana Crew ID’nizi veya e-posta adresinizi verin. Davet panelinizde görünür; kabul ettiğinizde yat Yatlarım sayfasında yer alır.",
+          link: { href: "/yachts", label: "Yatlarım" },
         },
         {
           question: "Görevlerimi nerede bulurum?",
           answer:
-            "Güvertem sayfasında. Kontrol listesini açın, yaptıklarınızı işaretleyin, isterseniz fotoğraf ekleyin. Sonra “Listeyi tamamla”ya dokunun; kaptan görür.",
-          link: { href: "/crew/tasks", label: "Güvertem" },
+            "Görevlerim sayfasında. Kontrol listesini açın, yaptıklarınızı işaretleyin, isterseniz fotoğraf ekleyin. Sonra “Listeyi tamamla”ya dokunun; kaptan görür.",
+          link: { href: "/crew/tasks", label: "Görevlerim" },
         },
         {
           question: "Sertifikalarımı nasıl takip ederim?",
@@ -213,6 +219,12 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
           question: "Ekibimi nasıl davet ederim?",
           answer:
             "Yatınızın sayfasında Mürettebat’ı açıp “Davet et”e dokunun. Kişinin Crew ID’si veya e-posta adresi yeterlidir; daveti 14 gün içinde kabul edebilir.",
+          link: { href: "/yachts", label: "Yatlarım" },
+        },
+        {
+          question: "Arızayı nasıl bildiririz?",
+          answer:
+            "Yatı açıp “Arıza bildir”e dokunun, fotoğrafını çekin, sorunu birkaç kelimeyle yazın. Bunu yattaki herkes yapabilir, kimin ilgilendiğini de herkes görür.",
           link: { href: "/yachts", label: "Yatlarım" },
         },
         {
