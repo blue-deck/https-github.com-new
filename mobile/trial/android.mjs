@@ -251,7 +251,10 @@ async function login() {
   await pause(2);
   await openLine();
   await read("Kaan Demir");
+  await pause(2);
   keep("dashboard");
+  // Chrome takes some seconds until it has written down who is logged in.
+  await pause(10);
   await close();
   start();
   await openLine();
