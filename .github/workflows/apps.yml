@@ -131,12 +131,15 @@ jobs:
         include:
           - version: 17
             image: system-images;android-37.2;google_apis;x86_64
+            phone: medium_phone
           - version: 16
             image: system-images;android-36;google_apis;x86_64
+            phone: pixel_7
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
       IMAGE: ${{ matrix.image }}
+      PHONE: ${{ matrix.phone }}
       # Otherwise the tool that makes a phone and the one that starts it look
       # for it in different places.
       ANDROID_AVD_HOME: /home/runner/.android/avd
@@ -152,7 +155,7 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           ("$tools/sdkmanager" "$IMAGE" emulator platform-tools < /dev/null \
-            && echo no | "$tools/avdmanager" create avd -n phone -k "$IMAGE" -d pixel_7) > "$RUNNER_TEMP/phone.txt" 2>&1 &
+            && echo no | "$tools/avdmanager" create avd -n phone -k "$IMAGE" -d "$PHONE") > "$RUNNER_TEMP/phone.txt" 2>&1 &
           phone=$!
           (cd mobile/android && ./gradlew --no-daemon -q :app:assembleDebug :app:bundleRelease)
           wait $site || (tail -40 "$RUNNER_TEMP/site.txt" && exit 1)
@@ -170,7 +173,6 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb install mobile/android/app/build/outputs/apk/debug/app-debug.apk
           adb shell dumpsys package com.android.chrome | grep -m1 versionName
-          adb shell dumpsys window | grep -iE "cutout|type=statusBars" | sort -u | head -12
           node mobile/trial/android.mjs "$RUNNER_TEMP/pictures"
 
       - name: What the phone wrote down

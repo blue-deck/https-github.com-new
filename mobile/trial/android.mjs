@@ -206,13 +206,13 @@ async function press(pattern, seconds = 15) {
   shell(`input tap ${middle.join(" ")}`);
 }
 
-/** The app in front, or nothing while it changes. */
+/** The app in front and its screen, or nothing while it changes. */
 const inFront = () =>
   shell("dumpsys activity activities").match(
-    /(?:topResumedActivity|mResumedActivity)[^\n]*? ([\w.]+)\//,
+    /(?:topResumedActivity|mResumedActivity)[^\n]*? ([\w.]+\/[\w.]+)/,
   )?.[1] || "";
-/** Chrome shows the pages of BlueDeck. */
-const isBlueDeck = (name) => name === app || name === chrome;
+/** Chrome shows the pages of BlueDeck, but not as a browser. */
+const isBlueDeck = (name) => /^app\.bluedeck|customtabs/.test(name);
 
 // A day on board -------------------------------------------------------------
 
@@ -305,26 +305,19 @@ async function workOnBoard() {
   await until("the PDF among the downloads", () =>
     shell("ls /sdcard/Download").includes(".pdf"),
   );
-  for (const moment of [1, 2, 3, 4, 5]) {
-    keep(`pdf-${moment}`);
-    console.log("       ", inFront());
-  }
-  console.log(
-    screen()
-      .flatMap(({ names }) => names.slice(0, 2))
-      .filter(Boolean)
-      .join(" | "),
-  );
-  console.log(
-    shell("dumpsys notification --noredact").match(
-      /android\.(?:title|text)=[^\n]*/g,
-    ),
-  );
-  // It opens at once, in what the phone reads such files with.
-  await until("the reader", () => {
+  // An older Chrome opens it at once, a newer one says first that it is there.
+  const isRead = () => {
     const name = inFront();
     return name && !isBlueDeck(name);
-  });
+  };
+  const isOffered = () => screen().some(({ names }) => names.includes("Open"));
+  await until("the file", () => isRead() || isOffered());
+  await pause(2);
+  if (!isRead()) {
+    keep("pdf-offered");
+    await press(/^Open$/);
+  }
+  await until("the reader", isRead);
   await pause(4);
   keep("pdf");
   shell("input keyevent KEYCODE_BACK");
