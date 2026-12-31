@@ -158,16 +158,16 @@ final class OnBoard: XCTestCase {
     launch(at: yacht + "/work")
     let asPDF = page.buttons["Listeyi PDF olarak kaydet"]
     XCTAssertTrue(asPDF.waitForExistence(timeout: 30))
-    asPDF.tap()
+    tap(asPDF)
     try await readAndClose("pdf")
 
     let before = try await photos()
     let row = called("Sintine pompası damlatıyor", among: page.links)
     XCTAssertTrue(row.waitForExistence(timeout: 20))
-    row.tap()
+    tap(row)
     let add = called("Fotoğraf ekle", among: page.buttons)
     XCTAssertTrue(add.waitForExistence(timeout: 20), app.debugDescription)
-    add.tap()
+    tap(add)
     let library = called(
       "Fotoğraf Arşivi", "Fotoğraf Kitaplığı", "Photo Library", among: app.buttons)
     XCTAssertTrue(library.waitForExistence(timeout: 15), app.debugDescription)
@@ -201,7 +201,7 @@ final class OnBoard: XCTestCase {
     let paper = called(
       "Bayrak sertifikası", among: page.descendants(matching: .any))
     see(paper, "documents")
-    paper.tap()
+    tap(paper)
     let open = called("Dosyayı aç", among: page.descendants(matching: .any))
     XCTAssertTrue(open.waitForExistence(timeout: 15), app.debugDescription)
     open.tap()
@@ -241,6 +241,24 @@ final class OnBoard: XCTestCase {
   private func called(_ names: String..., among parts: XCUIElementQuery) -> XCUIElement {
     let either = names.map { NSPredicate(format: "label CONTAINS %@", $0) }
     return parts.matching(NSCompoundPredicate(orPredicateWithSubpredicates: either)).firstMatch
+  }
+
+  /// Moves the page first when the part lies under the bar at the bottom.
+  private func tap(_ part: XCUIElement) {
+    let height = app.frame.height
+    let middle = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+    for _ in 0..<8 {
+      let place = part.frame.midY
+      let away = place - height / 2
+      if abs(away) < height / 4 { break }
+      let way = min(max(-away, -height / 3), height / 3)
+      middle.press(
+        forDuration: 0.05, thenDragTo: middle.withOffset(.init(dx: 0, dy: way)),
+        withVelocity: .slow, thenHoldForDuration: 0.3)
+      // Here the page ends.
+      if abs(part.frame.midY - place) < 2 { break }
+    }
+    part.tap()
   }
 
   /// A slow machine loses letters while its keyboard is still coming.
