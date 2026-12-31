@@ -167,7 +167,7 @@ begin
   perform pg_temp.expect(
     overview = jsonb_build_object(
       'role', 'captain', 'position', 'Relief Captain',
-      'complete', true, 'blocksPeople', false,
+      'complete', true, 'blocksPeople', false, 'yachts', '[]'::jsonb,
       'name', 'Older Account', 'photo', ''
     ) || (
       select jsonb_build_object('crewId', public_crew_id, 'profileId', id)

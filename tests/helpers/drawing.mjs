@@ -102,6 +102,7 @@ export function signedIn(role, more = {}, person = {}) {
       crewId: works ? "BDTEST01" : "",
       canManageYachts: manages,
       worksOnBoard: works,
+      yachts: [],
       blocksPeople: false,
       ...more,
     },

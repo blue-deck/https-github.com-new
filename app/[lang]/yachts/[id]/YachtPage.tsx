@@ -1,131 +1,68 @@
 "use client";
 
-import {
-  ChevronRight,
-  ClipboardCheck,
-  FileText,
-  FolderOpen,
-  Pencil,
-  Trash2,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
-import Link from "next/link";
+import { ClipboardCheck, TriangleAlert } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { DuePill } from "../../../components/checklists/ChecklistParts";
 import { useLanguage } from "../../../components/LanguageProvider";
-import { Button, TextButton } from "../../../components/ui/Button";
-import { Card, Row, Rows } from "../../../components/ui/Card";
+import { Button } from "../../../components/ui/Button";
+import { Card, Pill, Row, Rows } from "../../../components/ui/Card";
 import { Page, PageHeader, Stack } from "../../../components/ui/Page";
 import { Banner } from "../../../components/ui/Photo";
 import { Loading } from "../../../components/ui/State";
-import { localDay } from "../../../lib/checklists";
+import { Tile, Tiles } from "../../../components/ui/Tiles";
+import { WorkRow } from "../../../components/WorkRow";
+import { checklistDueState } from "../../../lib/checklists";
 import { formatCountryWithFlag } from "../../../lib/countries";
 import { notify } from "../../../lib/feedback";
 import { refreshMemberData, useMemberData } from "../../../lib/memberApi";
+import { positionLabel } from "../../../lib/yachtLabels";
 import type { YachtOverview } from "../../../lib/yachtOverview";
 import { yachtTypeLabel } from "../../../lib/yachtTypes";
+import { sortWork } from "../../../lib/yachtWork";
 import { YachtForm } from "../YachtForm";
 import { DeleteYachtDialog } from "./DeleteYachtDialog";
+import { modulesFor, yachtModules } from "./modules";
+import { moduleState } from "./moduleState";
+import { WorkDialog } from "./work/WorkDialog";
+import { YachtDetails } from "./YachtDetails";
+import { yachtAddress } from "./YachtFrame";
 import { YachtProblem } from "./YachtProblem";
-import styles from "./overview.module.css";
 
 const copy = {
   en: {
     back: "My yachts",
-    edit: "Edit details",
-    attention: "Needs your attention",
-    late: (n: number) =>
-      n === 1 ? "1 checklist is late" : `${n} checklists are late`,
-    finished: (n: number) =>
-      n === 1
-        ? "1 checklist was completed in the last 24 hours"
-        : `${n} checklists were completed in the last 24 hours`,
-    expired: (n: number) =>
-      n === 1
-        ? "1 yacht document has expired"
-        : `${n} yacht documents have expired`,
-    expiring: (n: number) =>
-      n === 1
-        ? "1 yacht document expires within 3 months"
-        : `${n} yacht documents expire within 3 months`,
-    crewExpired: (n: number) =>
-      n === 1
-        ? "1 crew member has an expired document"
-        : `${n} crew members have an expired document`,
-    crewExpiring: (n: number) =>
-      n === 1
-        ? "1 crew member has a document that expires within 3 months"
-        : `${n} crew members have a document that expires within 3 months`,
-    crew: "Crew",
-    onBoard: (n: number) =>
-      n === 0
-        ? "Invite your crew by Crew ID or email"
-        : n === 1
-          ? "1 person on board"
-          : `${n} people on board`,
-    waiting: (n: number) =>
-      n === 1 ? "1 invitation waiting" : `${n} invitations waiting`,
-    checklists: "Checklists",
-    open: (n: number) =>
-      n === 0 ? "Hand out tasks and see what is done" : `${n} open`,
-    documents: "Documents",
-    stored: (n: number) =>
-      n === 0
-        ? "Keep papers here and never miss an expiry date"
-        : n === 1
-          ? "1 document"
-          : `${n} documents`,
-    imo: "IMO crew list",
-    imoHelp: "Filled in from your crew, ready to print",
-    remove: "Delete yacht",
+    report: "Report a defect",
+    mine: "Your tasks here",
+    tasks: (done: number, total: number) => `${done} of ${total} done`,
+    sentBack: "Sent back",
     saved: "Yacht details saved.",
     deleted: "Yacht deleted.",
   },
   tr: {
     back: "Yatlarım",
-    edit: "Bilgileri düzenle",
-    attention: "İlgilenmeniz gerekenler",
-    late: (n: number) => `${n} kontrol listesi gecikti`,
-    finished: (n: number) => `Son 24 saatte ${n} kontrol listesi tamamlandı`,
-    expired: (n: number) => `${n} yat belgesinin süresi doldu`,
-    expiring: (n: number) => `${n} yat belgesinin süresi 3 ay içinde doluyor`,
-    crewExpired: (n: number) => `${n} kişinin belgesinin süresi doldu`,
-    crewExpiring: (n: number) =>
-      `${n} kişinin belgesinin süresi 3 ay içinde doluyor`,
-    crew: "Mürettebat",
-    onBoard: (n: number) =>
-      n === 0
-        ? "Ekibinizi Crew ID veya e-posta ile davet edin"
-        : `Yatta ${n} kişi`,
-    waiting: (n: number) => `${n} davet yanıt bekliyor`,
-    checklists: "Kontrol listeleri",
-    open: (n: number) =>
-      n === 0 ? "Görev verin, neyin bittiğini görün" : `${n} açık liste`,
-    documents: "Belgeler",
-    stored: (n: number) =>
-      n === 0
-        ? "Belgeleri burada tutun, bitiş tarihini kaçırmayın"
-        : `${n} belge`,
-    imo: "IMO mürettebat listesi",
-    imoHelp: "Ekibinizden doldurulur, çıktıya hazır",
-    remove: "Yatı sil",
+    report: "Arıza bildir",
+    mine: "Buradaki görevleriniz",
+    tasks: (done: number, total: number) => `${done}/${total} yapıldı`,
+    sentBack: "Geri gönderildi",
     saved: "Yat bilgileri kaydedildi.",
     deleted: "Yat silindi.",
   },
 } as const;
 
+/** A yacht as whoever opens it needs it: every part, and what waits there. */
 export function YachtPage() {
   const yachtId = String(useParams()?.id || "");
   const router = useRouter();
   const { language } = useLanguage();
   const c = copy[language];
   const { data, error, old, reload, change } = useMemberData<YachtOverview>(
-    `/api/yachts/${yachtId}?today=${localDay()}`,
+    yachtAddress(yachtId),
     { refreshSeconds: 60 },
   );
-  const [editing, setEditing] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [window, setWindow] = useState<"edit" | "delete" | "report" | null>(
+    null,
+  );
 
   if (!data) {
     return (
@@ -139,86 +76,33 @@ export function YachtPage() {
     );
   }
 
-  const { yacht, summary } = data;
+  const { yacht, place, boarding } = data;
   const base = `/yachts/${yachtId}`;
-  const description = [
-    yacht.yachtType ? yachtTypeLabel(yacht.yachtType, language) : "",
-    yacht.model || "",
-    formatCountryWithFlag(yacht.flag || "", language),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  const attention: Array<{
-    text: string;
-    href: string;
-    icon: LucideIcon;
-    tone: "danger" | "warning" | "success";
-  }> = [];
-  if (summary.lateChecklists) {
-    attention.push({
-      text: c.late(summary.lateChecklists),
-      href: `${base}/checklists`,
-      icon: ClipboardCheck,
-      tone: "danger",
-    });
-  }
-  if (summary.expiredDocuments) {
-    attention.push({
-      text: c.expired(summary.expiredDocuments),
-      href: `${base}/documents`,
-      icon: FolderOpen,
-      tone: "danger",
-    });
-  }
-  if (summary.crewWithExpiredPapers) {
-    attention.push({
-      text: c.crewExpired(summary.crewWithExpiredPapers),
-      href: `${base}/crew`,
-      icon: Users,
-      tone: "danger",
-    });
-  }
-  if (summary.expiringDocuments) {
-    attention.push({
-      text: c.expiring(summary.expiringDocuments),
-      href: `${base}/documents`,
-      icon: FolderOpen,
-      tone: "warning",
-    });
-  }
-  if (summary.crewWithExpiringPapers) {
-    attention.push({
-      text: c.crewExpiring(summary.crewWithExpiringPapers),
-      href: `${base}/crew`,
-      icon: Users,
-      tone: "warning",
-    });
-  }
-  if (summary.finishedChecklists) {
-    attention.push({
-      text: c.finished(summary.finishedChecklists),
-      href: `${base}/checklists?show=done`,
-      icon: ClipboardCheck,
-      tone: "success",
-    });
-  }
+  const names = modulesFor(place).filter((name) => name !== "overview");
+  const close = () => setWindow(null);
 
   return (
     <Page>
       <PageHeader
         title={yacht.name}
-        description={description}
+        description={(boarding
+          ? [positionLabel(boarding.position, language), boarding.captainName]
+          : [
+              yacht.yachtType ? yachtTypeLabel(yacht.yachtType, language) : "",
+              yacht.model || "",
+              formatCountryWithFlag(yacht.flag || "", language),
+            ]
+        )
+          .filter(Boolean)
+          .join(" · ")}
         back={{ href: "/yachts", label: c.back }}
         actions={
           <Button
-            tone="quiet"
-            icon={Pencil}
-            // The form begins with these values and sends all of them back.
-            disabled={old}
-            onClick={() => setEditing(true)}
+            tone="primary"
+            icon={TriangleAlert}
+            onClick={() => setWindow("report")}
           >
-            {c.edit}
+            {c.report}
           </Button>
         }
       />
@@ -226,115 +110,116 @@ export function YachtPage() {
         {yacht.photoUrl ? (
           <Banner link={yacht.photoUrl} alt={yacht.name} />
         ) : null}
-
-        {attention.length ? (
-          <Card title={c.attention}>
-            <Rows>
-              {attention.map((item) => (
-                <Row
-                  key={item.text}
-                  href={item.href}
-                  icon={item.icon}
-                  tone={item.tone}
-                  title={item.text}
-                />
-              ))}
-            </Rows>
-          </Card>
-        ) : null}
-
-        <nav className={styles.areas} aria-label={yacht.name}>
-          <Area
-            href={`${base}/crew`}
-            icon={Users}
-            title={c.crew}
-            detail={[
-              c.onBoard(summary.crew),
-              summary.waitingInvitations
-                ? c.waiting(summary.waitingInvitations)
-                : "",
-            ]}
-          />
-          <Area
-            href={`${base}/checklists`}
-            icon={ClipboardCheck}
-            title={c.checklists}
-            detail={[c.open(summary.openChecklists)]}
-          />
-          <Area
-            href={`${base}/documents`}
-            icon={FolderOpen}
-            title={c.documents}
-            detail={[c.stored(summary.documents)]}
-          />
-          <Area
-            href={`${base}/imo-crew-list`}
-            icon={FileText}
-            title={c.imo}
-            detail={[c.imoHelp]}
-          />
-        </nav>
-
-        <div className={styles.footer}>
-          <TextButton
-            tone="danger"
-            icon={Trash2}
-            onClick={() => setDeleting(true)}
-          >
-            {c.remove}
-          </TextButton>
-        </div>
+        <Tiles label={yacht.name} count={names.length}>
+          {names.map((name) => {
+            const { path, icon, [language]: title } = yachtModules[name];
+            const { text, waits, tone } = moduleState(name, data, language);
+            return (
+              <Tile
+                key={name}
+                href={base + path}
+                icon={icon}
+                title={title}
+                state={text}
+                waits={waits}
+                tone={tone}
+              />
+            );
+          })}
+        </Tiles>
+        <OwnTasks overview={data} base={base} />
+        <YachtDetails
+          overview={data}
+          locked={old}
+          onEdit={() => setWindow("edit")}
+          onDelete={() => setWindow("delete")}
+        />
       </Stack>
 
-      {editing ? (
+      {window === "edit" ? (
         <YachtForm
           yacht={yacht}
-          onClose={() => setEditing(false)}
+          onClose={close}
           onSaved={(saved) => {
             change((current) => ({ ...current, yacht: saved }));
-            refreshMemberData("/api/yachts");
+            refreshMemberData("/api/yachts", "/api/account/");
             notify.success(c.saved);
-            setEditing(false);
+            close();
           }}
         />
       ) : null}
-      {deleting ? (
+      {window === "delete" ? (
         <DeleteYachtDialog
           yachtId={yachtId}
           name={yacht.name}
-          onClose={() => setDeleting(false)}
+          onClose={close}
           onDeleted={() => {
-            refreshMemberData("/api/yachts");
+            refreshMemberData("/api/yachts", "/api/account/");
             notify.success(c.deleted);
             router.replace("/yachts");
           }}
+        />
+      ) : null}
+      {window === "report" ? (
+        <WorkDialog
+          help={{
+            yachtId,
+            isCaptain: place === "captain",
+            me: { profileId: "" },
+            people: [],
+            places: [],
+          }}
+          department={boarding?.department}
+          onClose={close}
+          onSaved={() => refreshMemberData(`/api/yachts/${yachtId}`)}
         />
       ) : null}
     </Page>
   );
 }
 
-function Area({
-  href,
-  icon: Icon,
-  title,
-  detail,
+/** Checklists and work that were given to whoever looks at the page. */
+function OwnTasks({
+  overview: { mine },
+  base,
 }: {
-  href: string;
-  icon: LucideIcon;
-  title: string;
-  detail: string[];
+  overview: YachtOverview;
+  base: string;
 }) {
+  const { language } = useLanguage();
+  const c = copy[language];
+  if (!mine.checklists.length && !mine.work.length) return null;
   return (
-    <Link href={href} className={styles.area}>
-      <span className={styles.areaIcon} aria-hidden>
-        <Icon size={23} strokeWidth={1.7} />
-      </span>
-      <span className={styles.areaText}>
-        <h2>{title}</h2>
-        <p>{detail.filter(Boolean).join(" · ")}</p>
-      </span>
-      <ChevronRight size={20} aria-hidden />
-    </Link>
+    <Card title={c.mine}>
+      <Rows>
+        {sortWork(mine.work).map((work) => (
+          <WorkRow
+            key={work.id}
+            work={{ ...work, personName: "" }}
+            href={`${base}/work/${work.id}`}
+          />
+        ))}
+        {mine.checklists.map((checklist) => {
+          const due = { completed: false, dueDate: checklist.dueDate };
+          return (
+            <Row
+              key={checklist.id}
+              href={`/crew/tasks/${checklist.id}`}
+              icon={ClipboardCheck}
+              tone={checklistDueState(due) === "late" ? "danger" : undefined}
+              title={checklist.title}
+              detail={c.tasks(checklist.done, checklist.total)}
+              trailing={
+                checklist.sentBack ? (
+                  <Pill tone="warning">{c.sentBack}</Pill>
+                ) : (
+                  <DuePill checklist={due} />
+                )
+              }
+            />
+          );
+        })}
+      </Rows>
+    </Card>
   );
 }

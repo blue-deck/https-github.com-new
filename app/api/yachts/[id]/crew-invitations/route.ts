@@ -8,7 +8,7 @@ import {
 import { privateNextResponse } from "../../../../lib/privateApiResponse";
 import { absoluteSiteUrl } from "../../../../lib/site";
 import { getPosition } from "../../../../lib/yachtOperations";
-import { authenticateYachtOwner } from "../../../../lib/yachtOwnerServer";
+import { authenticateYachtOwner } from "../../../../lib/yachtAccessServer";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

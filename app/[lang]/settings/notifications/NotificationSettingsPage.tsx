@@ -37,7 +37,10 @@ const copy = {
     emailText: "For what you have not seen after a while.",
     what: "What you hear about",
     topics: {
-      yacht: ["Yacht and crew", "Invitations, checklists and changes on board"],
+      yacht: [
+        "Yacht and crew",
+        "Invitations, checklists, defects, work and changes on board",
+      ],
       messages: ["Messages", "When somebody writes to you"],
       documents: ["Documents", "Before a document expires"],
     },
@@ -64,7 +67,7 @@ const copy = {
     topics: {
       yacht: [
         "Yat ve mürettebat",
-        "Davetler, kontrol listeleri, değişiklikler",
+        "Davetler, kontrol listeleri, arızalar, işler ve değişiklikler",
       ],
       messages: ["Mesajlar", "Biri size yazdığında"],
       documents: ["Belgeler", "Bir belgenin süresi dolmadan önce"],

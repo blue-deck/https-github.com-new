@@ -160,10 +160,10 @@ test("who deletes an account reads first what goes with it", () => {
 
   const captain = readable(question("en", "captain", 2));
   assert.match(captain, /your profile, CV/);
-  assert.match(captain, /your 2 yachts with crew list/);
+  assert.match(captain, /your 2 yachts with everything/);
 
   const owner = readable(question("tr", "owner", 1));
-  assert.match(owner, /yatınız; ekip listesi/);
+  assert.match(owner, /yatınız, içindeki bütün kayıtlarla/);
   assert.doesNotMatch(owner, /CV/);
 
   const html = question("tr", "captain", 1);

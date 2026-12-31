@@ -89,6 +89,30 @@ export function pdfLayout(doc: jsPDF) {
       };
     };
 
+  /** Parts next to each other; each has its share of the width. */
+  const beside =
+    (
+      columns: ReadonlyArray<{ share: number; part: PdfPart }>,
+      gap = 12,
+    ): PdfPart =>
+    (width) => {
+      const all = columns.reduce((sum, { share }) => sum + share, 0);
+      const room = width - gap * (columns.length - 1);
+      const pieces = columns.map(({ share, part }) => {
+        const wide = (room * share) / all;
+        return { wide, piece: part(wide) };
+      });
+      return {
+        height: Math.max(...pieces.map(({ piece }) => piece.height)),
+        draw(x, top) {
+          for (const { wide, piece } of pieces) {
+            piece.draw(x, top);
+            x += wide + gap;
+          }
+        },
+      };
+    };
+
   /** Short texts beside each other; what does not fit goes on below. */
   const list =
     (
@@ -287,6 +311,7 @@ export function pdfLayout(doc: jsPDF) {
     text,
     stack,
     row,
+    beside,
     list,
     ruled,
     marked,

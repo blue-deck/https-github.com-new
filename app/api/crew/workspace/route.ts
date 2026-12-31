@@ -4,7 +4,7 @@ import {
   authenticateMember,
 } from "../../../lib/memberRequestServer";
 import { privateNextResponse } from "../../../lib/privateApiResponse";
-import { logYachtFailure } from "../../../lib/yachtOwnerServer";
+import { logYachtFailure } from "../../../lib/yachtAccessServer";
 
 /** Invitations, yachts and checklists of the signed-in crew member. */
 export async function GET(request: Request) {
@@ -18,6 +18,6 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     logYachtFailure("crew_workspace_failed", error);
-    return apiFailure("My Deck could not be loaded. Please try again.", 500);
+    return apiFailure("Your tasks could not be loaded. Please try again.", 500);
   }
 }

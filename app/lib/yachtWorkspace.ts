@@ -1,5 +1,13 @@
 import { isBlueDeckCountryCode } from "./countries";
+import type {
+  CrewInvitation,
+  CrewPastYacht,
+  CrewYacht,
+} from "./crewWorkspace";
 import { isYachtType, type YachtType } from "./yachtTypes";
+
+/** What somebody is on a yacht: the captain who added it, or its crew. */
+export type YachtPlace = "captain" | "crew";
 
 export type YachtWorkspaceCard = {
   id: string;
@@ -9,6 +17,18 @@ export type YachtWorkspaceCard = {
   crewSize: number | null;
   flag: string | null;
   photoUrl: string | null;
+};
+
+/** The page with all yachts of an account. */
+export type YachtList = {
+  /** Those it added, the newest first. */
+  yachts: YachtWorkspaceCard[];
+  canAddYacht: boolean;
+  crewId: string | null;
+  invitations: CrewInvitation[];
+  /** Those it works on. */
+  onBoard: CrewYacht[];
+  past: CrewPastYacht[];
 };
 
 export type YachtWorkspaceDetails = {

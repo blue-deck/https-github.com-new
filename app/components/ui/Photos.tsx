@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageOff, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useLanguage } from "../LanguageProvider";
 import { IconButton } from "./Button";
@@ -15,6 +15,7 @@ const copy = {
     open: (number: number, total: number) => `Open photo ${number} of ${total}`,
     before: "Previous photo",
     next: "Next photo",
+    remove: "Delete photo",
   },
   tr: {
     photos: "Fotoğraflar",
@@ -23,6 +24,7 @@ const copy = {
       `Fotoğrafı aç: ${number} / ${total}`,
     before: "Önceki fotoğraf",
     next: "Sonraki fotoğraf",
+    remove: "Fotoğrafı sil",
   },
 };
 
@@ -30,6 +32,8 @@ export type ViewedPhoto = {
   link: string;
   /** What it shows, when it has a name of its own. */
   label?: string;
+  /** For a photo that this member may delete. */
+  onDelete?: () => void;
 };
 
 /**
@@ -51,6 +55,7 @@ export function PhotoViewer({
   const goal = useRef<number | null>(null);
   const [at, setAt] = useState(first);
   const total = photos.length;
+  const onDelete = photos[at]?.onDelete;
 
   // The window of this component stands by now, so the strip has its width.
   useEffect(() => {
@@ -113,23 +118,30 @@ export function PhotoViewer({
             </div>
           ))}
         </div>
-        {total > 1 ? (
+        {total > 1 || onDelete ? (
           <div className={styles.controls}>
-            <IconButton
-              icon={ChevronLeft}
-              label={c.before}
-              disabled={at === 0}
-              onClick={() => move(-1)}
-            />
-            <span aria-live="polite">
-              {at + 1} / {total}
-            </span>
-            <IconButton
-              icon={ChevronRight}
-              label={c.next}
-              disabled={at === total - 1}
-              onClick={() => move(1)}
-            />
+            {total > 1 ? (
+              <>
+                <IconButton
+                  icon={ChevronLeft}
+                  label={c.before}
+                  disabled={at === 0}
+                  onClick={() => move(-1)}
+                />
+                <span aria-live="polite">
+                  {at + 1} / {total}
+                </span>
+                <IconButton
+                  icon={ChevronRight}
+                  label={c.next}
+                  disabled={at === total - 1}
+                  onClick={() => move(1)}
+                />
+              </>
+            ) : null}
+            {onDelete ? (
+              <IconButton icon={Trash2} label={c.remove} onClick={onDelete} />
+            ) : null}
           </div>
         ) : null}
       </div>

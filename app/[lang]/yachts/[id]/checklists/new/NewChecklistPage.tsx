@@ -73,7 +73,7 @@ const copy = {
     notePlaceholder: "Anything they should know before they start",
     cancel: "Cancel",
     send: "Send checklist",
-    sent: (name: string) => `Checklist sent. ${name} finds it in My Deck.`,
+    sent: (name: string) => `Checklist sent. ${name} finds it under My tasks.`,
     whoMissing: "Choose who does it.",
     tasksMissing: "Add at least one task.",
     photoFailed:
@@ -115,7 +115,7 @@ const copy = {
     cancel: "Vazgeç",
     send: "Listeyi gönder",
     sent: (name: string) =>
-      `Liste gönderildi. ${name} listeyi Güvertem sayfasında görür.`,
+      `Liste gönderildi. ${name} listeyi Görevlerim sayfasında görür.`,
     whoMissing: "Kimin yapacağını seçin.",
     tasksMissing: "En az bir görev ekleyin.",
     photoFailed:

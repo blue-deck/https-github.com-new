@@ -1,0 +1,150 @@
+/* A yacht on a wide screen: its parts at the side, the open one beside them.
+   Anywhere else the side is not there. */
+
+.side {
+  display: none;
+}
+
+@media (min-width: 1080px) {
+  .frame:has(> .side) {
+    display: grid;
+    max-width: 1168px;
+    grid-template-columns: 236px minmax(0, 1fr);
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .side {
+    display: block;
+    border-right: 1px solid var(--bluedeck-hairline);
+    view-transition-name: yacht-side;
+  }
+  .menu {
+    position: sticky;
+    top: 0;
+    display: grid;
+    max-height: 100vh;
+    align-content: start;
+    gap: 16px;
+    overflow-y: auto;
+    padding: 34px 18px 34px 0;
+    scrollbar-width: thin;
+  }
+  .side + .page > :global(main) {
+    padding-right: 0;
+    padding-left: 30px;
+  }
+  /* The column beside the side is narrow enough for every page. */
+  .side + .page [data-width="narrow"],
+  .side + .page [data-width="wide"] {
+    max-width: none;
+  }
+
+  /* A sheet that needs the whole screen has it. */
+  .frame:has([data-width="full"]) {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+  .frame:has([data-width="full"]) .side {
+    display: none;
+  }
+  .frame:has([data-width="full"]) .page > :global(main) {
+    padding-inline: 24px;
+  }
+}
+
+@media print {
+  .side {
+    display: none;
+  }
+}
+
+.yacht {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px 6px;
+}
+.yacht strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--bluedeck-ink);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  line-height: 1.3;
+}
+.photo {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--bluedeck-tint);
+  color: #14708a;
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo svg {
+  width: 22px;
+  height: 22px;
+}
+
+.side nav {
+  display: grid;
+  gap: 3px;
+}
+.side nav a {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  color: #3d556d;
+  font-size: 14.5px;
+  font-weight: 550;
+  line-height: 1.3;
+  transition:
+    background-color 140ms,
+    color 140ms;
+}
+.side nav a:hover {
+  background: #eaf2f6;
+  color: var(--bluedeck-ink);
+}
+.side nav a[aria-current] {
+  background: var(--bluedeck-primary);
+  color: #fff;
+}
+.side nav svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  stroke-width: 1.8;
+}
+.side nav span {
+  min-width: 0;
+  flex: 1;
+}
+.side nav em {
+  min-width: 24px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bluedeck-tint-strong);
+  color: #0a5f72;
+  font-size: 12px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+}
+.side nav em[data-tone="danger"] {
+  background: var(--bluedeck-danger-bg);
+  color: var(--bluedeck-danger-ink);
+}

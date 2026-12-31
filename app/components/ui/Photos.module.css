@@ -82,3 +82,98 @@
   font-weight: 600;
   text-align: center;
 }
+
+.photo {
+  position: relative;
+}
+.badge {
+  position: absolute;
+  bottom: 7px;
+  left: 7px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgb(4 22 41 / 78%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 650;
+}
+.addToGrid {
+  aspect-ratio: 4 / 3;
+}
+.unsent {
+  margin-top: 14px;
+}
+
+/* Photos of a form that has not been sent yet. */
+.newPhotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.newPhotos li {
+  position: relative;
+  width: 92px;
+  height: 92px;
+}
+.newPhotos img {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.addPhoto,
+.addToGrid {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 6px;
+  border: 1px dashed #9db7c7;
+  border-radius: 12px;
+  background: #fafcfd;
+  color: var(--bluedeck-accent-on-light);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+.addPhoto:hover:not(:disabled),
+.addToGrid:hover:not(:disabled) {
+  border-color: var(--bluedeck-focus);
+  background: var(--bluedeck-tint);
+}
+.addPhoto svg,
+.addToGrid svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.7;
+}
+.takeOut {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.takeOut::before {
+  position: absolute;
+  inset: 5px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--bluedeck-primary);
+  content: "";
+}
+.takeOut svg {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  color: #fff;
+  stroke-width: 3;
+}

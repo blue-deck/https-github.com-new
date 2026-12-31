@@ -29,24 +29,24 @@ import { offerReload } from "../../../../lib/missingPart";
 
 const copy = {
   en: {
-    title: "Yacht log",
-    back: "My Deck",
+    title: "My work on board",
+    back: "My yachts",
     download: "Save as PDF",
     failed: "The PDF could not be created. Please try again.",
-    emptyTitle: "Your log is still empty",
+    emptyTitle: "Nothing is written down yet",
     emptyText:
       "Your yachts and the work you finish are written down here by themselves.",
-    file: "yacht-log",
+    file: "work-on-board",
   },
   tr: {
-    title: "Yat günlüğü",
-    back: "Güvertem",
+    title: "Yatlardaki çalışmalarım",
+    back: "Yatlarım",
     download: "PDF kaydet",
     failed: "PDF oluşturulamadı. Lütfen tekrar deneyin.",
-    emptyTitle: "Günlüğünüz henüz boş",
+    emptyTitle: "Henüz bir kayıt yok",
     emptyText:
       "Çalıştığınız yatlar ve bitirdiğiniz işler buraya kendiliğinden yazılır.",
-    file: "yat-gunlugu",
+    file: "yatlardaki-calismalar",
   },
 } as const;
 
@@ -108,7 +108,7 @@ export function YachtLogPage() {
     <Page width="narrow" busy={!workspace && !failed}>
       <PageHeader
         title={c.title}
-        back={{ href: "/crew/tasks", label: c.back }}
+        back={{ href: "/yachts", label: c.back }}
         actions={
           entries.length ? (
             <Button

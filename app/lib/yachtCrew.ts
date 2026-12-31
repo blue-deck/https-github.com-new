@@ -1,3 +1,5 @@
+import type { YachtPerson } from "./yachtWork";
+
 /** The crew of one yacht as the captain sees it. */
 
 export type YachtCrewMember = {
@@ -38,8 +40,17 @@ export type YachtInvitation = {
 /** "paused" while an administrator lets this captain invite nobody. */
 export type YachtInvitationAccess = "open" | "paused";
 
+/** Who works on the same yacht, as the crew sees each other. */
+export type YachtCrewmates = {
+  yacht: { id: string; name: string };
+  isCaptain: false;
+  /** The captain comes first. */
+  people: YachtPerson[];
+};
+
 export type YachtCrewOverview = {
   yacht: { id: string; name: string };
+  isCaptain: true;
   members: YachtCrewMember[];
   invitations: YachtInvitation[];
   invitationAccess: YachtInvitationAccess;

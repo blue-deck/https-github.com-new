@@ -17,7 +17,7 @@ const administration = "/api/admin/overview";
 /** What the account has, unless a test says something else. */
 const overview = (change) => ({
   invitations: [],
-  deck: { yachts: [], toDo: 0 },
+  toDo: 0,
   profile: { completion: 62, complete: false },
   yachts: [],
   ...change,
@@ -48,9 +48,13 @@ const state = (name, known, language = "tr") =>
 
 test("everybody finds what their account can do, and nothing else", () => {
   const of = (role, person) => dashboard(signedIn(role, {}, person)).places;
-  const work = ["/crew/tasks", "/profile", "/profile/cv"];
-  assert.deepEqual(of("crew"), [...work, "/messages"]);
-  assert.deepEqual(of("captain"), ["/yachts", ...work, "/messages"]);
+  for (const role of ["crew", "captain"]) {
+    assert.deepEqual(
+      of(role),
+      ["/yachts", "/crew/tasks", "/profile", "/profile/cv", "/messages"],
+      role,
+    );
+  }
   for (const role of ["owner", "management"]) {
     assert.deepEqual(of(role), ["/yachts", "/messages"], role);
   }
@@ -83,6 +87,14 @@ test("the dashboard begins with whose account it is", () => {
   assert.doesNotMatch(owner.text, /Crew ID/);
 });
 
+test("with a single yacht the dashboard leads right to it", () => {
+  const first = (...yachts) =>
+    dashboard(signedIn("crew", { yachts }), { language: "tr" }).tiles[0];
+  const one = { id: "Y1", name: "M/Y Aurora" };
+  assert.deepEqual(first(one), ["Yatım", "/yachts/Y1"]);
+  assert.deepEqual(first(one, { ...one, id: "Y2" }), ["Yatlarım", "/yachts"]);
+});
+
 test("only administrators ask what waits for them", () => {
   const asked = (person) =>
     dashboard(signedIn("owner", {}, person)).requested.includes(administration);
@@ -96,10 +108,7 @@ test("every area says what is in it and what waits there", () => {
     answers: {
       [overviewAddress]: overview({
         yachts: ["M/Y Aurora", "S/Y Rüzgâr"],
-        deck: {
-          yachts: [{ name: "M/Y Deniz", position: "Captain" }],
-          toDo: 3,
-        },
+        toDo: 3,
       }),
       [unread]: { conversations: 3, notifications: 0 },
       [administration]: { reports: 1, messages: 0, siteErrors: 0 },
@@ -109,7 +118,7 @@ test("every area says what is in it and what waits there", () => {
     tiles.map(([text]) => text),
     [
       "Yatlarım M/Y Aurora, S/Y Rüzgâr",
-      "Güvertem 3 yapılacak M/Y Deniz · Kaptan",
+      "Görevlerim 3 yapılacak Size verilen listeler ve işler",
       "Profilim %62 tamamlandı",
       "CV’m Yazdırmaya ve PDF olarak indirmeye hazır",
       "Mesajlar 3 yeni Okunmamış mesajınız var",
@@ -120,8 +129,8 @@ test("every area says what is in it and what waits there", () => {
 
 test("an empty area says how to begin", () => {
   for (const [name, tr, en] of [
-    ["yachts", "İlk yatınızı ekleyin", "Add your first yacht"],
-    ["deck", "Henüz bir yatta değilsiniz", "Not on a yacht yet"],
+    ["yachts", "Henüz yat yok", "No yacht yet"],
+    ["tasks", "Şu anda yapılacak yok", "Nothing to do right now"],
   ]) {
     assert.equal(state(name).text, tr);
     assert.equal(state(name).waits, undefined, name);
@@ -180,7 +189,7 @@ test("without an answer an area says what it is for", () => {
   const failed = dashboard(account, {
     answers: { [overviewAddress]: new MemberApiError("No", 503, "") },
   });
-  assert.equal(failed.tiles[0][0], "My yachts Crew, checklists and documents");
+  assert.equal(failed.tiles[0][0], "My yachts Everything on board");
   // One part that could not be read says so little as well.
   assert.equal(
     state("profile", { overview: overview({ profile: null }) }).text,

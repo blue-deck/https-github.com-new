@@ -10,6 +10,12 @@ export type NotificationKind =
   | "checklist_returned"
   | "checklist_done"
   | "checklists_due"
+  | "work_reported"
+  | "work_urgent"
+  | "work_assigned"
+  | "work_noted"
+  | "work_done"
+  | "work_due"
   | "document_expiring"
   | "report_received"
   | "support_message";

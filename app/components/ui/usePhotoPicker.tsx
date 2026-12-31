@@ -17,34 +17,45 @@ const copy = {
 } as const;
 
 /**
- * Opens the camera or the photo library and hands over a photo that is ready
+ * Opens the camera or the photo library and hands over photos that are ready
  * to be stored. Render `input` anywhere next to the button that calls `open`.
- * `onPreparing` lets the form around it wait for the photo.
+ * `onPreparing` lets the form around it wait for them.
  */
-export function usePhotoPicker(
-  onPhoto: (photo: File) => void,
-  onPreparing?: (started: boolean) => void,
+export function usePhotosPicker(
+  onPhotos: (photos: File[]) => void,
+  {
+    most,
+    onPreparing,
+  }: {
+    /** So many at once. */
+    most: number;
+    onPreparing?: (started: boolean) => void;
+  },
 ) {
   const { language } = useLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
   const [preparing, setPreparing] = useState(false);
 
-  async function prepare(chosen: File) {
+  async function prepare(chosen: File[]) {
     setPreparing(true);
     onPreparing?.(true);
+    const ready: File[] = [];
     try {
-      const photo = await preparePhotoUpload(chosen);
-      if (
-        photo &&
-        isStorable(photo, safeImageUploadMimeTypes, maximumImageUploadBytes)
-      ) {
-        onPhoto(photo);
-      } else {
-        notify.error(copy[language]);
+      for (const file of chosen) {
+        const photo = await preparePhotoUpload(file);
+        if (
+          photo &&
+          isStorable(photo, safeImageUploadMimeTypes, maximumImageUploadBytes)
+        ) {
+          ready.push(photo);
+        } else {
+          notify.error(copy[language]);
+        }
       }
     } catch (error) {
       if (!offerReload(error)) notify.error(copy[language]);
     } finally {
+      if (ready.length) onPhotos(ready);
       setPreparing(false);
       onPreparing?.(false);
     }
@@ -58,13 +69,22 @@ export function usePhotoPicker(
         ref={inputRef}
         type="file"
         accept={photoInputAccept}
+        multiple={most > 1}
         hidden
         onChange={(event) => {
-          const chosen = event.target.files?.[0];
+          const chosen = [...(event.target.files || [])].slice(0, most);
           event.target.value = "";
-          if (chosen) void prepare(chosen);
+          if (chosen.length) void prepare(chosen);
         }}
       />
     ),
   };
+}
+
+/** The same for a single photo. */
+export function usePhotoPicker(
+  onPhoto: (photo: File) => void,
+  onPreparing?: (started: boolean) => void,
+) {
+  return usePhotosPicker(([photo]) => onPhoto(photo), { most: 1, onPreparing });
 }

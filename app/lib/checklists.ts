@@ -55,9 +55,10 @@ export type FinishedChecklist = Pick<
   | "completedAt"
 >;
 
-/** What the captain finds on the checklist page of a yacht. */
+/** What the checklist page of a yacht shows: to the crew only their own. */
 export type YachtChecklists = {
   yacht: { id: string; name: string };
+  isCaptain: boolean;
   open: ChecklistRecord[];
   /** The newest copy of every checklist that keeps repeating. */
   repeating: ChecklistRecord[];

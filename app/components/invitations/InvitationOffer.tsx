@@ -2,6 +2,7 @@
 
 import { Ship } from "lucide-react";
 import { useState } from "react";
+import { accountAddress } from "../../lib/accountAccess";
 import { overviewAddress } from "../../lib/accountOverview";
 import type { CrewInvitation } from "../../lib/crewWorkspace";
 import { formatDay } from "../../lib/dates";
@@ -25,7 +26,8 @@ const copy = {
       `${captain || "The captain"} invites you to join the crew${
         position ? ` as ${position}` : ""
       }.`,
-    until: (day: string) => `You can answer until ${day}.`,
+    until: (day: string) =>
+      `You can answer until ${day}. Once you join, the captain sees your contact details and certificates, and everybody on board your name and position.`,
     join: "Join the yacht",
     decline: "Decline",
     ask: "Ask the captain",
@@ -41,7 +43,8 @@ const copy = {
       `${captain || "Kaptan"} sizi ekibe katılmaya davet ediyor.${
         position ? ` Göreviniz: ${position}.` : ""
       }`,
-    until: (day: string) => `${day} tarihine kadar yanıtlayabilirsiniz.`,
+    until: (day: string) =>
+      `${day} tarihine kadar yanıtlayabilirsiniz. Katıldığınızda kaptan iletişim ve belge bilgilerinizi, yattaki herkes adınızı ve görevinizi görür.`,
     join: "Yata katıl",
     decline: "Reddet",
     ask: "Kaptana sor",
@@ -127,7 +130,12 @@ export function InvitationOffer({
         choice === "accept" ? c.joined(invitation.yachtName) : c.declined,
       );
       if (choice === "accept") onJoined?.();
-      refreshMemberData("/api/crew", overviewAddress);
+      refreshMemberData(
+        "/api/crew",
+        "/api/yachts",
+        overviewAddress,
+        accountAddress,
+      );
     } catch (error) {
       setProblem(
         answerProblem(

@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { apiFailure } from "./memberRequestServer";
-import { logYachtFailure } from "./yachtOwnerServer";
+import { logYachtFailure } from "./yachtAccessServer";
 
 const refusals: Record<string, string> = {
   not_open: "This checklist is already completed.",

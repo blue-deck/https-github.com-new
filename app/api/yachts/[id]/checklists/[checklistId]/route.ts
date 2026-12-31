@@ -16,7 +16,7 @@ import { drainStorageDeletions } from "../../../../../lib/storageDeletionServer"
 import {
   authenticateYachtOwner,
   logYachtFailure,
-} from "../../../../../lib/yachtOwnerServer";
+} from "../../../../../lib/yachtAccessServer";
 
 type RouteContext = {
   params: Promise<{ id: string; checklistId: string }>;

@@ -14,7 +14,7 @@ import {
   authenticateYachtOwner,
   logYachtFailure,
   yachtNotFound,
-} from "../../../../lib/yachtOwnerServer";
+} from "../../../../lib/yachtAccessServer";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

@@ -15,6 +15,7 @@ import type {
 import { notificationText } from "../../lib/notificationTexts";
 import { reportReasonLabel, reportSubjectLabel } from "../../lib/reportLabels";
 import { departmentLabel, positionLabel } from "../../lib/yachtLabels";
+import { placeLabel } from "../../lib/yachtPlaces";
 import { isYachtType, yachtTypeLabel } from "../../lib/yachtTypes";
 
 // Draws the copy of a member's data as one page that opens in every browser,
@@ -35,6 +36,9 @@ const sections: Texts = {
   placesOnBoard: ["Yachts you work on", "Görevli olduğunuz yatlar"],
   invitations: ["Invitations", "Davetler"],
   finishedTasks: ["Tasks you finished", "Tamamladığınız görevler"],
+  work: ["Defects and work you added", "Eklediğiniz arızalar ve işler"],
+  workNotes: ["Your notes about them", "Bunlara yazdığınız notlar"],
+  workPhotos: ["Your photos of them", "Bunlara eklediğiniz fotoğraflar"],
   yachts: ["Your yachts", "Yatlarınız"],
   conversations: ["Conversations", "Mesajlaşmalar"],
   blockedPeople: ["People you blocked", "Engellediğiniz kişiler"],
@@ -64,6 +68,7 @@ const facts: Texts = {
   task: ["Task", "Görev"],
   checklist: ["Checklist", "Kontrol listesi"],
   yacht: ["Yacht", "Yat"],
+  place: ["Place", "Yer"],
   workplace: ["Workplace", "İş yeri"],
   role: ["Role", "Görevi"],
   topic: ["Subject", "Konu"],
@@ -139,6 +144,9 @@ const words: Texts = {
   active: ["On board", "Görevde"],
   inactive: ["Left", "Ayrıldı"],
   open: ["Open", "Açık"],
+  doing: ["In progress", "Yapılıyor"],
+  waiting: ["Waiting", "Bekliyor"],
+  done: ["Done", "Bitti"],
   completed: ["Finished", "Tamamlandı"],
   closed: ["Closed", "Kapalı"],
   en: ["English", "İngilizce"],
@@ -159,6 +167,7 @@ const vocabulary: Record<
   position: positionLabel,
   positions: positionLabel,
   department: departmentLabel,
+  place: placeLabel,
   nationality: countryName,
   type: wordLabel,
   status: wordLabel,

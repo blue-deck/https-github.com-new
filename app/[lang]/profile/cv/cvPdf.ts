@@ -3,8 +3,8 @@ import type { CrewCv } from "../../../lib/crewProfile";
 import type { Language } from "../../../lib/languages";
 import { createPdfDocument } from "../../../lib/pdfFonts";
 import { pdfLayout, type PdfBlock, type PdfPart } from "../../../lib/pdfLayout";
+import { pictureOf } from "../../../lib/pdfPictures";
 import type { PdfTextStyle } from "../../../lib/pdfText";
-import { photoInSize } from "../../../lib/photoSizes";
 import { saveFile } from "../../../lib/saveFile";
 import { cvContent, type CvContent, type CvWork } from "./cvContent";
 
@@ -254,31 +254,4 @@ function drawPortrait(doc: jsPDF, picture: string, left: number, top: number) {
   doc.clip().discardPath();
   doc.addImage(picture, "JPEG", left, top, portraitSize, portraitSize);
   doc.restoreGraphicsState();
-}
-
-/**
- * A picture for the PDF, cut to this many pixels. A photo that no longer
- * exists is left out; without a connection there is no PDF.
- */
-async function pictureOf(link: string, width: number, height: number) {
-  if (!link) return "";
-  const response = await fetch(photoInSize(link, "medium"));
-  if (response.status === 404) return "";
-  if (!response.ok) throw new Error(`Photo for the CV: ${response.status}`);
-  const photo = await createImageBitmap(await response.blob());
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const surface = canvas.getContext("2d");
-  if (!surface) throw new Error("This browser cannot draw pictures.");
-  // What is transparent, as around the logo, shows the band behind it.
-  surface.fillStyle = colors.band;
-  surface.fillRect(0, 0, width, height);
-  surface.imageSmoothingQuality = "high";
-  const scale = Math.max(width / photo.width, height / photo.height);
-  const wide = photo.width * scale;
-  const high = photo.height * scale;
-  surface.drawImage(photo, (width - wide) / 2, (height - high) / 2, wide, high);
-  photo.close();
-  return canvas.toDataURL("image/jpeg", 0.9);
 }

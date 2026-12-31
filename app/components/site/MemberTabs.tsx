@@ -7,7 +7,7 @@ import { unreadAddress, type UnreadOverview } from "../../lib/notifications";
 import { useSignedInUser } from "../../lib/signedInUser";
 import { useSitePath } from "../../lib/useSitePath";
 import { useLanguage } from "../LanguageProvider";
-import { areas, isCurrent, memberTabs, type AreaName } from "./areas";
+import { isCurrent, memberTabs, placeOf, type Area } from "./areas";
 import styles from "./site.module.css";
 
 const copy = {
@@ -43,7 +43,7 @@ function Tabs({ pathname }: { pathname: string }) {
         name ? (
           <Tab
             key={name}
-            name={name}
+            area={placeOf(name, capabilities)}
             current={isCurrent(pathname, name)}
             news={name === "messages" ? unread : 0}
           />
@@ -56,16 +56,15 @@ function Tabs({ pathname }: { pathname: string }) {
 }
 
 function Tab({
-  name,
+  area,
   current,
   news,
 }: {
-  name: AreaName;
+  area: Area;
   current: boolean;
   news: number;
 }) {
   const { language } = useLanguage();
-  const area = areas[name];
   const Icon = area.icon;
   const text = area[language];
   return (

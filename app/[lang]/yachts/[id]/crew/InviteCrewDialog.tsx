@@ -25,7 +25,7 @@ const copy = {
     send: "Send invitation",
     sentTitle: "Invitation sent",
     sentText: (recipient: string) =>
-      `${recipient} finds the invitation in My Deck and can accept it for 14 days.`,
+      `${recipient} finds the invitation on the dashboard and can accept it for 14 days.`,
     sentByEmail: (recipient: string) =>
       `${recipient} hears of it by email or on BlueDeck and can accept it for 14 days.`,
     share: "You can also share the link yourself, for example on WhatsApp.",
@@ -49,7 +49,7 @@ const copy = {
     send: "Davet gönder",
     sentTitle: "Davet gönderildi",
     sentText: (recipient: string) =>
-      `${recipient} daveti Güvertem sayfasında görür ve 14 gün içinde kabul edebilir.`,
+      `${recipient} daveti panelinde görür ve 14 gün içinde kabul edebilir.`,
     sentByEmail: (recipient: string) =>
       `${recipient} daveti e-postayla ya da BlueDeck’te görür ve 14 gün içinde kabul edebilir.`,
     share: "Bağlantıyı örneğin WhatsApp’tan kendiniz de paylaşabilirsiniz.",

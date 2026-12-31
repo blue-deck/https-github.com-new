@@ -8,7 +8,12 @@ import { serverKey } from "./serverKeys";
 import { resolveSupabaseUrl } from "./supabaseConfig";
 
 /** Where photos are kept. None of these places is public. */
-const photoBuckets = ["crew-portfolio", "task-photos", "yacht-photos"] as const;
+const photoBuckets = [
+  "crew-portfolio",
+  "task-photos",
+  "yacht-photos",
+  "yacht-records",
+] as const;
 
 export type PhotoBucket = (typeof photoBuckets)[number];
 

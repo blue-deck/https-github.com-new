@@ -7,22 +7,34 @@ import {
 } from "../../../../lib/yachtCrewServer";
 import type { YachtCrewOverview } from "../../../../lib/yachtCrew";
 import {
-  authenticateYachtOwner,
+  authenticateYachtMember,
   logYachtFailure,
-} from "../../../../lib/yachtOwnerServer";
+} from "../../../../lib/yachtAccessServer";
+import { loadYachtPeople } from "../../../../lib/yachtWorkServer";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** Everybody on board and every invitation that still needs the captain. */
+/**
+ * Everybody on board. The captain also sees how to reach them, their papers
+ * and every invitation that still waits; the crew sees who works here.
+ */
 export async function GET(request: Request, context: RouteContext) {
-  const owner = await authenticateYachtOwner(
+  const member = await authenticateYachtMember(
     request,
     (await context.params).id,
   );
-  if ("response" in owner) return owner.response;
-  const { service, yacht } = owner;
+  if ("response" in member) return member.response;
+  const { service, yacht } = member;
 
   try {
+    if (member.place !== "captain") {
+      return privateNextResponse.json({
+        ok: true,
+        yacht: { id: yacht.id, name: yacht.name || "" },
+        isCaptain: false,
+        people: await loadYachtPeople(service, yacht),
+      });
+    }
     const [members, invitationAccess] = await Promise.all([
       loadYachtCrew(service, yacht.id),
       loadInvitationAccess(service, yacht.owner_id),
@@ -34,6 +46,7 @@ export async function GET(request: Request, context: RouteContext) {
     );
     const overview: YachtCrewOverview = {
       yacht: { id: yacht.id, name: yacht.name || "" },
+      isCaptain: true,
       members,
       invitations,
       invitationAccess,

@@ -11,28 +11,36 @@ import {
   yachtFileExists,
 } from "../../../../lib/yachtDocumentsServer";
 import {
+  authenticateYachtMember,
   authenticateYachtOwner,
   logYachtFailure,
-} from "../../../../lib/yachtOwnerServer";
+} from "../../../../lib/yachtAccessServer";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 const maximumYachtDocuments = 250;
 
-/** Every paper of the yacht with a temporary link to its file. */
+/**
+ * The papers of the yacht with a temporary link to each file. The crew sees
+ * those the captain shows to them.
+ */
 export async function GET(request: Request, context: RouteContext) {
-  const owner = await authenticateYachtOwner(
+  const member = await authenticateYachtMember(
     request,
     (await context.params).id,
   );
-  if ("response" in owner) return owner.response;
-  const { service, yacht } = owner;
+  if ("response" in member) return member.response;
+  const { service, yacht } = member;
+  const isCaptain = member.place === "captain";
 
   try {
     return privateNextResponse.json({
       ok: true,
       yacht: { id: yacht.id, name: yacht.name || "" },
-      documents: await loadYachtDocuments(service, yacht.id),
+      isCaptain,
+      documents: await loadYachtDocuments(service, yacht.id, {
+        sharedOnly: !isCaptain,
+      }),
     });
   } catch (error) {
     logYachtFailure("documents_load_failed", error, yacht.id);

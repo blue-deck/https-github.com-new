@@ -8,6 +8,7 @@ import { OwnPhoto } from "../../components/OwnPhoto";
 import { memberAreas } from "../../components/site/areas";
 import { Page, Stack } from "../../components/ui/Page";
 import { ErrorState } from "../../components/ui/State";
+import { WaitingTiles } from "../../components/ui/Tiles";
 import { useCopy } from "../../components/ui/useCopy";
 import {
   refreshAccountAccess,
@@ -22,7 +23,7 @@ import { accountType } from "../../lib/accountTypes";
 import { useMemberData } from "../../lib/memberApi";
 import { useSignedInUser } from "../../lib/signedInUser";
 import { positionLabel } from "../../lib/yachtLabels";
-import { AreaTiles, WaitingTiles } from "./AreaTiles";
+import { AreaTiles } from "./AreaTiles";
 import styles from "./dashboard.module.css";
 
 const copy = {
@@ -30,11 +31,13 @@ const copy = {
     title: "Dashboard",
     copyId: (crewId: string) => `Copy your Crew ID ${crewId}`,
     copied: "Copied",
+    loading: "Loading…",
   },
   tr: {
     title: "Panel",
     copyId: (crewId: string) => `Crew ID’nizi kopyalayın: ${crewId}`,
     copied: "Kopyalandı",
+    loading: "Yükleniyor…",
   },
 } as const;
 
@@ -91,7 +94,7 @@ export function DashboardPage() {
             overview={data ?? (error ? null : undefined)}
           />
         ) : (
-          <WaitingTiles />
+          <WaitingTiles label={c.loading} />
         )}
       </Stack>
     </Page>

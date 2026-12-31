@@ -10,7 +10,6 @@ import {
   refusedWordsFailure,
 } from "./memberRequestServer";
 import { readPhotoFile } from "./photoFileServer";
-import { photoLink } from "./photoLinksServer";
 import { privateNextResponse } from "./privateApiResponse";
 import { hasRefusedWords } from "./refusedWords";
 import { noteFailure } from "./siteErrorsServer";
@@ -18,11 +17,13 @@ import {
   authenticateYachtOwner,
   ownedYachtColumns,
   type OwnedYacht,
-} from "./yachtOwnerServer";
+} from "./yachtAccessServer";
+import { loadBoardings } from "./crewWorkspaceServer";
+import { yachtCards } from "./yachtCards";
 import {
   isYachtPhotoPath,
   parseYachtWorkspaceDetails,
-  type YachtWorkspaceCard,
+  type YachtList,
 } from "./yachtWorkspace";
 import {
   readYachtWorkspaceForm,
@@ -31,7 +32,7 @@ import {
 
 const photoBucket = "yacht-photos";
 
-/** The yachts of this account, and whether it may add another one. */
+/** Every yacht of this account: its own, and those it works on. */
 export async function listYachts(request: Request) {
   const member = await authenticateMember(request);
   if ("response" in member) return member.response;
@@ -39,7 +40,7 @@ export async function listYachts(request: Request) {
   const limited = memberRateLimit(`yachts:read:${user.id}`, 120, 600_000);
   if (limited) return limited;
 
-  const [yachts, yachtAccount] = await Promise.all([
+  const [yachts, yachtAccount, boardings] = await Promise.all([
     service
       .from("yachts")
       .select(ownedYachtColumns)
@@ -47,14 +48,23 @@ export async function listYachts(request: Request) {
       .order("created_at", { ascending: false })
       .limit(25),
     isYachtAccount(service, user.id),
+    loadBoardings(service, user.id).catch((error: unknown) => {
+      logFailure("boardings_failed", error);
+      return null;
+    }),
   ]);
   if (yachts.error) return databaseFailure(yachts.error);
-  return privateNextResponse.json({
-    ok: true,
+  if (!boardings) return unavailable();
+  const list: YachtList = {
     yachts: yachtCards(yachts.data as unknown as OwnedYacht[]),
     // Without an answer about the account the button stays: saving asks again.
     canAddYacht: yachtAccount !== false,
-  });
+    crewId: boardings.crewId,
+    invitations: boardings.invitations,
+    onBoard: boardings.yachts,
+    past: boardings.pastYachts,
+  };
+  return privateNextResponse.json({ ok: true, ...list });
 }
 
 export async function addYacht(request: Request) {
@@ -83,20 +93,6 @@ export async function changeYacht(request: Request, yachtId: string) {
   return (
     savingLimit(user.id) || (await saveYacht(request, service, user.id, yacht))
   );
-}
-
-export function yachtCards(rows: OwnedYacht[]): YachtWorkspaceCard[] {
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name || "",
-    yachtType: row.yacht_type || null,
-    model: row.model || null,
-    crewSize: row.crew_size ?? null,
-    flag: row.flag || null,
-    photoUrl: isYachtPhotoPath(row.photo_path, row.owner_id, row.id)
-      ? photoLink(photoBucket, row.photo_path) || null
-      : null,
-  }));
 }
 
 /** Stores a yacht together with its photo. No photo stays without a yacht. */

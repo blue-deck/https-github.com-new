@@ -28,8 +28,8 @@ const copy = {
       `It was sent to ${recipient}. Log in with that account to answer.`,
     otherAccount: "Use another account",
     acceptedTitle: "This invitation was accepted",
-    acceptedText: "You will find the yacht and your checklists in My Deck.",
-    openMyDeck: "Open My Deck",
+    acceptedText: "The yacht and everything about it is open to you now.",
+    openYachts: "Open my yachts",
   },
   tr: {
     closedTitle: "Bu davet artık geçerli değil",
@@ -45,8 +45,8 @@ const copy = {
     otherAccount: "Başka hesap kullan",
     acceptedTitle: "Bu davet kabul edildi",
     acceptedText:
-      "Yatı ve kontrol listelerinizi Güvertem sayfasında bulursunuz.",
-    openMyDeck: "Güvertem’i aç",
+      "Yat ve yatla ilgili her şey artık size açık.",
+    openYachts: "Yatlarımı aç",
   },
 } as const;
 
@@ -122,8 +122,8 @@ export function InvitationPage() {
           level={1}
           title={c.acceptedTitle}
           action={
-            <ButtonLink tone="primary" href="/crew/tasks">
-              {c.openMyDeck}
+            <ButtonLink tone="primary" href="/yachts">
+              {c.openYachts}
             </ButtonLink>
           }
         >
@@ -169,7 +169,7 @@ export function InvitationPage() {
             captainName: invitation.captainName || "",
             expiresAt: invitation.expiresAt || "",
           }}
-          onJoined={() => router.replace("/crew/tasks")}
+          onJoined={() => router.replace("/yachts")}
         />
       </Stack>
     </Page>

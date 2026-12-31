@@ -47,6 +47,7 @@ type Viewer = "member" | "visitor";
 /** What is always at hand; some of it only for one kind of viewer. */
 const links: Array<{ area: AreaName; only?: Viewer }> = [
   { area: "dashboard", only: "member" },
+  { area: "yachts", only: "member" },
   { area: "messages", only: "member" },
   { area: "features", only: "visitor" },
   { area: "blog" },

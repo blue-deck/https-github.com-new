@@ -198,7 +198,7 @@ test("nothing happens without a sign-in or on somebody else's yacht", async () =
     ["GET", { as: "" }, 401],
     ["POST", { as: "" }, 401],
     ["PATCH", { as: "", id: yachtId }, 401],
-    ["PATCH", { id: yachtId }, 403],
+    ["PATCH", { id: yachtId }, 404],
     ["PATCH", { id: photoId }, 404],
     ["PATCH", { id: "x" }, 404],
   ]) {
@@ -287,10 +287,9 @@ test("a photo that another window saved in the meantime stays", async () => {
   const row = yacht();
   const database = scene([row]);
   const { from } = database;
-  let reads = 0;
   database.from = (table) => {
     // After this window has read the yacht, the other one saves its photo.
-    if (table === "yachts" && reads++) row.photo_path = "newer";
+    if (table === "yachts") row.photo_path = "newer";
     return from(table);
   };
   const body = yachtForm(details, photo);

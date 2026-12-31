@@ -26,11 +26,11 @@ const copy = {
     places: "your invitations and places on board",
     yachts: (count: number) =>
       count
-        ? `your ${count === 1 ? "yacht" : `${count} yachts`} with crew list, checklists and documents`
+        ? `your ${count === 1 ? "yacht" : `${count} yachts`} with everything recorded there`
         : "",
     messages: "your conversations, for the other person too",
     stays:
-      "Tasks you finished on a yacht stay in its checklists, without your name.",
+      "What you did and wrote on somebody else’s yacht stays there, without your name.",
     copyTitle: "Keep a copy?",
     copy: "Download your data",
     password: "Your password",
@@ -48,10 +48,11 @@ const copy = {
     places: "davetleriniz ve yattaki yeriniz",
     yachts: (count: number) =>
       count
-        ? `${count === 1 ? "yatınız" : `${count} yatınız`}; ekip listesi, kontrol listeleri ve belgeleriyle`
+        ? `${count === 1 ? "yatınız" : `${count} yatınız`}, içindeki bütün kayıtlarla`
         : "",
     messages: "yazışmalarınız; karşınızdaki kişide de silinir",
-    stays: "Yatlarda tamamladığınız görevler listelerde adınız olmadan kalır.",
+    stays:
+      "Başkasına ait yatlarda yaptıklarınız ve yazdıklarınız orada adınız olmadan kalır.",
     copyTitle: "Bir kopya saklamak ister misiniz?",
     copy: "Verilerimi indir",
     password: "Şifreniz",

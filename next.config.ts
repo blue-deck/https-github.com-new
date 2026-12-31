@@ -60,6 +60,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/yachts": ["./node_modules/@img/sharp-*/lib/**/*"],
     "/api/yachts/*": ["./node_modules/@img/sharp-*/lib/**/*"],
+    "/api/yachts/*/photos": ["./node_modules/@img/sharp-*/lib/**/*"],
     "/api/admin/blog/*": ["./node_modules/@img/sharp-*/lib/**/*"],
     "/api/photos/*": ["./node_modules/@img/sharp-*/lib/**/*"],
   },
@@ -147,6 +148,12 @@ const nextConfig: NextConfig = {
       {
         source: "/my-blue",
         destination: "/profile/photos",
+        permanent: true,
+      },
+      // The crew opens the same page of a yacht as its captain.
+      {
+        source: "/crew/tasks/yachts/:id",
+        destination: "/yachts/:id",
         permanent: true,
       },
       // Expiry reminders moved to the documents they belong to.

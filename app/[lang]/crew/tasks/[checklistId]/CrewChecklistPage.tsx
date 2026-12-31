@@ -53,11 +53,11 @@ import { CrewTask } from "./CrewTask";
 
 const copy = {
   en: {
-    back: "My Deck",
+    back: "My tasks",
     goneTitle: "This checklist no longer exists",
     goneText:
       "The captain deleted it, you left the yacht, or its storage period of 6 months has ended.",
-    toMyDeck: "Back to My Deck",
+    toTasks: "Back to my tasks",
     returnedTitle: "Your captain sent this back",
     returnedText: "Please do the open tasks again.",
     received: (moment: string) => `Received: ${moment}`,
@@ -74,11 +74,11 @@ const copy = {
     pdfFailed: "The PDF could not be created. Please try again.",
   },
   tr: {
-    back: "Güvertem",
+    back: "Görevlerim",
     goneTitle: "Bu liste artık yok",
     goneText:
       "Kaptan silmiş olabilir, yattan ayrılmış olabilirsiniz ya da 6 aylık saklama süresi dolmuştur.",
-    toMyDeck: "Güvertem’e dön",
+    toTasks: "Görevlerime dön",
     returnedTitle: "Kaptanınız bu listeyi geri gönderdi",
     returnedText: "Lütfen açık görevleri yeniden yapın.",
     received: (moment: string) => `Geldi: ${moment}`,
@@ -96,7 +96,7 @@ const copy = {
   },
 } as const;
 
-const myDeck = "/crew/tasks";
+const tasks = "/crew/tasks";
 
 export function CrewChecklistPage() {
   const checklistId = String(useParams()?.checklistId || "");
@@ -122,8 +122,8 @@ export function CrewChecklistPage() {
             level={1}
             title={c.goneTitle}
             action={
-              <ButtonLink tone="primary" href={myDeck}>
-                {c.toMyDeck}
+              <ButtonLink tone="primary" href={tasks}>
+                {c.toTasks}
               </ButtonLink>
             }
           >
@@ -199,7 +199,7 @@ export function CrewChecklistPage() {
     try {
       await save(path, { action: "complete" });
       notify.success(c.completed);
-      router.replace(myDeck);
+      router.replace(tasks);
       refreshMemberData("/api/crew");
     } catch {
       setProblem(c.completeFailed);
@@ -238,7 +238,7 @@ export function CrewChecklistPage() {
         description={[checklist.yachtName, checklist.senderName]
           .filter(Boolean)
           .join(" · ")}
-        back={{ href: myDeck, label: c.back }}
+        back={{ href: tasks, label: c.back }}
       />
       <Stack>
         {open && checklist.returnedAt ? (

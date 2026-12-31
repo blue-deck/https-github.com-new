@@ -4,13 +4,15 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { noteFailure } from "./siteErrorsServer";
 
-const allowedBuckets = new Set([
+/** The same places as in the table of the database; see tests/storedFiles. */
+export const emptiedBuckets: ReadonlySet<string> = new Set([
   "crew-documents",
   "crew-portfolio",
   "documents",
   "task-photos",
   "yacht-documents",
   "yacht-photos",
+  "yacht-records",
 ]);
 
 type DeletionLease = {
@@ -160,7 +162,7 @@ function isValidLease(value: DeletionLease) {
   return Boolean(
     value &&
     Number.isSafeInteger(value.queue_id) &&
-    allowedBuckets.has(value.bucket_id) &&
+    emptiedBuckets.has(value.bucket_id) &&
     isUuid(value.lease_token) &&
     value.object_name.length >= 1 &&
     value.object_name.length <= 1024 &&

@@ -9,7 +9,7 @@ import { absoluteSiteUrl } from "../../../../../lib/site";
 import {
   authenticateYachtOwner,
   logYachtFailure,
-} from "../../../../../lib/yachtOwnerServer";
+} from "../../../../../lib/yachtAccessServer";
 
 type RouteContext = {
   params: Promise<{ id: string; invitationId: string }>;
