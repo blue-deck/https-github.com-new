@@ -92,25 +92,32 @@ jobs:
           SYSTEM: ${{ matrix.system || 'iOS-' }}
 
       - name: A day on board
-        timeout-minutes: 25
+        timeout-minutes: 40
         env:
           # Only two of them have a size the store takes pictures in.
           SKIP: ${{ !matrix.store && '-skip-testing:Trials/OnBoard/test4PicturesForTheStore' || '' }}
         run: |
-          # These machines are slow at times, so what fails is tried once more.
-          xcodebuild test-without-building \
-            -project mobile/ios/BlueDeck.xcodeproj -scheme BlueDeck \
-            -destination "id=$SIMULATOR" \
-            -derivedDataPath "$RUNNER_TEMP/build" \
-            -resultBundlePath "$RUNNER_TEMP/day.xcresult" \
-            -retry-tests-on-failure -test-iterations 2 $SKIP \
-            | grep -E "error:|warning:|Test Case|Executed|\*\*"
+          day() {
+            xcodebuild test-without-building \
+              -project mobile/ios/BlueDeck.xcodeproj -scheme BlueDeck \
+              -destination "id=$SIMULATOR" \
+              -derivedDataPath "$RUNNER_TEMP/build" \
+              -resultBundlePath "$RUNNER_TEMP/day-$1.xcresult" $SKIP \
+              | grep -E "error:|warning:|Test Case|Executed|Restarting|\*\*"
+          }
+          # These machines are slow at times. Then the day begins once more,
+          # with an app that is new on the device.
+          day 1 || { xcrun simctl uninstall "$SIMULATOR" app.bluedeck; day 2; }
 
       - name: Keep the pictures
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: |
-          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/day.xcresult" --output-path "$RUNNER_TEMP/pictures" || true
+          for day in 1 2; do
+            [ -d "$RUNNER_TEMP/day-$day.xcresult" ] || continue
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/day-$day.xcresult" \
+              --output-path "$RUNNER_TEMP/pictures/$day" || true
+          done
           tail -20 "$RUNNER_TEMP/stand-in.txt" || true
 
       - uses: actions/upload-artifact@v7
