@@ -182,6 +182,29 @@ test("a page is kept with everything it needs, once for every build", async (t) 
   ]);
 });
 
+test("the logo is there without a connection, and no page fails for it", async (t) => {
+  // An iPhone does not say that it has loaded it, nor keeps it by itself.
+  const logo = "/media/bluedeck-logo.webp";
+  const page = html("build-1").replace(
+    "BlueDeck<",
+    `<img src="${logo}"/><script>["/media/bluedeck-logo.webp"]</script><`,
+  );
+  const answer = (status) => (address) =>
+    address === "/yachts"
+      ? new Response(page)
+      : new Response("file", { status: address === logo ? status : 200 });
+  for (const [status, isKept] of [
+    [200, true],
+    [404, false],
+  ]) {
+    const { device, keepPage } = opened(t, { answer: answer(status) });
+    await keepPage(mert, "/yachts");
+    assert.deepEqual(inStore(device, "bluedeck-pages"), ["/yachts"]);
+    assert.equal(inStore(device, "bluedeck-files").includes(logo), isKept);
+    assert.equal(device.requests.filter((one) => one === logo).length, 1);
+  }
+});
+
 test("the page that was open last is the last one to go", async (t) => {
   const { device, keepPage } = opened(t);
   await keepPage(mert, "/dashboard");

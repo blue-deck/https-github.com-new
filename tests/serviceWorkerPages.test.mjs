@@ -403,6 +403,21 @@ test("the program is kept only where pages are kept", async () => {
   assert.deepEqual(member.kept("bluedeck-files"), [file]);
 });
 
+test("the logo is kept like the program, a film is left alone", async () => {
+  const logo = "/media/bluedeck-logo.webp";
+  const here = await device({
+    pages: { "/yachts": "kept" },
+    answer: () => new Response("logo"),
+  });
+  const image = { destination: "image" };
+  assert.equal(await text(here.ask(logo, image)), "logo");
+  here.answer = offline;
+  assert.equal(await text(here.ask(logo, image)), "logo");
+  assert.equal(here.asked.length, 1);
+  // A film comes in pieces, which the store cannot give.
+  assert.equal(await here.ask("/media/a.mp4", { destination: "video" }), null);
+});
+
 test("a picture of BlueDeck is there at once and renewed for the next time", async () => {
   const logo = "/_next/image?url=%2Flogo.png&w=384&q=75";
   const here = await device({

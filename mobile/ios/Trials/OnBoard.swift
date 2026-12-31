@@ -143,7 +143,9 @@ final class OnBoard: XCTestCase {
   private func readAndClose(_ name: String) async throws {
     // Its button has another place and name in every version of iOS. The page
     // behind it may have one of the same name.
-    let names = ["Bitti", "Kapat", "Done", "Close", "xmark"]
+    let names = [
+      "QLOverlayDoneButtonAccessibilityIdentifier", "Bitti", "Kapat", "kapat", "Done", "Close",
+    ]
     let closes = NSPredicate(format: "label IN %@ OR identifier IN %@", names, names)
     let all = app.buttons.matching(closes)
     try await until("the viewer") { all.count > self.page.buttons.matching(closes).count }
@@ -160,7 +162,9 @@ final class OnBoard: XCTestCase {
     try await readAndClose("pdf")
 
     let before = try await photos()
-    called("Sintine pompası damlatıyor", among: page.links).tap()
+    let row = called("Sintine pompası damlatıyor", among: page.links)
+    XCTAssertTrue(row.waitForExistence(timeout: 20))
+    row.tap()
     let add = called("Fotoğraf ekle", among: page.buttons)
     XCTAssertTrue(add.waitForExistence(timeout: 20), app.debugDescription)
     add.tap()

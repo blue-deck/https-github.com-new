@@ -158,8 +158,9 @@ function buildOf(html: string) {
   return html.match(/<html[^>]* data-build="([^"]*)"/)?.[1] || "";
 }
 
+/** The program, and what every page shows of BlueDeck itself: its logo. */
 function filesOf(html: string) {
-  return html.match(/\/_next\/static\/[^"'\\\s<>)]+/g) || [];
+  return html.match(/\/(?:_next\/static|media)\/[^"'\\\s<>)]+/g) || [];
 }
 
 /**
@@ -176,7 +177,7 @@ function filesOfThisWindow() {
 }
 
 function isPicture(file: string) {
-  return file.startsWith("/_next/image?url=%2F");
+  return file.startsWith("/_next/image?url=%2F") || file.startsWith("/media/");
 }
 
 // A page does not name what it loads later, so a kept one gets a note of all

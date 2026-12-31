@@ -150,6 +150,26 @@ async function tap(text, kind) {
   await ask("Input.synthesizeTapGesture", { x, y });
 }
 
+/** Taps until this can be read. A busy phone can miss a finger. */
+async function tapFor(text, shown) {
+  await run(`window.heard = [];
+    for (const name of ["touchstart", "pointerdown", "click"])
+      addEventListener(name, ({ type, target }) =>
+        window.heard.push([type, target.tagName, target.innerText].join(" ")), true);`);
+  for (let left = 2; ; left -= 1) {
+    await tap(text);
+    try {
+      return await read(shown, left ? 6 : 30);
+    } catch (error) {
+      if (!left) throw error;
+      console.log(
+        "       missed",
+        await run("return window.heard.join(' | ');"),
+      );
+    }
+  }
+}
+
 async function write(name, text) {
   await until(`the field ${name}`, () =>
     run(`const field = document.querySelector('[name="${name}"]');
@@ -336,8 +356,7 @@ async function workOnBoard() {
   await until("BlueDeck behind the reader", () => isBlueDeck(inFront()));
 
   await tap("Sintine pompası damlatıyor");
-  await tap("Fotoğraf ekle");
-  await read("Galeriden seç");
+  await tapFor("Fotoğraf ekle", "Galeriden seç");
   keep("photo-choice");
   await tap("Fotoğraf çek");
   await press(

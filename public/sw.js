@@ -46,7 +46,10 @@ self.addEventListener("fetch", function (event) {
 
   if (request.mode === "navigate") {
     event.respondWith(showPage(event, url));
-  } else if (url.pathname.startsWith("/_next/static/")) {
+  } else if (
+    url.pathname.startsWith("/_next/static/") ||
+    (url.pathname.startsWith("/media/") && request.destination === "image")
+  ) {
     event.respondWith(showFile(event));
   } else if (url.pathname === "/_next/image") {
     if ((url.searchParams.get("url") || "").startsWith("/")) {
