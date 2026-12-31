@@ -51,6 +51,12 @@ final class OnBoard: XCTestCase {
     let logins = try await seen()["logins"] as? Int
     XCTAssertEqual(logins, 1)
 
+    // On its side nothing may hide behind the camera.
+    XCUIDevice.shared.orientation = .landscapeLeft
+    try await Task.sleep(for: .seconds(2))
+    keep("on-its-side")
+    XCUIDevice.shared.orientation = .portrait
+
     try await notifications()
     try await workOnBoard()
     try await papers()
