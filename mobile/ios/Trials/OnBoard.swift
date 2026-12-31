@@ -289,9 +289,7 @@ final class OnBoard: XCTestCase {
   private func goBack(to part: XCUIElement) throws {
     // A machine that stands still for a moment spoils the path of the finger.
     for _ in 0..<3 {
-      try RealFinger.swipe(
-        from: app.coordinate(withNormalizedOffset: .init(dx: 0, dy: 0.5)).screenPoint,
-        to: app.coordinate(withNormalizedOffset: .init(dx: 0.6, dy: 0.5)).screenPoint)
+      try RealFinger.swipe(on: app, from: .init(dx: 0, dy: 0.5), to: .init(dx: 0.6, dy: 0.5))
       if part.waitForExistence(timeout: 10) { return }
     }
     try need(part, for: 1)
