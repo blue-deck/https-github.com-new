@@ -41,9 +41,9 @@ Hesap açma, ücret ve sözleşme onayı yalnızca sizin yapabileceğiniz işler
    <https://developer.apple.com/programs/enroll/>
    Hesap açılınca **Team ID** denen 10 harf ve rakamı bildirin; gizli değildir.
 2. **Google Play geliştirici hesabı** (bir kez 25 dolar). İki seçenek var:
-   - *Bireysel:* hemen açılır. Yayından önce en az 12 kişinin uygulamayı 14 gün
+   - _Bireysel:_ hemen açılır. Yayından önce en az 12 kişinin uygulamayı 14 gün
      boyunca denemesi zorunludur.
-   - *Kuruluş:* bu deneme şartı yalnızca bireysel hesaplar için yazılıdır.
+   - _Kuruluş:_ bu deneme şartı yalnızca bireysel hesaplar için yazılıdır.
      Ücretsiz verilen ve 30 güne kadar sürebilen bir **D-U-N-S** numarası ister.
      Kayıt: <https://play.google.com/console/signup>
 3. **Apple bildirim anahtarı.** Apple hesabı açılınca oradan bir dosya
@@ -55,7 +55,7 @@ Hesap açma, ücret ve sözleşme onayı yalnızca sizin yapabileceğiniz işler
 5. **İletişim bilgileri.** Mağazalar bir telefon numarası ve adres ister.
    Avrupa'daki mağaza sayfasında bunlar herkese görünür; ev adresinizi
    istemiyorsanız önce bir iş adresi ya da posta kutusu belirleyin.
-6. **Adın onayı.** Önerilen ad: *BlueDeck: Yacht Operations*. App Store'da
+6. **Adın onayı.** Önerilen ad: _BlueDeck: Yacht Operations_. App Store'da
    pilotlar için "Blue Deck" adlı başka bir uygulama var; yalnızca "BlueDeck"
    yazmak karışıklık çıkarabilir.
 
@@ -64,10 +64,10 @@ gönderme hazırlığı) Claude'undur. Son "gönder" düğmesine siz basarsını
 
 ## Mağaza metinleri
 
-| | Türkçe | İngilizce |
-| --- | --- | --- |
-| Ad | BlueDeck: Yat Operasyonu | BlueDeck: Yacht Operations |
-| Alt başlık | Ekip, işler ve kayıtlar | Crew, work and records |
+|                   | Türkçe                                                                                        | İngilizce                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Ad                | BlueDeck: Yat Operasyonu                                                                      | BlueDeck: Yacht Operations                                                                |
+| Alt başlık        | Ekip, işler ve kayıtlar                                                                       | Crew, work and records                                                                    |
 | Anahtar kelimeler | yat,mürettebat,kaptan,bakım,kontrol listesi,seyir defteri,envanter,dinlenme saati,tekne,arıza | yacht,crew,captain,maintenance,checklist,logbook,inventory,rest hours,boat,charter,defect |
 
 **Türkçe açıklama**
@@ -122,19 +122,19 @@ yaşından büyükler (gizlilik metnindeki kural).
 Kaynak: gizlilik metni (`/privacy`). İki mağazada da: **takip yok, reklam yok,
 veri satışı yok**; veriler aktarılırken şifrelidir; kullanıcı silebilir.
 
-| Bilgi | Apple'daki adı | Google'daki adı | Kime bağlı |
-| --- | --- | --- | --- |
-| Ad, e-posta, telefon | Name, Email Address, Phone Number | Name, Email address, Phone number | Hesaba |
-| Doğum tarihi, uyruk, seyahat belgesi, cinsiyet | Sensitive Info, Other Data | Other personal info | Hesaba |
-| Fotoğraflar | Photos or Videos | Photos | Hesaba |
-| Belgeler (PDF) | Other User Content | Files and docs | Hesaba |
-| Mesajlar | Emails or Text Messages | Other in-app messages | Hesaba |
-| Yat kayıtları, notlar, çalışma saatleri | Other User Content | Other user-generated content | Hesaba |
-| Masraf kayıtları | Other User Content | Other financial info | Hesaba |
-| Desteğe yazılanlar | Customer Support | Other in-app messages | Hesaba |
-| Üye numarası | User ID | User IDs | Hesaba |
-| Bildirim adresi | Device ID | Device or other IDs | Hesaba |
-| Hata kayıtları | Other Diagnostic Data | Diagnostics | Kişiye bağlı değil |
+| Bilgi                                          | Apple'daki adı                    | Google'daki adı                   | Kime bağlı         |
+| ---------------------------------------------- | --------------------------------- | --------------------------------- | ------------------ |
+| Ad, e-posta, telefon                           | Name, Email Address, Phone Number | Name, Email address, Phone number | Hesaba             |
+| Doğum tarihi, uyruk, seyahat belgesi, cinsiyet | Sensitive Info, Other Data        | Other personal info               | Hesaba             |
+| Fotoğraflar                                    | Photos or Videos                  | Photos                            | Hesaba             |
+| Belgeler (PDF)                                 | Other User Content                | Files and docs                    | Hesaba             |
+| Mesajlar                                       | Emails or Text Messages           | Other in-app messages             | Hesaba             |
+| Yat kayıtları, notlar, çalışma saatleri        | Other User Content                | Other user-generated content      | Hesaba             |
+| Masraf kayıtları                               | Other User Content                | Other financial info              | Hesaba             |
+| Desteğe yazılanlar                             | Customer Support                  | Other in-app messages             | Hesaba             |
+| Üye numarası                                   | User ID                           | User IDs                          | Hesaba             |
+| Bildirim adresi                                | Device ID                         | Device or other IDs               | Hesaba             |
+| Hata kayıtları                                 | Other Diagnostic Data             | Diagnostics                       | Kişiye bağlı değil |
 
 Hepsinin amacı aynıdır: **uygulamanın çalışması** (App Functionality).
 Hizmeti bizim adımıza çalıştıran şirketler (Supabase, Vercel, Cloudflare,

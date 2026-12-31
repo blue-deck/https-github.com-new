@@ -4,14 +4,14 @@ Both apps are windows for the site. What changes on the site changes in the
 apps at the same moment, without a new version in a store. What the owner of
 BlueDeck has to know and do stands in Turkish in `docs/uygulama.md`.
 
-| | iPhone and iPad (`ios/`) | Android (`android/`) |
-| --- | --- | --- |
-| Made of | a small Swift app around `WKWebView` | Google's Trusted Web Activity: Chrome without its bars |
-| Login, pages for later | kept by the web view; app-bound domains keep iOS from clearing them | kept by Chrome |
-| Notifications | through Apple (`app/lib/applePushServer.ts`), opened by `News/` | web push as on the site, shown in the name of the app |
-| Photos | the menu of iOS: camera, photos, files | a choice on the page: camera or gallery |
-| PDFs and documents | open in the viewer of iOS, to keep, print or send | go to the downloads |
-| Links | universal links | app links |
+|                        | iPhone and iPad (`ios/`)                                            | Android (`android/`)                                   |
+| ---------------------- | ------------------------------------------------------------------- | ------------------------------------------------------ |
+| Made of                | a small Swift app around `WKWebView`                                | Google's Trusted Web Activity: Chrome without its bars |
+| Login, pages for later | kept by the web view; app-bound domains keep iOS from clearing them | kept by Chrome                                         |
+| Notifications          | through Apple (`app/lib/applePushServer.ts`), opened by `News/`     | web push as on the site, shown in the name of the app  |
+| Photos                 | the menu of iOS: camera, photos, files                              | a choice on the page: camera or gallery                |
+| PDFs and documents     | open in the viewer of iOS, to keep, print or send                   | go to the downloads                                    |
+| Links                  | universal links                                                     | app links                                              |
 
 ## Why not one framework for both
 
