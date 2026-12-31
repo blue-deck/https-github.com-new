@@ -35,12 +35,12 @@
 
 .heroContent {
   display: flex;
-  max-width: 1168px;
+  max-width: calc(1120px + var(--page-left) + var(--page-right));
   min-height: clamp(540px, 44vw, 720px);
   flex-direction: column;
   justify-content: center;
   margin: 0 auto;
-  padding: 44px 24px 48px;
+  padding: 44px var(--page-right) 48px var(--page-left);
 }
 .title {
   font-family: var(--font-bluedeck-display), var(--font-geist-sans), sans-serif;
@@ -89,10 +89,10 @@
 
 .sections {
   display: grid;
-  max-width: 1168px;
+  max-width: calc(1120px + var(--page-left) + var(--page-right));
   gap: 60px;
   margin: 0 auto;
-  padding: 52px 24px 72px;
+  padding: 52px var(--page-right) 72px var(--page-left);
 }
 .sections > * {
   min-width: 0;
@@ -238,7 +238,7 @@
     min-height: 0;
     align-items: center;
     justify-content: flex-start;
-    padding: 18px 16px 20px;
+    padding: 18px var(--page-right) 20px var(--page-left);
     text-align: center;
   }
   .title,
@@ -268,7 +268,7 @@
 
   .sections {
     gap: 44px;
-    padding: 34px 16px 52px;
+    padding: 34px var(--page-right) 52px var(--page-left);
   }
   :is(.head, .way) h2 {
     font-size: 22px;

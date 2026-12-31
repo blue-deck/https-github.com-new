@@ -6,7 +6,7 @@
 .pageCount { min-width: 100px; text-align: center; color: #466477; font-size: 12px; font-variant-numeric: tabular-nums; }
 .preview button:focus-visible, .viewport:focus-visible:not([data-pointer-interaction]) { outline: 3px solid var(--bluedeck-focus); outline-offset: -3px; }
 .pageArea { position: relative; display: flex; flex: 1 1 0; min-height: 0; min-width: 0; overflow: hidden; }
-.viewport { flex: 1; min-height: 0; min-width: 0; overflow-x: auto; overflow-y: scroll; padding: 72px 20px 88px; overscroll-behavior: contain; overflow-anchor: none; touch-action: none; user-select: none; scrollbar-gutter: stable; background: #e8eef3; outline: none; cursor: grab; }
+.viewport { flex: 1; min-height: 0; min-width: 0; overflow-x: auto; overflow-y: scroll; padding: 72px max(20px, env(safe-area-inset-right, 0px)) 88px max(20px, env(safe-area-inset-left, 0px)); overscroll-behavior: contain; overflow-anchor: none; touch-action: none; user-select: none; scrollbar-gutter: stable; background: #e8eef3; outline: none; cursor: grab; }
 .viewport:active { cursor: grabbing; }
 /* Width drives gesture geometry. The global reduced-motion duration must not
    introduce an implicit width transition before the anchor is measured. */
@@ -17,5 +17,5 @@
 .status { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; max-width: 400px; max-height: 100%; margin: 0; padding: 16px 18px; overflow: auto; border-radius: 8px; background: #f5f9fcf2; color: #60788a; text-align: center; font-size: 13px; line-height: 1.7; }
 .status button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 12px; border: 1px solid #bdcdd8; border-radius: 6px; background: #fff; color: #35566b; font: inherit; cursor: pointer; pointer-events: auto; }
 .srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; padding: 0; }
-@media (max-width: 600px) { .viewport { padding: max(68px, calc(env(safe-area-inset-top, 0px) + 56px)) 10px max(84px, calc(env(safe-area-inset-bottom, 0px) + 68px)); } .pageCount { min-width: 90px; font-size: 12px; } }
+@media (max-width: 600px) { .viewport { padding: max(68px, calc(env(safe-area-inset-top, 0px) + 56px)) max(10px, env(safe-area-inset-right, 0px)) max(84px, calc(env(safe-area-inset-bottom, 0px) + 68px)) max(10px, env(safe-area-inset-left, 0px)); } .pageCount { min-width: 90px; font-size: 12px; } }
 @media (prefers-reduced-motion: no-preference) { .spinner { animation: rotate 1s linear infinite; } @keyframes rotate { to { transform: rotate(360deg); } } }

@@ -50,7 +50,8 @@
   width: 100%;
   min-height: 0;
   flex-shrink: 0;
-  padding: 4px 12px;
+  padding: 4px calc(12px + var(--safe-area-right)) 4px
+    calc(12px + var(--safe-area-left));
   place-items: center;
   scroll-snap-align: center;
   scroll-snap-stop: always;

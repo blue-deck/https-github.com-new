@@ -157,6 +157,8 @@
 
 /* The parts of a yacht, as on its page. */
 .tiles {
+  /* Beside the camera of a phone on its side the words have less room. */
+  --less: min(6px, var(--safe-area-left) + var(--safe-area-right));
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
@@ -168,7 +170,7 @@
   display: grid;
   align-content: start;
   gap: 2px;
-  padding: 14px 8px 14px 16px;
+  padding: 14px 8px 14px calc(16px - var(--less));
   background: #fff;
 }
 .tiles svg {
@@ -179,7 +181,7 @@
   stroke-width: 1.8;
 }
 .tiles strong {
-  font-size: 13.5px;
+  font-size: calc(13.5px - var(--less) / 4);
   font-weight: 700;
   line-height: 1.35;
 }
