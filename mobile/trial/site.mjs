@@ -18,6 +18,10 @@ const pages = 3001;
 const answers = JSON.parse(
   readFileSync(new URL("answers.json", import.meta.url), "utf8"),
 );
+/** What the crew has written, for pictures of the English site. */
+const english = Object.entries(
+  JSON.parse(readFileSync(new URL("english.json", import.meta.url), "utf8")),
+);
 const yacht = Object.keys(answers).find((path) =>
   /^\/api\/yachts\/[\w-]{36}$/.test(path),
 );
@@ -292,12 +296,16 @@ const server = http.createServer(async (request, response) => {
   if (/^\/(?:api|auth\/v1)\//.test(url.pathname)) {
     const answer = await serve(request, url, body);
     const [status, value] = Array.isArray(answer) ? answer : [200, answer];
+    let text = JSON.stringify(value);
+    if (/^en\b/i.test(request.headers["accept-language"] || "")) {
+      for (const [own, other] of english) text = text.replaceAll(own, other);
+    }
     return response
       .writeHead(status, {
         "Content-Type": "application/json",
         "Cache-Control": "no-store",
       })
-      .end(JSON.stringify(value));
+      .end(text);
   }
   const page = http.request(
     {

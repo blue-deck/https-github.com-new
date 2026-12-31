@@ -61,19 +61,20 @@ final class OnBoard: XCTestCase {
   /// In these sizes the store takes the pictures as they are.
   func test4PicturesForTheStore() async throws {
     let yacht = "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf"
-    for (name, path, headline) in [
-      ("yacht", yacht, "M/Y Deniz Yıldızı"),
-      ("work", "\(yacht)/work", "Arızalar ve işler"),
-      ("maintenance", "\(yacht)/maintenance", "Bakım"),
-      ("inventory", "\(yacht)/inventory", "Envanter"),
-      ("logbook", "\(yacht)/logbook", "Seyir defteri"),
-      ("rest", "\(yacht)/rest", "Dinlenme saatleri"),
+    for (language, place, headlines) in [
+      ("tr", "tr_TR", ["Arızalar ve işler", "Bakım", "Envanter", "Seyir defteri"]),
+      ("en", "en_GB", ["Defects and work", "Maintenance", "Inventory", "Logbook"]),
     ] {
-      launch(at: path)
-      XCTAssertTrue(page.staticTexts[headline].firstMatch.waitForExistence(timeout: 30), name)
-      // Until the photos have come as well.
-      try await Task.sleep(for: .seconds(2))
-      keep("store-\(name)")
+      app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", place]
+      let pages = ["": "M/Y Deniz Yıldızı"].merging(
+        zip(["/work", "/maintenance", "/inventory", "/logbook"], headlines)) { own, _ in own }
+      for (path, headline) in pages.sorted(by: { $0.key < $1.key }) {
+        launch(at: yacht + path)
+        XCTAssertTrue(page.staticTexts[headline].firstMatch.waitForExistence(timeout: 30), headline)
+        // Until the photos have come as well.
+        try await Task.sleep(for: .seconds(2))
+        keep("store-\(language)\(path.replacingOccurrences(of: "/", with: "-"))")
+      }
     }
   }
 
