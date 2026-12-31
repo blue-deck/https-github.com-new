@@ -19,6 +19,10 @@ final class SiteViewController: UIViewController {
 
   override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
+  override func loadView() {
+    view = Surroundings(of: page)
+  }
+
   override func viewDidLoad() {
     super.viewDidLoad()
     view.backgroundColor = .header
@@ -174,6 +178,24 @@ final class SiteViewController: UIViewController {
     } else {
       page.startDownload(using: URLRequest(url: url)) { $0.delegate = self.files }
     }
+  }
+}
+
+/// What lies beside the page when the phone is on its side. A finger that comes
+/// from the edge there goes back as well.
+private final class Surroundings: UIView {
+  private weak var page: UIView?
+
+  init(of page: UIView) {
+    self.page = page
+    super.init(frame: .zero)
+  }
+
+  required init?(coder _: NSCoder) { nil }
+
+  override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+    let part = super.hitTest(point, with: event)
+    return part === self ? page : part
   }
 }
 
