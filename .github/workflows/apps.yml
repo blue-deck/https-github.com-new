@@ -47,24 +47,34 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/build"
           wait $site || (tail -40 "$RUNNER_TEMP/site.txt" && exit 1)
 
+      - name: Switch the device on
+        timeout-minutes: 12
+        run: |
+          node mobile/trial/site.mjs > "$RUNNER_TEMP/stand-in.txt" 2>&1 &
+          # The newest iOS that has this device.
+          id=$(xcrun simctl list devices available -j | node -e '
+            const { devices } = JSON.parse(require("fs").readFileSync(0));
+            const all = Object.entries(devices).sort().flatMap(([, some]) => some);
+            console.log(all.findLast(({ name }) => name === process.env.DEVICE).udid);')
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id"
+          xcrun simctl status_bar "$id" override --time 09:41 \
+            --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          curl -so /dev/null --retry 60 --retry-delay 1 --retry-all-errors http://localhost:3000/login \
+            || (cat "$RUNNER_TEMP/stand-in.txt" && exit 1)
+        env:
+          DEVICE: ${{ matrix.device }}
+
       - name: A day on board
         timeout-minutes: 15
         run: |
-          xcrun simctl boot "$DEVICE"
-          xcrun simctl bootstatus "$DEVICE" -b > /dev/null
-          xcrun simctl status_bar "$DEVICE" override --time 09:41 \
-            --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-          node mobile/trial/site.mjs > "$RUNNER_TEMP/stand-in.txt" 2>&1 &
-          curl -so /dev/null --retry 60 --retry-delay 1 --retry-all-errors http://localhost:3000/login \
-            || (cat "$RUNNER_TEMP/stand-in.txt" && exit 1)
           xcodebuild test-without-building \
             -project mobile/ios/BlueDeck.xcodeproj -scheme BlueDeck \
-            -destination "platform=iOS Simulator,name=$DEVICE" \
+            -destination "id=$SIMULATOR" \
             -derivedDataPath "$RUNNER_TEMP/build" \
             -resultBundlePath "$RUNNER_TEMP/day.xcresult" \
             | grep -vE "^\s+t = "
-        env:
-          DEVICE: ${{ matrix.device }}
 
       - name: Keep the pictures
         if: always()
@@ -74,9 +84,9 @@ jobs:
           tail -20 "$RUNNER_TEMP/stand-in.txt" || true
           # What is seen between the tap on the icon and the first page.
           export SIMCTL_CHILD_BLUEDECK_SITE=http://localhost:3000
-          xcrun simctl launch --terminate-running-process booted app.bluedeck || true
+          xcrun simctl launch --terminate-running-process "$SIMULATOR" app.bluedeck || true
           for moment in 1 2 3 4 5 6; do
-            xcrun simctl io booted screenshot "$RUNNER_TEMP/pictures/start-$moment.png" || true
+            xcrun simctl io "$SIMULATOR" screenshot "$RUNNER_TEMP/pictures/start-$moment.png" || true
           done
       - uses: actions/upload-artifact@v7
         if: always()
