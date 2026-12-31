@@ -40,12 +40,8 @@ Denenenler: ilk açılış, giriş, oturumun kalması, bildirim, PDF, belge, fot
 geri hareketi, bağlantısız okuma ve davet bağlantısı. Mağazaların istediği
 ekran görüntüleri de aynı denemede iki dilde çekilir.
 
-Gerçek telefonda denenecekler, hesaplar açılınca:
-
-- Apple üzerinden gelen gerçek bildirim ve mağazadan inen imzalı sürüm.
-- Yeni iPhone'larda (iOS 26 ve 27) kenardan geri kaydırma. Eski iOS'ta baştan
-  sona denendi. Yenilerde sayfa parmağı izliyor, ama sanal telefon yapay parmağı
-  bırakınca hareketi geri alıyor; aynısını Safari'de de yapıyor.
+Hesaplar açılmadan denenemeyenler: Apple üzerinden gelen gerçek bildirim ve
+mağazadan inen imzalı sürüm. Bunlar hesap açılınca gerçek telefonda denenir.
 
 ## Mağazaya göndermek için sizden gerekenler
 

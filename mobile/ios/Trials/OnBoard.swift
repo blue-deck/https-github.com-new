@@ -96,6 +96,8 @@ final class OnBoard: XCTestCase {
       let allow = home.alerts.buttons.element(boundBy: 1)
       try await until("iOS asks", most: .seconds(300)) { allow.exists || isOn.exists }
       if allow.exists {
+        // Until it holds still.
+        try await Task.sleep(for: .seconds(1))
         keep("permission")
         allow.tap()
       }
@@ -283,15 +285,16 @@ final class OnBoard: XCTestCase {
     part.tap()
   }
 
-  /// With a finger from the edge, as everywhere on an iPhone. From iOS 26 on
-  /// the page still follows the finger of a trial, which the film shows, but
-  /// lies back once it is lifted: in Safari just the same.
+  /// With a finger from the edge, as everywhere on an iPhone.
   private func goBack(to part: XCUIElement) throws {
-    app.coordinate(withNormalizedOffset: .init(dx: 0, dy: 0.5)).press(
-      forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.85, dy: 0.5)))
-    if part.waitForExistence(timeout: 10) { return }
-    guard #available(iOS 26, *) else { return try need(part, for: 1) }
-    print("** iOS has taken the finger of the trial back")
+    // A machine that stands still for a moment spoils the path of the finger.
+    for _ in 0..<3 {
+      try RealFinger.swipe(
+        from: app.coordinate(withNormalizedOffset: .init(dx: 0, dy: 0.5)).screenPoint,
+        to: app.coordinate(withNormalizedOffset: .init(dx: 0.6, dy: 0.5)).screenPoint)
+      if part.waitForExistence(timeout: 10) { return }
+    }
+    try need(part, for: 1)
   }
 
   /// A slow machine loses letters while its keyboard is still coming.
