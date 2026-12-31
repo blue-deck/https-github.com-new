@@ -265,6 +265,8 @@ async function firstStart() {
 }
 
 async function login() {
+  // The site may already have seen a day before this one.
+  const { logins } = await seen();
   await write("email", "captain@local.test");
   await write("password", "Trial-2026!");
   await tap("Giriş yap", "form button");
@@ -280,7 +282,10 @@ async function login() {
   await openLine();
   await read("Kaan Demir");
   keep("dashboard-again");
-  check("the login stays when the app was closed", (await seen()).logins === 1);
+  check(
+    "the login stays when the app was closed",
+    (await seen()).logins === logins + 1,
+  );
 }
 
 async function notifications() {
@@ -296,7 +301,7 @@ async function notifications() {
   await press(/^Allow$/);
   await read("Yenilikler artık bu cihaza bildirilecek.", 40);
   keep("notifications-on");
-  const [device] = (await seen()).devices;
+  const device = (await seen()).devices.at(-1);
   check("BlueDeck knows the device", Boolean(device), device);
   shell("input keyevent KEYCODE_HOME");
   // Google may need a moment until it knows an address that is new.
@@ -332,6 +337,7 @@ async function notifications() {
 }
 
 async function workOnBoard() {
+  const before = (await seen()).photos.length;
   await go(`${yacht}/work`);
   await tap("Listeyi PDF olarak kaydet");
   await until("the PDF among the downloads", () =>
@@ -376,10 +382,11 @@ async function workOnBoard() {
     await press(name, 20);
     await pause(3);
   }
-  await until("the photo", async () => (await seen()).photos.length === 1, 40);
+  const arrived = async () => (await seen()).photos.length;
+  await until("the photo", async () => (await arrived()) > before, 40);
   await pause(2);
   keep("photo-added");
-  const [{ type, size }] = (await seen()).photos;
+  const { type, size } = (await seen()).photos.at(-1);
   check("the photo is ready to be stored", type === "image/jpeg", type);
   check("and not too large", size > 1_000 && size < 4 << 20, size);
 

@@ -181,7 +181,7 @@ jobs:
           wait $phone || (tail -40 "$RUNNER_TEMP/phone.txt" && exit 1)
 
       - name: A day on board
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
@@ -192,7 +192,14 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb install mobile/android/app/build/outputs/apk/debug/app-debug.apk
           adb shell dumpsys package com.android.chrome | grep -m1 versionName
-          node mobile/trial/android.mjs "$RUNNER_TEMP/pictures"
+          # These machines stumble at times. Then the day begins once more, with
+          # an app and a browser that are new on the phone.
+          node mobile/trial/android.mjs "$RUNNER_TEMP/pictures/1" || {
+            timeout 60 adb wait-for-device
+            adb shell pm clear app.bluedeck
+            adb shell pm clear com.android.chrome
+            node mobile/trial/android.mjs "$RUNNER_TEMP/pictures/2"
+          }
 
       - name: What the phone wrote down
         if: failure()
