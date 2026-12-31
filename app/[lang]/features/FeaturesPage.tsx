@@ -9,6 +9,14 @@ import {
   TextSection,
 } from "../../components/site/blocks";
 import {
+  ExpensesPreview,
+  LogPreview,
+  MaintenancePreview,
+  RestPreview,
+  StockPreview,
+  WorkPreview,
+} from "../../components/site/modulePreviews";
+import {
   ChecklistPreview,
   CrewListPreview,
   CrewPreview,
@@ -25,21 +33,45 @@ import styles from "./features.module.css";
 const copy = {
   en: {
     title: "Run your yacht in one place",
-    text: "Your crew, checklists, documents and the IMO crew list, kept together for every yacht. Made for captains, owners and yacht management.",
+    text: "Defects, maintenance, checklists, inventory, logbook, hours of rest, expenses and documents, kept together for every yacht. Made for captains, owners and yacht management.",
     signUp: "Create account",
     myYachts: "Open my yachts",
     parts: [
       {
-        title: "Your crew on one list",
-        text: "Invite people by Crew ID or email. Once they accept, you see their position and contact details, and when their papers expire.",
+        title: "Report a defect in half a minute",
+        text: "Whoever sees it takes a photo and says where it is. Everybody on board knows who takes care of it, what it waits for and when it is done.",
+      },
+      {
+        title: "Services by date and by running hours",
+        text: "Add your engines, generator and safety equipment with ready-made service plans. BlueDeck counts days and hours, reminds you in time and keeps the whole history with photos.",
       },
       {
         title: "Checklists that come back by themselves",
         text: "Write the tasks and hand the list to somebody on board: once, or again every day, week or month. You see what is done, with photos.",
       },
       {
+        title: "Know what is on board",
+        text: "Spares, provisions and safety equipment with their place and amount. Whatever runs low goes on the shopping list by itself, and use-by dates are watched.",
+      },
+      {
+        title: "The logbook, month by month",
+        text: "Voyages with weather, miles and engine hours, fuel and water, drills and incidents. The month is ready as a PDF.",
+      },
+      {
+        title: "Hours of rest without a calculator",
+        text: "Everybody marks when they worked. BlueDeck checks the day and the week against the limits of the Maritime Labour Convention, and the month is one page to sign.",
+      },
+      {
+        title: "Receipts that do not get lost",
+        text: "Photograph the receipt and write down the amount. At the end of the month the owner gets one PDF with everything that was done and spent.",
+      },
+      {
         title: "No expiry date slips by",
         text: "Keep ship’s papers, insurance and certificates here. BlueDeck reminds you a month before, a week before and on the day itself. You choose what your crew can see.",
+      },
+      {
+        title: "Your crew on one list",
+        text: "Invite people by Crew ID or email. Once they accept, you see their position and contact details, and when their papers expire.",
       },
       {
         title: "The IMO crew list, already filled in",
@@ -71,13 +103,13 @@ const copy = {
       {
         question: "Who can see what is stored here?",
         answer:
-          "The account that added the yacht sees everything. Crew see their own checklists and the documents you share with them. Nobody else sees anything.",
+          "The account that added the yacht sees everything. Crew see the work, maintenance, inventory and logbook of the yacht, and only their own checklists, expenses and hours. Of the documents they see what you share. Nobody else sees anything.",
         link: { href: "/trust", label: "Trust and privacy" },
       },
       {
         question: "Can I manage more than one yacht?",
         answer:
-          "Yes. Every yacht keeps its own crew, documents and checklists, and you change between them under My yachts.",
+          "Yes. Every yacht keeps its own crew and records, and you change between them under My yachts.",
       },
       {
         question: "Does it work without a connection?",
@@ -91,21 +123,45 @@ const copy = {
   },
   tr: {
     title: "Yatınızı tek yerden yönetin",
-    text: "Ekibiniz, kontrol listeleri, belgeler ve IMO mürettebat listesi her yat için bir arada. Kaptanlar, yat sahipleri ve yat yönetimleri için.",
+    text: "Arızalar, bakım, kontrol listeleri, envanter, seyir defteri, dinlenme saatleri, masraflar ve belgeler her yat için bir arada. Kaptanlar, yat sahipleri ve yat yönetimleri için.",
     signUp: "Hesap aç",
     myYachts: "Yatlarımı aç",
     parts: [
       {
-        title: "Ekibiniz tek listede",
-        text: "Crew ID veya e-postayla davet edin. Kabul eden kişinin pozisyonunu, iletişim bilgilerini ve belgelerinin ne zaman dolacağını görürsünüz.",
+        title: "Arıza yarım dakikada bildirilir",
+        text: "Gören fotoğrafını çeker, yerini yazar. Kimin ilgilendiğini, neyin beklendiğini ve ne zaman bittiğini yattaki herkes görür.",
+      },
+      {
+        title: "Bakımlar tarihe ve çalışma saatine göre",
+        text: "Makinelerinizi, jeneratörü ve güvenlik donanımını hazır bakım planlarıyla ekleyin. BlueDeck günü ve saati sayar, zamanında hatırlatır, bütün geçmişi fotoğraflarıyla saklar.",
       },
       {
         title: "Kendiliğinden yenilenen kontrol listeleri",
         text: "Görevleri yazın, listeyi yattaki birine verin: bir kez ya da her gün, her hafta, her ay yeniden. Neyin yapıldığını fotoğraflarıyla görün.",
       },
       {
+        title: "Yatta ne var, ne eksik, belli",
+        text: "Yedek parça, kumanya ve güvenlik malzemesi; yeri ve miktarıyla. Azalan kendiliğinden alışveriş listesine girer, son kullanma tarihleri izlenir.",
+      },
+      {
+        title: "Seyir defteri, ay ay",
+        text: "Hava, mil ve makine saatleriyle seyirler; yakıt ve su, tatbikatlar ve olaylar. Ay sonunda PDF’i hazırdır.",
+      },
+      {
+        title: "Dinlenme saatleri hesap makinesiz",
+        text: "Herkes çalıştığı saatleri işaretler. BlueDeck günü ve haftayı Denizcilik Çalışma Sözleşmesi’nin sınırlarıyla karşılaştırır; ay, imzaya hazır tek sayfadır.",
+      },
+      {
+        title: "Fişler kaybolmaz",
+        text: "Fişin fotoğrafını çekin, tutarı yazın. Ay sonunda yat sahibine yapılan işleri ve harcamaları tek PDF’te verin.",
+      },
+      {
         title: "Hiçbir belgenin süresi gözden kaçmaz",
         text: "Yat evrakını, sigortayı ve sertifikaları burada saklayın. BlueDeck bir ay önce, bir hafta önce ve son gün hatırlatır. Ekibin neyi göreceğini siz seçersiniz.",
+      },
+      {
+        title: "Ekibiniz tek listede",
+        text: "Crew ID veya e-postayla davet edin. Kabul eden kişinin pozisyonunu, iletişim bilgilerini ve belgelerinin ne zaman dolacağını görürsünüz.",
       },
       {
         title: "IMO mürettebat listesi dolu gelir",
@@ -137,13 +193,13 @@ const copy = {
       {
         question: "Buradaki bilgileri kim görür?",
         answer:
-          "Yatı ekleyen hesap her şeyi görür. Mürettebat kendi kontrol listelerini ve ekiple paylaştığınız belgeleri görür. Başka hiç kimse bir şey görmez.",
+          "Yatı ekleyen hesap her şeyi görür. Mürettebat yatın işlerini, bakımını, envanterini ve seyir defterini görür; kontrol listelerinin, masrafların ve çalışma saatlerinin yalnızca kendine ait olanlarını, belgelerin de paylaştıklarınızı. Başka hiç kimse bir şey görmez.",
         link: { href: "/trust", label: "Güven ve gizlilik" },
       },
       {
         question: "Birden fazla yatı yönetebilir miyim?",
         answer:
-          "Evet. Her yatın ekibi, belgeleri ve kontrol listeleri ayrı durur; Yatlarım sayfasından birinden diğerine geçersiniz.",
+          "Evet. Her yatın ekibi ve kayıtları ayrı durur; Yatlarım sayfasından birinden diğerine geçersiniz.",
       },
       {
         question: "Bağlantı yokken çalışır mı?",
@@ -158,9 +214,15 @@ const copy = {
 };
 
 const previews = [
-  CrewPreview,
+  WorkPreview,
+  MaintenancePreview,
   ChecklistPreview,
+  StockPreview,
+  LogPreview,
+  RestPreview,
+  ExpensesPreview,
   DocumentsPreview,
+  CrewPreview,
   CrewListPreview,
 ];
 

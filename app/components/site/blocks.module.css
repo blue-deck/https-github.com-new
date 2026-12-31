@@ -235,7 +235,10 @@
   gap: 40px 56px;
   padding: 52px 56px;
   border-radius: 24px;
-  background: linear-gradient(135deg, #052440 30%, #0c4a6b);
+  /* The depths of a bay, as on a sea chart. */
+  background:
+    url("/media/chart-lines.svg") right center / cover no-repeat,
+    linear-gradient(135deg, #052440 30%, #0c4a6b);
 }
 .words :is(h1, h2) {
   text-wrap: balance;
@@ -304,6 +307,28 @@
   }
   .features > li {
     padding: 20px 18px;
+  }
+  /* Many of them are a list: the icon stands beside the words. */
+  .features[data-columns="3"] {
+    gap: 10px;
+  }
+  .features[data-columns="3"] > li {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 14px;
+    padding: 16px;
+  }
+  .features[data-columns="3"] .icon {
+    grid-row: 1 / span 2;
+  }
+  .features[data-columns="3"] :is(h2, h3) {
+    margin-top: 0;
+    font-size: 17px;
+  }
+  .features[data-columns="3"] :is(p, .more) {
+    grid-column: 2;
+    margin-top: 3px;
   }
   .explained > div {
     grid-template-columns: minmax(0, 1fr);

@@ -154,3 +154,79 @@
     padding: 18px 14px 8px;
   }
 }
+
+/* The parts of a yacht, as on its page. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 12px;
+  border-top: 1px solid var(--bluedeck-hairline);
+  background: var(--bluedeck-hairline);
+}
+.tiles li {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 14px 8px 14px 16px;
+  background: #fff;
+}
+.tiles svg {
+  width: 21px;
+  height: 21px;
+  margin-bottom: 6px;
+  color: #14708a;
+  stroke-width: 1.8;
+}
+.tiles strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.tiles span {
+  color: var(--bluedeck-muted);
+  font-size: 12.5px;
+}
+.tiles [data-tone="danger"] {
+  color: var(--bluedeck-danger-ink);
+  font-weight: 600;
+}
+.tiles [data-tone="warning"] {
+  color: #8a5a00;
+  font-weight: 600;
+}
+
+.sum {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px var(--inset) 10px;
+  border-top: 1px solid var(--bluedeck-hairline);
+}
+.sum strong {
+  font-size: 17px;
+}
+
+.days {
+  padding: 6px var(--inset) 10px;
+}
+.days li {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 13px 0;
+}
+.days li + li {
+  border-top: 1px solid var(--bluedeck-hairline);
+}
+.days li > span:last-of-type {
+  color: var(--bluedeck-muted);
+  text-align: right;
+}
+.days em {
+  grid-column: 2 / -1;
+  color: var(--bluedeck-danger-ink);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+}

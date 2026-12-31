@@ -1,16 +1,9 @@
 "use client";
 
-import {
-  Check,
-  ClipboardCheck,
-  FileText,
-  FolderOpen,
-  Mail,
-  TriangleAlert,
-  Users,
-} from "lucide-react";
+import { Check, FileText, Mail, TriangleAlert } from "lucide-react";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { yachtModules } from "../../[lang]/yachts/[id]/modules";
 import { useLanguage } from "../LanguageProvider";
 import { initialsOf, Pill, Row, Rows } from "../ui/Card";
 import { Progress } from "../ui/State";
@@ -37,17 +30,19 @@ const copy = {
     },
     yacht: {
       picture:
-        "The page of a yacht in BlueDeck: six people on board, three open checklists, twelve documents and the IMO crew list",
+        "The page of a yacht in BlueDeck: defects, maintenance, checklists, logbook, inventory, expenses, hours of rest, crew and documents, each with what waits there",
       about: "Motor yacht · 🇲🇹 Malta",
-      crew: "Crew",
-      onBoard: "6 people on board",
-      checklists: "Checklists",
-      open: "3 open",
-      documents: "Documents",
-      stored: "12 documents",
-      soon: "1 expires soon",
-      imo: "IMO crew list",
-      ready: "Filled in from your crew, ready to print",
+      parts: {
+        work: ["3 open", "danger"],
+        maintenance: ["1 soon", "warning"],
+        checklists: ["3 open"],
+        logbook: ["412 nm this month"],
+        inventory: ["2 to buy", "warning"],
+        expenses: ["July"],
+        rest: ["All in order"],
+        crew: ["6 people"],
+        documents: ["12 documents"],
+      },
     },
     crew: {
       picture:
@@ -87,17 +82,19 @@ const copy = {
     },
     yacht: {
       picture:
-        "BlueDeck’te bir yatın sayfası: yatta altı kişi, üç açık kontrol listesi, on iki belge ve IMO mürettebat listesi",
+        "BlueDeck’te bir yatın sayfası: arızalar, bakım, kontrol listeleri, seyir defteri, envanter, masraflar, dinlenme saatleri, mürettebat ve belgeler; her birinde bekleyen iş",
       about: "Motor yat · 🇲🇹 Malta",
-      crew: "Mürettebat",
-      onBoard: "Yatta 6 kişi",
-      checklists: "Kontrol listeleri",
-      open: "3 açık liste",
-      documents: "Belgeler",
-      stored: "12 belge",
-      soon: "1’i yakında doluyor",
-      imo: "IMO mürettebat listesi",
-      ready: "Ekibinizden doldurulur, çıktıya hazır",
+      parts: {
+        work: ["3 açık", "danger"],
+        maintenance: ["1 yaklaştı", "warning"],
+        checklists: ["3 açık"],
+        logbook: ["Bu ay 412 mil"],
+        inventory: ["2 alınacak", "warning"],
+        expenses: ["Temmuz"],
+        rest: ["Kurallara uygun"],
+        crew: ["6 kişi"],
+        documents: ["12 belge"],
+      },
     },
     crew: {
       picture:
@@ -125,7 +122,13 @@ const copy = {
 const people = ["Elif Kaya", "Can Aydın", "Marco Rossi"];
 
 /** A picture: nothing to press, and one sentence for those who cannot see it. */
-function Preview({ label, children }: { label: string; children: ReactNode }) {
+export function Preview({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <div role="img" aria-label={label} className={styles.preview}>
       {children}
@@ -133,7 +136,7 @@ function Preview({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Head({ title, about }: { title: string; about?: string }) {
+export function Head({ title, about }: { title: string; about?: string }) {
   return (
     <div className={styles.head}>
       <strong>{title}</strong>
@@ -186,7 +189,8 @@ export function ChecklistPreview() {
 
 /** What the page of a yacht looks like; `first` where a page begins with it. */
 export function YachtPreview({ first = false }: { first?: boolean }) {
-  const c = copy[useLanguage().language].yacht;
+  const { language } = useLanguage();
+  const c = copy[language].yacht;
   return (
     <Preview label={c.picture}>
       <Image
@@ -199,17 +203,19 @@ export function YachtPreview({ first = false }: { first?: boolean }) {
         preload={first}
       />
       <Head title="M/Y Aurora" about={c.about} />
-      <Rows>
-        <Row icon={Users} title={c.crew} detail={c.onBoard} />
-        <Row icon={ClipboardCheck} title={c.checklists} detail={c.open} />
-        <Row
-          icon={FolderOpen}
-          title={c.documents}
-          detail={c.stored}
-          trailing={<Pill tone="warning">{c.soon}</Pill>}
-        />
-        <Row icon={FileText} title={c.imo} detail={c.ready} />
-      </Rows>
+      <ul className={styles.tiles}>
+        {(Object.keys(c.parts) as (keyof typeof c.parts)[]).map((name) => {
+          const { icon: Icon, [language]: title } = yachtModules[name];
+          const [state, tone] = c.parts[name];
+          return (
+            <li key={name}>
+              <Icon />
+              <strong>{title}</strong>
+              <span data-tone={tone}>{state}</span>
+            </li>
+          );
+        })}
+      </ul>
     </Preview>
   );
 }

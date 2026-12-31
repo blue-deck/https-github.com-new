@@ -33,6 +33,12 @@ test("the page says what BlueDeck does on a yacht, in both languages", () => {
   const turkish = features();
   for (const words of [
     "Yatınızı tek yerden yönetin",
+    "Arıza yarım dakikada bildirilir",
+    "Bakımlar tarihe ve çalışma saatine göre",
+    "Yatta ne var, ne eksik, belli",
+    "Seyir defteri, ay ay",
+    "Dinlenme saatleri hesap makinesiz",
+    "Fişler kaybolmaz",
     "Ekibiniz tek listede",
     "Kendiliğinden yenilenen kontrol listeleri",
     "Hiçbir belgenin süresi gözden kaçmaz",
@@ -45,7 +51,7 @@ test("the page says what BlueDeck does on a yacht, in both languages", () => {
   const english = features({ language: "en" });
   assert.match(english.html, /<h1>Run your yacht in one place<\/h1>/);
   // Names stay names; nothing else is Turkish on the English page.
-  assert.doesNotMatch(english.text.replaceAll("Can Aydın", ""), /[ğışİ]/);
+  assert.doesNotMatch(english.text.replaceAll(/Can Aydın|Göcek/g, ""), /[ğışİ]/);
   const places = ({ links }) => links.map(([, href]) => href);
   assert.deepEqual(places(english), places(turkish));
   for (const place of places(turkish)) assert.ok(pageExists(place), place);
@@ -55,7 +61,7 @@ test("what the pictures show is said in words, and nothing in them can be presse
   for (const language of ["en", "tr"]) {
     const { html, pictures } = features({ language });
     const labels = [...html.matchAll(/role="img" aria-label="([^"]+)"/g)];
-    assert.equal(new Set(labels.map(([, label]) => label)).size, 5);
+    assert.equal(new Set(labels.map(([, label]) => label)).size, 11);
     assert.deepEqual(buttons(html), []);
     for (const file of pictures) {
       assert.ok(existsSync(new URL(`../public${file}`, import.meta.url)), file);

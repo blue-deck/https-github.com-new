@@ -94,6 +94,24 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
           link: { href: "/yachts", label: "My yachts" },
         },
         {
+          question: "How do I plan the maintenance?",
+          answer:
+            "Open Maintenance on the page of your yacht and add your equipment. For engines, generators and safety equipment there are ready-made plans; compare them with the maker’s manual. Enter the running hours now and then, and BlueDeck tells you what is due.",
+          link: { href: "/yachts", label: "My yachts" },
+        },
+        {
+          question: "How do I count my hours of rest?",
+          answer:
+            "Open Hours of rest on the page of the yacht, choose the day and enter when you worked. BlueDeck counts the rest and marks what is below the limit. At the end of the month you and the captain agree to it and save the page as a PDF.",
+          link: { href: "/yachts", label: "My yachts" },
+        },
+        {
+          question: "How do I report to the owner?",
+          answer:
+            "Open Monthly report on the page of your yacht and choose the month. You get one PDF with the work, maintenance, voyages and expenses. Only the captain’s account can do that.",
+          link: { href: "/yachts", label: "My yachts" },
+        },
+        {
           question: "My invitation link does not work",
           answer:
             "Log in with the account the invitation was sent to. If more than 14 days have passed, ask the captain to send it again.",
@@ -225,6 +243,24 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
           question: "Arızayı nasıl bildiririz?",
           answer:
             "Yatı açıp “Arıza bildir”e dokunun, fotoğrafını çekin, sorunu birkaç kelimeyle yazın. Bunu yattaki herkes yapabilir, kimin ilgilendiğini de herkes görür.",
+          link: { href: "/yachts", label: "Yatlarım" },
+        },
+        {
+          question: "Bakımları nasıl planlarım?",
+          answer:
+            "Yatınızın sayfasında Bakım’ı açıp ekipmanınızı ekleyin. Makine, jeneratör ve güvenlik donanımı için hazır planlar vardır; üreticinin kılavuzuyla karşılaştırın. Çalışma saatlerini ara sıra girin, zamanı geleni BlueDeck söyler.",
+          link: { href: "/yachts", label: "Yatlarım" },
+        },
+        {
+          question: "Dinlenme saatlerimi nasıl tutarım?",
+          answer:
+            "Yatın sayfasında Dinlenme saatleri’ni açın, günü seçip çalıştığınız saatleri girin. BlueDeck dinlenmeyi hesaplar, sınırın altında kalanı işaretler. Ay sonunda siz ve kaptan onaylar, sayfayı PDF olarak indirirsiniz.",
+          link: { href: "/yachts", label: "Yatlarım" },
+        },
+        {
+          question: "Yat sahibine nasıl rapor veririm?",
+          answer:
+            "Yatınızın sayfasında Aylık rapor’u açın ve ayı seçin. İşler, bakımlar, seyirler ve masraflar tek PDF’te toplanır. Bunu yalnızca kaptanın hesabı yapabilir.",
           link: { href: "/yachts", label: "Yatlarım" },
         },
         {
