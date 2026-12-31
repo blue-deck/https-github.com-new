@@ -220,7 +220,7 @@ final class OnBoard: XCTestCase {
   /// Opens the app and waits until the page stands without its cover.
   private func start() {
     app.launch()
-    _ = app.otherElements["cover"].waitForNonExistence(withTimeout: 60)
+    _ = app.otherElements["cover"].waitForNonExistence(timeout: 60)
   }
 
   private func launch(at path: String) {
