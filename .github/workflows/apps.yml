@@ -30,14 +30,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - device: iPhone 17 Pro Max
-            machine: macos-26
+          # The newest iOS: the sizes for the store, and a phone that opens.
+          - device: iPhone 18 Pro Max
+            machine: xcode-27
           - device: iPad Pro 13-inch (M5)
-            machine: macos-26
-          # The newest iOS, and a phone that opens.
+            machine: xcode-27
           - device: iPhone Duo
             machine: xcode-27
-          # An older iOS, and the smallest screen.
+          # An older one, and an old one on the smallest screen.
+          - device: iPhone 17
+            machine: macos-26
           - device: iPhone SE (3rd generation)
             machine: macos-15
             system: iOS-18-6
