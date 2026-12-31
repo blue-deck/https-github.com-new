@@ -34,8 +34,17 @@ test("both apps take over the same links as the site says", () => {
     all(manifest, /android:pathPrefix="([^"]+)"/g).sort(),
     [...appPages].sort(),
   );
-  assert.match(manifest, /android:host="www\.bluedeck\.app"/);
-  assert.match(manifest, /android:autoVerify="true"/);
+  // Links are one thing. For the notifications the app has to speak for the
+  // whole site, otherwise they come in the name of Chrome.
+  const [links, wholeSite, ...more] = [
+    ...manifest.matchAll(/<intent-filter[\s\S]*?<\/intent-filter>/g),
+  ]
+    .map(([filter]) => filter)
+    .filter((filter) => filter.includes('android:host="www.bluedeck.app"'));
+  assert.match(links, /android:autoVerify="true"/);
+  assert.match(links, /category\.BROWSABLE/);
+  assert.doesNotMatch(wholeSite, /android:path|category\.BROWSABLE/);
+  assert.deepEqual(more, []);
   const rights = read("mobile/ios/BlueDeck/BlueDeck.entitlements");
   for (const service of ["applinks", "webcredentials"]) {
     assert.ok(rights.includes(`<string>${service}:www.bluedeck.app</string>`));

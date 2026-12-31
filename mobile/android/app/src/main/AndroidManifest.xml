@@ -78,6 +78,14 @@
                 <data android:pathPrefix="/signup" />
                 <data android:pathPrefix="/yachts" />
             </intent-filter>
+            <!-- Not for links: Chrome looks here whether the app speaks for the
+                 whole site before it leaves the notifications to it. -->
+            <intent-filter tools:ignore="AppLinkUrlError,AppLinkWarning">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="https" />
+                <data android:host="www.bluedeck.app" />
+            </intent-filter>
         </activity>
 
         <!-- Notifications come from BlueDeck itself, not from the browser. It has

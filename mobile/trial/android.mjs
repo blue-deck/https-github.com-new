@@ -244,7 +244,14 @@ async function login() {
 async function notifications() {
   await go("/settings/notifications");
   await tap("Bu cihazda");
-  await press(/^(Allow|İzin ver)$/);
+  const question = await until("the question of Android", () =>
+    screen()
+      .flatMap(({ names }) => names)
+      .find((name) => /send you notifications/.test(name)),
+  );
+  check("it asks for BlueDeck", question.includes("BlueDeck"), question);
+  keep("permission");
+  await press(/^Allow$/);
   await read("Yenilikler artık bu cihaza bildirilecek.", 40);
   keep("notifications-on");
   const [device] = (await seen()).devices;
@@ -368,6 +375,10 @@ shell(
   `echo '_ --disable-fre --no-first-run --disable-digital-asset-link-verification-for-url=${site}' > /data/local/tmp/chrome-command-line`,
 );
 shell(`am set-debug-app --persistent ${chrome}`);
+shell(`pm set-app-links-allowed --user 0 --package ${app} true`);
+shell(
+  `pm set-app-links-user-selection --user 0 --package ${app} true localhost`,
+);
 await trial("online");
 for (const part of [
   firstStart,

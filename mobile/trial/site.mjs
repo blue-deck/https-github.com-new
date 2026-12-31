@@ -297,7 +297,10 @@ const server = http.createServer(async (request, response) => {
     const answer = await serve(request, url, body);
     const [status, value] = Array.isArray(answer) ? answer : [200, answer];
     let text = JSON.stringify(value);
-    if (/^en\b/i.test(request.headers["accept-language"] || "")) {
+    // As on the site: what somebody has chosen, then what the device speaks.
+    const { cookie = "", "accept-language": spoken = "" } = request.headers;
+    const language = cookie.match(/\blanguage=(\w\w)/)?.[1] || spoken;
+    if (/^en\b/i.test(language)) {
       for (const [own, other] of english) text = text.replaceAll(own, other);
     }
     return response
