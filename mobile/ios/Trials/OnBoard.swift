@@ -141,11 +141,15 @@ final class OnBoard: XCTestCase {
 
   /// A file opens in the viewer of iOS, above the page.
   private func readAndClose(_ name: String) async throws {
-    let close = called("Bitti", "Kapat", "Done", "Close", among: app.navigationBars.buttons)
-    XCTAssertTrue(close.waitForExistence(timeout: 40), app.debugDescription)
+    // Its button has another place and name in every version of iOS. The page
+    // behind it may have one of the same name.
+    let names = ["Bitti", "Kapat", "Done", "Close", "xmark"]
+    let closes = NSPredicate(format: "label IN %@ OR identifier IN %@", names, names)
+    let all = app.buttons.matching(closes)
+    try await until("the viewer") { all.count > self.page.buttons.matching(closes).count }
     try await Task.sleep(for: .seconds(2))
     keep(name)
-    close.tap()
+    all.element(boundBy: all.count - 1).tap()
   }
 
   private func workOnBoard() async throws {
