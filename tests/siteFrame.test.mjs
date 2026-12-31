@@ -162,6 +162,30 @@ test("before anybody is known the page is ready for both", () => {
   );
 });
 
+test("the app begins with the dashboard and does not praise itself", () => {
+  const inApp = {
+    "app/lib/useInstalledApp.ts": { useInstalledApp: () => true },
+  };
+  const places = (user, mocks) =>
+    frame("SiteHeader", { user, mocks }).places.filter(
+      (place) => !place.startsWith("#"),
+    );
+  assert.deepEqual(places("", inApp), [
+    "/dashboard",
+    "/support",
+    "/login",
+    "/signup",
+  ]);
+  assert.deepEqual(places(userId, inApp), [
+    "/dashboard",
+    "/dashboard",
+    "/yachts",
+    "/messages",
+    "/support",
+  ]);
+  assert.equal(places("")[0], "/");
+});
+
 test("the header keeps the mark of a member up to date", () => {
   const marks = [];
   const { react, show } = stage();
@@ -176,6 +200,7 @@ test("the header keeps the mark of a member up to date", () => {
       useLanguage: () => ({ language: "en" }),
     },
     "app/lib/signedInUser.ts": { useSignedInUser: () => user },
+    "app/lib/useInstalledApp.ts": { useInstalledApp: () => false },
   });
   globalThis.document = {
     documentElement: {

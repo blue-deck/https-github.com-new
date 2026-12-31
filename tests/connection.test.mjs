@@ -6,10 +6,14 @@ import { loadModule } from "./helpers/loadModule.mjs";
 import { renderToStaticMarkup } from "react-dom/server";
 
 /** The part of BlueDeck that stands between the pages and the device. */
-function bridge(t, { language = "en", screen = {}, ...given } = {}) {
+function bridge(t, { language = "en", screen = {}, inApp, ...given } = {}) {
   const device = openDevice(t, given);
   const saving = loadModule("app/lib/saving.ts");
   const did = [];
+  if (inApp) {
+    const postMessage = async ({ ask }) => void did.push(`app: ${ask}`);
+    window.webkit = { messageHandlers: { bluedeck: { postMessage } } };
+  }
   const { PlatformBridge, show } = device.open(
     "app/components/PlatformBridge.tsx",
     {
@@ -28,7 +32,9 @@ function bridge(t, { language = "en", screen = {}, ...given } = {}) {
         }),
       },
       "app/lib/saving.ts": saving,
-      "app/[lang]/messages/outbox.ts": { resumeSending: () => did.push("send") },
+      "app/[lang]/messages/outbox.ts": {
+        resumeSending: () => did.push("send"),
+      },
       "app/[lang]/messages/unsent.ts": {
         tidyUnsent: (user) => did.push(`tidy ${user}`),
       },
@@ -124,6 +130,19 @@ test("a page for members leads whoever is not logged in to the login", (t) => {
   const readsJobs = bridge(t, { page: "/jobs" });
   readsJobs.device.signIn("");
   assert.ok(!readsJobs.did.includes("log in"));
+});
+
+test("the app shows the first page that stays, not the way to the login", (t) => {
+  const says = (given) => bridge(t, { inApp: true, ...given }).did;
+  assert.deepEqual(says({}), ["app: ready", `tidy ${mert}`, "send"]);
+  assert.deepEqual(says({ user: "", page: "/login" }), ["app: ready", "tidy "]);
+  assert.deepEqual(says({ user: "" }), ["log in", "tidy "]);
+
+  // Back to a page that the phone still had in its memory.
+  const { device, did } = bridge(t, { inApp: true });
+  const before = did.length;
+  device.tell("pageshow", { persisted: true });
+  assert.deepEqual(did.slice(before), ["app: ready"]);
 });
 
 test("the note says whether it is the connection or BlueDeck", (t) => {

@@ -8,6 +8,7 @@ import {
 import { failureText } from "../../lib/failureText";
 import { notify } from "../../lib/feedback";
 import { MemberApiError } from "../../lib/memberApi";
+import { useInstalledApp } from "../../lib/useInstalledApp";
 
 const copy = {
   en: {
@@ -15,14 +16,18 @@ const copy = {
     off: "This device stays quiet from now on.",
     refused:
       "Your browser does not let BlueDeck send notifications. You can allow it in the settings of the browser.",
-    failed: "Notifications could not be switched on in this browser.",
+    refusedInApp:
+      "This device does not let BlueDeck send notifications. You can allow it in the settings of the device.",
+    failed: "Notifications could not be switched on here.",
   },
   tr: {
     on: "Yenilikler artık bu cihaza bildirilecek.",
     off: "Bu cihaza artık bildirim gelmeyecek.",
     refused:
       "Tarayıcınız BlueDeck’in bildirim göndermesine izin vermiyor. Tarayıcı ayarlarından izin verebilirsiniz.",
-    failed: "Bu tarayıcıda bildirimler açılamadı.",
+    refusedInApp:
+      "Bu cihaz BlueDeck’in bildirim göndermesine izin vermiyor. Cihazın ayarlarından izin verebilirsiniz.",
+    failed: "Bildirimler burada açılamadı.",
   },
 } as const;
 
@@ -31,6 +36,7 @@ export function useDevicePushSwitch() {
   const { language } = useLanguage();
   const c = copy[language];
   const state = useDevicePush();
+  const installed = useInstalledApp();
   const [busy, setBusy] = useState(false);
 
   async function change(on: boolean) {
@@ -39,7 +45,9 @@ export function useDevicePushSwitch() {
       if (on) {
         const next = await turnOnDevicePush();
         if (next === "on") notify.success(c.on);
-        if (next === "blocked") notify.error(c.refused);
+        if (next === "blocked") {
+          notify.error(installed ? c.refusedInApp : c.refused);
+        }
       } else {
         await turnOffDevicePush();
         notify.info(c.off);

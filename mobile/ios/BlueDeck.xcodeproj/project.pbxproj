@@ -1,0 +1,510 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B1DEC0DE000000000000001A /* News.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B1DEC0DE0000000000000008 /* News.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B1DEC0DE000000000000001B = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1DEC0DE0000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B1DEC0DE0000000000000005;
+			remoteInfo = News;
+		};
+		B1DEC0DE000000000000001D = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1DEC0DE0000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B1DEC0DE0000000000000004;
+			remoteInfo = BlueDeck;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B1DEC0DE0000000000000013 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B1DEC0DE000000000000001A /* News.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		B1DEC0DE0000000000000007 /* BlueDeck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BlueDeck.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1DEC0DE0000000000000008 /* News.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = News.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1DEC0DE0000000000000009 /* Trials.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Trials.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B1DEC0DE000000000000000E = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B1DEC0DE0000000000000004 /* BlueDeck */;
+		};
+		B1DEC0DE000000000000000F = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B1DEC0DE0000000000000005 /* News */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		B1DEC0DE000000000000000A /* BlueDeck */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B1DEC0DE000000000000000E,
+			);
+			path = BlueDeck;
+			sourceTree = "<group>";
+		};
+		B1DEC0DE000000000000000B /* News */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B1DEC0DE000000000000000F,
+			);
+			path = News;
+			sourceTree = "<group>";
+		};
+		B1DEC0DE000000000000000C /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		B1DEC0DE000000000000000D /* Trials */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Trials;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B1DEC0DE0000000000000011 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1DEC0DE0000000000000015 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1DEC0DE0000000000000018 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B1DEC0DE0000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				B1DEC0DE000000000000000A /* BlueDeck */,
+				B1DEC0DE000000000000000B /* News */,
+				B1DEC0DE000000000000000C /* Shared */,
+				B1DEC0DE000000000000000D /* Trials */,
+				B1DEC0DE0000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B1DEC0DE0000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B1DEC0DE0000000000000007 /* BlueDeck.app */,
+				B1DEC0DE0000000000000008 /* News.appex */,
+				B1DEC0DE0000000000000009 /* Trials.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B1DEC0DE0000000000000004 /* BlueDeck */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1DEC0DE0000000000000022;
+			buildPhases = (
+				B1DEC0DE0000000000000010,
+				B1DEC0DE0000000000000011,
+				B1DEC0DE0000000000000012,
+				B1DEC0DE0000000000000013,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B1DEC0DE000000000000001C,
+			);
+			fileSystemSynchronizedGroups = (
+				B1DEC0DE000000000000000A,
+				B1DEC0DE000000000000000C,
+			);
+			name = BlueDeck;
+			productName = BlueDeck;
+			productReference = B1DEC0DE0000000000000007;
+			productType = "com.apple.product-type.application";
+		};
+		B1DEC0DE0000000000000005 /* News */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1DEC0DE0000000000000025;
+			buildPhases = (
+				B1DEC0DE0000000000000014,
+				B1DEC0DE0000000000000015,
+				B1DEC0DE0000000000000016,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B1DEC0DE000000000000000B,
+				B1DEC0DE000000000000000C,
+			);
+			name = News;
+			productName = News;
+			productReference = B1DEC0DE0000000000000008;
+			productType = "com.apple.product-type.app-extension";
+		};
+		B1DEC0DE0000000000000006 /* Trials */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1DEC0DE0000000000000028;
+			buildPhases = (
+				B1DEC0DE0000000000000017,
+				B1DEC0DE0000000000000018,
+				B1DEC0DE0000000000000019,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B1DEC0DE000000000000001E,
+			);
+			fileSystemSynchronizedGroups = (
+				B1DEC0DE000000000000000D,
+			);
+			name = Trials;
+			productName = Trials;
+			productReference = B1DEC0DE0000000000000009;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B1DEC0DE0000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					B1DEC0DE0000000000000004 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					B1DEC0DE0000000000000005 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					B1DEC0DE0000000000000006 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = B1DEC0DE0000000000000004;
+					};
+				};
+			};
+			buildConfigurationList = B1DEC0DE000000000000001F;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				tr,
+				Base,
+			);
+			mainGroup = B1DEC0DE0000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B1DEC0DE0000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B1DEC0DE0000000000000004 /* BlueDeck */,
+				B1DEC0DE0000000000000005 /* News */,
+				B1DEC0DE0000000000000006 /* Trials */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B1DEC0DE0000000000000012 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1DEC0DE0000000000000016 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1DEC0DE0000000000000019 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B1DEC0DE0000000000000010 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1DEC0DE0000000000000014 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1DEC0DE0000000000000017 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B1DEC0DE000000000000001C = {
+			isa = PBXTargetDependency;
+			target = B1DEC0DE0000000000000005 /* News */;
+			targetProxy = B1DEC0DE000000000000001B;
+		};
+		B1DEC0DE000000000000001E = {
+			isa = PBXTargetDependency;
+			target = B1DEC0DE0000000000000004 /* BlueDeck */;
+			targetProxy = B1DEC0DE000000000000001D;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		B1DEC0DE0000000000000020 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TRIAL_DOMAIN = localhost;
+			};
+			name = Debug;
+		};
+		B1DEC0DE0000000000000021 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TRIAL_DOMAIN = www.bluedeck.app;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		B1DEC0DE0000000000000023 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CODE_SIGN_ENTITLEMENTS = BlueDeck/BlueDeck.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BlueDeck/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.bluedeck;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		B1DEC0DE0000000000000024 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
+				CODE_SIGN_ENTITLEMENTS = BlueDeck/BlueDeck.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BlueDeck/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.bluedeck;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		B1DEC0DE0000000000000026 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = News/News.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = News/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.bluedeck.news;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		B1DEC0DE0000000000000027 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = News/News.entitlements;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = News/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.bluedeck.news;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		B1DEC0DE0000000000000029 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.bluedeck.trials;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = BlueDeck;
+			};
+			name = Debug;
+		};
+		B1DEC0DE000000000000002A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.bluedeck.trials;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = BlueDeck;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B1DEC0DE000000000000001F /* Build configuration list for PBXProject "BlueDeck" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1DEC0DE0000000000000020 /* Debug */,
+				B1DEC0DE0000000000000021 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1DEC0DE0000000000000022 /* Build configuration list for PBXNativeTarget "BlueDeck" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1DEC0DE0000000000000023 /* Debug */,
+				B1DEC0DE0000000000000024 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1DEC0DE0000000000000025 /* Build configuration list for PBXNativeTarget "News" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1DEC0DE0000000000000026 /* Debug */,
+				B1DEC0DE0000000000000027 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1DEC0DE0000000000000028 /* Build configuration list for PBXNativeTarget "Trials" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1DEC0DE0000000000000029 /* Debug */,
+				B1DEC0DE000000000000002A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B1DEC0DE0000000000000001 /* Project object */;
+}

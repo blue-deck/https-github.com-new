@@ -26,6 +26,7 @@ function device(
     sheet = [],
     wants = true,
     language = "tr",
+    app = false,
   } = {},
 ) {
   const seen = { shared: [], downloads: [], questions: [] };
@@ -51,7 +52,11 @@ function device(
       createElement: () => link,
       body: { appendChild() {} },
     },
-    window: { setTimeout() {}, localStorage: { getItem: () => language } },
+    window: {
+      setTimeout() {},
+      localStorage: { getItem: () => language },
+      ...(app && { webkit: { messageHandlers: { bluedeck: {} } } }),
+    },
   };
   for (const [name, value] of Object.entries(browser)) {
     const before = Object.getOwnPropertyDescriptor(globalThis, name);
@@ -96,6 +101,18 @@ test("an iPhone and an iPad open the share sheet", async (t) => {
     assert.deepEqual(seen, {
       shared: ["crew.pdf application/pdf"],
       downloads: [],
+      questions: [],
+    });
+  }
+});
+
+test("the app downloads a file and shows it by itself", async (t) => {
+  for (const agent of [iPhone, mac]) {
+    const { seen, save } = device(t, { agent, app: true });
+    assert.equal(await save(), true);
+    assert.deepEqual(seen, {
+      shared: [],
+      downloads: ["crew.pdf"],
       questions: [],
     });
   }

@@ -1,10 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { askApp, isInApp, type AppAddress } from "./appShell";
 import { isInstalledApp, isIPhoneOrIPad } from "./deviceKind";
 import type { Language } from "./languages";
 import { readLanguage } from "./languageStore";
-import { memberApi } from "./memberApi";
+import { memberApi, MemberApiError } from "./memberApi";
 import { pushDeviceAddress } from "./notifications";
 import { chooseOwnDevice } from "./ownDevice";
 import { supabase } from "./supabase";
@@ -12,18 +13,21 @@ import { resolveWebSessionId } from "./webSessionInactivity";
 
 /**
  * Notifications on this phone or computer while BlueDeck is closed. The
- * browser gets them from its own push service. They end when the member signs
- * out here or switches them off, and come back with the next login.
+ * browser gets them from its own push service, the app on an iPhone from
+ * Apple. They end when the member signs out here or switches them off, and
+ * come back with the next login.
  */
 export type DevicePushState =
   | "checking"
   | "on"
   | "off"
-  /** Refused in the settings of the browser or the phone. */
+  /** Refused by the member, or in the settings of the browser or phone. */
   | "blocked"
   /** An iPhone allows it only for an app on its home screen. */
   | "needs-install"
   | "unsupported";
+
+const notInTheApp = "Notifications cannot be switched on in the app yet.";
 
 const listeners = new Set<() => void>();
 let state: DevicePushState = "checking";
@@ -64,20 +68,19 @@ export async function keepDevicePush(userId: string) {
 }
 
 async function upToDate(userId: string): Promise<DevicePushState> {
-  const obstacle = findObstacle();
-  if (obstacle && obstacle !== "blocked") return obstacle;
+  const receiver = findReceiver();
+  if (typeof receiver === "string") return receiver;
   const kept = readKept();
-  const registration = await navigator.serviceWorker.getRegistration();
-  const subscription = await registration?.pushManager.getSubscription();
-  if (kept?.user !== userId || Notification.permission !== "granted") {
+  const permission = await receiver.permission();
+  if (kept?.user !== userId || permission !== "granted") {
     // What was meant for somebody else must not appear here any more.
-    await subscription?.unsubscribe();
+    await receiver.end();
     forgetKept();
-    return obstacle || "off";
+    return permission === "denied" ? "blocked" : "off";
   }
-  const current = subscription || (await subscribeBrowser());
+  const current = (await receiver.current()) || (await receiver.begin());
   if (
-    kept.address !== current.endpoint ||
+    kept.address !== current.address ||
     kept.language !== readLanguage() ||
     kept.session !== (await sessionId()) ||
     Date.now() - kept.at > oneDay
@@ -89,9 +92,11 @@ async function upToDate(userId: string): Promise<DevicePushState> {
 
 /** Has to be called while a tap is being answered: the browser asks then. */
 export async function turnOnDevicePush() {
-  const answer = await Notification.requestPermission();
+  const receiver = findReceiver();
+  if (typeof receiver === "string") return state;
+  const answer = await receiver.ask();
   if (answer === "granted") {
-    await register(member, await subscribeBrowser());
+    await register(member, await receiver.begin());
     // Signing out would end the notifications with it.
     chooseOwnDevice(true);
     publish("on");
@@ -105,28 +110,85 @@ export async function turnOffDevicePush() {
   await memberApi(pushDeviceAddress, { method: "DELETE" });
   forgetKept();
   publish("off");
-  const registration = await navigator.serviceWorker.getRegistration();
-  const subscription = await registration?.pushManager.getSubscription();
-  await subscription?.unsubscribe();
+  const receiver = findReceiver();
+  if (typeof receiver !== "string") await receiver.end();
 }
 
-function findObstacle(): "blocked" | "needs-install" | "unsupported" | null {
+/** What takes the notifications in on this device. */
+type Receiver = {
+  /** What the member has decided so far. */
+  permission(): Promise<NotificationPermission>;
+  /** Asks the member, should they not have been asked yet. */
+  ask(): Promise<NotificationPermission>;
+  /** Where it takes them in at the moment. */
+  current(): Promise<AppAddress | null>;
+  begin(): Promise<AppAddress>;
+  end(): Promise<void>;
+};
+
+function findReceiver(): Receiver | "needs-install" | "unsupported" {
+  if (isInApp()) return theApp;
   if (
-    !("serviceWorker" in navigator) ||
-    !("PushManager" in window) ||
-    !("Notification" in window)
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window
   ) {
-    return isIPhoneOrIPad() && !isInstalledApp()
-      ? "needs-install"
-      : "unsupported";
+    return theBrowser;
   }
-  return Notification.permission === "denied" ? "blocked" : null;
+  return isIPhoneOrIPad() && !isInstalledApp()
+    ? "needs-install"
+    : "unsupported";
+}
+
+/** An iPhone that has just been switched on can take minutes to answer. */
+const patience = 5_000;
+
+const theApp: Receiver = {
+  permission: () => inTime(askApp("permission", { first: false }), patience),
+  async ask() {
+    // An iPhone asks once and never again, so everything has to be in place.
+    const { app } = await memberApi<{ app: boolean }>(pushDeviceAddress);
+    if (!app)
+      throw new MemberApiError(notInTheApp, 503, "app_push_unavailable");
+    return askApp("permission", { first: true });
+  },
+  current: () => askApp("address"),
+  begin: () => askApp("address"),
+  end: async () => void (await inTime(askApp("forget"), patience)),
+};
+
+const theBrowser: Receiver = {
+  permission: async () => Notification.permission,
+  ask: () => Notification.requestPermission(),
+  async current() {
+    const subscription = await findSubscription();
+    return subscription ? addressOf(subscription) : null;
+  },
+  begin: async () => addressOf(await subscribeBrowser()),
+  async end() {
+    await (await findSubscription())?.unsubscribe();
+  },
+};
+
+async function findSubscription() {
+  const registration = await navigator.serviceWorker.getRegistration();
+  return registration?.pushManager.getSubscription();
+}
+
+function addressOf(subscription: PushSubscription): AppAddress {
+  const { endpoint = "", keys } = subscription.toJSON();
+  return {
+    address: endpoint,
+    p256dh: keys?.p256dh || "",
+    auth: keys?.auth || "",
+  };
 }
 
 async function subscribeBrowser() {
   const { key } = await memberApi<{ key: string }>(pushDeviceAddress);
   const applicationServerKey = bytes(key);
-  const { pushManager } = await workerReady();
+  // On a first visit the service worker may still be on its way.
+  const { pushManager } = await inTime(navigator.serviceWorker.ready, 15_000);
   const existing = await pushManager.getSubscription();
   if (existing) {
     const used = new Uint8Array(existing.options.applicationServerKey || []);
@@ -136,29 +198,28 @@ async function subscribeBrowser() {
   return pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
 }
 
-/** On a first visit the service worker may still be on its way. */
-async function workerReady() {
+/** Nobody waits for ever for the browser or the phone. */
+async function inTime<Answer>(answer: Promise<Answer>, most: number) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tooLate = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("no_service_worker")), 15_000);
+    timer = setTimeout(() => reject(new Error("no_answer")), most);
   });
   try {
-    return await Promise.race([navigator.serviceWorker.ready, tooLate]);
+    return await Promise.race([answer, tooLate]);
   } finally {
     clearTimeout(timer);
   }
 }
 
-async function register(user: string, subscription: PushSubscription) {
-  const { endpoint: address = "", keys } = subscription.toJSON();
+async function register(user: string, device: AppAddress) {
   const language = readLanguage();
   await memberApi(pushDeviceAddress, {
     method: "PUT",
-    body: { address, p256dh: keys?.p256dh, auth: keys?.auth, language },
+    body: { ...device, language },
   });
   keep({
     user,
-    address,
+    address: device.address,
     language,
     session: await sessionId(),
     at: Date.now(),

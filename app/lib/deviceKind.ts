@@ -1,3 +1,5 @@
+import { isInApp } from "./appShell";
+
 /** What kind of device this is, for the few things that differ. */
 export function isIPhoneOrIPad() {
   return (
@@ -7,7 +9,11 @@ export function isIPhoneOrIPad() {
   );
 }
 
+export function isAndroid() {
+  return navigator.userAgent.includes("Android");
+}
+
 /** BlueDeck was opened from the home screen, not in a browser. */
 export function isInstalledApp() {
-  return window.matchMedia("(display-mode: standalone)").matches;
+  return isInApp() || window.matchMedia("(display-mode: standalone)").matches;
 }

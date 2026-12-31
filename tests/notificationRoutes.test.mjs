@@ -24,17 +24,17 @@ const refused = (code) => ({
 const quiet = (t) => t.mock.method(console, "error", () => {});
 
 /** One of the addresses, with what the database answers to each function. */
-function open(path, answers = {}, account) {
+function open(path, answers = {}, account, mocks = {}) {
   const answer = (name) =>
     typeof answers[name] === "function" ? answers[name]() : answers[name];
   const database = fakeDatabase(
     {},
     { onRpc: (name) => answer(name) || found(null) },
   );
-  const route = loadModule(
-    `app/api/${path}/route.ts`,
-    signedInMocks(database, account),
-  );
+  const route = loadModule(`app/api/${path}/route.ts`, {
+    ...signedInMocks(database, account),
+    ...mocks,
+  });
   return async (method, { userId = member, query, body } = {}, params = {}) => {
     database.rpcs.length = 0;
     const response = await route[method](
@@ -232,7 +232,35 @@ test("the first device makes the keys of BlueDeck, every other one uses them", a
   const next = await ask("GET");
   assert.equal(next.calls.length, 1);
   // The private key and the one for emails never leave the server.
-  assert.deepEqual(Object.keys(next).sort(), ["calls", "key", "ok", "status"]);
+  const { status, calls, ...told } = next;
+  assert.equal(status, 200, JSON.stringify(calls));
+  assert.deepEqual(told, { ok: true, key: "first", app: false });
+});
+
+test("the app on an iPhone is told as soon as BlueDeck can reach it", async (t) => {
+  const iPhone = {
+    ...device,
+    address: `https://api.push.apple.com/3/device/${"0a".repeat(32)}`,
+  };
+  const saves = { bluedeck_register_push_device: found(true) };
+  // An iPhone asks the member once only, so the app has to know before.
+  const early = open("notifications/device", saves);
+  const refusal = await early("PUT", { body: iPhone });
+  assert.deepEqual(
+    [refusal.status, refusal.code, refusal.calls],
+    [503, "app_push_unavailable", []],
+  );
+
+  const ready = open("notifications/device", saves, undefined, {
+    "app/lib/applePushServer.ts": {
+      ...loadModule("app/lib/applePushServer.ts"),
+      reachesAppleDevices: () => true,
+    },
+  });
+  const saved = await ready("PUT", { body: iPhone });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.calls[0].args.p_address, iPhone.address);
+  t.assert.equal((await ready("PUT", { body: device })).status, 200);
 });
 
 test("a device is told as long as its login lasts", async () => {

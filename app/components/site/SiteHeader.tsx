@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLayoutEffect, type MouseEvent } from "react";
 import { useSignedInUser } from "../../lib/signedInUser";
+import { useInstalledApp } from "../../lib/useInstalledApp";
 import { useSitePath } from "../../lib/useSitePath";
 import { useLanguage } from "../LanguageProvider";
 import { ButtonLink } from "../ui/Button";
@@ -64,6 +65,7 @@ export function SiteHeader() {
   const { language } = useLanguage();
   const c = copy[language];
   const pathname = useSitePath();
+  const installed = useInstalledApp();
   const user = useSignedInUser();
   const isAsking = user === null;
   const viewer: Viewer = user ? "member" : "visitor";
@@ -84,6 +86,7 @@ export function SiteHeader() {
         <nav className={styles.navigation} aria-label={c.navigation}>
           {links
             .filter(({ only }) => isAsking || !only || only === viewer)
+            .filter(({ area }) => !installed || !aboutBlueDeck.includes(area))
             .map(({ area, only }) => (
               <Link
                 key={area}
@@ -121,9 +124,13 @@ export function SiteHeader() {
 
 const visitorMenu = ["features", "blog", "about", "trust", "support"] as const;
 
+/** Whoever has the app does not need to be told about it. */
+const aboutBlueDeck: readonly AreaName[] = ["features", "blog", "about"];
+
 /** Where the screen is too narrow for everything in one line. */
 function VisitorMenu() {
   const c = copy[useLanguage().language];
+  const installed = useInstalledApp();
   const menu = useMenu();
   return (
     <>
@@ -152,7 +159,13 @@ function VisitorMenu() {
             </div>
           }
         >
-          <MenuList label={c.menu} names={visitorMenu} onLeave={menu.close} />
+          <MenuList
+            label={c.menu}
+            names={visitorMenu.filter(
+              (area) => !installed || !aboutBlueDeck.includes(area),
+            )}
+            onLeave={menu.close}
+          />
           <div className={styles.menuLanguage}>
             <span aria-hidden>{c.language}</span>
             <LanguageChoice />

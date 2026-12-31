@@ -1,3 +1,4 @@
+import { isInApp } from "./appShell";
 import { isIPhoneOrIPad } from "./deviceKind";
 import { confirmAction } from "./feedback";
 import { readLanguage } from "./languageStore";
@@ -10,11 +11,13 @@ const readyQuestion = {
 /**
  * Hands a finished file to the member. An iPhone or iPad opens its share
  * sheet, where the file can be kept, printed or sent; every other device
- * downloads it. Answers false when the member did not take it.
+ * downloads it, and the app shows what it has downloaded. Answers false when
+ * the member did not take it.
  */
 export async function saveFile(blob: Blob, fileName: string) {
   const file = new File([blob], fileName, { type: blob.type });
-  if (!isIPhoneOrIPad() || !navigator.canShare?.({ files: [file] })) {
+  const shares = isIPhoneOrIPad() && !isInApp();
+  if (!shares || !navigator.canShare?.({ files: [file] })) {
     download(blob, fileName);
     return true;
   }

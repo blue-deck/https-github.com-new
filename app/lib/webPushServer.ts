@@ -39,7 +39,8 @@ const keepSeconds = 3 * 24 * 60 * 60;
 const pushServices = [
   /^fcm\.googleapis\.com$/,
   /^([a-z0-9-]+\.)*push\.services\.mozilla\.com$/,
-  /^([a-z0-9-]+\.)*push\.apple\.com$/,
+  // Not the one for apps, see applePushServer.ts.
+  /^(?!api\.)([a-z0-9-]+\.)*push\.apple\.com$/,
   /^([a-z0-9-]+\.)*notify\.windows\.com$/,
 ];
 
