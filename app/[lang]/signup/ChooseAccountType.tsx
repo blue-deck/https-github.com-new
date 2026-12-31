@@ -5,11 +5,8 @@ import Link from "next/link";
 import { useLanguage } from "../../components/LanguageProvider";
 import { SignInPage } from "../../components/signin/SignInPage";
 import { Card, Row, Rows } from "../../components/ui/Card";
+import { accountRoles, type AccountRole } from "../../lib/accountRoles";
 import { accountType } from "../../lib/accountTypes";
-import {
-  marketplaceAccountRoles,
-  type MarketplaceAccountRole,
-} from "../../lib/marketplaceCapabilities";
 import { keepingNextPage, useNextPage } from "../../lib/signIn";
 
 const copy = {
@@ -27,7 +24,7 @@ const copy = {
   },
 } as const;
 
-const icons: Record<MarketplaceAccountRole, typeof Anchor> = {
+const icons: Record<AccountRole, typeof Anchor> = {
   crew: Anchor,
   captain: ShipWheel,
   owner: Sailboat,
@@ -52,7 +49,7 @@ export function ChooseAccountType() {
     >
       <Card>
         <Rows>
-          {marketplaceAccountRoles.map((role) => {
+          {accountRoles.map((role) => {
             const type = accountType(role, language);
             return (
               <Row

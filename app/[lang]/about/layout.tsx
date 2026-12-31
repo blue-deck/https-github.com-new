@@ -5,12 +5,12 @@ export const generateMetadata = publicPage("/about", {
   en: {
     title: "About BlueDeck",
     description:
-      "BlueDeck brings professional crew management and software made for yachts together.",
+      "BlueDeck develops the software that captains, owners and crew use to run a yacht every day.",
   },
   tr: {
     title: "BlueDeck hakkında",
     description:
-      "BlueDeck, profesyonel mürettebat yönetimini ve yatlar için geliştirilen yazılımı bir araya getirir.",
+      "BlueDeck, kaptanların, yat sahiplerinin ve mürettebatın yatı her gün yönettiği yazılımı geliştirir.",
   },
 });
 

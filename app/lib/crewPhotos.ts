@@ -3,8 +3,8 @@ export type CrewPhoto = {
   id: string;
   /** A private link that works for about a day. */
   url: string;
-  /** On the profile everybody can see, otherwise only in the CV gallery. */
-  onProfile: boolean;
+  /** Chosen for the CV; the others only their owner sees. */
+  onCv: boolean;
 };
 
 export type CrewPhotos = {
@@ -14,9 +14,9 @@ export type CrewPhotos = {
   photos: CrewPhoto[];
 };
 
-/** "first" also brings a photo onto the profile. */
+/** "first" also brings a photo onto the CV. */
 export const crewPhotoChanges = ["show", "hide", "first"] as const;
 export type CrewPhotoChange = (typeof crewPhotoChanges)[number];
 
-/** As many photos fit on the public profile. */
-export const profilePhotoLimit = 4;
+/** As many photos fit on the CV. */
+export const cvPhotoLimit = 4;

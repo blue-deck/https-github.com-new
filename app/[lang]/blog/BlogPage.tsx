@@ -18,13 +18,13 @@ import { BlogCards } from "./BlogCards";
 
 const copy = {
   en: {
-    intro: "Practical advice for work on yachts and life on board.",
+    intro: "Practical advice for running a yacht and for life on board.",
     topic: "Topic",
     all: "All",
     none: "There are no articles yet",
   },
   tr: {
-    intro: "Yatlarda çalışmak ve teknede yaşam için pratik öneriler.",
+    intro: "Yat yönetimi ve teknede yaşam için pratik öneriler.",
     topic: "Konu",
     all: "Hepsi",
     none: "Henüz yazı yok",

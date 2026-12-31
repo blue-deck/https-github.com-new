@@ -47,10 +47,8 @@ type Viewer = "member" | "visitor";
 /** What is always at hand; some of it only for one kind of viewer. */
 const links: Array<{ area: AreaName; only?: Viewer }> = [
   { area: "dashboard", only: "member" },
-  { area: "jobs" },
-  { area: "crew" },
   { area: "messages", only: "member" },
-  { area: "yachtOs", only: "visitor" },
+  { area: "features", only: "visitor" },
   { area: "blog" },
   { area: "about", only: "visitor" },
   { area: "support" },
@@ -120,15 +118,7 @@ export function SiteHeader() {
   );
 }
 
-const visitorMenu = [
-  "jobs",
-  "crew",
-  "yachtOs",
-  "blog",
-  "about",
-  "trust",
-  "support",
-] as const;
+const visitorMenu = ["features", "blog", "about", "trust", "support"] as const;
 
 /** Where the screen is too narrow for everything in one line. */
 function VisitorMenu() {

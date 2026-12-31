@@ -21,7 +21,7 @@ export function authenticatePhotoOwner(request: Request) {
   });
 }
 
-/** All photos of a member: first the ones on the profile, in their order. */
+/** All photos of a member: first the ones on the CV, in their order. */
 export async function loadCrewPhotos(
   service: SupabaseClient,
   profile: OwnCrewProfile,
@@ -43,15 +43,14 @@ export async function loadCrewPhotos(
     photos: data.map((photo) => ({
       id: photo.id as string,
       url: crewPhotoLink(photo.image_url, [profile.id, userId]),
-      onProfile: photo.show_on_profile === true,
+      onCv: photo.show_on_profile === true,
     })),
   };
 }
 
 /**
- * Removes the file of a deleted photo, unless something else still shows it: the
- * profile, an experience or an application, which keeps the photos it was sent
- * with.
+ * Removes the file of a deleted photo, unless something else still shows it, such
+ * as the profile or an experience.
  */
 export async function removeCrewPhotoFile(
   service: SupabaseClient,

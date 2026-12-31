@@ -84,7 +84,7 @@ export function drawing({
 
 /** An account the way `useAccountAccess` reports it. */
 export function signedIn(role, more = {}, person = {}) {
-  const hires = ["captain", "owner", "management"].includes(role);
+  const manages = ["captain", "owner", "management"].includes(role);
   const works = ["crew", "captain"].includes(role);
   return {
     status: "ready",
@@ -100,12 +100,8 @@ export function signedIn(role, more = {}, person = {}) {
       role,
       position: "",
       crewId: works ? "BDTEST01" : "",
-      canManageYachts: hires,
-      canPostJobs: hires,
-      canApplyToJobs: works,
-      canUseCrewWorkspace: works,
-      canSeeCrewPersonalDetails: hires,
-      profileHidden: false,
+      canManageYachts: manages,
+      worksOnBoard: works,
       blocksPeople: false,
       ...more,
     },

@@ -3,33 +3,22 @@ import "server-only";
 import { isCanonicalUuid } from "./activeBearerClaims";
 import { apiFailure } from "./memberRequestServer";
 import { subjectKinds } from "./memberSubjects";
-import { normalizePublicCrewId } from "./publicCrewSafety";
 import { noteFailure } from "./siteErrorsServer";
 
 /** Whom a request is about, in the words of the database functions. */
 export function readMemberSubject({
   kind,
   id,
-  memberId,
 }: {
   kind?: unknown;
   id?: unknown;
-  memberId?: unknown;
 }) {
   const known = subjectKinds.find((value) => value === kind);
-  if (!known || typeof id !== "string") return null;
-  const subjectId =
-    known === "crew"
-      ? normalizePublicCrewId(id)
-      : isCanonicalUuid(id)
-        ? id.toLowerCase()
-        : "";
-  const member = memberId ?? null;
-  if (!subjectId || (member !== null && !isCanonicalUuid(member))) return null;
+  if (!known || !isCanonicalUuid(id)) return null;
   return {
     p_kind: known,
-    p_subject_id: subjectId,
-    p_member_id: member as string | null,
+    p_subject_id: id.toLowerCase(),
+    p_member_id: null,
   };
 }
 

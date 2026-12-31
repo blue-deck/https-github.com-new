@@ -18,13 +18,16 @@ const post = (slug, more = {}, content = texts) => ({
 });
 
 test("an article is there in the language asked for, or in its only one", () => {
-  const { document, publishedAt } = post("first-yacht-job");
+  const { document, publishedAt } = post("first-night-watch");
   const tr = articleIn(document, "tr", publishedAt);
   assert.equal(tr.language, "tr");
-  assert.equal(tr.category, "Kariyer");
+  assert.equal(tr.category, "Yat yönetimi");
   // The day in Türkiye, wherever the page is prepared.
   assert.equal(tr.date, "27 Eylül 2026");
-  assert.equal(articleIn(document, "en", publishedAt).category, "Career");
+  assert.equal(
+    articleIn(document, "en", publishedAt).category,
+    "Running a yacht",
+  );
   assert.equal(tr.minutes, 1);
 
   const onlyTurkish = { ...document, content: { tr: texts.tr } };
@@ -36,14 +39,14 @@ test("an article is there in the language asked for, or in its only one", () => 
 });
 
 test("a list does not carry the texts of its articles", () => {
-  const { document, publishedAt } = post("first-yacht-job");
+  const { document, publishedAt } = post("first-night-watch");
   assert.deepEqual(articleSummary(articleIn(document, "en", publishedAt)), {
-    slug: "first-yacht-job",
-    categoryId: "career",
-    category: "Career",
-    title: "Your first yacht job",
+    slug: "first-night-watch",
+    categoryId: "yacht-management",
+    category: "Running a yacht",
+    title: "Your first night watch",
     description: "Where to begin.",
-    image: "/media/guides/yacht-career-v1.webp",
+    image: "/media/guides/yacht-cruising-v1.webp",
     minutes: 1,
     date: "27 September 2026",
   });
@@ -108,8 +111,8 @@ test("the blog lists its articles, or says that there are none", async () => {
 
   const html = page(await listed(post("a"), post("b")), "en");
   assert.deepEqual(links(html), [
-    ["Your first yacht job", "/blog/a"],
-    ["Your first yacht job", "/blog/b"],
+    ["Your first night watch", "/blog/a"],
+    ["Your first night watch", "/blog/b"],
   ]);
   assert.match(html, /<h1>Blog<\/h1>/);
   assert.equal(html.match(/<h2>/g).length, 2);
@@ -138,7 +141,7 @@ test("with more articles one can choose a topic", async () => {
   assert.deepEqual(
     part("Segments").options.map(({ label }) => label),
     // Topics nobody has written about yet are not offered.
-    ["Hepsi", "Kariyer", "Teknede yaşam"],
+    ["Hepsi", "Yat yönetimi", "Teknede yaşam"],
   );
   assert.equal(part("BlogCards").articles.length, 7);
   part("Segments").onChange("onboard-life");
@@ -164,14 +167,14 @@ test("an article is read from its title to the next one", async () => {
     page.text,
     [
       "Blog",
-      "Your first yacht job Where to begin.",
-      "Career · 27 September 2026 · 1 min read",
+      "Your first night watch Where to begin.",
+      "Running a yacht · 27 September 2026 · 1 min read",
       "Say clearly what you can do.",
       "Choose a role Every department works differently. Ask around.",
       "Deck Interior",
       "Checklist My CV is up to date.",
       "Begin with your profile Everything in one place. Open my profile",
-      "More articles Your first yacht job Where to begin. Career · 1 min read",
+      "More articles Your first night watch Where to begin. Running a yacht · 1 min read",
     ].join(" "),
   );
   // Links to a part of an article keep working.
@@ -186,7 +189,7 @@ test("an article is read from its title to the next one", async () => {
 test("an article speaks one language, also when it has no other", async () => {
   const turkish = await article("a", "tr", post("a"));
   assert.match(turkish.html, /<article lang="tr"/);
-  assert.match(turkish.text, /Kariyer · 27 Eylül 2026 · 1 dk okuma/);
+  assert.match(turkish.text, /Yat yönetimi · 27 Eylül 2026 · 1 dk okuma/);
   assert.match(turkish.text, /Kontrol listesi CV’m güncel\.$/);
 
   const only = post("a", {}, { tr: texts.tr });
@@ -222,7 +225,7 @@ function serverPage(...posts) {
 test("search engines learn about an article in the language of the page", async () => {
   const page = serverPage(post("a", { author: "Elif Kaya" }), post("b"));
   const en = await page.called("en", "a");
-  assert.equal(en.title, "How to find your first yacht job | BlueDeck Blog");
+  assert.equal(en.title, "How to keep your first night watch | BlueDeck Blog");
   assert.equal(en.description, "The first steps.");
   assert.deepEqual(en.alternates, { canonical: "/blog/a" });
   assert.equal(en.openGraph.type, "article");
@@ -240,7 +243,7 @@ test("search engines learn about an article in the language of the page", async 
   assert.equal(said.headline, texts.tr.title);
   assert.equal(said.inLanguage, "tr");
   assert.deepEqual(said.author, { "@type": "Person", name: "Elif Kaya" });
-  assert.match(said.image, /^https:\/\/[^/]+\/media\/guides\/yacht-career/);
+  assert.match(said.image, /^https:\/\/[^/]+\/media\/guides\/yacht-cruising/);
   assert.match(said.mainEntityOfPage, /\/blog\/a$/);
 });
 
@@ -273,14 +276,14 @@ test("the pages of the blog are prepared ahead, and an unknown one is not found"
     params: Promise.resolve({ lang: "tr" }),
   });
   assert.deepEqual(words.openGraph.images, [
-    "/media/guides/yacht-career-v1.webp",
+    "/media/guides/yacht-cruising-v1.webp",
   ]);
   assert.match(words.title, /BlueDeck Blog$/);
 });
 
 test("the covers of the first articles stay where they are", () => {
   // The articles in the database name them.
-  for (const name of ["bridge", "career", "windlass"]) {
+  for (const name of ["bridge", "cruising", "windlass"]) {
     const file = `../public/media/guides/yacht-${name}-v1.webp`;
     assert.ok(existsSync(new URL(file, import.meta.url)), name);
   }

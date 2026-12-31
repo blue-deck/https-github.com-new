@@ -42,38 +42,38 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
       ],
     },
     {
-      id: "work",
-      title: "Finding work",
+      id: "crew",
+      title: "Crew on board",
       questions: [
         {
-          question: "How do I apply for a job?",
+          question: "How do I join my yacht?",
           answer:
-            "Log in with a crew or captain account, fill in your profile, open the job and choose “Apply”. Your CV is made from your profile, so there is no file to send.",
-          link: { href: "/jobs", label: "See jobs" },
+            "Give the captain your Crew ID or your email address. The invitation then appears on your dashboard. Once you accept it, the yacht stands under My Deck.",
+          link: { href: "/crew/tasks", label: "My Deck" },
         },
         {
-          question: "How do I apply as a couple or team?",
+          question: "Where do I find my tasks?",
           answer:
-            "Open Couple or team on your dashboard and add the other person with their Crew ID. Once they accept, you can choose “Together” on job posts that welcome couples and teams.",
-          link: { href: "/portal/team", label: "Couple or team" },
+            "Under My Deck. Open the checklist, tick off what is done and add photos if you like. Then choose “Complete checklist”, and the captain sees it.",
+          link: { href: "/crew/tasks", label: "My Deck" },
         },
         {
-          question: "Where do I see what happened to my application?",
+          question: "How do I keep an eye on my certificates?",
           answer:
-            "Under My applications. The status changes there as soon as the employer decides, and you can withdraw an application there.",
-          link: { href: "/portal/applications", label: "My applications" },
+            "Add them to your profile with the file and the expiry date. BlueDeck tells you before one of them expires.",
+          link: { href: "/profile", label: "My profile" },
         },
         {
-          question: "Why am I not shown in Find Crew?",
+          question: "How do I make my CV?",
           answer:
-            "Your email address must be confirmed and your availability must not be “Not available”. You change your availability in My Profile.",
-          link: { href: "/profile", label: "Open my profile" },
+            "It comes from your profile. Open My CV, choose the language and save it as a PDF. You decide who gets it.",
+          link: { href: "/profile/cv", label: "My CV" },
         },
       ],
     },
     {
       id: "yachts",
-      title: "Yachts, crew and job posts",
+      title: "Yachts and crew",
       questions: [
         {
           question: "How do I add my yacht?",
@@ -93,10 +93,10 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
             "Log in with the account the invitation was sent to. If more than 14 days have passed, ask the captain to send it again.",
         },
         {
-          question: "How do I post a job?",
+          question: "How do I share a document with my crew?",
           answer:
-            "With a captain, owner or management account, open My job posts and choose “Post a job”. The post stays online for one month.",
-          link: { href: "/hiring", label: "My job posts" },
+            "Open Documents on the page of your yacht, open the document and switch on “Show to the crew”. Everything else stays with you.",
+          link: { href: "/yachts", label: "My yachts" },
         },
       ],
     },
@@ -107,25 +107,25 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
         {
           question: "Who can see my CV?",
           answer:
-            "Only you, the employers you apply to and the BlueDeck administrators. Find Crew shows a shortened name and never your phone number or email address.",
+            "Only you. You save it as a PDF and decide who gets it. BlueDeck has no public list of its members.",
           link: { href: "/privacy#visibility", label: "Who sees what" },
         },
         {
-          question: "A job post or a person does not seem right",
+          question: "Somebody does not seem right to me",
           answer:
-            "Do not send money, bank details or a photo of your passport. Choose “Report” below the job post, the profile or in the conversation, and we look into it.",
+            "Do not send money, bank details or a photo of your passport. Choose “Report” in the conversation or on the invitation, and we look into it.",
           link: { href: "#write", label: "Write to us" },
         },
         {
           question: "Whom can I write to?",
           answer:
-            "People who applied to you, the captain who invited you and everybody on your yacht. You find the message button in the application, the invitation and on the page of the yacht.",
+            "The captain who invited you and everybody on your yacht. You find the message button on the invitation and on the page of the yacht.",
           link: { href: "/messages", label: "Open messages" },
         },
         {
           question: "How do I block somebody?",
           answer:
-            "Choose “Block” on the profile, in the application or in the conversation. You can remove the block in Settings, under “Blocked people”.",
+            "Choose “Block” in the conversation or on the invitation. You can remove the block in Settings, under “Blocked people”.",
           link: { href: "/settings", label: "Open settings" },
         },
         {
@@ -170,38 +170,38 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
       ],
     },
     {
-      id: "work",
-      title: "İş arayanlar",
+      id: "crew",
+      title: "Yattaki mürettebat",
       questions: [
         {
-          question: "Bir ilana nasıl başvururum?",
+          question: "Çalıştığım yata nasıl katılırım?",
           answer:
-            "Mürettebat veya kaptan hesabınızla giriş yapın, profilinizi doldurun, ilanı açıp “Başvur”a dokunun. CV’niz profilinizden hazırlanır; dosya göndermeniz gerekmez.",
-          link: { href: "/jobs", label: "İlanlara bak" },
+            "Kaptana Crew ID’nizi veya e-posta adresinizi verin. Davet panelinizde görünür; kabul ettiğinizde yat Güvertem sayfasında yer alır.",
+          link: { href: "/crew/tasks", label: "Güvertem" },
         },
         {
-          question: "Çift veya ekip olarak nasıl başvururum?",
+          question: "Görevlerimi nerede bulurum?",
           answer:
-            "Panelinizden Çift veya ekip’i açıp diğer kişiyi Crew ID’siyle ekleyin. Kabul ettiğinde, çift ve ekip kabul eden ilanlarda “Birlikte” seçeneğini kullanabilirsiniz.",
-          link: { href: "/portal/team", label: "Çift veya ekip" },
+            "Güvertem sayfasında. Kontrol listesini açın, yaptıklarınızı işaretleyin, isterseniz fotoğraf ekleyin. Sonra “Listeyi tamamla”ya dokunun; kaptan görür.",
+          link: { href: "/crew/tasks", label: "Güvertem" },
         },
         {
-          question: "Başvurumun sonucunu nereden görürüm?",
+          question: "Sertifikalarımı nasıl takip ederim?",
           answer:
-            "Başvurularım sayfasından. İşveren karar verdiğinde durum orada değişir. Başvurunuzu oradan geri de çekebilirsiniz.",
-          link: { href: "/portal/applications", label: "Başvurularım" },
+            "Profilinize dosyasıyla ve bitiş tarihiyle ekleyin. Süresi dolmadan önce BlueDeck haber verir.",
+          link: { href: "/profile", label: "Profilim" },
         },
         {
-          question: "Mürettebat Bul’da neden görünmüyorum?",
+          question: "CV’mi nasıl hazırlarım?",
           answer:
-            "E-posta adresiniz onaylı olmalı ve müsaitlik durumunuz “Müsait değil” olmamalı. Müsaitlik durumunuzu Profilim sayfasından değiştirirsiniz.",
-          link: { href: "/profile", label: "Profilimi aç" },
+            "CV’niz profilinizden oluşur. CV’m sayfasını açın, dilini seçin ve PDF olarak indirin. Kime vereceğinize siz karar verirsiniz.",
+          link: { href: "/profile/cv", label: "CV’m" },
         },
       ],
     },
     {
       id: "yachts",
-      title: "Yatlar, ekip ve ilanlar",
+      title: "Yatlar ve ekip",
       questions: [
         {
           question: "Yatımı nasıl eklerim?",
@@ -221,10 +221,10 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
             "Davetin gönderildiği hesapla giriş yapın. 14 günden uzun süre geçtiyse kaptandan daveti yeniden göndermesini isteyin.",
         },
         {
-          question: "Nasıl ilan veririm?",
+          question: "Bir belgeyi ekibimle nasıl paylaşırım?",
           answer:
-            "Kaptan, yat sahibi veya yat yönetimi hesabıyla İlanlarım sayfasını açın ve “İlan ver”e dokunun. İlan bir ay yayında kalır.",
-          link: { href: "/hiring", label: "İlanlarım" },
+            "Yatınızın sayfasında Belgeler’i açın ve belge için “Mürettebat görebilir”i seçin. Diğerlerini yalnızca siz görürsünüz.",
+          link: { href: "/yachts", label: "Yatlarım" },
         },
       ],
     },
@@ -235,25 +235,25 @@ export const supportTopics: Record<Language, SupportTopic[]> = {
         {
           question: "CV’mi kimler görebilir?",
           answer:
-            "Yalnızca siz, başvurduğunuz işverenler ve BlueDeck yöneticileri. Mürettebat Bul’da adınız kısaltılır; telefonunuz ve e-posta adresiniz hiçbir zaman gösterilmez.",
+            "Yalnızca siz. PDF olarak indirir, kime vereceğinize kendiniz karar verirsiniz. BlueDeck’te üyelerin herkese açık bir listesi yoktur.",
           link: { href: "/privacy#visibility", label: "Kim neyi görür?" },
         },
         {
-          question: "Bir ilan veya kişi bana güven vermiyor",
+          question: "Biri bana güven vermiyor",
           answer:
-            "Para, banka bilgisi veya pasaport fotoğrafı göndermeyin. İlanın veya profilin altındaki ya da yazışmadaki “Şikâyet et” ile bize bildirin, inceleyelim.",
+            "Para, banka bilgisi veya pasaport fotoğrafı göndermeyin. Yazışmadaki veya davetteki “Şikâyet et” ile bize bildirin, inceleyelim.",
           link: { href: "#write", label: "Bize yazın" },
         },
         {
           question: "Kimlere mesaj yazabilirim?",
           answer:
-            "Size başvuranlara, sizi davet eden kaptana ve yatınızdaki kişilere. Mesaj düğmesi başvuruda, davette ve yatın sayfasında bulunur.",
+            "Sizi davet eden kaptana ve yatınızdaki kişilere. Mesaj düğmesi davette ve yatın sayfasında bulunur.",
           link: { href: "/messages", label: "Mesajları aç" },
         },
         {
           question: "Birini nasıl engellerim?",
           answer:
-            "Profilde, başvuruda veya yazışmada “Engelle”yi seçin. Engeli Ayarlar’daki “Engellediğiniz kişiler” bölümünden kaldırabilirsiniz.",
+            "Yazışmada veya davette “Engelle”yi seçin. Engeli Ayarlar’daki “Engellediğiniz kişiler” bölümünden kaldırabilirsiniz.",
           link: { href: "/settings", label: "Ayarları aç" },
         },
         {

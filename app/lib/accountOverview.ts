@@ -1,6 +1,4 @@
-import type { CrewAvailabilityStatus } from "./crewDiscovery";
 import type { CrewInvitation } from "./crewWorkspace";
-import type { TeamCoupleInvitation } from "./teamCouple";
 
 export const overviewAddress = "/api/account/overview";
 
@@ -21,21 +19,7 @@ export type AccountOverview = {
     /** From 0 to 100. */
     completion: number;
     complete: boolean;
-    availability: CrewAvailabilityStatus;
-  } | null;
-  photos: number | null;
-  /** Applications somebody may still answer. */
-  applications: number | null;
-  team: {
-    /** People who would like to apply for jobs together. */
-    requests: TeamCoupleInvitation[];
-    names: string[];
   } | null;
   /** The names of the own yachts, the newest first. */
   yachts: string[] | null;
-  jobPosts: {
-    online: number;
-    /** Applications nobody has looked at yet. */
-    fresh: number;
-  } | null;
 };

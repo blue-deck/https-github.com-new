@@ -1,10 +1,10 @@
 import { isBlueDeckCountryCode } from "./countries";
-import { isJobYachtType, type JobYachtType } from "./jobPosts";
+import { isYachtType, type YachtType } from "./yachtTypes";
 
 export type YachtWorkspaceCard = {
   id: string;
   name: string;
-  yachtType: JobYachtType | null;
+  yachtType: YachtType | null;
   model: string | null;
   crewSize: number | null;
   flag: string | null;
@@ -13,7 +13,7 @@ export type YachtWorkspaceCard = {
 
 export type YachtWorkspaceDetails = {
   name: string;
-  yachtType: JobYachtType;
+  yachtType: YachtType;
   model: string;
   crewSize: number;
   flag: string;
@@ -37,7 +37,7 @@ export function parseYachtWorkspaceDetails(
   if (!name || name.length > 120) {
     return { ok: false, error: "Enter a yacht name of 1 to 120 characters.", code: "invalid_name" };
   }
-  if (!isJobYachtType(yachtType)) {
+  if (!isYachtType(yachtType)) {
     return { ok: false, error: "Choose a yacht type.", code: "invalid_yacht_type" };
   }
   if (!model || model.length > 120) {

@@ -13,23 +13,19 @@ import {
   OptionList,
 } from "../../../components/ui/Form";
 import { Note } from "../../../components/ui/State";
+import { isAccountRole } from "../../../lib/accountRoles";
 import { accountType } from "../../../lib/accountTypes";
 import {
   canBeLifted,
   decisionNoteLimit,
-  hasRemovableContent,
   type AdminReport,
   type ReportDecision,
-  type ReportedContent,
   type ReportOutcome,
 } from "../../../lib/adminReports";
 import { formatMoment } from "../../../lib/dates";
 import { failureText } from "../../../lib/failureText";
 import { confirmAction, notify } from "../../../lib/feedback";
-import { formatJobListingNumber } from "../../../lib/jobPosts";
-import { isMarketplaceAccountRole } from "../../../lib/marketplaceCapabilities";
 import { memberApi, refreshMemberData } from "../../../lib/memberApi";
-import { placeLabel } from "../../../lib/places";
 import {
   reportReasonLabel,
   reportSubjectLabel,
@@ -42,10 +38,7 @@ const copy = {
     note: "What the member wrote",
     seen: "What was reported",
     position: "Position",
-    location: "Location",
     yacht: "Yacht",
-    job: "Job post",
-    crewId: "Crew ID",
     reported: "Reported person",
     reporter: "Reporting person",
     name: "Name",
@@ -60,19 +53,9 @@ const copy = {
     missing: "Choose a decision.",
     options: {
       no_problem: { label: "No problem", detail: "Everything stays as it is." },
-      hide: {
-        label: "Hide the profile",
-        detail:
-          "Nobody finds or opens it in Find Crew any more. The member sees a notice.",
-      },
-      remove: {
-        label: "Remove the job post",
-        detail: "It goes offline and cannot be published again.",
-      },
       account_suspended: {
         label: "Suspend the account",
-        detail:
-          "The person is signed out and cannot sign in. Profile and job posts disappear.",
+        detail: "The person is signed out and cannot sign in.",
       },
     },
     decisionNote: "Note",
@@ -88,22 +71,17 @@ const copy = {
     decidedAs: "Decision",
     outcomes: {
       no_problem: "No problem",
-      content_removed: "Content removed",
       account_suspended: "Account suspended",
     },
     lifted: "Taken back on",
-    liftHidden: "Show the profile again",
-    liftSuspended: "Open the account again",
+    lift: "Open the account again",
     liftDone: "The measure was taken back.",
   },
   tr: {
     note: "Şikâyet edenin yazdığı",
     seen: "Şikâyet edilen içerik",
     position: "Pozisyon",
-    location: "Konum",
     yacht: "Yat",
-    job: "İlan",
-    crewId: "Crew ID",
     reported: "Şikâyet edilen",
     reporter: "Şikâyet eden",
     name: "Ad",
@@ -118,19 +96,9 @@ const copy = {
     missing: "Bir karar seçin.",
     options: {
       no_problem: { label: "Sorun yok", detail: "Hiçbir şey değişmez." },
-      hide: {
-        label: "Profili gizle",
-        detail:
-          "Mürettebat Bul’da artık bulunmaz ve açılmaz. Üye panelinde bir bildirim görür.",
-      },
-      remove: {
-        label: "İlanı kaldır",
-        detail: "Yayından kalkar ve yeniden yayınlanamaz.",
-      },
       account_suspended: {
         label: "Hesabı askıya al",
-        detail:
-          "Kişinin oturumu kapanır ve giriş yapamaz. Profili ve ilanları görünmez.",
+        detail: "Kişinin oturumu kapanır ve giriş yapamaz.",
       },
     },
     decisionNote: "Not",
@@ -146,12 +114,10 @@ const copy = {
     decidedAs: "Karar",
     outcomes: {
       no_problem: "Sorun yok",
-      content_removed: "İçerik kaldırıldı",
       account_suspended: "Hesap askıya alındı",
     },
     lifted: "Geri alındığı tarih",
-    liftHidden: "Profili yeniden göster",
-    liftSuspended: "Hesabı yeniden aç",
+    lift: "Hesabı yeniden aç",
     liftDone: "Karar geri alındı.",
   },
 } as const;
@@ -226,9 +192,7 @@ export function ReportDecisionDialog({
           </Button>
         ) : liftable ? (
           <Button pending={saving} onClick={() => void decide("lift")}>
-            {report.outcome === "account_suspended"
-              ? c.liftSuspended
-              : c.liftHidden}
+            {c.lift}
           </Button>
         ) : null
       }
@@ -254,7 +218,7 @@ export function ReportDecisionDialog({
                 label: c.type,
                 value: person.administrator
                   ? c.administrator
-                  : isMarketplaceAccountRole(person.role)
+                  : isAccountRole(person.role)
                     ? accountType(person.role, language).name
                     : "",
               },
@@ -286,16 +250,6 @@ export function ReportDecisionDialog({
                 label={c.decision}
                 options={[
                   { value: "no_problem", ...c.options.no_problem },
-                  ...(hasRemovableContent(report.kind)
-                    ? [
-                        {
-                          value: "content_removed" as const,
-                          ...(report.kind === "job"
-                            ? c.options.remove
-                            : c.options.hide),
-                        },
-                      ]
-                    : []),
                   ...(person.administrator
                     ? []
                     : [
@@ -342,46 +296,10 @@ function Reported({ report }: { report: AdminReport }) {
     <>
       <Facts
         items={[
-          content.crewId
-            ? {
-                label: c.crewId,
-                value: (
-                  <a
-                    href={`/find-crew/${encodeURIComponent(content.crewId)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {content.crewId}
-                  </a>
-                ),
-              }
-            : null,
-          content.title
-            ? {
-                label: c.job,
-                value: (
-                  <a
-                    href={`/jobs/${encodeURIComponent(report.subjectId)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {jobTitle(content, language)}
-                  </a>
-                ),
-              }
-            : null,
           { label: c.yacht, value: content.yacht },
           {
             label: c.position,
-            // Most job posts are called like the position.
-            value:
-              content.position === content.title
-                ? ""
-                : positionLabel(content.position || "", language),
-          },
-          {
-            label: c.location,
-            value: placeLabel(content.location || "", language),
+            value: positionLabel(content.position || "", language),
           },
         ]}
       />
@@ -401,13 +319,4 @@ function Reported({ report }: { report: AdminReport }) {
       ) : null}
     </>
   );
-}
-
-function jobTitle(content: ReportedContent, language: "en" | "tr") {
-  return [
-    positionLabel(content.title || "", language) || content.title,
-    content.number ? formatJobListingNumber(content.number) : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
 }

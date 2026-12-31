@@ -50,8 +50,3 @@ export function placeLabel(place: string, language: Language) {
     })
     .join(",");
 }
-
-/** A place in every language it may be looked for in. */
-export function placeWords(place: string) {
-  return [place, placeLabel(place, "en"), placeLabel(place, "tr")].join(" | ");
-}

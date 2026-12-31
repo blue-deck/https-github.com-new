@@ -183,6 +183,28 @@ export function pdfLayout(doc: jsPDF) {
       };
     };
 
+  /** Pictures (JPEG) beside each other in one line, `most` of them at most. */
+  const pictures =
+    (files: readonly string[], most: number, ratio: number): PdfPart =>
+    (width) => {
+      const gap = 10;
+      const wide = (width - gap * (most - 1)) / most;
+      const height = files.length ? wide / ratio : 0;
+      return {
+        height,
+        draw(x, top) {
+          files.forEach((picture, index) => {
+            const left = x + index * (wide + gap);
+            doc.saveGraphicsState();
+            doc.roundedRect(left, top, wide, height, 5, 5, null);
+            doc.clip().discardPath();
+            doc.addImage(picture, "JPEG", left, top, wide, height);
+            doc.restoreGraphicsState();
+          });
+        },
+      };
+    };
+
   /**
    * Puts blocks below each other, on as many pages as they need, and answers
    * the number of the last one. A block goes on over the end of a page only
@@ -269,6 +291,7 @@ export function pdfLayout(doc: jsPDF) {
     ruled,
     marked,
     withPicture,
+    pictures,
     fill,
   };
 }

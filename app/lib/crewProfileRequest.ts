@@ -4,29 +4,22 @@ import {
   nationalityStorageValue,
 } from "./countries";
 import {
-  crewEmploymentTypes,
-  crewPreferredLocations,
-  isCrewAvailabilityStatus,
-} from "./crewDiscovery";
-import {
+  crewGenders,
   crewLanguageLevels,
+  crewMaritalStatuses,
   crewProfileLimits as limits,
-  crewWorkPreferences,
+  crewSkills,
+  crewStrengths,
   crewYachtPrograms,
   crewYachtTypes,
+  crewYesNo,
   type CrewCertificateEntry,
   type CrewExperienceEntry,
   type CrewLanguage,
   type CrewProfileChanges,
   type ExperienceReference,
 } from "./crewProfile";
-import {
-  crewGenderOptions,
-  crewMaritalStatuses,
-  crewYesNoOptions,
-} from "./crewSearch";
 import { isEmailAddress } from "./emailAddress";
-import { jobCharacteristicOptions, jobSkillOptions } from "./jobPosts";
 import { canonicalPosition } from "./yachtOperations";
 
 // The rules for everything crew members write about themselves. The windows of
@@ -46,35 +39,29 @@ export type Checked<Values> = {
 
 const profileRules: Rules<CrewProfileChanges> = {
   name: line(limits.name, 2),
-  position: jobTitle,
+  position,
   location: line(limits.location),
   nationality,
   dateOfBirth: (value) =>
     value === "" || (isDay(value) && value <= today()) ? value : undefined,
-  gender: choice(crewGenderOptions),
+  gender: choice(crewGenders),
   maritalStatus: choice(crewMaritalStatuses),
   heightCm: wholeNumber(100, 250),
   weightKg: wholeNumber(30, 300),
-  smoker: choice(crewYesNoOptions),
-  visibleTattoos: choice(crewYesNoOptions),
+  smoker: choice(crewYesNo),
+  visibleTattoos: choice(crewYesNo),
   phone: internationalPhone,
   email: (value) => mail(value) || undefined,
   about: writing(limits.about),
   languages,
-  skills: list(oneOf(jobSkillOptions), limits.skills),
-  strengths: list(oneOf(jobCharacteristicOptions), limits.strengths),
-  seekingPositions: list(jobTitle, limits.seekingPositions),
-  employmentTypes: list(oneOf(crewEmploymentTypes)),
-  preferredRegions: list(oneOf(crewPreferredLocations)),
-  workPreferences: list(oneOf(crewWorkPreferences)),
-  availability: (value) =>
-    isCrewAvailabilityStatus(value) ? value : undefined,
+  skills: list(oneOf(crewSkills), limits.skills),
+  strengths: list(oneOf(crewStrengths), limits.strengths),
 };
 
 const experienceRules: Rules<CrewExperienceEntry> = {
   elsewhere: yesOrNo,
   name: line(limits.name, 1),
-  position: jobTitle,
+  position,
   // Work that begins this month counts, whatever the day is.
   startDate: (value) =>
     isDay(value) && value.slice(0, 7) <= today().slice(0, 7)
@@ -211,7 +198,7 @@ function wholeNumber(smallest: number, largest: number): Rule<number | null> {
       : undefined;
 }
 
-function jobTitle(value: unknown) {
+function position(value: unknown) {
   const title = line(limits.name, 1)(value);
   return title && canonicalPosition(title);
 }

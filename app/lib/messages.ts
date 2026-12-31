@@ -1,14 +1,11 @@
-/** What two people write about: a job post or a yacht. */
-export type ConversationOccasion =
-  | {
-      kind: "job";
-      id: string;
-      title: string;
-      number: string;
-      /** Only for the employer, while there is an application. */
-      applicationId: string | null;
-    }
-  | { kind: "yacht"; id: string; name: string; own: boolean };
+/** The yacht two people write about. */
+export type ConversationOccasion = {
+  kind: "yacht";
+  id: string;
+  name: string;
+  /** True for whoever manages it. */
+  own: boolean;
+};
 
 export type ConversationEntry = {
   id: string;

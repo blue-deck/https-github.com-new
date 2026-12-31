@@ -27,7 +27,7 @@ const copy = {
   en: {
     add: "Add your photo",
     open: "Your photo",
-    onProfile: "Shown on your profile, in Find Crew and in your applications.",
+    onCv: "It stands on your CV.",
     forYou: "Only you see it, here and in the menu.",
     change: "Change",
     remove: "Remove",
@@ -39,8 +39,7 @@ const copy = {
   tr: {
     add: "Fotoğrafınızı ekleyin",
     open: "Fotoğrafınız",
-    onProfile:
-      "Profilinizde, Mürettebat Bul’da ve başvurularınızda bu fotoğraf görünür.",
+    onCv: "CV’nizde bu fotoğraf görünür.",
     forYou: "Yalnızca siz görürsünüz; burada ve menüde.",
     change: "Değiştir",
     remove: "Kaldır",
@@ -63,14 +62,14 @@ export function OwnPhoto({
   ref,
   userId,
   person,
-  onProfile,
+  onCv,
 }: {
   /** Does from elsewhere on the page what a tap on the photo does. */
   ref?: Ref<OwnPhotoHandle>;
   userId: string;
   person: AccountPerson;
-  /** False for accounts that have no profile in Find Crew. */
-  onProfile: boolean;
+  /** False for accounts without a profile, and so without a CV. */
+  onCv: boolean;
 }) {
   const { language } = useLanguage();
   const c = copy[language];
@@ -150,7 +149,7 @@ export function OwnPhoto({
       {open ? (
         <Dialog
           title={c.open}
-          description={onProfile ? c.onProfile : c.forYou}
+          description={onCv ? c.onCv : c.forYou}
           size="small"
           busy={working}
           onClose={() => setOpen(false)}

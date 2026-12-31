@@ -18,12 +18,8 @@ const administration = "/api/admin/overview";
 const overview = (change) => ({
   invitations: [],
   deck: { yachts: [], toDo: 0 },
-  profile: { completion: 62, complete: false, availability: "Available" },
-  photos: 0,
-  applications: 0,
-  team: { requests: [], names: [] },
+  profile: { completion: 62, complete: false },
   yachts: [],
-  jobPosts: { online: 0, fresh: 0 },
   ...change,
 });
 
@@ -51,28 +47,18 @@ const state = (name, known, language = "tr") =>
   areaState(name, { overview: overview(), ...known }, language);
 
 test("everybody finds what their account can do, and nothing else", () => {
-  const of = (role, more, person) =>
-    dashboard(signedIn(role, more, person)).places;
-  const work = [
-    "/crew/tasks",
-    "/profile",
-    "/my-blue",
-    "/portal/applications",
-    "/portal/team",
-  ];
-  const hiring = ["/yachts", "/hiring"];
+  const of = (role, person) => dashboard(signedIn(role, {}, person)).places;
+  const work = ["/crew/tasks", "/profile", "/profile/cv"];
   assert.deepEqual(of("crew"), [...work, "/messages"]);
-  assert.deepEqual(of("captain"), [...hiring, ...work, "/messages"]);
+  assert.deepEqual(of("captain"), ["/yachts", ...work, "/messages"]);
   for (const role of ["owner", "management"]) {
-    assert.deepEqual(of(role), [...hiring, "/messages"], role);
+    assert.deepEqual(of(role), ["/yachts", "/messages"], role);
   }
-  assert.deepEqual(of("owner", {}, { isAdmin: true }), [
-    ...hiring,
+  assert.deepEqual(of("owner", { isAdmin: true }), [
+    "/yachts",
     "/messages",
     "/admin",
   ]);
-  // The job posts stay within reach while new ones are paused.
-  assert.ok(of("captain", { canPostJobs: false }).includes("/hiring"));
 });
 
 test("the dashboard begins with whose account it is", () => {
@@ -110,14 +96,10 @@ test("every area says what is in it and what waits there", () => {
     answers: {
       [overviewAddress]: overview({
         yachts: ["M/Y Aurora", "S/Y Rüzgâr"],
-        jobPosts: { online: 1, fresh: 2 },
         deck: {
           yachts: [{ name: "M/Y Deniz", position: "Captain" }],
           toDo: 3,
         },
-        photos: 6,
-        applications: 2,
-        team: { requests: [], names: ["Mert Işık"] },
       }),
       [unread]: { conversations: 3, notifications: 0 },
       [administration]: { reports: 1, messages: 0, siteErrors: 0 },
@@ -127,12 +109,9 @@ test("every area says what is in it and what waits there", () => {
     tiles.map(([text]) => text),
     [
       "Yatlarım M/Y Aurora, S/Y Rüzgâr",
-      "İlanlarım 2 yeni 1 ilan yayında",
       "Güvertem 3 yapılacak M/Y Deniz · Kaptan",
-      "Profilim Müsait · %62 tamamlandı",
-      "Fotoğraflarım 6 fotoğraf",
-      "Başvurularım 2 başvuru sürüyor",
-      "Çift veya ekip Mert Işık",
+      "Profilim %62 tamamlandı",
+      "CV’m Yazdırmaya ve PDF olarak indirmeye hazır",
       "Mesajlar 3 yeni Okunmamış mesajınız var",
       "Yönetim 1 şikâyet Şikâyetler, mesajlar ve blog",
     ],
@@ -142,11 +121,7 @@ test("every area says what is in it and what waits there", () => {
 test("an empty area says how to begin", () => {
   for (const [name, tr, en] of [
     ["yachts", "İlk yatınızı ekleyin", "Add your first yacht"],
-    ["jobPosts", "Yayında ilan yok", "No job post online"],
     ["deck", "Henüz bir yatta değilsiniz", "Not on a yacht yet"],
-    ["photos", "İlk fotoğrafınızı ekleyin", "Add your first photo"],
-    ["applications", "Süren başvurunuz yok", "Nothing in progress"],
-    ["team", "İlanlara birlikte başvurun", "Apply for jobs together"],
   ]) {
     assert.equal(state(name).text, tr);
     assert.equal(state(name).waits, undefined, name);
@@ -179,10 +154,7 @@ test("numbers are said the way people say them", () => {
     administration: { reports: 2, messages: 3, siteErrors: 1 },
     overview: overview({
       yachts: ["A", "B", "C"],
-      jobPosts: { online: 2, fresh: 0 },
-      profile: { completion: 100, complete: true, availability: "" },
-      photos: 1,
-      team: { requests: [{}], names: ["Mert Işık", "Elif Kaya", "Jo Miller"] },
+      profile: { completion: 100, complete: true },
     }),
   };
   const said = (name, language) => {
@@ -190,16 +162,12 @@ test("numbers are said the way people say them", () => {
     return [text, waits];
   };
   assert.deepEqual(said("yachts", "en"), ["3 yachts", undefined]);
-  assert.deepEqual(said("jobPosts", "en"), ["2 job posts online", undefined]);
-  assert.deepEqual(said("photos", "en"), ["1 photo", undefined]);
-  assert.deepEqual(said("team", "en"), ["3 people", "1 request"]);
-  assert.deepEqual(said("team", "tr"), ["3 kişi", "1 istek"]);
   assert.deepEqual(said("messages", "en"), [
     "You have unread messages",
     "1 new",
   ]);
   assert.deepEqual(said("administration", "en"), ["1 site error", "2 reports"]);
-  assert.match(said("profile", "en")[0], /Complete profile$/);
+  assert.deepEqual(said("profile", "en"), ["Complete profile", undefined]);
 });
 
 test("without an answer an area says what it is for", () => {
@@ -215,8 +183,8 @@ test("without an answer an area says what it is for", () => {
   assert.equal(failed.tiles[0][0], "My yachts Crew, checklists and documents");
   // One part that could not be read says so little as well.
   assert.equal(
-    state("photos", { overview: overview({ photos: null }) }).text,
-    "Profilinizdeki fotoğraflar",
+    state("profile", { overview: overview({ profile: null }) }).text,
+    "Bilgileriniz ve sertifikalarınız",
   );
 });
 
@@ -234,41 +202,11 @@ test("whatever waits for a yes or a no is answered right here", () => {
             expiresAt: "2027-01-10T09:00:00Z",
           },
         ],
-        team: {
-          names: [],
-          requests: [
-            {
-              relationshipId: "r1",
-              version: 1,
-              publicCrewId: "3A77719F",
-              fullName: "Mert Işık",
-              currentPosition: "Chief Steward",
-              accountRole: "crew",
-              isAvailable: true,
-              invitedAt: "2026-12-20T09:00:00Z",
-            },
-          ],
-        },
       }),
     },
   });
   assert.match(text, /M\/Y Aurora .*Kaan Demir/);
-  assert.match(
-    text,
-    /Mert Işık İlanlara sizinle birlikte başvurmak istiyor\. .*Crew ID 3A77719F/,
-  );
-  assert.ok(actions.includes("Kabul et") && actions.includes("Reddet"));
-  assert.match(text, /Çift veya ekip 1 istek/);
-});
-
-test("a member is told when the profile was taken down", () => {
-  const hidden = dashboard(signedIn("crew", { profileHidden: true }));
-  assert.match(hidden.text, /not shown at the moment .* Contact support/);
-  assert.ok(hidden.places.includes("/support"));
-  assert.doesNotMatch(
-    dashboard(signedIn("crew")).text,
-    /not shown at the moment/,
-  );
+  assert.ok(actions.includes("Yata katıl") && actions.includes("Reddet"));
 });
 
 test("an account that is not known yet is not guessed", () => {

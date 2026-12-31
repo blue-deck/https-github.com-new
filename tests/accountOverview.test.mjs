@@ -9,34 +9,16 @@ import {
 
 const member = "11111111-1111-4111-8111-111111111111";
 const profileId = "22222222-2222-4222-8222-222222222222";
-const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
-const yesterday = new Date(Date.now() - 86_400_000).toISOString();
-
-const team = {
-  ownCrewId: "3A77719F",
-  members: [],
-  incomingInvites: [],
-  outgoingInvites: [],
-};
 
 /** What `/api/account/overview` answers an account of this kind. */
-async function overview(role, { tables = {}, answers = {}, fail } = {}) {
+async function overview(role, { tables = {}, fail } = {}) {
   const works = role === "crew" || role === "captain";
   const database = fakeDatabase(
     {
-      crew_profiles: works
-        ? [{ id: profileId, user_id: member, notes: "" }]
-        : [],
+      crew_profiles: works ? [{ id: profileId, user_id: member }] : [],
       ...tables,
     },
-    {
-      fail,
-      onRpc: (name) =>
-        answers[name] || {
-          data: name === "bluedeck_team_couple_dashboard" ? team : [],
-          error: null,
-        },
-    },
+    { fail, onRpc: () => ({ data: [], error: null }) },
   );
   const route = loadModule("app/api/account/overview/route.ts", {
     ...signedInMocks(database),
@@ -44,22 +26,11 @@ async function overview(role, { tables = {}, answers = {}, fail } = {}) {
       openAccount: async () => ({ role, profileId: works ? profileId : "" }),
       logAccountFailure: () => {},
     },
-    "app/lib/myJobApplicationsServer.ts": {
-      listOwnJobApplications: async () => ({
-        ok: true,
-        applications: [
-          { status: "submitted", job: { jobAvailability: "active" } },
-          { status: "shortlisted", job: { jobAvailability: "expired" } },
-          { status: "rejected", job: { jobAvailability: "active" } },
-          { status: "withdrawn", job: { jobAvailability: "active" } },
-        ],
-      }),
-    },
   });
   const response = await route.GET(memberRequest("GET", { userId: member }));
   assert.match(response.headers.get("cache-control"), /private.*no-store/);
   const { ok, ...parts } = await response.json();
-  return { ok, parts, rpcs: database.rpcs.map(({ name }) => name) };
+  return { ok, parts };
 }
 
 const known = (parts) =>
@@ -76,76 +47,38 @@ test("the dashboard needs a login", async () => {
 });
 
 test("only the areas of an account are looked up", async () => {
-  const crew = ["applications", "deck", "invitations", "photos", "profile"];
-  const manager = ["jobPosts", "yachts"];
-  assert.deepEqual(known((await overview("crew")).parts), [...crew, "team"]);
-  assert.deepEqual(
-    known((await overview("captain")).parts),
-    [...crew, ...manager, "team"].sort(),
-  );
+  const crew = ["deck", "invitations", "profile"];
+  assert.deepEqual(known((await overview("crew")).parts), crew);
+  assert.deepEqual(known((await overview("captain")).parts), [
+    ...crew,
+    "yachts",
+  ]);
   for (const role of ["owner", "management"]) {
-    const { parts, rpcs } = await overview(role);
-    assert.deepEqual(known(parts), manager, role);
-    assert.ok(!rpcs.includes("bluedeck_team_couple_dashboard"));
+    assert.deepEqual(known((await overview(role)).parts), ["yachts"], role);
   }
 });
 
-test("a captain finds yachts, job posts and applications counted", async () => {
-  const post = (status, closes_at, created_by = member) => ({
-    status,
-    closes_at,
-    created_by,
-  });
+test("a captain finds the own yachts and how far the profile is", async () => {
   const { parts } = await overview("captain", {
     tables: {
       yachts: [
         { name: " M/Y Aurora ", owner_id: member },
         { name: "M/Y Somebody else", owner_id: "other" },
       ],
-      job_posts: [
-        post("published", tomorrow),
-        // It ended, but nobody has closed it yet.
-        post("published", yesterday),
-        post("draft", null),
-        post("published", tomorrow, "other"),
-      ],
-      crew_portfolio_photos: [
-        { crew_profile_id: profileId },
-        { crew_profile_id: profileId },
-        { crew_profile_id: "other" },
-      ],
-    },
-    answers: {
-      bluedeck_job_application_counts: {
-        data: [{ new_application_count: 2 }, { new_application_count: "1" }],
-        error: null,
-      },
     },
   });
   assert.deepEqual(parts.yachts, ["M/Y Aurora"]);
-  assert.deepEqual(parts.jobPosts, { online: 1, fresh: 3 });
-  assert.equal(parts.photos, 2);
-  // Whatever was decided or taken back is over.
-  assert.equal(parts.applications, 2);
-  assert.deepEqual(
-    [parts.profile.complete, typeof parts.profile.completion],
-    [false, "number"],
-  );
+  assert.deepEqual(parts.profile, { completion: 0, complete: false });
+  assert.deepEqual(parts.deck, { yachts: [], toDo: 0 });
 });
 
 test("what cannot be read leaves the rest standing", async (t) => {
   const noted = t.mock.method(console, "error", () => {});
   const { ok, parts } = await overview("captain", {
-    fail: { yachts: "offline" },
-    answers: {
-      bluedeck_team_couple_dashboard: {
-        data: null,
-        error: { code: "XX000", message: "broken" },
-      },
-    },
+    fail: { yachts: "offline", crew_experiences: "offline" },
   });
   assert.equal(ok, true);
-  assert.deepEqual([parts.yachts, parts.team], [null, null]);
-  assert.deepEqual(parts.jobPosts, { online: 0, fresh: 0 });
+  assert.deepEqual([parts.yachts, parts.profile], [null, null]);
+  assert.deepEqual(parts.invitations, []);
   assert.equal(noted.mock.callCount(), 2);
 });

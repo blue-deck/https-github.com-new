@@ -27,11 +27,6 @@ test("a link shows one photo and says nothing about it", () => {
   const link = photoLink("crew-portfolio", file);
   assert.match(link, /^\/api\/photos\/[\w-]{100,300}$/);
   assert.equal(fileBehind(link), `crew-portfolio/${file}`);
-  assert.equal(meaningOf(link).open, false);
-  assert.equal(
-    meaningOf(photoLink("task-photos", file, { open: true })).open,
-    true,
-  );
 
   const inside = Buffer.from(link.split("/").pop(), "base64url");
   for (const word of [elif, "deck", "crew-portfolio"]) {
@@ -76,14 +71,6 @@ test("a photo keeps its link for half a day, and the link ends", (t) => {
   assert.ok(meaningOf(first));
   later(0.1);
   assert.equal(meaningOf(first), null);
-
-  // The right to see somebody's CV can end any time.
-  const brief = photoLink("crew-portfolio", file, { brief: true });
-  assert.equal(hoursOf(brief), 2);
-  later(0.9);
-  assert.equal(photoLink("crew-portfolio", file, { brief: true }), brief);
-  later(1.1);
-  assert.equal(meaningOf(brief), null);
 });
 
 test("only a photo from the folder of its owner gets a link", () => {
@@ -205,21 +192,10 @@ test("a photo comes in the size of its place", async (t) => {
   assert.deepEqual(wide.size, [1920, 480]);
 });
 
-test("a browser keeps a photo, and only an open one is kept on the way", async (t) => {
-  clock(t, "2026-12-28T06:00:00Z");
+test("a browser keeps a photo, and nobody on the way does", async (t) => {
   const mine = await show(t);
   assert.equal(mine.cache, "private, max-age=604800, immutable");
-  const everybodys = await show(t, {
-    link: photoLink("crew-portfolio", file, { open: true }),
-  });
-  // Not for longer than its link works.
-  assert.equal(
-    everybodys.cache,
-    `public, max-age=604800, s-maxage=${18 * 3600}, immutable`,
-  );
-  for (const shown of [mine, everybodys]) {
-    assert.equal(shown.header("cross-origin-resource-policy"), "same-origin");
-  }
+  assert.equal(mine.header("cross-origin-resource-policy"), "same-origin");
 });
 
 test("a photo loses what a camera hides in it", async (t) => {

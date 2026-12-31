@@ -21,7 +21,7 @@ const geistSans = Geist({
 
 const bluedeckLogoUrl = `${BLUEDECK_SITE_URL}/bluedeck-logo-wide-premium-transparent.png`;
 const bluedeckSearchIconUrl = `${BLUEDECK_SITE_URL}/bluedeck-search-icon.png`;
-const bluedeckSocialCardUrl = `${BLUEDECK_SITE_URL}/og.png`;
+const bluedeckSocialCardUrl = `${BLUEDECK_SITE_URL}/share-card-v1.jpg`;
 
 export async function generateMetadata(page: PageParams): Promise<Metadata> {
   const { title, description } = siteWords[await languageOf(page)];

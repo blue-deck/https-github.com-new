@@ -1,5 +1,4 @@
-import { crewAvailabilityLabel } from "../../components/crewProfileTexts";
-import { jobSearchLabel } from "../jobs/jobSearchTerms";
+import { isAccountRole } from "../../lib/accountRoles";
 import { accountType } from "../../lib/accountTypes";
 import { CONTACT_TOPIC_LABELS } from "../../lib/contactForm";
 import {
@@ -8,11 +7,6 @@ import {
 } from "../../lib/countries";
 import { translatePhrase } from "../../lib/i18n";
 import type { Language } from "../../lib/languages";
-import {
-  formatJobEmploymentType,
-  isJobEmploymentType,
-} from "../../lib/jobPosts";
-import { isMarketplaceAccountRole } from "../../lib/marketplaceCapabilities";
 import type { ReportReason, SubjectKind } from "../../lib/memberSubjects";
 import type {
   NotificationFacts,
@@ -21,6 +15,7 @@ import type {
 import { notificationText } from "../../lib/notificationTexts";
 import { reportReasonLabel, reportSubjectLabel } from "../../lib/reportLabels";
 import { departmentLabel, positionLabel } from "../../lib/yachtLabels";
+import { isYachtType, yachtTypeLabel } from "../../lib/yachtTypes";
 
 // Draws the copy of a member's data as one page that opens in every browser,
 // without a connection and without BlueDeck.
@@ -37,24 +32,22 @@ const sections: Texts = {
   references: ["References", "Referanslar"],
   documents: ["Documents", "Belgeler"],
   photos: ["Photos", "Fotoğraflar"],
-  applications: ["Job applications", "İş başvuruları"],
-  savedJobs: ["Saved job posts", "Kaydedilen ilanlar"],
-  teamLinks: ["Couple and team links", "Çift ve ekip bağlantıları"],
   placesOnBoard: ["Yachts you work on", "Görevli olduğunuz yatlar"],
   invitations: ["Invitations", "Davetler"],
   finishedTasks: ["Tasks you finished", "Tamamladığınız görevler"],
   yachts: ["Your yachts", "Yatlarınız"],
-  jobPosts: ["Your job posts", "İlanlarınız"],
-  savedCrew: ["Saved crew", "Kaydedilen mürettebat"],
   conversations: ["Conversations", "Mesajlaşmalar"],
   blockedPeople: ["People you blocked", "Engellediğiniz kişiler"],
   reports: ["Your reports", "Şikâyetleriniz"],
   messagesToBlueDeck: ["Messages to BlueDeck", "BlueDeck’e mesajlarınız"],
-  jobAlerts: ["Alerts for new jobs", "Yeni ilan uyarıları"],
   notificationSettings: ["Notification settings", "Bildirim ayarları"],
   devices: ["Devices with notifications", "Bildirim alan cihazlar"],
   notifications: ["Notifications", "Bildirimler"],
   acceptedPolicies: ["Accepted policies", "Onaylanan metinler"],
+  olderRecords: [
+    "Records of features that no longer exist",
+    "Artık bulunmayan özelliklere ait kayıtlar",
+  ],
 };
 
 /** What every fact is called. A section lists its facts in this order. */
@@ -63,8 +56,6 @@ const facts: Texts = {
   person: ["Person", "Kişi"],
   reported: ["Reported", "Şikâyet edilen"],
   reason: ["Reason", "Neden"],
-  job: ["Job", "İlan"],
-  jobNumber: ["Job post number", "İlan numarası"],
   name: ["Name", "Ad"],
   crewId: ["Crew ID", "Crew ID"],
   email: ["Email address", "E-posta adresi"],
@@ -81,12 +72,6 @@ const facts: Texts = {
   position: ["Position", "Pozisyon"],
   positions: ["Positions", "Pozisyonlar"],
   department: ["Department", "Departman"],
-  seekingPositions: ["Looking for", "Aradığı pozisyonlar"],
-  availability: ["Availability", "Müsaitlik"],
-  preferredEmployment: ["Preferred contracts", "Tercih edilen çalışma"],
-  preferredLocations: ["Preferred areas", "Tercih edilen bölgeler"],
-  workPreferences: ["Work preferences", "Çalışma tercihleri"],
-  employmentType: ["Contract", "Çalışma türü"],
   category: ["Category", "Kategori"],
   issuer: ["Issued by", "Veren kurum"],
   issuedOn: ["Issued on", "Veriliş tarihi"],
@@ -111,7 +96,6 @@ const facts: Texts = {
   model: ["Model", "Model"],
   flag: ["Flag", "Bayrak"],
   crewSize: ["Crew size", "Mürettebat sayısı"],
-  startDate: ["Start", "Başlangıç"],
   from: ["From", "Başlangıç"],
   to: ["To", "Bitiş"],
   dueOn: ["Due", "Son gün"],
@@ -121,21 +105,16 @@ const facts: Texts = {
   byEmail: ["By email", "E-posta ile"],
   topicsOff: ["Switched off", "Kapatılan konular"],
   notes: ["Notes", "Notlar"],
-  coverNote: ["Cover note", "Ön yazı"],
-  sentWith: ["Sent together with", "Birlikte gönderilen"],
   status: ["Status", "Durum"],
   referencesOnRequest: ["References on request", "Referanslar istek üzerine"],
   shownOnCv: ["Shown on the CV", "CV’de gösterilir"],
-  shownOnProfile: ["Shown on the profile", "Profilde gösterilir"],
   photo: ["Photo", "Fotoğraf"],
   file: ["File", "Dosya"],
   privacyPolicy: ["Privacy Policy", "Gizlilik Politikası"],
   termsOfUse: ["Terms of Use", "Kullanım Şartları"],
   createdAt: ["Created", "Oluşturma"],
   addedAt: ["Added", "Eklenme"],
-  publishedAt: ["Published", "Yayınlanma"],
   sentAt: ["Sent", "Gönderim"],
-  savedAt: ["Saved", "Kaydedilme"],
   since: ["Since", "Başlangıç"],
   finishedAt: ["Finished", "Tamamlanma"],
   acceptedAt: ["Accepted", "Onay"],
@@ -143,22 +122,14 @@ const facts: Texts = {
   lastSeenAt: ["Last used", "Son kullanım"],
   at: ["Date", "Tarih"],
   readAt: ["Seen", "Görülme"],
-  history: ["History", "Geçmiş"],
   messages: ["Messages", "Mesajlar"],
   crew: ["Crew", "Mürettebat"],
   documents: ["Documents", "Belgeler"],
   checklists: ["Checklists", "Kontrol listeleri"],
-  applications: ["Applications", "Başvurular"],
 };
 
 const words: Texts = {
   me: ["You", "Siz"],
-  submitted: ["Sent", "Gönderildi"],
-  reviewing: ["In review", "İnceleniyor"],
-  shortlisted: ["Shortlisted", "Kısa listede"],
-  hired: ["Hired", "İşe alındı"],
-  rejected: ["Not selected", "Olumsuz sonuçlandı"],
-  withdrawn: ["Withdrawn", "Geri çekildi"],
   pending: ["Waiting", "Bekliyor"],
   invited: ["Invited", "Davet edildi"],
   accepted: ["Accepted", "Kabul edildi"],
@@ -169,16 +140,9 @@ const words: Texts = {
   inactive: ["Left", "Ayrıldı"],
   open: ["Open", "Açık"],
   completed: ["Finished", "Tamamlandı"],
-  draft: ["Draft", "Taslak"],
-  published: ["Online", "Yayında"],
   closed: ["Closed", "Kapalı"],
-  motor_yacht: ["Motor yacht", "Motor yat"],
-  sailing_yacht: ["Sailing yacht", "Yelkenli yat"],
-  catamaran: ["Catamaran", "Katamaran"],
-  gulet: ["Gulet", "Gulet"],
   en: ["English", "İngilizce"],
   tr: ["Turkish", "Türkçe"],
-  work: ["Jobs", "İş"],
   yacht: ["Yacht and crew", "Yat ve mürettebat"],
   messages: ["Messages", "Mesajlar"],
   documents: ["Documents", "Belgeler"],
@@ -191,20 +155,13 @@ const vocabulary: Record<
   string,
   (value: string, language: Language) => string
 > = {
-  job: positionLabel,
   role: positionLabel,
   position: positionLabel,
   positions: positionLabel,
-  seekingPositions: positionLabel,
   department: departmentLabel,
-  availability: crewAvailabilityLabel,
   nationality: countryName,
   type: wordLabel,
   status: wordLabel,
-  employmentType: (value, language) =>
-    isJobEmploymentType(value)
-      ? formatJobEmploymentType(value, language)
-      : value,
   language: wordLabel,
   topicsOff: wordLabel,
   topic: topicLabel,
@@ -221,13 +178,10 @@ const vocabulary: Record<
       "gender",
       "languages",
       "maritalStatus",
-      "preferredEmployment",
-      "preferredLocations",
       "program",
       "skills",
       "smoker",
       "visibleTattoos",
-      "workPreferences",
       "yachtType",
     ].map((name) => [name, translatePhrase]),
   ),
@@ -247,14 +201,6 @@ const worded: Record<string, (entry: Entry, language: Language) => Entry> = {
     ...entry,
     name: translatePhrase(String(entry.name), language),
   }),
-  jobPosts: (entry, language) => ({
-    ...entry,
-    title: translatePhrase(String(entry.title), language),
-  }),
-  jobAlerts: ({ search, since }, language) => ({
-    title: jobSearchLabel(String(search), language),
-    since,
-  }),
   notifications: ({ kind, facts, at, readAt }, language) => {
     const { title, body } = notificationText(
       kind as NotificationKind,
@@ -271,7 +217,6 @@ const headings = [
   "person",
   "writtenBy",
   "reported",
-  "job",
   "name",
   "task",
   "yacht",
@@ -383,9 +328,9 @@ function countryName(value: string, language: Language) {
 }
 
 function wordLabel(value: string, language: Language) {
-  return isMarketplaceAccountRole(value)
-    ? accountType(value, language).name
-    : pick(words[value], language) || translatePhrase(value, language);
+  if (isAccountRole(value)) return accountType(value, language).name;
+  if (isYachtType(value)) return yachtTypeLabel(value, language);
+  return pick(words[value], language) || translatePhrase(value, language);
 }
 
 function topicLabel(value: string, language: Language) {

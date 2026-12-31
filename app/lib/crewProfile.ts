@@ -1,5 +1,4 @@
 import type { CrewCertificate, CvCertificate } from "./crewCertificates";
-import type { CrewAvailabilityStatus } from "./crewDiscovery";
 import type { ProfileCompletion } from "./crewProfileCompletion";
 
 /** A crew profile: what its owner writes, and what their CV shows of it. */
@@ -59,10 +58,6 @@ export type CrewDetails = {
   languages: CrewLanguage[];
   skills: string[];
   strengths: string[];
-  seekingPositions: string[];
-  employmentTypes: string[];
-  preferredRegions: string[];
-  workPreferences: string[];
   /** What somebody does now comes first, then the latest. */
   experiences: CrewExperience[];
 };
@@ -70,23 +65,21 @@ export type CrewDetails = {
 /** The profile as its owner sees it. */
 export type CrewProfile = CrewDetails & {
   id: string;
-  availability: CrewAvailabilityStatus;
   completion: ProfileCompletion;
   /** In the order of the CV. */
   certificates: CrewCertificate[];
 };
 
-/** The CV, for whoever may open it; see canViewCrewCv. */
+/** The CV of a crew member, which only they can open and hand on. */
 export type CrewCv = CrewDetails & {
   certificates: CvCertificate[];
-  /** All photos, the ones on the public profile first. */
+  /** The photos chosen for the CV, in their order. */
   photos: string[];
 };
 
 /** What one request can change; the photo has an address of its own. */
 export type CrewProfileChanges = Partial<
-  Omit<CrewDetails, "crewId" | "photo" | "experiences"> &
-    Pick<CrewProfile, "availability">
+  Omit<CrewDetails, "crewId" | "photo" | "experiences">
 >;
 
 /** What a member sends of an experience. Its photo travels beside it. */
@@ -109,7 +102,6 @@ export const crewProfileLimits = {
   languages: 12,
   skills: 5,
   strengths: 5,
-  seekingPositions: 5,
   references: 5,
 } as const;
 
@@ -176,16 +168,49 @@ export const crewLanguageLevels = [
   "Native",
 ] as const;
 
-export const crewWorkPreferences = [
-  "Private yacht",
-  "Charter yacht",
-  "Motor yacht",
-  "Sailing yacht",
-  "Catamaran",
-  "8m-20m",
-  "20m-40m",
-  "40m-60m",
-  "60m+",
+export const crewGenders = ["Female", "Male"] as const;
+export const crewMaritalStatuses = ["Single", "Married"] as const;
+export const crewYesNo = ["No", "Yes"] as const;
+
+export const crewSkills = [
+  "Navigation",
+  "Cruise planning",
+  "COLREG",
+  "Crew management",
+  "Guest service",
+  "Tender driving",
+  "Water sports",
+  "Deck maintenance",
+  "Line handling",
+  "Mooring operations",
+  "Watchkeeping",
+  "Safety management",
+  "Refit and repair",
+  "Engine room checks",
+  "Administration",
+  "Budgeting",
+  "Interior service",
+  "Table service",
+  "Laundry",
+  "Galley support",
+] as const;
+
+export const crewStrengths = [
+  "Calm under pressure",
+  "Reliable",
+  "Safety-focused",
+  "Discreet",
+  "Guest-oriented",
+  "Team player",
+  "Leadership",
+  "Adaptable",
+  "Organized",
+  "Hard-working",
+  "Positive attitude",
+  "Detail-oriented",
+  "Stress-resistant",
+  "Communicative",
+  "Motivated",
 ] as const;
 
 export const crewYachtTypes = [

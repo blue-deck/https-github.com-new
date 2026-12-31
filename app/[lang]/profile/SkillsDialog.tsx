@@ -1,14 +1,16 @@
 "use client";
 
 import { FormDialog } from "../../components/FormDialog";
-import {
-  crewChoiceLabel,
-  crewProfileTexts,
-} from "../../components/crewProfileTexts";
+import { crewProfileTexts } from "../../components/crewProfileTexts";
 import { useLanguage } from "../../components/LanguageProvider";
 import { Choices } from "../../components/ui/Choices";
-import { crewProfileLimits, type CrewProfile } from "../../lib/crewProfile";
-import { jobCharacteristicOptions, jobSkillOptions } from "../../lib/jobPosts";
+import {
+  crewProfileLimits,
+  crewSkills,
+  crewStrengths,
+  type CrewProfile,
+} from "../../lib/crewProfile";
+import { translatePhrase } from "../../lib/i18n";
 import { changeOwnProfile } from "../../lib/ownProfile";
 
 const copy = {
@@ -38,7 +40,7 @@ export function SkillsDialog({
   const choices = (words: readonly string[]) =>
     words.map((word) => ({
       value: word,
-      label: crewChoiceLabel(word, language),
+      label: translatePhrase(word, language),
     }));
   return (
     <FormDialog
@@ -56,7 +58,7 @@ export function SkillsDialog({
             open
             label={labels.skills}
             hint={c.most(crewProfileLimits.skills)}
-            options={choices(jobSkillOptions)}
+            options={choices(crewSkills)}
             value={form.skills}
             maximum={crewProfileLimits.skills}
             disabled={disabled}
@@ -64,9 +66,9 @@ export function SkillsDialog({
           />
           <Choices
             open
-            label={labels.characteristics}
+            label={labels.strengths}
             hint={c.most(crewProfileLimits.strengths)}
-            options={choices(jobCharacteristicOptions)}
+            options={choices(crewStrengths)}
             value={form.strengths}
             maximum={crewProfileLimits.strengths}
             disabled={disabled}

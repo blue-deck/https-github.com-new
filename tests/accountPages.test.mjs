@@ -9,20 +9,8 @@ const { isStrongPassword, meetsPasswordRule } = loadModule(
   "app/lib/passwordRules.ts",
 );
 
-const noTies = {
-  yachts: 0,
-  openJobPosts: 0,
-  yachtsOnBoard: 0,
-  openApplications: 0,
-  teamLinks: 0,
-};
-const busy = {
-  yachts: 1,
-  openJobPosts: 2,
-  yachtsOnBoard: 1,
-  openApplications: 3,
-  teamLinks: 1,
-};
+const noTies = { yachts: 0, yachtsOnBoard: 0 };
+const busy = { yachts: 1, yachtsOnBoard: 1 };
 const crew = {
   name: "Elif Şahin Kaya",
   email: "elif@example.invalid",
@@ -33,8 +21,8 @@ const crew = {
 };
 
 test("an account only gives up what its new type cannot have", () => {
-  const board = ["yachtsOnBoard", "openApplications", "teamLinks"];
-  const yachts = ["yachts", "openJobPosts"];
+  const board = ["yachtsOnBoard"];
+  const yachts = ["yachts"];
   for (const [from, to, expected] of [
     ["crew", "crew", []],
     // A captain does both.
@@ -50,10 +38,6 @@ test("an account only gives up what its new type cannot have", () => {
     assert.deepEqual(accountTypeObstacles(from, to, busy), expected, name);
     assert.deepEqual(accountTypeObstacles(from, to, noTies), [], name);
   }
-  assert.deepEqual(
-    accountTypeObstacles("crew", "owner", { ...noTies, teamLinks: 1 }),
-    ["teamLinks"],
-  );
 });
 
 test("a password follows the rules of the sign-in service", () => {
@@ -139,10 +123,10 @@ const signedOut = ["signOut", { scope: "local" }];
 
 test("the link of a new account opens it once and logs nobody in", async () => {
   const opened = await open(
-    "?next=/jobs#access_token=a&refresh_token=r&type=signup",
+    "?next=/yachts#access_token=a&refresh_token=r&type=signup",
   );
   assert.equal(opened.outcome, "activated");
-  assert.equal(opened.next, "/jobs");
+  assert.equal(opened.next, "/yachts");
   assert.deepEqual(opened.calls, [
     ["setSession", { access_token: "a", refresh_token: "r" }],
     signedOut,
@@ -179,7 +163,7 @@ test("nothing but the link of a new account opens an account", async () => {
 
 test("a sign-in service that is away says nothing about the link", async () => {
   const outcome = async (address, options) =>
-    (await open(`?next=/jobs&${address}`, options)).outcome;
+    (await open(`?next=/yachts&${address}`, options)).outcome;
   for (const address of [
     "token_hash=t&type=signup",
     "code=c&type=signup",
@@ -195,20 +179,20 @@ test("a sign-in service that is away says nothing about the link", async () => {
     await outcome("token_hash=t&type=signup", { claimsProblem: away }),
     "unreachable",
   );
-  const { next } = await open("?next=/jobs&token_hash=t&type=signup", {
+  const { next } = await open("?next=/yachts&token_hash=t&type=signup", {
     fail: true,
     problem: away,
   });
-  assert.equal(next, "/jobs");
+  assert.equal(next, "/yachts");
 });
 
 test("after a lost connection the same link can be tried again", async (t) => {
   const asked = [];
   const addresses = [];
   const answers = [
-    { outcome: "unreachable", next: "/jobs" },
-    { outcome: "unreachable", next: "/jobs" },
-    { outcome: "activated", next: "/jobs" },
+    { outcome: "unreachable", next: "/yachts" },
+    { outcome: "unreachable", next: "/yachts" },
+    { outcome: "activated", next: "/yachts" },
   ];
   globalThis.window = {
     location: {
@@ -250,7 +234,7 @@ test("after a lost connection the same link can be tried again", async (t) => {
     await settle();
   }
   assert.equal(said().title, "Your account is active");
-  assert.equal(said().action.props.href, "/login?next=%2Fjobs");
+  assert.equal(said().action.props.href, "/login?next=%2Fyachts");
   assert.deepEqual(
     asked,
     Array(3).fill({ search: "?token_hash=t", hash: "#x" }),
@@ -384,9 +368,9 @@ test("another account type says what becomes of the profile", () => {
     const note = all(dialog.now).find(({ props }) => props.tone === "info");
     return note?.props.children;
   };
-  assert.match(says("owner", "crew"), /find in Find Crew.*Your photo/);
-  assert.match(says("management", "captain"), /find in Find Crew/);
-  assert.match(says("crew", "owner"), /nobody sees them/);
+  assert.match(says("owner", "crew"), /your certificates and your CV/);
+  assert.match(says("management", "captain"), /with your Crew ID/);
+  assert.match(says("crew", "owner"), /come back when you change back/);
   assert.equal(says("crew", "captain"), undefined);
   assert.equal(says("owner", "management"), undefined);
 });
@@ -430,10 +414,10 @@ test("a new password asks for the present one and shows the rules", () => {
   assert.doesNotMatch(html, /one-time-code/);
 });
 
-const photo = (number, onProfile) => ({
+const photo = (number, onCv) => ({
   id: `90000000-0000-4000-8000-00000000000${number}`,
   url: `/api/photos/photo-${number}`,
-  onProfile,
+  onCv,
 });
 
 const gallery = (language, photos) => {
@@ -446,16 +430,16 @@ const gallery = (language, photos) => {
           : { profileId: "p", crewId: "55DF22F1", photos },
     },
   });
-  return page.draw("app/[lang]/my-blue/MyPhotos.tsx", "MyPhotos");
+  return page.draw("app/[lang]/profile/photos/MyPhotos.tsx", "MyPhotos");
 };
 
 test("the photos say who sees them", () => {
   const html = gallery("tr", [photo(1, true), photo(2, true), photo(3, false)]);
   assert.match(readable(html), /Fotoğraflarım/);
-  assert.match(readable(html), /Profilinizde 2 \/ 4/);
+  assert.match(readable(html), /CV’nizde 2 \/ 4/);
   assert.match(
     readable(html),
-    /Yalnızca CV’nizde Bunları, başvurduğunuz işverenler CV’nizle birlikte görür\./,
+    /CV’nizde değil .*Bunları yalnızca siz görürsünüz\./,
   );
   assert.deepEqual(
     buttons(html).filter((text) => /fotoğraf$/.test(text)),
@@ -468,7 +452,7 @@ test("an empty gallery invites to add the first photo", () => {
   assert.match(readable(html), /No photos yet/);
   assert.deepEqual(buttons(html), ["Add photo"]);
   // The groups only appear with the first photo.
-  assert.doesNotMatch(readable(html), /On your profile/);
+  assert.doesNotMatch(readable(html), /On your CV/);
 });
 
 test("an account without a profile is told what photos are for", () => {
@@ -487,27 +471,31 @@ test("an account without a profile is told what photos are for", () => {
 test("a photo offers only what can be done with it", () => {
   const offered = (props) =>
     buttons(
-      drawing().draw("app/[lang]/my-blue/PhotoDialog.tsx", "PhotoDialog", {
-        label: "Photo 1",
-        first: false,
-        full: false,
-        onClose() {},
-        onChanged() {},
-        ...props,
-      }),
+      drawing().draw(
+        "app/[lang]/profile/photos/PhotoDialog.tsx",
+        "PhotoDialog",
+        {
+          label: "Photo 1",
+          first: false,
+          full: false,
+          onClose() {},
+          onChanged() {},
+          ...props,
+        },
+      ),
     ).filter((text) => text !== "Close");
 
   assert.deepEqual(offered({ photo: photo(1, true), first: true }), [
-    "Take off profile",
+    "Take off CV",
     "Delete",
   ]);
   assert.deepEqual(offered({ photo: photo(2, true) }), [
     "Make first",
-    "Take off profile",
+    "Take off CV",
     "Delete",
   ]);
   assert.deepEqual(offered({ photo: photo(3, false) }), [
-    "Show on profile",
+    "Show on CV",
     "Delete",
   ]);
 });

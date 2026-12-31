@@ -46,7 +46,7 @@ const toDevice = (id, more) => ({
 const toAddress = (id, email, more) => ({ ...nothing, id, email, ...more });
 
 /** The delivery with a database and an outside world of our own. */
-function office({ rounds = [], answer = () => 201, onRpc, jobs, mocks } = {}) {
+function office({ rounds = [], answer = () => 201, onRpc, mocks } = {}) {
   const waiting = [...rounds];
   const sent = [];
   const database = fakeDatabase(
@@ -70,10 +70,6 @@ function office({ rounds = [], answer = () => 201, onRpc, jobs, mocks } = {}) {
     "next/server": {
       NextResponse: Response,
       after: (work) => later.push(work),
-    },
-    "app/lib/jobPostsServer.ts": {
-      loadPublicJobPost: async (id) =>
-        jobs?.[id] || { ok: false, status: 404, error: "Gone" },
     },
     ...mocks,
   };
@@ -288,45 +284,6 @@ test("an invitation cannot be used to write to strangers", () => {
   assert.match(mail("", "M/Y St. Tropez II").text, /^BlueDeck .* M\/Y St\. T/);
 });
 
-const job = (change = {}) => ({
-  ok: true,
-  job: {
-    id: "j1",
-    position: "Chef",
-    department: "Galley",
-    location: "Göcek, Türkiye",
-    title: "Chef",
-    ...change,
-  },
-});
-
-test("a new job post reaches everybody whose search it fits", async (t) => {
-  quiet(t);
-  const post = office({
-    jobs: { j1: job(), j3: { ok: false, status: 503, error: "Later" } },
-    onRpc: (name) =>
-      name === "bluedeck_unmatched_job_posts" && {
-        data: {
-          jobPostIds: ["j1", "j2", "j3"],
-          searches: [
-            { search: "", userIds: ["u1", "u2"] },
-            { search: "position=Chef&location=gocek", userIds: ["u2", "u3"] },
-            { search: "position=Deckhand", userIds: ["u4"] },
-            { search: "position=NoLongerOffered", userIds: ["u5"] },
-          ],
-        },
-        error: null,
-      },
-  });
-  await post.announceNewJobPosts(post.database);
-  assert.deepEqual(post.calls("bluedeck_note_job_matches"), [
-    { p_job_post_id: "j1", p_user_ids: ["u1", "u2", "u3"] },
-    // Gone before anybody heard of it: crossed off the list.
-    { p_job_post_id: "j2", p_user_ids: [] },
-    // The third could not be read, so it stays for the next round.
-  ]);
-});
-
 test("only the database can ask for a round of delivery", async (t) => {
   quiet(t);
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
@@ -337,9 +294,7 @@ test("only the database can ask for a round of delivery", async (t) => {
         onRpc?.(name, args) ||
         (name === "bluedeck_is_wake_key"
           ? { data: args.p_key === wakeKey, error: null }
-          : name === "bluedeck_unmatched_job_posts"
-            ? { data: { jobPostIds: [], searches: [] }, error: null }
-            : null),
+          : null),
     });
     const { POST } = loadModule("app/api/maintenance/deliveries/route.ts", {
       ...post.parts,
@@ -385,7 +340,6 @@ test("only the database can ask for a round of delivery", async (t) => {
   );
   assert.deepEqual(right.calls, [
     "bluedeck_is_wake_key",
-    "bluedeck_unmatched_job_posts",
     "bluedeck_take_deliveries",
   ]);
 });

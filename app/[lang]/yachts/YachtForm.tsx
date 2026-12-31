@@ -11,13 +11,9 @@ import {
   countryOptionFromCode,
   countryOptionFromNationalityValue,
 } from "../../lib/countries";
-import {
-  formatJobYachtType,
-  jobYachtTypes,
-  type JobYachtType,
-} from "../../lib/jobPosts";
 import { memberApi, MemberApiError } from "../../lib/memberApi";
 import type { YachtWorkspaceCard } from "../../lib/yachtWorkspace";
+import { isYachtType, yachtTypeLabel, yachtTypes } from "../../lib/yachtTypes";
 
 const copy = {
   en: {
@@ -143,7 +139,7 @@ export function YachtForm({
     if (
       !name.trim() ||
       !model.trim() ||
-      !jobYachtTypes.includes(yachtType as JobYachtType) ||
+      !isYachtType(yachtType) ||
       !crewSize.trim() ||
       !Number.isInteger(crew) ||
       crew < 0 ||
@@ -235,9 +231,9 @@ export function YachtForm({
                 <option value="" disabled>
                   {c.selectType}
                 </option>
-                {jobYachtTypes.map((type) => (
+                {yachtTypes.map((type) => (
                   <option key={type} value={type}>
-                    {formatJobYachtType(type, language)}
+                    {yachtTypeLabel(type, language)}
                   </option>
                 ))}
               </select>

@@ -6,7 +6,7 @@ import { evenAnswerTime } from "../../../lib/evenAnswerTime";
 import { authConfirmUrl, safeInternalPath } from "../../../lib/site";
 import { noteFailure } from "../../../lib/siteErrorsServer";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
-import { isMarketplaceAccountRole } from "../../../lib/marketplaceCapabilities";
+import { isAccountRole } from "../../../lib/accountRoles";
 import { isStrongPassword } from "../../../lib/passwordRules";
 import {
   canonicalPosition,
@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
   const email = requestText(body.email).toLowerCase();
   const password = typeof body.password === "string" ? body.password : "";
   const fullName = requestText(body.fullName);
-  const role = isMarketplaceAccountRole(body.role) ? body.role : "";
+  const role = isAccountRole(body.role) ? body.role : "";
   const requestedPosition = requestText(body.position) || getDefaultPositionForAccountType(role);
   const position = yachtPositionTitles.includes(requestedPosition)
     ? canonicalPosition(requestedPosition)

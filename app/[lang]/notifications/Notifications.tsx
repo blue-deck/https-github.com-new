@@ -42,7 +42,7 @@ const copy = {
     more: "Show more",
     emptyTitle: "Nothing new yet",
     emptyText:
-      "Applications, invitations, checklists and documents that need you appear here.",
+      "Invitations, checklists and documents that need you appear here.",
   },
   tr: {
     dashboard: "Panel",
@@ -56,7 +56,7 @@ const copy = {
     more: "Daha fazla göster",
     emptyTitle: "Henüz bildiriminiz yok",
     emptyText:
-      "Başvuru, davet, kontrol listesi ve belgelerinizle ilgili gelişmeler burada görünür.",
+      "Davet, kontrol listesi ve belgelerinizle ilgili gelişmeler burada görünür.",
   },
 } as const;
 

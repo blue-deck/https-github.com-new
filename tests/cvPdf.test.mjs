@@ -50,7 +50,7 @@ async function pdfOf(t, cv, { language = "en", photo = 200 } = {}) {
   });
 
   const saved = [];
-  const { saveCvPdf } = loadModule("app/[lang]/crew/[crewId]/cvPdf.ts", {
+  const { saveCvPdf } = loadModule("app/[lang]/profile/cv/cvPdf.ts", {
     jspdf: { jsPDF },
     "app/lib/saveFile.ts": { saveFile: (...file) => saved.push(file) },
   });
@@ -83,18 +83,20 @@ async function pdfOf(t, cv, { language = "en", photo = 200 } = {}) {
 
 const complete = cvOf(sailor, {
   certificates: [paper(), paper({ name: "STCW", neverExpires: true })],
-  photos: ["/api/photos/deck"],
+  photos: ["/api/photos/deck", "/api/photos/tender", "/api/photos/sails"],
 });
 
-test("a CV becomes one page that can be read, searched and tapped", async (t) => {
+test("a CV becomes a PDF that can be read, searched and tapped", async (t) => {
   const { name, pages, info } = await pdfOf(t, complete);
   assert.equal(name, "Mert Işık CV.pdf");
   assert.deepEqual(
     [info.Title, info.Author],
     ["Mert Işık – Deckhand", "Mert Işık"],
   );
-  const [{ text, links }, ...more] = pages;
-  assert.equal(more.length, 0);
+  // The photos have a page of their own when they do not fit below the rest.
+  assert.equal(pages.length, 2);
+  assert.match(pages[1].text, /^Photos /);
+  const [{ text, links }] = pages;
   for (const part of [
     "Mert Işık",
     "+90 532 111 22 33",
@@ -113,14 +115,14 @@ test("a CV becomes one page that can be read, searched and tapped", async (t) =>
     "178 cm",
     "Fluent",
     "bluedeck.app · Crew ID 3A77719F",
-    "1 / 1",
+    "1 / 2",
   ]) {
     assert.ok(text.includes(part), `${part} is missing in: ${text}`);
   }
   assert.ok(links.includes("tel:+905321112233"));
   assert.ok(links.includes("mailto:mert@example.invalid"));
-  // The square to scan leads to the CV itself.
-  assert.ok(links.includes("https://www.bluedeck.app/crew/3A77719F"));
+  // Nothing in it leads back to BlueDeck: whoever has the PDF has the CV.
+  assert.ok(!links.some((link) => link.includes("bluedeck.app")));
 });
 
 test("the PDF is in the language that was chosen", async (t) => {
@@ -207,5 +209,6 @@ test("a name in letters the font does not know is drawn", async (t) => {
 test("a photo that is gone is left out, an outage is not hidden", async (t) => {
   const { pages } = await pdfOf(t, complete, { photo: 404 });
   assert.equal(pages.length, 1);
+  assert.ok(!pages[0].text.includes("Photos"));
   await assert.rejects(pdfOf(t, complete, { photo: 503 }), /503/);
 });

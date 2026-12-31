@@ -1,8 +1,5 @@
 import { notFound } from "next/navigation";
-import {
-  isMarketplaceAccountRole,
-  marketplaceAccountRoles,
-} from "../../../lib/marketplaceCapabilities";
+import { accountRoles, isAccountRole } from "../../../lib/accountRoles";
 import { memberPage } from "../../../lib/pageMetadata";
 import { securityCheckKey } from "../../../lib/turnstileServer";
 import { SignupForm } from "./SignupForm";
@@ -15,7 +12,7 @@ export const generateMetadata = memberPage({
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return marketplaceAccountRoles.map((type) => ({ type }));
+  return accountRoles.map((type) => ({ type }));
 }
 
 export default async function SignupFormPage({
@@ -24,6 +21,6 @@ export default async function SignupFormPage({
   params: Promise<{ type: string }>;
 }) {
   const { type } = await params;
-  if (!isMarketplaceAccountRole(type)) notFound();
+  if (!isAccountRole(type)) notFound();
   return <SignupForm role={type} siteKey={securityCheckKey()} />;
 }

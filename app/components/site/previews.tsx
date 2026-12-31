@@ -23,7 +23,7 @@ const copy = {
   en: {
     checklist: {
       picture:
-        "A checklist in Yacht-OS: two of three tasks are done, with a photo from before and one from after",
+        "A checklist in BlueDeck: two of three tasks are done, with a photo from before and one from after",
       title: "Exterior morning washdown",
       about: "Deck · Every day",
       done: "2 of 3 done",
@@ -37,7 +37,7 @@ const copy = {
     },
     yacht: {
       picture:
-        "The page of a yacht in Yacht-OS: six people on board, three open checklists, twelve documents and the IMO crew list",
+        "The page of a yacht in BlueDeck: six people on board, three open checklists, twelve documents and the IMO crew list",
       about: "Motor yacht · 🇲🇹 Malta",
       crew: "Crew",
       onBoard: "6 people on board",
@@ -73,7 +73,7 @@ const copy = {
   tr: {
     checklist: {
       picture:
-        "Yacht-OS’ta bir kontrol listesi: üç görevin ikisi tamam, öncesi ve sonrası fotoğraflarıyla",
+        "BlueDeck’te bir kontrol listesi: üç görevin ikisi tamam, öncesi ve sonrası fotoğraflarıyla",
       title: "Sabah dış güverte yıkaması",
       about: "Güverte · Her gün",
       done: "3 görevden 2’si tamam",
@@ -87,7 +87,7 @@ const copy = {
     },
     yacht: {
       picture:
-        "Yacht-OS’ta bir yatın sayfası: yatta altı kişi, üç açık kontrol listesi, on iki belge ve IMO mürettebat listesi",
+        "BlueDeck’te bir yatın sayfası: yatta altı kişi, üç açık kontrol listesi, on iki belge ve IMO mürettebat listesi",
       about: "Motor yat · 🇲🇹 Malta",
       crew: "Mürettebat",
       onBoard: "Yatta 6 kişi",
@@ -146,8 +146,8 @@ function Head({ title, about }: { title: string; about?: string }) {
 export function ChecklistPreview() {
   const c = copy[useLanguage().language].checklist;
   const photos = [
-    { file: "yacht-os-proof-before-v2", name: c.before },
-    { file: "yacht-os-proof-after-v1", name: c.after },
+    { file: "teak-before-v2", name: c.before },
+    { file: "teak-after-v1", name: c.after },
   ];
   return (
     <Preview label={c.picture}>
@@ -184,8 +184,8 @@ export function ChecklistPreview() {
   );
 }
 
-/** What the page of a yacht looks like. */
-export function YachtPreview() {
+/** What the page of a yacht looks like; `first` where a page begins with it. */
+export function YachtPreview({ first = false }: { first?: boolean }) {
   const c = copy[useLanguage().language].yacht;
   return (
     <Preview label={c.picture}>
@@ -196,7 +196,7 @@ export function YachtPreview() {
         width={1672}
         height={941}
         sizes="(max-width: 520px) 100vw, 460px"
-        preload
+        preload={first}
       />
       <Head title="M/Y Aurora" about={c.about} />
       <Rows>

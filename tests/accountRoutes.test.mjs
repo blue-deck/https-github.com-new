@@ -10,13 +10,7 @@ import { fileBehind } from "./helpers/photos.mjs";
 
 const member = "11111111-1111-4111-8111-111111111111";
 const stranger = "22222222-2222-4222-8222-222222222222";
-const noTies = {
-  yachts: 0,
-  openJobPosts: 0,
-  yachtsOnBoard: 0,
-  openApplications: 0,
-  teamLinks: 0,
-};
+const noTies = { yachts: 0, yachtsOnBoard: 0 };
 const refused = (code) => ({
   data: null,
   error: { code, message: "Private database details" },
@@ -76,8 +70,6 @@ const opened = (change) => ({
     photo: `${member}/dashboard-1.jpg`,
     profileId: profile,
     crewId: "3A77719F",
-    canPublishJobs: false,
-    profileHidden: false,
     blocksPeople: false,
     complete: true,
     ...change,
@@ -111,26 +103,20 @@ test("an account may do what its type allows", async () => {
     position: "Deckhand",
     crewId: "3A77719F",
     canManageYachts: false,
-    canPostJobs: false,
-    canApplyToJobs: true,
-    canUseCrewWorkspace: true,
-    canSeeCrewPersonalDetails: false,
-    profileHidden: false,
+    worksOnBoard: true,
     blocksPeople: false,
   });
 
   const captain = await abilities(
-    opened({ role: "captain", position: "Captain", canPublishJobs: true }),
+    opened({ role: "captain", position: "Captain" }),
   );
   assert.equal(captain.canManageYachts, true);
-  assert.equal(captain.canPostJobs, true);
-  assert.equal(captain.canUseCrewWorkspace, true);
+  assert.equal(captain.worksOnBoard, true);
 
   for (const role of ["owner", "management"]) {
-    const may = await abilities(opened({ role, canPublishJobs: true }));
+    const may = await abilities(opened({ role }));
     assert.equal(may.canManageYachts, true, role);
-    assert.equal(may.canApplyToJobs, false, role);
-    assert.equal(may.canUseCrewWorkspace, false, role);
+    assert.equal(may.worksOnBoard, false, role);
   }
 });
 
@@ -198,29 +184,12 @@ test("only a photo of the member's own is shown as theirs", async (t) => {
   await refusal(await change(failing, `${member}/dashboard-2.jpg`), 500);
 });
 
-test("a member learns that the profile was taken down and that people are hidden", async () => {
-  const told = await abilities(
-    opened({ profileHidden: true, blocksPeople: true }),
-  );
-  assert.equal(told.profileHidden, true);
+test("a member learns that people are blocked, and who has no number", async () => {
+  const told = await abilities(opened({ blocksPeople: true }));
   assert.equal(told.blocksPeople, true);
   // An account without a crew profile has no number.
   const owner = await abilities(opened({ role: "owner", crewId: null }));
   assert.equal(owner.crewId, "");
-});
-
-test("personal crew details are for hiring accounts and the administrator", async () => {
-  const canSee = async (change, account) =>
-    (await abilities(opened(change), account)).canSeeCrewPersonalDetails;
-
-  assert.equal(await canSee({}), false);
-  assert.equal(await canSee({ role: "captain", canPublishJobs: true }), true);
-  // Publishing was paused for this account.
-  assert.equal(await canSee({ role: "captain" }), false);
-  assert.equal(
-    await canSee({}, { app_metadata: { bluedeck_admin: true } }),
-    true,
-  );
 });
 
 test("an account the database could not complete is never reported as ready", async (t) => {
@@ -242,7 +211,7 @@ const settings = {
     name: "Elif Kaya",
     role: "crew",
     position: "Stewardess",
-    ties: { ...noTies, openApplications: 2 },
+    ties: { ...noTies, yachtsOnBoard: 2 },
   }),
 };
 
@@ -256,7 +225,7 @@ test("the settings show the account and what its type is tied to", async () => {
     newEmail: null,
     role: "crew",
     position: "Stewardess",
-    ties: { ...noTies, openApplications: 2 },
+    ties: { ...noTies, yachtsOnBoard: 2 },
   });
 });
 
@@ -346,7 +315,7 @@ test("open work keeps an account what it is, and the answer names the work", asy
     bluedeck_change_account_role: found({
       ok: false,
       reason: "open_work",
-      ties: { yachts: 1, openJobPosts: 2 },
+      ties: { yachts: 1 },
     }),
   });
   const answer = await refusal(
@@ -354,7 +323,7 @@ test("open work keeps an account what it is, and the answer names the work", asy
     409,
     "open_work",
   );
-  assert.deepEqual(answer.ties, { ...noTies, yachts: 1, openJobPosts: 2 });
+  assert.deepEqual(answer.ties, { ...noTies, yachts: 1 });
 });
 
 test("only a real type with a real position is accepted", async (t) => {

@@ -32,12 +32,15 @@ export type Feature = {
 export function Features({
   items,
   level: Heading = "h3",
+  columns = 2,
 }: {
   items: Feature[];
   level?: "h2" | "h3";
+  /** How many stand side by side where there is room. */
+  columns?: 2 | 3;
 }) {
   return (
-    <ul className={styles.features}>
+    <ul className={styles.features} data-columns={columns}>
       {items.map(({ icon: Icon, title, text, link }) => (
         <li key={title}>
           <span className={styles.icon}>

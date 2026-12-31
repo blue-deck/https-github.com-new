@@ -143,7 +143,7 @@ test("an ended session leads to sign-in and back to the same page", async (t) =>
 
 test("a page that everybody can open stays when the session has ended", async (t) => {
   const refusal = () => Response.json({ ok: false }, { status: 401 });
-  for (const page of ["/jobs", "/support", "/crews", "/find-crew/BDTEST01"]) {
+  for (const page of ["/features", "/support", "/crews", "/blog/a"]) {
     const visitor = browser(t, { page, answer: refusal });
     // What looks for news on every page takes nobody away from their form.
     const error = await visitor
@@ -153,11 +153,11 @@ test("a page that everybody can open stays when the session has ended", async (t
     assert.deepEqual(visitor.visited, [], page);
     // Whoever wants to do something signs in first.
     await assert.rejects(
-      visitor.memberApi("/api/saved-jobs", { method: "POST", body: {} }),
+      visitor.memberApi("/api/reports", { method: "POST", body: {} }),
     );
     assert.equal(visitor.visited.length, 1, page);
   }
-  for (const page of ["/crew", "/crew/BDTEST01", "/find-crew/saved"]) {
+  for (const page of ["/crew", "/crew/tasks", "/profile/cv"]) {
     const member = browser(t, { page, answer: refusal });
     await assert.rejects(member.memberApi("/api/crew/BDTEST01/cv"));
     assert.equal(member.visited.length, 1, page);

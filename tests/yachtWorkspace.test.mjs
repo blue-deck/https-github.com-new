@@ -47,21 +47,7 @@ const yacht = (change) => ({
 });
 
 function scene(yachts = [], { role = "captain", ...options } = {}) {
-  return fakeDatabase(
-    {
-      yachts,
-      marketplace_entitlements: [
-        {
-          user_id: userId,
-          account_role: role,
-          plan_code: "free",
-          entitlement_source: "self_service",
-          posting_status: "enabled",
-        },
-      ],
-    },
-    options,
-  );
+  return fakeDatabase({ yachts }, { account: { role }, ...options });
 }
 
 async function ask(method, database, { id, body, as = userId } = {}) {
@@ -76,7 +62,7 @@ async function ask(method, database, { id, body, as = userId } = {}) {
 }
 const stored = (database) => database.uploads.map(({ file }) => file);
 
-test("the details of a yacht use the types and countries of the job posts", () => {
+test("the details of a yacht use the types and countries BlueDeck knows", () => {
   const read = (change, flag) =>
     shared.parseYachtWorkspaceDetails({ ...details, ...change }, flag);
   assert.deepEqual(read({ name: " Aurora ", flag: "gb" }).value, {
@@ -337,7 +323,7 @@ test("only captain, owner and management accounts add a yacht", async (t) => {
   const changed = await ask("PATCH", crew, { id: yachtId, body: yachtForm() });
   assert.equal(changed.status, 200);
 
-  const unknown = scene([], { fail: { marketplace_entitlements: "XX000" } });
+  const unknown = scene([], { fail: { bluedeck_open_account: "XX000" } });
   assert.equal((await ask("POST", unknown, { body: body() })).status, 503);
   assert.deepEqual([unknown.writes, stored(unknown)], [[], []]);
   assert.equal((await ask("GET", unknown)).canAddYacht, true);

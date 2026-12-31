@@ -1,7 +1,7 @@
 import { defaultLanguage, languages } from "./languages";
 
-// Every page is prepared once in each language, as /en/jobs and /tr/jobs.
-// These addresses stay inside: a visitor only knows /jobs, and the hosting
+// Every page is prepared once in each language, as /en/about and /tr/about.
+// These addresses stay inside: a visitor only knows /about, and the hosting
 // answers with the page in their language before any program has to start.
 
 /** Remembers a choice, so that the next page comes in the right language. */

@@ -4,13 +4,13 @@ import { FormDialog, textsFor } from "../../components/FormDialog";
 import { crewProfileTexts } from "../../components/crewProfileTexts";
 import { useLanguage } from "../../components/LanguageProvider";
 import { Field, FieldPair } from "../../components/ui/Form";
-import type { CrewProfile } from "../../lib/crewProfile";
-import { checkCrewProfile } from "../../lib/crewProfileRequest";
 import {
-  crewGenderOptions,
+  crewGenders,
   crewMaritalStatuses,
-  crewYesNoOptions,
-} from "../../lib/crewSearch";
+  crewYesNo,
+  type CrewProfile,
+} from "../../lib/crewProfile";
+import { checkCrewProfile } from "../../lib/crewProfileRequest";
 import { changeOwnProfile } from "../../lib/ownProfile";
 import { WordSelect } from "./WordSelect";
 
@@ -42,7 +42,7 @@ const copy = {
 /** An empty field is a detail nobody has to give. */
 const numberIn = (text: string) => (text.trim() ? Number(text) : null);
 
-/** What captains ask about, beside the work. */
+/** What a CV on a yacht usually tells beside the work. */
 export function PersonalDialog({
   profile,
   onClose,
@@ -135,12 +135,12 @@ export function PersonalDialog({
               )}
             </Field>
             <FieldPair>
-              {word("gender", crewGenderOptions)}
+              {word("gender", crewGenders)}
               {word("maritalStatus", crewMaritalStatuses)}
               {number("heightCm")}
               {number("weightKg")}
-              {word("smoker", crewYesNoOptions)}
-              {word("visibleTattoos", crewYesNoOptions)}
+              {word("smoker", crewYesNo)}
+              {word("visibleTattoos", crewYesNo)}
             </FieldPair>
           </>
         );

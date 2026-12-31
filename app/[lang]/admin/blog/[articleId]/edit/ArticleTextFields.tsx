@@ -74,7 +74,7 @@ const copy = {
   },
 } as const;
 
-const { jobs, crew, yachtOs, profile, support } = areas;
+const { features, profile, cv, support } = areas;
 
 /** The words of an article in one of its languages. */
 export function ArticleTextFields({
@@ -94,7 +94,7 @@ export function ArticleTextFields({
   const c = copy[language];
   const [more, setMore] = useState(false);
   const targets: { href: string; name: string }[] = [
-    ...[jobs, crew, yachtOs, profile, support].map((area) => ({
+    ...[features, profile, cv, support].map((area) => ({
       href: area.href,
       name: area[language],
     })),

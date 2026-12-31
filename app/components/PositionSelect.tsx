@@ -11,7 +11,7 @@ import type { FieldControl } from "./ui/Form";
 
 const listed = new Set(positionTitles);
 
-/** Every job on a yacht, by department. Use it inside a <Field>. */
+/** Every position on a yacht, by department. Use it inside a <Field>. */
 export function PositionSelect({
   control,
   name,

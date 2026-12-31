@@ -1,5 +1,5 @@
 // Looks at pages with Safari's own engine, which every iPhone uses:
-//   npm run safari -- [http://localhost:3000] [/jobs /support …]
+//   npm run safari -- [http://localhost:3000] [/features /support …]
 // It reports what a page complains about, what sticks out at the side, and
 // windows whose content or buttons cannot be seen. Pictures of all this are
 // kept in node_modules/.cache/bluedeck/safari.
@@ -16,14 +16,12 @@ const paths = wanted.length
   ? wanted
   : [
       "/",
-      "/jobs",
-      "/find-crew",
+      "/features",
       "/login",
       "/signup/crew",
       "/forgot-password",
       "/support",
       "/blog",
-      "/yacht-os",
       "/about",
       "/privacy",
       "/account-deletion",

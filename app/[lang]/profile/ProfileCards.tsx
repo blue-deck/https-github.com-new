@@ -11,7 +11,6 @@ import {
 import type { ReactNode } from "react";
 import { experienceTime } from "../../components/crewExperienceTexts";
 import {
-  crewChoiceLabel,
   crewProfileTexts,
   nationalityLabel,
 } from "../../components/crewProfileTexts";
@@ -59,10 +58,10 @@ const copy = {
     phone: "Phone",
     email: "Email",
     basicsHint:
-      "Only employers you apply to and the captain of your yacht see your phone number and email.",
+      "Only the captain of your yacht sees your phone number and email.",
     dateOfBirth: "Date of birth",
     personalHint:
-      "Only the captain of your yacht sees your date of birth. Captains and yacht accounts see the rest in Find Crew.",
+      "These details stand on your CV. The captain of your yacht needs your date of birth and gender for the crew list.",
     about: "About me",
     aboutHint: "Introduce yourself in a few sentences.",
     experience: "Experience",
@@ -81,11 +80,6 @@ const copy = {
     languagesHint: "Add the languages you speak.",
     skills: "Skills and strengths",
     skillsHint: "Choose what you are good at.",
-    wishes: "The job I am looking for",
-    wishesHint: "Say which positions, yachts and regions would suit you.",
-    positions: "Positions",
-    yachts: "Yachts",
-    regions: "Regions",
   },
   tr: {
     add: "Ekle",
@@ -94,11 +88,10 @@ const copy = {
     basics: "Temel bilgiler",
     phone: "Telefon",
     email: "E-posta",
-    basicsHint:
-      "Telefonunuzu ve e-postanızı yalnızca başvurduğunuz işverenler ile yatınızın kaptanı görür.",
+    basicsHint: "Telefonunuzu ve e-postanızı yalnızca yatınızın kaptanı görür.",
     dateOfBirth: "Doğum tarihi",
     personalHint:
-      "Doğum tarihinizi yalnızca yatınızın kaptanı görür. Diğerlerini kaptan ve yat hesapları Mürettebat Bul’da görür.",
+      "Bu bilgiler CV’nizde yer alır. Yatınızın kaptanı, mürettebat listesi için doğum tarihinizi ve cinsiyetinizi görür.",
     about: "Hakkımda",
     aboutHint: "Kendinizi birkaç cümleyle tanıtın.",
     experience: "Deneyim",
@@ -116,11 +109,6 @@ const copy = {
     languagesHint: "Konuştuğunuz dilleri ekleyin.",
     skills: "Beceriler ve güçlü yönler",
     skillsHint: "İyi olduğunuz konuları seçin.",
-    wishes: "Aradığım iş",
-    wishesHint: "Size uygun pozisyonları, yatları ve bölgeleri belirtin.",
-    positions: "Pozisyonlar",
-    yachts: "Yatlar",
-    regions: "Bölgeler",
   },
 } as const;
 
@@ -139,21 +127,12 @@ export function ProfileCards({
   const c = copy[language];
   const labels = crewProfileTexts[language];
   const own = (value: string) => translatePhrase(value, language);
-  const chosen = (words: string[]) =>
-    words.map((word) => crewChoiceLabel(word, language));
   const facts = (items: Array<[label: string, value: string]>) => (
     <Facts
       items={items.map(([label, value]) => ({
         label,
         value: value || <span className={styles.missing}>{c.missing}</span>,
       }))}
-    />
-  );
-  const tags = (groups: Array<[label: string, words: string[]]>) => (
-    <Tags
-      groups={groups
-        .filter(([, items]) => items.length)
-        .map(([label, items]) => ({ label, items }))}
     />
   );
   const change = (
@@ -225,36 +204,12 @@ export function ProfileCards({
         onChange={change("skills")}
       >
         <CardBody>
-          {tags([
-            [labels.skills, chosen(profile.skills)],
-            [labels.characteristics, chosen(profile.strengths)],
-          ])}
-        </CardBody>
-      </Part>
-      <Part
-        title={c.wishes}
-        filled={
-          profile.seekingPositions.length +
-            profile.employmentTypes.length +
-            profile.workPreferences.length +
-            profile.preferredRegions.length >
-          0
-        }
-        hint={c.wishesHint}
-        onChange={change("wishes")}
-      >
-        <CardBody>
-          {tags([
-            [
-              c.positions,
-              profile.seekingPositions.map((position) =>
-                positionLabel(position, language),
-              ),
-            ],
-            [labels.employmentTypes, chosen(profile.employmentTypes)],
-            [c.yachts, chosen(profile.workPreferences)],
-            [c.regions, chosen(profile.preferredRegions)],
-          ])}
+          <Tags
+            groups={[
+              { label: labels.skills, items: profile.skills.map(own) },
+              { label: labels.strengths, items: profile.strengths.map(own) },
+            ].filter(({ items }) => items.length)}
+          />
         </CardBody>
       </Part>
     </>

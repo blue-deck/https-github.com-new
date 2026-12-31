@@ -1,12 +1,12 @@
 import "server-only";
 
-import { isPlatformAdmin } from "./employerAccess";
 import {
   apiFailure,
   authenticateMember,
   memberRateLimit,
   type MemberRequest,
 } from "./memberRequestServer";
+import { isPlatformAdmin } from "./platformAdmin";
 import { isTrustedSameOriginMutation } from "./requestOriginServer";
 import { noteFailure } from "./siteErrorsServer";
 

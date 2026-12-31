@@ -19,11 +19,11 @@ import { Card, CardBody, Pill, Row, Rows } from "../../components/ui/Card";
 import { Segments } from "../../components/ui/Form";
 import { Page, PageHeader, Stack } from "../../components/ui/Page";
 import { ErrorState, Loading } from "../../components/ui/State";
+import { worksOnBoard } from "../../lib/accountRoles";
 import type { AccountSettings as Account } from "../../lib/accountSettings";
 import { accountType } from "../../lib/accountTypes";
 import { failureText } from "../../lib/failureText";
 import { languages } from "../../lib/languages";
-import { canUseCrewWorkspace } from "../../lib/marketplaceCapabilities";
 import { useMemberData } from "../../lib/memberApi";
 import { supabase } from "../../lib/supabase";
 import { positionLabel } from "../../lib/yachtLabels";
@@ -242,7 +242,7 @@ export function AccountSettings() {
       {data && open === "name" ? (
         <NameDialog
           name={data.name}
-          hasProfile={canUseCrewWorkspace(data.role)}
+          hasProfile={worksOnBoard(data.role)}
           onClose={close}
           onChanged={changed}
         />

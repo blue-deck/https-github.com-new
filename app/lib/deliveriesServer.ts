@@ -3,7 +3,6 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { after } from "next/server";
 import type { Language } from "./languages";
-import { loadPublicJobPost } from "./jobPostsServer";
 import { invitationMail, memberMail, sendMail } from "./mailServer";
 import type { NotificationFacts, NotificationKind } from "./notifications";
 import {
@@ -11,11 +10,6 @@ import {
   messageText,
   notificationText,
 } from "./notificationTexts";
-import {
-  matchesPublicJobSearch,
-  parsePublicJobSearchParams,
-} from "./publicJobSearch";
-import { publicJobSearchTaxonomy } from "./publicJobSearchConfig";
 import { noteFailure } from "./siteErrorsServer";
 import { mapWithConcurrency } from "./storageDeletionServer";
 import { sendWebPush, type WebPushKeys } from "./webPushServer";
@@ -214,40 +208,4 @@ export function mailFor(together: Delivery[]) {
     }),
     language,
   );
-}
-
-/** Tells members whose search a newly published job post fits. */
-export async function announceNewJobPosts(service: SupabaseClient) {
-  const { data, error } = await service.rpc("bluedeck_unmatched_job_posts");
-  if (error) {
-    noteFailure("deliveries", "new_job_posts_not_read", error);
-    return;
-  }
-  const { jobPostIds, searches } = data as {
-    jobPostIds: string[];
-    searches: Array<{ search: string; userIds: string[] }>;
-  };
-  for (const jobPostId of jobPostIds) {
-    const job = await loadPublicJobPost(jobPostId);
-    // Taken offline in the meantime: nobody has to hear about it. A failure
-    // leaves the post for the next round.
-    if (!job.ok && job.status !== 404) continue;
-    const people = job.ok
-      ? searches.flatMap(({ search, userIds }) => {
-          const wanted = parsePublicJobSearchParams(
-            new URLSearchParams(search),
-            publicJobSearchTaxonomy,
-          );
-          return wanted.ok && matchesPublicJobSearch(job.job, wanted.filters)
-            ? userIds
-            : [];
-        })
-      : [];
-    const noted = await service.rpc("bluedeck_note_job_matches", {
-      p_job_post_id: jobPostId,
-      p_user_ids: [...new Set(people)],
-    });
-    if (noted.error)
-      noteFailure("deliveries", "job_match_not_noted", noted.error);
-  }
 }

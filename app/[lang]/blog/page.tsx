@@ -14,14 +14,14 @@ export const revalidate = 300;
 
 const words = {
   en: {
-    title: "Yacht careers and life on board | BlueDeck Blog",
+    title: "Running a yacht and life on board | BlueDeck Blog",
     description:
-      "Practical advice for your first job on a yacht, a better CV and life on board.",
+      "Practical advice for running a yacht, a well-kept crew and life on board.",
   },
   tr: {
-    title: "Yat kariyeri ve teknede yaşam | BlueDeck Blog",
+    title: "Yat yönetimi ve teknede yaşam | BlueDeck Blog",
     description:
-      "Yattaki ilk işiniz, daha iyi bir CV ve teknede yaşam için pratik öneriler.",
+      "Yat yönetimi, düzenli bir ekip ve teknede yaşam için pratik öneriler.",
   },
 };
 

@@ -17,7 +17,6 @@ const theirExperienceId = "a0000000-0000-4000-8000-000000000009";
 const paperId = "c0000000-0000-4000-8000-000000000001";
 const theirPaperId = "c0000000-0000-4000-8000-000000000009";
 const newId = "e0000000-0000-4000-8000-000000000001";
-const wishes = (settings) => `__BLUDECK_FIND_CREW__${JSON.stringify(settings)}`;
 
 /**
  * The server with the profile of one member next to somebody else's.
@@ -45,20 +44,7 @@ function office({
           full_name: "Elif Kaya",
           current_position: "Deckhand",
           profile_photo_url: `${member}/portrait.jpg`,
-          notes: wishes({
-            availabilityStatus: "In 1 month",
-            employmentTypes: ["Seasonal"],
-          }),
           ...profile,
-        },
-      ],
-      marketplace_entitlements: [
-        {
-          user_id: member,
-          account_role: role,
-          posting_status: "enabled",
-          plan_code: "free",
-          entitlement_source: "self_service",
         },
       ],
       crew_experiences: [
@@ -100,6 +86,7 @@ function office({
       fail,
       files,
       unique: { crew_documents: "id" },
+      account: { role, profileId, crewId: "55DF22F1", name: "Elif Kaya" },
       onRpc: (name) => say[name] || { data: null, error: null },
     },
   );
@@ -152,8 +139,6 @@ test("a member reads everything they have written about themselves", async () =>
   assert.match(response.headers.get("cache-control"), /private.*no-store/);
   const { profile } = await response.json();
   assert.equal(profile.id, profileId);
-  assert.equal(profile.availability, "In 1 month");
-  assert.deepEqual(profile.employmentTypes, ["Seasonal"]);
   assert.equal(
     fileBehind(profile.photo),
     `crew-portfolio/${member}/portrait.jpg`,
@@ -218,18 +203,6 @@ test("only the changed fields go to the database", async () => {
   ]);
   // The page gets the whole profile back.
   assert.equal((await response.json()).profile.id, profileId);
-});
-
-test("a wish leaves the other wishes and the availability as they are", async () => {
-  const desk = office({ answers: { bluedeck_save_crew_profile: saved } });
-  await desk.change({ preferredRegions: ["Caribbean"] });
-  const [{ args }] = desk.database.rpcs;
-  assert.deepEqual(Object.keys(args.p_changes), ["notes"]);
-  const { parseCrewDiscoverySettings } = loadModule("app/lib/crewDiscovery.ts");
-  const kept = parseCrewDiscoverySettings(args.p_changes.notes);
-  assert.equal(kept.availabilityStatus, "In 1 month");
-  assert.deepEqual(kept.employmentTypes, ["Seasonal"]);
-  assert.deepEqual(kept.preferredLocations, ["Caribbean"]);
 });
 
 test("what cannot be right changes nothing", async () => {

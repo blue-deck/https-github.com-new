@@ -12,8 +12,8 @@ import {
   countryOptionFromCode,
 } from "../../lib/countries";
 import { notify } from "../../lib/feedback";
-import { formatJobYachtType } from "../../lib/jobPosts";
 import { useMemberData } from "../../lib/memberApi";
+import { yachtTypeLabel } from "../../lib/yachtTypes";
 import type { YachtWorkspaceCard } from "../../lib/yachtWorkspace";
 import { YachtForm } from "./YachtForm";
 import styles from "./yachts.module.css";
@@ -208,7 +208,7 @@ function YachtCard({
             <dt>{c.type}</dt>
             <dd>
               {yacht.yachtType
-                ? formatJobYachtType(yacht.yachtType, language)
+                ? yachtTypeLabel(yacht.yachtType, language)
                 : missing}
             </dd>
           </div>

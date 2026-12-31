@@ -26,6 +26,9 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
   gap: 16px;
 }
+.features[data-columns="3"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+}
 .features > li {
   display: flex;
   min-width: 0;

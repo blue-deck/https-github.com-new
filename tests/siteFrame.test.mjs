@@ -45,71 +45,59 @@ test("every area has a page and a name in both languages", () => {
 });
 
 test("a member finds what the account can do, and nothing else", () => {
-  const of = (role, more, isAdmin = false) =>
-    memberAreas(signedIn(role, more).capabilities, isAdmin);
-  const own = ["deck", "profile", "photos", "applications", "team"];
+  const of = (role, isAdmin = false) =>
+    memberAreas(signedIn(role).capabilities, isAdmin);
+  const own = ["deck", "profile", "cv"];
   assert.deepEqual(of("crew"), ["dashboard", ...own, "messages"]);
-  assert.deepEqual(of("captain"), [
-    "dashboard",
-    "yachts",
-    "jobPosts",
-    ...own,
-    "messages",
-  ]);
+  assert.deepEqual(of("captain"), ["dashboard", "yachts", ...own, "messages"]);
   for (const role of ["owner", "management"]) {
     assert.deepEqual(
-      of(role, {}, true),
-      ["dashboard", "yachts", "jobPosts", "messages", "administration"],
+      of(role, true),
+      ["dashboard", "yachts", "messages", "administration"],
       role,
     );
   }
-  // The job posts stay within reach while new ones are paused.
-  assert.ok(of("captain", { canPostJobs: false }).includes("jobPosts"));
   // What is not known yet is not guessed.
   assert.deepEqual(memberAreas(null, false), ["dashboard", "messages"]);
 });
 
-test("the five places at the bottom of a phone fit the account", () => {
+test("the four places at the bottom of a phone fit the account", () => {
   const of = (role) => memberTabs(signedIn(role).capabilities);
-  assert.deepEqual(of("crew"), [
+  assert.deepEqual(of("crew"), ["dashboard", "deck", "messages", "profile"]);
+  assert.deepEqual(of("captain"), [
     "dashboard",
-    "jobs",
-    "deck",
-    "profile",
+    "yachts",
     "messages",
+    "profile",
   ]);
-  for (const role of ["captain", "owner", "management"]) {
+  for (const role of ["owner", "management"]) {
     assert.deepEqual(
       of(role),
-      ["dashboard", "yachts", "jobPosts", "crew", "messages"],
+      ["dashboard", "yachts", "messages", "settings"],
       role,
     );
   }
-  assert.deepEqual(memberTabs(null), [
-    "dashboard",
-    null,
-    null,
-    null,
-    "messages",
-  ]);
+  assert.deepEqual(memberTabs(null), ["dashboard", null, "messages", null]);
 });
 
 test("an area is current on its own pages only", () => {
-  assert.ok(isCurrent("/jobs", "jobs"));
-  assert.ok(isCurrent("/jobs/1", "jobs"));
+  assert.ok(isCurrent("/yachts", "yachts"));
+  assert.ok(isCurrent("/yachts/1", "yachts"));
   assert.ok(isCurrent("/crew/tasks/yachts/1", "deck"));
-  assert.ok(!isCurrent("/jobseekers", "jobs"));
-  assert.ok(!isCurrent("/", "jobs"));
+  assert.ok(!isCurrent("/yachtsmen", "yachts"));
+  assert.ok(!isCurrent("/", "yachts"));
+  // The CV has a place of its own, below the profile.
+  assert.ok(isCurrent("/profile/cv", "cv"));
+  assert.ok(!isCurrent("/profile/cv", "profile"));
+  assert.ok(isCurrent("/profile", "profile"));
 });
 
 test("the header shows visitors the way in and members their areas", () => {
-  const site = ["/jobs", "/find-crew"];
   const visitor = frame("SiteHeader", { user: "", language: "tr" });
   assert.deepEqual(visitor.places, [
     "#main-content",
     "/",
-    ...site,
-    "/yacht-os",
+    "/features",
     "/blog",
     "/about",
     "/support",
@@ -125,7 +113,6 @@ test("the header shows visitors the way in and members their areas", () => {
     "#main-content",
     "/",
     "/dashboard",
-    ...site,
     "/messages",
     "/blog",
     "/support",
@@ -143,7 +130,7 @@ test("before anybody is known the page is ready for both", () => {
         .join(""),
     ).map(([, href]) => href);
   assert.deepEqual(only("member"), ["/dashboard", "/messages"]);
-  assert.deepEqual(only("visitor"), ["/yacht-os", "/about"]);
+  assert.deepEqual(only("visitor"), ["/features", "/about"]);
   assert.match(html, /<div class="[^"]*" data-only="visitor">/);
   assert.ok(places.includes("/login"));
 
@@ -215,10 +202,9 @@ test("the account menu says whose it is, what is new and how to leave", () => {
     ...memberAreas(signedIn("captain").capabilities, false).map(
       (name) => areas[name].href,
     ),
-    "/jobs",
-    "/find-crew",
     "/settings",
     "/support",
+    "/blog",
   ]);
   assert.deepEqual(captain.actions, [
     "Kapat",
@@ -235,7 +221,7 @@ test("the account menu says whose it is, what is new and how to leave", () => {
 });
 
 test("a menu closes when another page is shown", () => {
-  let pathname = "/jobs";
+  let pathname = "/yachts";
   const { react, show } = stage();
   const { useMenu } = loadModule("app/components/site/useMenu.ts", {
     react,
@@ -252,7 +238,7 @@ test("a menu closes when another page is shown", () => {
   pathname = "/blog";
   menu.again();
   assert.equal(menu.now.isOpen, false);
-  pathname = "/jobs";
+  pathname = "/yachts";
   menu.again();
   assert.equal(menu.now.isOpen, false, "going back does not open it again");
 });
@@ -268,10 +254,9 @@ test("the bar at the bottom of a phone is for members", () => {
   });
   assert.deepEqual(crew.links, [
     ["Panel", "/dashboard"],
-    ["İş Bul", "/jobs"],
     ["Güvertem", "/crew/tasks"],
-    ["Profilim", "/profile"],
     ["9+ Mesajlar", "/messages"],
+    ["Profilim", "/profile"],
   ]);
   assert.match(crew.html, /aria-label="Mesajlar, 12 yeni"/);
   assert.match(crew.html, /aria-current="page" href="\/dashboard"/);

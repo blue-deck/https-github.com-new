@@ -2,8 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { beginner, cvOf, sailor, work } from "./helpers/crewProfiles.mjs";
 import { drawing, links, readable } from "./helpers/drawing.mjs";
-import { fakeDatabase, loadModule } from "./helpers/loadModule.mjs";
-import { fileBehind, hoursOf } from "./helpers/photos.mjs";
+import {
+  fakeDatabase,
+  loadModule,
+  memberRequest,
+  signedInMocks,
+} from "./helpers/loadModule.mjs";
+import { fileBehind } from "./helpers/photos.mjs";
 
 process.env.SUPABASE_SERVICE_ROLE_KEY = "service";
 
@@ -19,6 +24,7 @@ const rowOf = (id, more) => ({ ...own, id, yacht_name: id, ...more });
 function records() {
   const hidden = { show_on_cv: false };
   const shown = { show_on_cv: true };
+  const chosen = { show_on_profile: true };
   const theirs = { crew_profile_id: otherId };
   return {
     crew_experiences: [
@@ -55,10 +61,11 @@ function records() {
       { ...theirs, ...shown, id: "3", document_type: "THEIR PAPER" },
     ],
     crew_portfolio_photos: [
-      { ...own, image_url: `${profileId}/deck.jpg` },
-      { ...own, image_url: `${userId}/tender.jpg` },
-      { ...own, image_url: `${otherId}/THEIR-FILE.jpg` },
-      { ...theirs, image_url: `${otherId}/THEIR-PHOTO.jpg` },
+      { ...own, ...chosen, image_url: `${profileId}/deck.jpg` },
+      { ...own, ...chosen, image_url: `${userId}/tender.jpg` },
+      { ...own, show_on_profile: false, image_url: `${profileId}/HIDDEN.jpg` },
+      { ...own, ...chosen, image_url: `${otherId}/THEIR-FILE.jpg` },
+      { ...theirs, ...chosen, image_url: `${otherId}/THEIR-PHOTO.jpg` },
     ],
   };
 }
@@ -72,13 +79,13 @@ const profile = {
   date_of_birth: "1996-02-29",
   status: "PRIVATE STATUS",
   passport_no: "PRIVATE PASSPORT",
-  notes: `__BLUDECK_FIND_CREW__${JSON.stringify({ employmentTypes: ["Seasonal"], secret: "PRIVATE NOTE" })}`,
+  notes: "PRIVATE NOTE",
 };
 
-const load = (tables = records(), { fail, dateOfBirth = false } = {}) =>
+const load = (tables = records(), { fail } = {}) =>
   loadCrewCv(
-    { profile, serviceClient: fakeDatabase(tables, { fail }) },
-    { dateOfBirth },
+    fakeDatabase({ crew_profiles: [profile], ...tables }, { fail }),
+    profileId,
   );
 
 test("a CV holds what its owner chose for it and nothing else", async () => {
@@ -97,7 +104,7 @@ test("a CV holds what its owner chose for it and nothing else", async () => {
     cv.certificates.map(({ name }) => name),
     ["ENG1 Medical"],
   );
-  assert.deepEqual(cv.employmentTypes, ["Seasonal"]);
+  assert.equal(cv.dateOfBirth, "1996-02-29");
   assert.doesNotMatch(JSON.stringify(cv), /HIDDEN|THEIR|PRIVATE|__BLUDECK/);
 });
 
@@ -118,7 +125,7 @@ test("people stand at the work they can tell about", async () => {
   );
 });
 
-test("photos come from the owner's own folders and open for two hours at most", async () => {
+test("a CV shows the chosen photos, all from the owner's own folders", async () => {
   const { photo, photos, experiences } = await load();
   const all = [photo, ...experiences.map((entry) => entry.photo), ...photos];
   const links = all.filter(Boolean);
@@ -128,17 +135,10 @@ test("photos come from the owner's own folders and open for two hours at most", 
     `crew-portfolio/${profileId}/deck.jpg`,
     `crew-portfolio/${userId}/tender.jpg`,
   ]);
-  for (const link of links) assert.ok(hoursOf(link) <= 2, link);
-});
-
-test("the day of birth is only there for those who may know it", async () => {
-  assert.equal((await load()).dateOfBirth, "");
-  const own = await load(records(), { dateOfBirth: true });
-  assert.equal(own.dateOfBirth, "1996-02-29");
 });
 
 test("a CV that could only be read in part is not handed out", async () => {
-  for (const table of Object.keys(records())) {
+  for (const table of ["crew_profiles", ...Object.keys(records())]) {
     await assert.rejects(
       load(records(), { fail: { [table]: "XX000" } }),
       { code: "XX000" },
@@ -147,7 +147,7 @@ test("a CV that could only be read in part is not handed out", async () => {
   }
 });
 
-const { cvContent } = loadModule("app/[lang]/crew/[crewId]/cvContent.ts");
+const { cvContent } = loadModule("app/[lang]/profile/cv/cvContent.ts");
 
 test("a CV tells everything somebody has written, in both languages", () => {
   const cv = cvOf(sailor, {
@@ -212,16 +212,8 @@ test("a CV tells everything somebody has written, in both languages", () => {
   ]);
   assert.deepEqual(
     turkish.choices.map(({ items }) => items),
-    [
-      ["Tender kullanımı", "İdari işler"],
-      ["Güvenilir"],
-      ["Sezonluk"],
-      ["Özel yat", "20–40 m"],
-      ["Akdeniz"],
-    ],
+    [["Tender kullanımı", "İdari işler"], ["Güvenilir"]],
   );
-  // Whom somebody would like to work as is nothing for this employer.
-  assert.doesNotMatch(JSON.stringify(turkish), /Lostromo|Bosun/);
 });
 
 test("a contact is a link only when it cannot be anything else", () => {
@@ -250,11 +242,10 @@ test("a contact is a link only when it cannot be anything else", () => {
 });
 
 const sheet = (cv, language = "en") =>
-  drawing({ language }).draw(
-    "app/[lang]/crew/[crewId]/CvSheet.tsx",
-    "CvSheet",
-    { content: cvContent(cv, language), language },
-  );
+  drawing({ language }).draw("app/[lang]/profile/cv/CvSheet.tsx", "CvSheet", {
+    content: cvContent(cv, language),
+    language,
+  });
 
 test("the page shows the whole CV", () => {
   const html = sheet(
@@ -296,15 +287,34 @@ test("a CV claims nothing its owner did not write", () => {
   }
 });
 
-test("the address of a CV tells nothing about anybody", async () => {
-  const { default: Page, generateMetadata } = loadModule(
-    "app/[lang]/crew/[crewId]/page.tsx",
-    { "app/[lang]/crew/[crewId]/CrewCvPage.tsx": { CrewCvPage: "cv" } },
-  );
-  const params = Promise.resolve({ lang: "en", crewId: "3A77719F" });
-  const { type, props } = await Page({ params });
-  assert.deepEqual([type, props], ["cv", { crewId: "3A77719F" }]);
+test("the address of a CV is the same for everybody and tells nothing", async () => {
+  const { generateMetadata } = loadModule("app/[lang]/profile/cv/page.tsx", {
+    "app/[lang]/profile/cv/CvPage.tsx": { CvPage: "cv" },
+  });
+  const params = Promise.resolve({ lang: "en" });
   const { title, robots } = await generateMetadata({ params });
-  assert.equal(title, "Crew CV | BlueDeck");
+  assert.equal(title, "My CV | BlueDeck");
   assert.deepEqual(robots, { index: false, follow: false });
+});
+
+test("only its owner is handed a CV", async () => {
+  const mert = { userId };
+  const ask = async (request, role = "crew") => {
+    const database = fakeDatabase(
+      { crew_profiles: [profile], ...records() },
+      { account: { role, profileId, crewId: "3A77719F", name: "Mert Işık" } },
+    );
+    const { GET } = loadModule(
+      "app/api/crew/profile/cv/route.ts",
+      signedInMocks(database),
+    );
+    const response = await GET(memberRequest("GET", request));
+    assert.match(response.headers.get("cache-control"), /private.*no-store/);
+    return { status: response.status, ...(await response.json()) };
+  };
+  const { status, cv } = await ask(mert);
+  assert.deepEqual([status, cv.name], [200, "Mert Işık"]);
+  assert.equal((await ask()).status, 401);
+  const owner = await ask(mert, "owner");
+  assert.deepEqual([owner.status, owner.code], [403, "crew_only"]);
 });

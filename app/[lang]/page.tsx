@@ -4,7 +4,7 @@ import { homePageContent } from "../lib/homePageServer";
 import { publicPage, siteWords } from "../lib/pageMetadata";
 
 // Prepared ahead, so that it opens at once. What changes on it renews it, see
-// pageRenewal; job posts that run out are gone a few minutes later.
+// pageRenewal.
 export const dynamic = "force-static";
 export const revalidate = 300;
 

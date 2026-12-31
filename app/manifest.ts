@@ -3,14 +3,12 @@ import { headers } from "next/headers";
 
 const texts = {
   en: {
-    description: "Yacht jobs, crew and the work on board in one place.",
-    jobs: "Jobs",
+    description: "The operations system for yachts.",
     messages: "Messages",
     notifications: "Notifications",
   },
   tr: {
-    description: "Yat işleri, mürettebat ve teknedeki işler tek yerde.",
-    jobs: "İş ilanları",
+    description: "Yatlar için operasyon sistemi.",
     messages: "Mesajlar",
     notifications: "Bildirimler",
   },
@@ -65,7 +63,6 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
       icon("app-icon-maskable-512", 512, "maskable"),
     ],
     shortcuts: [
-      shortcut(c.jobs, "/jobs", "shortcut-jobs"),
       shortcut(c.messages, "/messages", "shortcut-messages"),
       shortcut(c.notifications, "/notifications", "shortcut-notifications"),
     ],

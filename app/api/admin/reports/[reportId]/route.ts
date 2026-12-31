@@ -11,7 +11,6 @@ import {
   readMemberJson,
 } from "../../../../lib/memberRequestServer";
 import { invalidRequest } from "../../../../lib/memberSubjectsServer";
-import { renewHomePage } from "../../../../lib/pageRenewal";
 import { privateNextResponse } from "../../../../lib/privateApiResponse";
 
 export const runtime = "nodejs";
@@ -44,11 +43,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     p_note: note.replace(/\0/g, "").trim().slice(0, decisionNoteLimit),
   });
   if (error) return administratorFailure("report_decision_failed", error);
-  if (data?.ok === true) {
-    // A job post may be gone, or be back.
-    renewHomePage();
-    return privateNextResponse.json({ ok: true });
-  }
+  if (data?.ok === true) return privateNextResponse.json({ ok: true });
   if (data?.reason === "not_found") return reportNotFound();
   return data?.reason === "administrator"
     ? apiFailure(

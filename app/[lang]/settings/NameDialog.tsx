@@ -12,8 +12,8 @@ import { memberApi } from "../../lib/memberApi";
 const copy = {
   en: {
     title: "Name and surname",
-    hint: "It is shown on your profile, your CV and your applications.",
-    hintRunsYachts: "Crew and applicants see this name.",
+    hint: "It is shown on your CV, and to the captain of your yacht.",
+    hintRunsYachts: "Your crew sees this name.",
     missing: "Enter your name and surname.",
     saved: "Your name was changed.",
     cancel: "Cancel",
@@ -21,8 +21,8 @@ const copy = {
   },
   tr: {
     title: "Ad ve soyad",
-    hint: "Profilinizde, CV’nizde ve başvurularınızda bu ad görünür.",
-    hintRunsYachts: "Mürettebat ve başvuranlar bu adı görür.",
+    hint: "CV’nizde bu ad yer alır, yatınızın kaptanı da bu adı görür.",
+    hintRunsYachts: "Mürettebatınız bu adı görür.",
     missing: "Adınızı ve soyadınızı girin.",
     saved: "Adınız değiştirildi.",
     cancel: "Vazgeç",

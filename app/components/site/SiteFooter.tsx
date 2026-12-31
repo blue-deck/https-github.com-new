@@ -9,7 +9,8 @@ import styles from "./site.module.css";
 
 const copy = {
   en: {
-    about: "Jobs, crew and the daily work on board of yachts, in one place.",
+    about:
+      "The operations system for yachts: crew, checklists, documents and the daily work on board in one place.",
     company: "Company",
     legal: "Legal",
     privacy: "Privacy Policy",
@@ -18,7 +19,8 @@ const copy = {
     rights: "All rights reserved.",
   },
   tr: {
-    about: "Yatlarda iş, mürettebat ve teknedeki günlük işler tek yerde.",
+    about:
+      "Yatlar için operasyon sistemi: mürettebat, kontrol listeleri, belgeler ve teknedeki günlük işler tek yerde.",
     company: "Şirket",
     legal: "Yasal",
     privacy: "Gizlilik Politikası",
@@ -44,10 +46,7 @@ export function SiteFooter() {
           <p>{c.about}</p>
           <a href="mailto:info@bluedeck.app">info@bluedeck.app</a>
         </div>
-        <FooterLinks
-          title="BlueDeck"
-          links={named(["jobs", "crew", "yachtOs", "blog"])}
-        />
+        <FooterLinks title="BlueDeck" links={named(["features", "blog"])} />
         <FooterLinks
           title={c.company}
           links={named(["about", "trust", "support"])}

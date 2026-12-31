@@ -30,7 +30,6 @@ test("it speaks the language of the device", async () => {
   assert.deepEqual(
     turkish.shortcuts.map(({ name, url }) => [name, url]),
     [
-      ["İş ilanları", "/jobs"],
       ["Mesajlar", "/messages"],
       ["Bildirimler", "/notifications"],
     ],

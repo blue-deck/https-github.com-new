@@ -102,7 +102,7 @@ export function AccountMenu({ onClose }: { onClose: () => void }) {
       />
       <MenuList
         label={c.more}
-        names={["jobs", "crew", "settings", "support"]}
+        names={["settings", "support", "blog"]}
         onLeave={onClose}
       />
     </Dialog>

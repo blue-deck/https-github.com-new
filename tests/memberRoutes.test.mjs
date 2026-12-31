@@ -374,25 +374,20 @@ test("pausing a captain needs a clear request", async (t) => {
   ]);
 });
 
-test("one paused yacht pauses the invitations of its captain everywhere", async () => {
+test("only a clear yes of the database opens the invitations", async () => {
   const { loadInvitationAccess } = loadModule("app/lib/yachtCrewServer.ts");
-  const access = (rows) =>
-    loadInvitationAccess(fakeDatabase({ employer_access: rows }), captain);
-  const row = (user_id, status) => ({
-    user_id,
-    yacht_id: otherYachtId,
-    status,
-  });
-  assert.equal(await access([]), "open");
-  assert.equal(
-    await access([row(captain, "verified"), row(stranger, "suspended")]),
-    "open",
-  );
-  assert.equal(
-    await access([row(captain, "verified"), row(captain, "suspended")]),
-    "paused",
-  );
-  assert.equal(await access([row(captain, "rejected")]), "paused");
+  const access = async (answer) => {
+    const database = fakeDatabase({}, { onRpc: () => answer });
+    const said = await loadInvitationAccess(database, captain);
+    assert.deepEqual(database.rpcs, [
+      { name: "bluedeck_may_invite_crew", args: { p_user_id: captain } },
+    ]);
+    return said;
+  };
+  assert.equal(await access({ data: true, error: null }), "open");
+  assert.equal(await access({ data: false, error: null }), "paused");
+  assert.equal(await access({ data: null, error: null }), "paused");
+  await assert.rejects(access({ data: null, error: { code: "XX000" } }));
 });
 
 test("a yacht is deleted only with its name and without an open question", async (t) => {

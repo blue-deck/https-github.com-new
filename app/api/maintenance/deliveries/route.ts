@@ -1,8 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import {
-  announceNewJobPosts,
-  deliverWaiting,
-} from "../../../lib/deliveriesServer";
+import { deliverWaiting } from "../../../lib/deliveriesServer";
 import { privateNextResponse } from "../../../lib/privateApiResponse";
 import { resolveSupabaseUrl } from "../../../lib/supabaseConfig";
 
@@ -36,7 +33,6 @@ export async function POST(request: Request) {
     return answer({ ok: false, error: "Unauthorized." }, 401);
   }
 
-  await announceNewJobPosts(service);
   const counts = await deliverWaiting(service, Date.now() + 25_000);
   return answer({ ok: true, ...counts }, 200);
 }

@@ -13,8 +13,7 @@ import { loadModule } from "./helpers/loadModule.mjs";
 const { withNewest, withOlder, withSent } = loadModule("app/lib/messages.ts");
 
 const id = "20000000-0000-4000-8000-00000000000a";
-const jobId = "50000000-0000-4000-8000-000000000001";
-const applicationId = "60000000-0000-4000-8000-000000000001";
+const yachtId = "50000000-0000-4000-8000-000000000001";
 const address = `/api/messages/${id}`;
 
 const message = (number, change = {}) => ({
@@ -79,15 +78,12 @@ test("a message that was just sent appears once", () => {
   assert.equal(withSent(sent, message(3)), sent);
 });
 
-const job = (change) => ({
-  kind: "job",
-  id: jobId,
-  title: "Deckhand",
-  number: "31079",
-  applicationId: null,
-  ...change,
+const yacht = (own) => ({
+  kind: "yacht",
+  id: yachtId,
+  name: "M/Y Aurora",
+  own,
 });
-const yacht = (own) => ({ kind: "yacht", id: jobId, name: "M/Y Aurora", own });
 
 function list(answer, language = "en") {
   const made = drawing({
@@ -102,7 +98,7 @@ test("the list names the person, the matter and what is new", () => {
   const entry = {
     id,
     name: "Mert Işık",
-    about: job(),
+    about: yacht(false),
     text: "When can we talk?",
     mine: false,
     at: daysAgo(1),
@@ -114,7 +110,7 @@ test("the list names the person, the matter and what is new", () => {
         entry,
         {
           ...entry,
-          id: jobId,
+          id: yachtId,
           name: "",
           about: yacht(true),
           mine: true,
@@ -126,12 +122,12 @@ test("the list names the person, the matter and what is new", () => {
     "tr",
   );
   const text = readable(html);
-  assert.match(text, /Mert Işık When can we talk\? Gemici #31079 Dün 2 yeni/);
+  assert.match(text, /Mert Işık When can we talk\? M\/Y Aurora Dün 2 yeni/);
   assert.match(text, /BlueDeck üyesi Siz: When can we talk\? M\/Y Aurora Dün/);
   assert.equal(text.match(/yeni/g).length, 1);
   assert.deepEqual(
     links(html).map(([, target]) => target),
-    ["/dashboard", `/messages/${id}`, `/messages/${jobId}`],
+    ["/dashboard", `/messages/${id}`, `/messages/${yachtId}`],
   );
   assert.deepEqual(buttons(html), ["Daha fazla göster"]);
 });
@@ -140,7 +136,7 @@ test("the list says which conversation has a message that was not sent", () => {
   const entry = {
     id,
     name: "Mert Işık",
-    about: job(),
+    about: yacht(true),
     text: "When can we talk?",
     mine: false,
     at: daysAgo(1),
@@ -151,7 +147,7 @@ test("the list says which conversation has a message that was not sent", () => {
     account: signedIn("captain"),
     answers: {
       "/api/messages?show=30": {
-        conversations: [entry, { ...entry, id: jobId, name: "Elif Kaya" }],
+        conversations: [entry, { ...entry, id: yachtId, name: "Elif Kaya" }],
         more: false,
       },
     },
@@ -168,13 +164,13 @@ test("the list says which conversation has a message that was not sent", () => {
     },
   });
   const text = readable(draw("app/[lang]/messages/Messages.tsx", "Messages"));
-  assert.match(text, /Mert Işık Gönderilmedi: Tomorrow at nine Gemici/);
-  assert.match(text, /Elif Kaya When can we talk\? Gemici/);
+  assert.match(text, /Mert Işık Gönderilmedi: Tomorrow at nine M\/Y Aurora/);
+  assert.match(text, /Elif Kaya When can we talk\? M\/Y Aurora/);
 });
 
 test("an empty list says how a conversation begins", () => {
   const html = list({ conversations: [], more: false });
-  assert.match(readable(html), /No messages yet .* application, an invitation/);
+  assert.match(readable(html), /No messages yet .* about an invitation or a yacht/);
   assert.deepEqual(buttons(html), []);
 });
 
@@ -185,7 +181,7 @@ function conversation(change = {}, language = "en") {
     answers: {
       [address]: {
         name: "Mert Işık",
-        about: job({ applicationId }),
+        about: yacht(true),
         state: "open",
         blockId: null,
         messages: [
@@ -215,8 +211,7 @@ test("a conversation reads from its beginning to the field below", () => {
   assert.ok(
     links(html).some(
       ([label, target]) =>
-        label === "Deckhand #31079" &&
-        target === `/hiring/jobs/${jobId}/applications/${applicationId}`,
+        label === "M/Y Aurora" && target === `/yachts/${yachtId}/crew`,
     ),
   );
   // Nothing to send yet.
@@ -226,9 +221,8 @@ test("a conversation reads from its beginning to the field below", () => {
 test("only what the member may open is a link", () => {
   const about = (occasion) =>
     links(conversation({ about: occasion })).map(([, target]) => target);
-  assert.deepEqual(about(job()), ["/messages"]);
   assert.deepEqual(about(yacht(false)), ["/messages"]);
-  assert.deepEqual(about(yacht(true)), ["/messages", `/yachts/${jobId}/crew`]);
+  assert.deepEqual(about(yacht(true)), ["/messages", `/yachts/${yachtId}/crew`]);
   assert.deepEqual(about(null), ["/messages"]);
 });
 
@@ -283,7 +277,7 @@ test("one button sends everything that waits again", () => {
 });
 
 test("a closed conversation can be read, and only an own block is named", () => {
-  const blocked = conversation({ state: "blocked", blockId: jobId });
+  const blocked = conversation({ state: "blocked", blockId: yachtId });
   assert.match(readable(blocked), /You blocked this person/);
   assert.ok(buttons(blocked).includes("Remove block"));
   const unavailable = conversation({ state: "unavailable" });
@@ -485,7 +479,7 @@ test("what somebody was writing is still there when they come back", () => {
   const box = outbox();
   box.keepDraft(id, "Tomorrow at");
   assert.equal(box.draftOf(id), "Tomorrow at");
-  assert.equal(box.draftOf(jobId), "");
+  assert.equal(box.draftOf(yachtId), "");
   box.keepDraft(id, "");
   assert.equal(box.draftOf(id), "");
 });

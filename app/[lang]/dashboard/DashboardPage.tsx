@@ -3,10 +3,8 @@
 import { Check, Copy } from "lucide-react";
 import Image from "next/image";
 import { InvitationOffer } from "../../components/invitations/InvitationOffer";
-import { TeamRequestOffer } from "../../components/invitations/TeamRequestOffer";
 import { useLanguage } from "../../components/LanguageProvider";
 import { OwnPhoto } from "../../components/OwnPhoto";
-import { ProfileHiddenNote } from "../../components/ProfileHiddenNote";
 import { memberAreas } from "../../components/site/areas";
 import { Page, Stack } from "../../components/ui/Page";
 import { ErrorState } from "../../components/ui/State";
@@ -81,14 +79,8 @@ export function DashboardPage() {
             </>
           )}
         </header>
-        {ready && account.capabilities.profileHidden ? (
-          <ProfileHiddenNote />
-        ) : null}
         {data?.invitations?.map((invitation) => (
           <InvitationOffer key={invitation.token} invitation={invitation} />
-        ))}
-        {data?.team?.requests.map((request) => (
-          <TeamRequestOffer key={request.relationshipId} request={request} />
         ))}
         {ready ? (
           <AreaTiles
@@ -115,21 +107,17 @@ function Person({
   const { language } = useLanguage();
   const c = copy[language];
   const { copied, copy: copyText } = useCopy();
-  const { canUseCrewWorkspace, crewId, position, role } = capabilities;
+  const { worksOnBoard, crewId, position, role } = capabilities;
   return (
     <>
-      <OwnPhoto
-        userId={userId}
-        person={person}
-        onProfile={canUseCrewWorkspace}
-      />
+      <OwnPhoto userId={userId} person={person} onCv={worksOnBoard} />
       <div className={styles.person}>
         <h1>{person.name || person.email}</h1>
         <p>
           {positionLabel(position, language) ||
             accountType(role, language).name}
         </p>
-        {canUseCrewWorkspace && crewId ? (
+        {worksOnBoard && crewId ? (
           <button
             type="button"
             className={styles.crewId}

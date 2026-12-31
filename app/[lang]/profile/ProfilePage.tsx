@@ -3,11 +3,10 @@
 import { Check, Copy, FileText, UserRound } from "lucide-react";
 import { useRef, useState } from "react";
 import { crewFacts } from "../../components/crewFacts";
-import { experienceYears } from "../../components/crewExperienceTexts";
 import { useLanguage } from "../../components/LanguageProvider";
 import { OwnPhoto, type OwnPhotoHandle } from "../../components/OwnPhoto";
-import { ProfileHiddenNote } from "../../components/ProfileHiddenNote";
-import { ListingHead } from "../../components/search/ListingHead";
+import { PersonHead } from "../../components/PersonHead";
+import { areas } from "../../components/site/areas";
 import { Button, ButtonLink } from "../../components/ui/Button";
 import { Columns, Page } from "../../components/ui/Page";
 import { deeper } from "../../components/ui/PageMotion";
@@ -18,7 +17,6 @@ import {
   useAccountAccess,
   type AccountAccess,
 } from "../../lib/accountAccess";
-import { crewCvPath, noteCvOpenedHere } from "../../lib/crewCvClient";
 import type { CrewProfile } from "../../lib/crewProfile";
 import { failureText } from "../../lib/failureText";
 import { useOwnProfile } from "../../lib/ownProfile";
@@ -30,9 +28,8 @@ import { ExperienceDialog } from "./ExperienceDialog";
 import { LanguagesDialog } from "./LanguagesDialog";
 import { PersonalDialog } from "./PersonalDialog";
 import { ProfileCards, type ProfileWindow } from "./ProfileCards";
-import { AvailabilityCard, CompletionCard, OtherPages } from "./ProfileSide";
+import { CompletionCard, PhotosCard } from "./ProfileSide";
 import { SkillsDialog } from "./SkillsDialog";
-import { WishesDialog } from "./WishesDialog";
 
 const copy = {
   en: {
@@ -41,7 +38,7 @@ const copy = {
     copyId: (crewId: string) => `Copy your Crew ID ${crewId}`,
     copied: "Copied",
     otherTitle: "Profiles are for crew and captains",
-    otherText: "With your account you run yachts and post jobs.",
+    otherText: "With your account you run yachts.",
     dashboard: "Dashboard",
   },
   tr: {
@@ -50,7 +47,7 @@ const copy = {
     copyId: (crewId: string) => `Crew ID’nizi kopyalayın: ${crewId}`,
     copied: "Kopyalandı",
     otherTitle: "Profil, mürettebat ve kaptanlar içindir",
-    otherText: "Bu hesapla yat yönetir, ilan verirsiniz.",
+    otherText: "Bu hesapla yat yönetirsiniz.",
     dashboard: "Panel",
   },
 } as const;
@@ -98,7 +95,7 @@ export function ProfilePage() {
 }
 
 function Profile({
-  account: { userId, person, capabilities },
+  account: { userId, person },
   profile,
   readOnly,
 }: {
@@ -112,7 +109,6 @@ function Profile({
   const photoRef = useRef<OwnPhotoHandle>(null);
   const [shown, setShown] = useState<ProfileWindow | null>(null);
   const { crewId } = profile;
-  const { yachtYears, otherYears } = experienceYears(profile.experiences);
   const open = readOnly ? undefined : setShown;
   const close = () => setShown(null);
 
@@ -121,38 +117,20 @@ function Profile({
       <Columns
         sideFirst
         head={
-          <ListingHead
+          <PersonHead
             photo={
-              <OwnPhoto
-                ref={photoRef}
-                userId={userId}
-                person={person}
-                onProfile
-              />
+              <OwnPhoto ref={photoRef} userId={userId} person={person} onCv />
             }
-            title={profile.name || person.email}
+            name={profile.name || person.email}
             detail={positionLabel(profile.position, language)}
-            facts={crewFacts(
-              {
-                availabilityStatus: profile.availability,
-                nationality: profile.nationality,
-                experienceYears: yachtYears,
-                otherExperienceYears: otherYears,
-                referenceCount: profile.experiences.flatMap(
-                  ({ references }) => references,
-                ).length,
-                premiumProfile: profile.completion.complete,
-              },
-              language,
-            )}
+            facts={crewFacts(profile, language)}
             actions={
               <>
                 <ButtonLink
                   tone="primary"
                   icon={FileText}
-                  href={crewCvPath(crewId)}
+                  href={areas.cv.href}
                   transitionTypes={deeper}
-                  onClick={() => noteCvOpenedHere(crewId)}
                 >
                   {c.openCv}
                 </ButtonLink>
@@ -169,24 +147,12 @@ function Profile({
         }
         side={
           <>
-            {capabilities.profileHidden ? <ProfileHiddenNote /> : null}
             <CompletionCard
               profile={profile}
               onOpen={open}
               onPhoto={() => photoRef.current?.open()}
             />
-            <AvailabilityCard
-              availability={profile.availability}
-              hidden={capabilities.profileHidden}
-              readOnly={readOnly}
-            />
-            <OtherPages
-              crewId={crewId}
-              listed={
-                !capabilities.profileHidden &&
-                profile.availability !== "Not available"
-              }
-            />
+            <PhotosCard />
           </>
         }
       >
@@ -210,8 +176,6 @@ function Profile({
         <LanguagesDialog profile={profile} onClose={close} />
       ) : shown?.part === "skills" ? (
         <SkillsDialog profile={profile} onClose={close} />
-      ) : shown?.part === "wishes" ? (
-        <WishesDialog profile={profile} onClose={close} />
       ) : null}
     </Page>
   );

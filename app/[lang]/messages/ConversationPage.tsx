@@ -224,9 +224,9 @@ function Header({
         <h1>{name}</h1>
         {about ? (
           address ? (
-            <Link href={address}>{occasionLabel(about, language)}</Link>
+            <Link href={address}>{occasionLabel(about)}</Link>
           ) : (
-            <p>{occasionLabel(about, language)}</p>
+            <p>{occasionLabel(about)}</p>
           )
         ) : null}
       </div>

@@ -56,10 +56,6 @@ export const beginner = {
   languages: [],
   skills: [],
   strengths: [],
-  seekingPositions: [],
-  employmentTypes: [],
-  preferredRegions: [],
-  workPreferences: [],
   experiences: [],
 };
 
@@ -85,10 +81,6 @@ export const sailor = {
   ],
   skills: ["Tender driving", "Administration"],
   strengths: ["Reliable"],
-  seekingPositions: ["Bosun"],
-  employmentTypes: ["Seasonal"],
-  preferredRegions: ["Mediterranean"],
-  workPreferences: ["Private yacht", "20m-40m"],
   experiences: [
     work({ references: [kaan] }),
     work({
@@ -120,7 +112,6 @@ export const cvOf = (person, change = {}) => ({
 export const profileOf = (person, change = {}) => ({
   ...person,
   id: "40000000-0000-4000-8000-000000000001",
-  availability: "Available",
   completion: { percent: 64, complete: false, missing: ["about", "skills"] },
   certificates: [],
   ...change,

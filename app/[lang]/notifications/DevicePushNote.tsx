@@ -8,7 +8,7 @@ import { useDevicePushSwitch } from "./useDevicePushSwitch";
 const copy = {
   en: {
     title: "Hear about it at once",
-    text: "Get a notification on this device when somebody writes, applies or invites you.",
+    text: "Get a notification on this device when somebody writes to you, invites you or hands you a task.",
     turnOn: "Switch on notifications",
     installTitle: "Notifications on your iPhone",
     installText:
@@ -16,7 +16,7 @@ const copy = {
   },
   tr: {
     title: "Anında haberiniz olsun",
-    text: "Mesaj, başvuru veya davet geldiğinde bu cihaza bildirim gönderelim.",
+    text: "Mesaj, davet veya yeni bir görev geldiğinde bu cihaza bildirim gönderelim.",
     turnOn: "Bildirimleri aç",
     installTitle: "iPhone’unuza bildirim gelsin",
     installText:

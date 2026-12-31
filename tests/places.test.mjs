@@ -3,7 +3,7 @@ import test from "node:test";
 import { stage } from "./helpers/hooks.mjs";
 import { loadModule } from "./helpers/loadModule.mjs";
 
-const { placeLabel, placeWords } = loadModule("app/lib/places.ts");
+const { placeLabel } = loadModule("app/lib/places.ts");
 
 test("a place names its country in the language of the reader", () => {
   for (const [place, en, tr] of [
@@ -48,12 +48,6 @@ test("what is no country stays as it was written", () => {
     assert.equal(placeLabel(place, "en"), place);
     assert.equal(placeLabel(place, "tr"), place);
   }
-});
-
-test("a place is found by its name in both languages", () => {
-  const words = placeWords("Bodrum, Turkey");
-  assert.match(words, /Bodrum, Turkey/);
-  assert.match(words, /Bodrum, Türkiye/);
 });
 
 test("the field reads in the language of the page and keeps the English name", () => {
