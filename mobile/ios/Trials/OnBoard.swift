@@ -206,16 +206,27 @@ final class OnBoard: XCTestCase {
       ("en", "en_GB", ["Defects and work", "Maintenance", "Inventory", "Logbook"]),
     ] {
       app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", place]
-      let pages = ["": "M/Y Deniz Yıldızı"].merging(
-        zip(["/work", "/maintenance", "/inventory", "/logbook"], headlines)) { own, _ in own }
-      for (path, headline) in pages.sorted(by: { $0.key < $1.key }) {
-        launch(at: yacht + path)
-        try need(page.staticTexts[headline].firstMatch)
-        // Until the photos have come as well.
-        try await Task.sleep(for: .seconds(2))
-        keep("store-\(language)\(path.replacingOccurrences(of: "/", with: "-"))")
+      launch(at: yacht)
+      try need(called(headlines[0], among: page.links))
+      try await keepForTheStore(language)
+      // Every page about the yacht has a way back to it on top.
+      let back = called("M/Y Deniz Yıldızı", among: page.links)
+      for (headline, name) in zip(headlines, ["work", "maintenance", "inventory", "logbook"]) {
+        let tile = called(headline, among: page.links)
+        try need(tile)
+        tap(tile)
+        try need(back)
+        try await keepForTheStore("\(language)-\(name)")
+        back.tap()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 20))
       }
     }
+  }
+
+  private func keepForTheStore(_ name: String) async throws {
+    // Until the photos have come as well.
+    try await Task.sleep(for: .seconds(3))
+    keep("store-\(name)")
   }
 
   // MARK: Hands and eyes

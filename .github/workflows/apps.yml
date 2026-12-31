@@ -97,23 +97,37 @@ jobs:
           # Only two of them have a size the store takes pictures in.
           SKIP: ${{ !matrix.store && '-skip-testing:Trials/OnBoard/test10PicturesForTheStore' || '' }}
         run: |
-          # These machines are slow at times, and stand still at others. What
-          # fails or takes longer than ten minutes is tried once more.
-          xcodebuild test-without-building \
-            -project mobile/ios/BlueDeck.xcodeproj -scheme BlueDeck \
-            -destination "id=$SIMULATOR" \
-            -derivedDataPath "$RUNNER_TEMP/build" \
-            -retry-tests-on-failure -test-iterations 2 \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
-            -resultBundlePath "$RUNNER_TEMP/day.xcresult" $SKIP \
-            | grep --line-buffered -E "error:|warning:|Test Case|Executed|Restarting|\*\*"
+          day() {
+            xcodebuild test-without-building \
+              -project mobile/ios/BlueDeck.xcodeproj -scheme BlueDeck \
+              -destination "id=$SIMULATOR" \
+              -derivedDataPath "$RUNNER_TEMP/build" \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 600 \
+              -resultBundlePath "$RUNNER_TEMP/day-$1.xcresult" $SKIP "${@:2}" \
+              | grep --line-buffered -E "error:|warning:|Test Case|Executed|Restarting|\*\*" \
+              | tee -a "$RUNNER_TEMP/day.txt"
+          }
+          # These machines are slow at times, and stand still at others. What has
+          # not passed is tried once more.
+          day 1 || {
+            missing=()
+            for part in $(grep -oE "func test[0-9]+[A-Za-z]+" mobile/ios/Trials/OnBoard.swift | cut -c6-); do
+              grep -q "OnBoard $part\]' passed" "$RUNNER_TEMP/day.txt" \
+                || missing+=("-only-testing:Trials/OnBoard/$part")
+            done
+            echo "once more: ${missing[*]}"
+            day 2 "${missing[@]}"
+          }
 
       - name: Keep the pictures
         if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: |
-          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/day.xcresult" \
-            --output-path "$RUNNER_TEMP/pictures" || true
+          for day in 1 2; do
+            [ -d "$RUNNER_TEMP/day-$day.xcresult" ] || continue
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/day-$day.xcresult" \
+              --output-path "$RUNNER_TEMP/pictures/$day" || true
+          done
           tail -20 "$RUNNER_TEMP/stand-in.txt" || true
 
       - uses: actions/upload-artifact@v7
