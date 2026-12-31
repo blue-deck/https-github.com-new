@@ -8,6 +8,7 @@
         android:allowBackup="false"
         android:appCategory="productivity"
         android:dataExtractionRules="@xml/backup"
+        android:fullBackupContent="false"
         android:icon="@mipmap/icon"
         android:label="@string/name"
         android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"

@@ -267,21 +267,13 @@ async function notifications() {
   const [device] = (await seen()).devices;
   check("BlueDeck knows the device", Boolean(device), device);
   shell("input keyevent KEYCODE_HOME");
-  const { ok, result } = await trial("news");
-  check("Google has taken the notification", ok, result);
-  if (!ok) {
-    start();
-    await openLine();
-    console.log(
-      await run(`const worker = await navigator.serviceWorker.getRegistration();
-        const kept = await worker.pushManager.getSubscription();
-        return JSON.stringify([Notification.permission, kept?.endpoint]);`),
-      device.address,
-    );
-    await pause(10);
-    console.log("again", JSON.stringify(await trial("news")));
-    shell("input keyevent KEYCODE_HOME");
-  }
+  // Google may need a moment until it knows an address that is new.
+  const sent = await until("the push service", async () => {
+    const { ok, result } = await trial("news");
+    if (!ok) console.log("       the push service says", result);
+    return ok;
+  });
+  check("Google has taken the notification", sent);
   await until(
     "the notification",
     () => shell("dumpsys notification --noredact").includes("Sintine pompası"),
@@ -312,6 +304,21 @@ async function workOnBoard() {
   await tap("Listeyi PDF olarak kaydet");
   await until("the PDF among the downloads", () =>
     shell("ls /sdcard/Download").includes(".pdf"),
+  );
+  for (const moment of [1, 2, 3, 4, 5]) {
+    keep(`pdf-${moment}`);
+    console.log("       ", inFront());
+  }
+  console.log(
+    screen()
+      .flatMap(({ names }) => names.slice(0, 2))
+      .filter(Boolean)
+      .join(" | "),
+  );
+  console.log(
+    shell("dumpsys notification --noredact").match(
+      /android\.(?:title|text)=[^\n]*/g,
+    ),
   );
   // It opens at once, in what the phone reads such files with.
   await until("the reader", () => {
@@ -416,6 +423,8 @@ async function picturesForTheStore() {
   await close();
   start();
   await openLine();
+  // Chrome introduces itself once.
+  await press(/^Got it$/).catch(() => {});
   const pages = ["", "/work", "/maintenance", "/inventory", "/logbook"];
   for (const [language, headlines] of Object.entries({
     tr: ["Arızalar ve işler", "Bakım", "Envanter", "Seyir defteri"],

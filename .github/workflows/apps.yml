@@ -170,6 +170,7 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb install mobile/android/app/build/outputs/apk/debug/app-debug.apk
           adb shell dumpsys package com.android.chrome | grep -m1 versionName
+          adb shell dumpsys window | grep -iE "cutout|type=statusBars" | sort -u | head -12
           node mobile/trial/android.mjs "$RUNNER_TEMP/pictures"
 
       - name: What the phone wrote down

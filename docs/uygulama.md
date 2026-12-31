@@ -31,6 +31,17 @@ ayrı bir Google hesabı (Firebase) gerektiriyor. Seçilen yolda bunlar yok.
 - Davet bağlantısına dokununca uygulama açılır.
 - Hesap, Ayarlar'dan uygulamanın içinde silinir.
 
+## Nerede denendi
+
+Her değişiklikte GitHub'ın bilgisayarları iki uygulamayı kurar ve uydurma bir
+kaptanla kullanır: iPhone 17 Pro Max, küçük iPhone SE (eski iOS), katlanan
+iPhone Duo, 13 inçlik iPad Pro ve iki Android sürümü. Denenenler: ilk açılış,
+giriş, oturumun kalması, bildirim, PDF, belge, fotoğraf, geri hareketi,
+bağlantısız okuma ve davet bağlantısı.
+
+Hesaplar açılmadan denenemeyenler: Apple üzerinden gelen gerçek bildirim ve
+mağazadan inen imzalı sürüm. Bunlar hesap açılınca gerçek telefonda denenir.
+
 ## Mağazaya göndermek için sizden gerekenler
 
 Hesap açma, ücret ve sözleşme onayı yalnızca sizin yapabileceğiniz işlerdir.
