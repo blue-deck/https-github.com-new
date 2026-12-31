@@ -109,8 +109,9 @@ async function run(code) {
   return result.value;
 }
 
-const find = (text) => `
-  const parts = [...document.querySelectorAll("a, button, label, input, h1, h2, p, strong, span")];
+const anything = "a, button, label, h1, h2, p, strong, span";
+const find = (text, kind = anything) => `
+  const parts = [...document.querySelectorAll(${JSON.stringify(kind)})];
   const own = (part) => (part.ariaLabel || part.innerText || "").trim();
   const inFront = [...document.querySelectorAll("dialog[open]")].at(-1) || document;
   const part = parts.find((part) => inFront.contains(part) && part.getClientRects().length && own(part).startsWith(${JSON.stringify(text)}));`;
@@ -124,9 +125,11 @@ const read = (text, seconds) =>
   );
 
 /** A real tap in the middle of what is called so. */
-async function tap(text) {
-  await read(text);
-  const [x, y] = await run(`${find(text)}
+async function tap(text, kind) {
+  await until(`"${text}" to tap on`, () =>
+    run(`${find(text, kind)} return Boolean(part);`),
+  );
+  const [x, y] = await run(`${find(text, kind)}
     part.scrollIntoView({ block: "center" });
     await new Promise((resolve) => setTimeout(resolve, 300));
     const { left, top, width, height } = part.getBoundingClientRect();
@@ -220,7 +223,7 @@ async function firstStart() {
 async function login() {
   await write("email", "captain@local.test");
   await write("password", "Trial-2026!");
-  await tap("Giriş yap");
+  await tap("Giriş yap", "form button");
   await pause(2);
   await openLine();
   await read("Kaan Demir");

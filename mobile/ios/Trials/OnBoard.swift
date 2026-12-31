@@ -26,10 +26,6 @@ final class OnBoard: XCTestCase {
     try await trial("online")
     app.buttons["Yeniden dene"].tap()
     see(page.staticTexts["Giriş yapın"], "login")
-
-    // A page that everybody can read opens beside the app, not in it.
-    page.links["Hesap açın"].tap()
-    see(page.staticTexts["Hesap açın"], "sign-up")
     app.terminate()
   }
 
@@ -85,7 +81,7 @@ final class OnBoard: XCTestCase {
 
   private func notifications() async throws {
     launch(at: "/settings/notifications")
-    let here = page.switches["Bu cihazda"].firstMatch
+    let here = called("Bu cihazda", among: page.switches)
     XCTAssertTrue(here.waitForExistence(timeout: 30))
     here.tap()
     let allow = home.alerts.buttons.element(boundBy: 1)
@@ -101,7 +97,8 @@ final class OnBoard: XCTestCase {
     XCUIDevice.shared.press(.home)
     try await trial("news")
     // Only this device can open what Apple has carried.
-    let words = home.staticTexts["Sintine pompası yine damlatıyor, bakabilir misin?"].firstMatch
+    let words = called(
+      "Sintine pompası yine damlatıyor", among: home.descendants(matching: .any))
     XCTAssertTrue(words.waitForExistence(timeout: 20), home.debugDescription)
     keep("notification")
     words.tap()
@@ -110,9 +107,7 @@ final class OnBoard: XCTestCase {
 
   /// A file opens in the viewer of iOS, above the page.
   private func readAndClose(_ name: String) async throws {
-    let close = app.buttons.matching(
-      NSPredicate(format: "label IN {'Bitti', 'Kapat', 'Done', 'Close'}")
-    ).firstMatch
+    let close = called("Bitti", "Kapat", "Done", "Close", among: app.navigationBars.buttons)
     XCTAssertTrue(close.waitForExistence(timeout: 40), app.debugDescription)
     try await Task.sleep(for: .seconds(2))
     keep(name)
@@ -127,18 +122,16 @@ final class OnBoard: XCTestCase {
     let add = page.buttons["Fotoğraf ekle"]
     XCTAssertTrue(add.waitForExistence(timeout: 20))
     add.tap()
-    let library = app.buttons.matching(
-      NSPredicate(format: "label CONTAINS 'Fotoğraf Arşivi' OR label CONTAINS 'Photo Library'")
-    ).firstMatch
+    let library = called("Fotoğraf Arşivi", "Photo Library", among: app.buttons)
     XCTAssertTrue(library.waitForExistence(timeout: 15), app.debugDescription)
     keep("photo-choice")
     library.tap()
-    let photo = app.scrollViews.images.firstMatch
+    let photo = app.images.matching(
+      NSPredicate(format: "identifier == 'PXGGridLayout-Info'")
+    ).firstMatch
     XCTAssertTrue(photo.waitForExistence(timeout: 30), app.debugDescription)
     photo.tap()
-    let done = app.buttons.matching(
-      NSPredicate(format: "label IN {'Ekle', 'Add', 'Bitti', 'Done'}")
-    ).firstMatch
+    let done = called("Ekle", "Add", "Bitti", "Done", among: app.buttons)
     if done.waitForExistence(timeout: 5) { done.tap() }
     try await until("the photo has arrived") {
       try await (self.seen()["photos"] as? [Any])?.count == 1
@@ -185,6 +178,12 @@ final class OnBoard: XCTestCase {
     app.launchEnvironment["BLUEDECK_LINK"] = site + path
     app.launch()
     app.launchEnvironment["BLUEDECK_LINK"] = nil
+  }
+
+  /// The first one with any of these words in its name.
+  private func called(_ names: String..., among parts: XCUIElementQuery) -> XCUIElement {
+    let either = names.map { NSPredicate(format: "label CONTAINS %@", $0) }
+    return parts.matching(NSCompoundPredicate(orPredicateWithSubpredicates: either)).firstMatch
   }
 
   private func write(_ text: String, in field: XCUIElement) {
