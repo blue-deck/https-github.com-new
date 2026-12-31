@@ -269,6 +269,19 @@ async function notifications() {
   shell("input keyevent KEYCODE_HOME");
   const { ok, result } = await trial("news");
   check("Google has taken the notification", ok, result);
+  if (!ok) {
+    start();
+    await openLine();
+    console.log(
+      await run(`const worker = await navigator.serviceWorker.getRegistration();
+        const kept = await worker.pushManager.getSubscription();
+        return JSON.stringify([Notification.permission, kept?.endpoint]);`),
+      device.address,
+    );
+    await pause(10);
+    console.log("again", JSON.stringify(await trial("news")));
+    shell("input keyevent KEYCODE_HOME");
+  }
   await until(
     "the notification",
     () => shell("dumpsys notification --noredact").includes("Sintine pompası"),

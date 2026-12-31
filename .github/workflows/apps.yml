@@ -124,11 +124,19 @@ jobs:
 
   android:
     if: ${{ !endsWith(github.ref_name, '-apple') }}
-    name: Android
+    name: Android ${{ matrix.version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: 17
+            image: system-images;android-37.2;google_apis;x86_64
+          - version: 16
+            image: system-images;android-36;google_apis;x86_64
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      IMAGE: system-images;android-36;google_apis;x86_64
+      IMAGE: ${{ matrix.image }}
       # Otherwise the tool that makes a phone and the one that starts it look
       # for it in different places.
       ANDROID_AVD_HOME: /home/runner/.android/avd
@@ -174,10 +182,11 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: pictures Android
+          name: pictures Android ${{ matrix.version }}
           path: ${{ runner.temp }}/pictures
           retention-days: 14
       - uses: actions/upload-artifact@v7
+        if: ${{ matrix.version == 17 }}
         with:
           name: Android app
           path: |
@@ -186,7 +195,7 @@ jobs:
           retention-days: 14
 
       - name: Look for mistakes
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.version == 17 }}
         run: |
           cd mobile/android
           ./gradlew --no-daemon -q :app:lintRelease \
