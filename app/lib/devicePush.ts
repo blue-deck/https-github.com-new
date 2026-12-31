@@ -140,8 +140,11 @@ function findReceiver(): Receiver | "needs-install" | "unsupported" {
     : "unsupported";
 }
 
+/** An iPhone that has just been switched on can take minutes to answer. */
+const patience = 5_000;
+
 const theApp: Receiver = {
-  permission: () => askApp("permission", { first: false }),
+  permission: () => inTime(askApp("permission", { first: false }), patience),
   async ask() {
     // An iPhone asks once and never again, so everything has to be in place.
     const { app } = await memberApi<{ app: boolean }>(pushDeviceAddress);
@@ -151,7 +154,7 @@ const theApp: Receiver = {
   },
   current: () => askApp("address"),
   begin: () => askApp("address"),
-  end: async () => void (await askApp("forget")),
+  end: async () => void (await inTime(askApp("forget"), patience)),
 };
 
 const theBrowser: Receiver = {
@@ -184,7 +187,8 @@ function addressOf(subscription: PushSubscription): AppAddress {
 async function subscribeBrowser() {
   const { key } = await memberApi<{ key: string }>(pushDeviceAddress);
   const applicationServerKey = bytes(key);
-  const { pushManager } = await workerReady();
+  // On a first visit the service worker may still be on its way.
+  const { pushManager } = await inTime(navigator.serviceWorker.ready, 15_000);
   const existing = await pushManager.getSubscription();
   if (existing) {
     const used = new Uint8Array(existing.options.applicationServerKey || []);
@@ -194,14 +198,14 @@ async function subscribeBrowser() {
   return pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
 }
 
-/** On a first visit the service worker may still be on its way. */
-async function workerReady() {
+/** Nobody waits for ever for the browser or the phone. */
+async function inTime<Answer>(answer: Promise<Answer>, most: number) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const tooLate = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("no_service_worker")), 15_000);
+    timer = setTimeout(() => reject(new Error("no_answer")), most);
   });
   try {
-    return await Promise.race([navigator.serviceWorker.ready, tooLate]);
+    return await Promise.race([answer, tooLate]);
   } finally {
     clearTimeout(timer);
   }

@@ -109,6 +109,13 @@ jobs:
           # with an app that is new on the device.
           day 1 || { xcrun simctl uninstall "$SIMULATOR" app.bluedeck; day 2; }
 
+      - name: What the device wrote down
+        if: failure()
+        timeout-minutes: 3
+        run: |
+          xcrun simctl spawn "$SIMULATOR" log show --last 20m --style compact \
+            --predicate 'eventMessage BEGINSWITH "BlueDeck was asked"' | tail -80
+
       - name: Keep the pictures
         if: ${{ !cancelled() }}
         timeout-minutes: 5

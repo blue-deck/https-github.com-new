@@ -21,12 +21,12 @@ final class NewsDesk: NSObject {
 
   /// What the member has decided, in the words of a browser.
   func permission(asking: Bool) async throws -> String {
-    var decided = await center.notificationSettings().authorizationStatus
-    if decided == .notDetermined, asking {
-      _ = try await center.requestAuthorization(options: [.alert, .badge, .sound])
-      decided = await center.notificationSettings().authorizationStatus
+    if asking {
+      // Whoever has decided before gets the same answer without a question.
+      let isGranted = try await center.requestAuthorization(options: [.alert, .badge, .sound])
+      return isGranted ? "granted" : "denied"
     }
-    switch decided {
+    switch await center.notificationSettings().authorizationStatus {
     case .notDetermined: return "default"
     case .denied: return "denied"
     default: return "granted"

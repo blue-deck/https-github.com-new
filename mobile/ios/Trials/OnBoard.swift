@@ -110,7 +110,7 @@ final class OnBoard: XCTestCase {
     if !called("bildirim gelir.", among: page.staticTexts).exists {
       here.tap()
       let allow = home.alerts.buttons.element(boundBy: 1)
-      if allow.waitForExistence(timeout: 10) {
+      if allow.waitForExistence(timeout: 60) {
         keep("permission")
         allow.tap()
       }

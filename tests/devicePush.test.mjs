@@ -371,6 +371,34 @@ test("the app does not ask in vain, and a refusal stays one", async (t) => {
   assert.equal(await device.visit(mert), "off");
 });
 
+test("an iPhone that does not answer keeps nobody waiting", async (t) => {
+  const app = iPhoneApp({ permission: "granted" });
+  const device = phone(t, inApp(app));
+  const page = device.load();
+  await page.keepDevicePush(mert);
+  await page.turnOnDevicePush();
+
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const answering = app.postMessage;
+  app.postMessage = () => new Promise(() => {});
+  /** Opens a page, and five seconds pass. */
+  const open = async (member) => {
+    const late = device.load();
+    const looked = late.keepDevicePush(member);
+    t.mock.timers.tick(4_999);
+    await new Promise(setImmediate);
+    assert.equal(late.state(), "checking");
+    t.mock.timers.tick(1);
+    await looked;
+    return late.state();
+  };
+  // Nothing has changed as far as anybody knows.
+  assert.equal(await open(mert), "on");
+  assert.equal(await open(elif), "off");
+  app.postMessage = answering;
+  assert.equal(await device.visit(mert), "on");
+});
+
 test("signing out in the app leaves nothing on the screen", async (t) => {
   const app = iPhoneApp({ permission: "granted" });
   const device = phone(t, inApp(app));

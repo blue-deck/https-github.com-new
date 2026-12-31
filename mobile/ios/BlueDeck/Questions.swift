@@ -24,6 +24,11 @@ final class Questions: NSObject, WKScriptMessageHandlerWithReply {
       let question = message.body as? [String: Any], let name = question["ask"] as? String
     else { return replyHandler(nil, "not_allowed") }
     Task { @MainActor in
+      #if DEBUG
+        // A trial reads in the log of the device what has taken long.
+        let began = Date()
+        defer { NSLog("BlueDeck was asked: %@ %.1f s", name, Date().timeIntervalSince(began)) }
+      #endif
       do {
         replyHandler(try await answer(name, question), nil)
       } catch {
