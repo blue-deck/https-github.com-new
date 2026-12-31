@@ -17,6 +17,9 @@ final class CoverView: UIView {
   override init(frame: CGRect) {
     super.init(frame: frame)
     backgroundColor = .header
+    // Whoever has the screen read out hears nothing of what lies behind.
+    accessibilityViewIsModal = true
+    accessibilityIdentifier = "cover"
     turning.color = .white
     title.font = .preferredFont(forTextStyle: .title2).bold
     text.text = String(

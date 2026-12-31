@@ -33,7 +33,7 @@ final class OnBoard: XCTestCase {
   }
 
   func test2ADayOnBoard() async throws {
-    app.launch()
+    start()
     let email = page.textFields["E-posta adresi"]
     let name = page.staticTexts["Kaan Demir"]
     try await until("the login") {
@@ -51,7 +51,7 @@ final class OnBoard: XCTestCase {
 
     // The login stays when the app was closed.
     app.terminate()
-    app.launch()
+    start()
     see(name, "dashboard-again")
     let logins = try await seen()["logins"] as? Int
     XCTAssertEqual(logins, 1)
@@ -167,8 +167,16 @@ final class OnBoard: XCTestCase {
     XCTAssertTrue(photo.waitForExistence(timeout: 30), app.debugDescription)
     keep("photos")
     photo.tap()
-    let done = called("Ekle", "Add", "Bitti", "Done", among: app.buttons)
-    if done.waitForExistence(timeout: 5) { done.tap() }
+    // Where more than one can be chosen, iOS wants to hear that this is all.
+    let done = parts(called: ["Ekle", "Add", "Bitti", "Done"], among: app.buttons)
+    for _ in 0..<10 {
+      if try await photos() > before { break }
+      if let button = done.allElementsBoundByIndex.first(where: \.isHittable) {
+        button.tap()
+        break
+      }
+      try await Task.sleep(for: .milliseconds(500))
+    }
     try await until("the photo has arrived") { try await self.photos() == before + 1 }
     try await Task.sleep(for: .seconds(2))
     keep("photo-added")
@@ -199,7 +207,7 @@ final class OnBoard: XCTestCase {
     try await Task.sleep(for: .seconds(8))
     try await trial("offline")
     app.terminate()
-    app.launch()
+    start()
     see(page.staticTexts["Kaan Demir"], "offline-dashboard")
     try await Task.sleep(for: .seconds(7))
     keep("offline-note")
@@ -208,17 +216,28 @@ final class OnBoard: XCTestCase {
 
   // MARK: Hands and eyes
 
+  /// Opens the app and waits until the page stands without its cover.
+  private func start() {
+    app.launch()
+    _ = app.otherElements["cover"].waitForNonExistence(withTimeout: 60)
+  }
+
   private func launch(at path: String) {
     app.terminate()
     app.launchEnvironment["BLUEDECK_LINK"] = site + path
-    app.launch()
+    start()
     app.launchEnvironment["BLUEDECK_LINK"] = nil
   }
 
-  /// The first one with any of these words in its name.
-  private func called(_ names: String..., among parts: XCUIElementQuery) -> XCUIElement {
+  /// All with any of these words in their name.
+  private func parts(called names: [String], among all: XCUIElementQuery) -> XCUIElementQuery {
     let either = names.map { NSPredicate(format: "label CONTAINS %@", $0) }
-    return parts.matching(NSCompoundPredicate(orPredicateWithSubpredicates: either)).firstMatch
+    return all.matching(NSCompoundPredicate(orPredicateWithSubpredicates: either))
+  }
+
+  /// The first one of them.
+  private func called(_ names: String..., among all: XCUIElementQuery) -> XCUIElement {
+    parts(called: names, among: all).firstMatch
   }
 
   private func write(_ text: String, in field: XCUIElement) {
@@ -234,7 +253,7 @@ final class OnBoard: XCTestCase {
 
   private func see(_ part: XCUIElement, _ name: String) {
     let isThere = part.waitForExistence(timeout: 40)
-    // It can already exist behind the cover of the start.
+    // A page can still be on its way in.
     _ = part.wait(for: \.isHittable, toEqual: true, timeout: 5)
     keep(name)
     XCTAssertTrue(isThere, "\(name): \(app.debugDescription.prefix(6_000))")
