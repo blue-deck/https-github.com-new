@@ -37,6 +37,10 @@ export default function ErrorPage({
 
   useEffect(() => {
     noteBrowserError(error);
+    // Only now, so that no other page has to carry it along.
+    void import("../lib/memberApi")
+      .then(({ forgetOldAnswers }) => forgetOldAnswers())
+      .catch(() => {});
   }, [error]);
 
   return (

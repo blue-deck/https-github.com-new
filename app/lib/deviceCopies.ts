@@ -14,9 +14,10 @@ const pagesStore = "bluedeck-pages";
 const answersStore = "bluedeck-answers";
 /**
  * Raise this when an answer gets another shape: a newer page would not
- * understand what an older one has kept.
+ * understand what an older one has kept. Should that be forgotten, the page
+ * for faults puts it right; see forgetOldAnswers in memberApi.ts.
  */
-const shapeOfAnswers = 1;
+const shapeOfAnswers = 2;
 /** The program itself, without anything personal; the worker adds to it. */
 const filesStore = "bluedeck-files";
 
@@ -86,6 +87,17 @@ function keptAt(kept: Response) {
 
 function isOutdated(kept: Response) {
   return Date.now() - keptAt(kept) > longestKept;
+}
+
+/** Lets go of every answer; the next visits keep new ones. */
+export async function forgetAnswers() {
+  if (!("caches" in window)) return;
+  const names = await caches.keys();
+  await Promise.all(
+    names
+      .filter((name) => name.startsWith(answersStore))
+      .map((name) => caches.delete(name)),
+  );
 }
 
 /** The server says that this does not exist any more. */
