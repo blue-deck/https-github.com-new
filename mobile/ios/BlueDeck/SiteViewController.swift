@@ -126,7 +126,15 @@ final class SiteViewController: UIViewController {
   func pageIsReady() {
     waiting = nil
     stands = true
-    cover.lift()
+    // It can be seen two frames later. An older iPad takes its time for them.
+    page.callAsyncJavaScript(
+      """
+      await new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)));
+      """, in: nil, in: .page
+    ) { [weak self] _ in
+      if let self, self.stands { self.cover.lift() }
+    }
   }
 
   /// A page did not come. To try again means this one.
@@ -203,7 +211,7 @@ extension SiteViewController: WKNavigationDelegate {
   func webView(_: WKWebView, didFinish _: WKNavigation!) {
     // A page without the program of BlueDeck does not say that it is ready.
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-      guard let self, !self.stands, !self.page.isLoading else { return }
+      guard let self, !self.page.isLoading, !self.cover.saysOffline else { return }
       self.cover.lift()
     }
   }
