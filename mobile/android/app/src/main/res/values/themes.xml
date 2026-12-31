@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What is seen until the first page stands. -->
+    <style name="Theme.BlueDeck" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:statusBarColor">@color/header</item>
+        <item name="android:navigationBarColor">@color/header</item>
+    </style>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- As in app/globals.css: behind the logo, and the bar at the bottom. -->
+    <color name="header">#041629</color>
+    <color name="tabs">#FFFFFF</color>
+</resources>
