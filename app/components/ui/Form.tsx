@@ -138,9 +138,19 @@ export function MoreFields({
   );
 }
 
-/** Two fields side by side, below each other on a phone. */
-export function FieldPair({ children }: { children: ReactNode }) {
-  return <div className={styles.fieldGrid}>{children}</div>;
+/** Two fields side by side; on a phone only when both are short. */
+export function FieldPair({
+  short,
+  children,
+}: {
+  short?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.fieldGrid} data-short={short}>
+      {children}
+    </div>
+  );
 }
 
 /**

@@ -12,15 +12,18 @@ import { Segments } from "../../../components/ui/Form";
 import { Page, PageHeader, Stack } from "../../../components/ui/Page";
 import { EmptyState, ErrorState, Loading } from "../../../components/ui/State";
 import { useShowMore } from "../../../components/ui/useShowMore";
+import { ServiceRow } from "../../../components/ServiceRow";
 import { WorkRow } from "../../../components/WorkRow";
 import {
   checklistDueState,
   checklistProgress,
+  localDay,
   sortChecklists,
   type ChecklistRecord,
 } from "../../../lib/checklists";
 import type { CrewWorkspace } from "../../../lib/crewWorkspace";
 import { useMemberData } from "../../../lib/memberApi";
+import { sortServices } from "../../../lib/yachtCare";
 import { sortWork } from "../../../lib/yachtWork";
 
 const copy = {
@@ -31,6 +34,7 @@ const copy = {
     open: "To do",
     done: "Done",
     work: "Defects and work",
+    services: "Maintenance",
     checklists: "Checklists",
     progress: (done: number, total: number) => `${done} of ${total} done`,
     again: "Sent back",
@@ -48,6 +52,7 @@ const copy = {
     open: "Yapılacak",
     done: "Biten",
     work: "Arızalar ve işler",
+    services: "Bakım",
     checklists: "Kontrol listeleri",
     progress: (done: number, total: number) => `${done}/${total} yapıldı`,
     again: "Geri gönderildi",
@@ -89,14 +94,15 @@ export function TasksPage() {
   }
 
   const { workspace } = data;
-  const { checklists, work, finishedChecklists, invitations } = workspace;
+  const { checklists, work, services, finishedChecklists, invitations } =
+    workspace;
   const counts: Record<View, number> = {
-    open: checklists.length + work.length,
+    open: checklists.length + work.length + services.length,
     done: finishedChecklists,
   };
   // The yacht only needs to be named when there are several.
   const yachts = new Set(
-    [...checklists, ...work].map(({ yachtId }) => yachtId),
+    [...checklists, ...work, ...services].map(({ yachtId }) => yachtId),
   );
   const showYacht = yachts.size > 1 || workspace.yachts.length > 1;
   return (
@@ -155,6 +161,29 @@ export function TasksPage() {
                       lead={showYacht ? entry.yachtName : ""}
                     />
                   ))}
+                </Rows>
+              </Card>
+            ) : null}
+            {services.length ? (
+              <Card title={c.services}>
+                <Rows>
+                  {sortServices(services, ({ hours }) => hours, localDay()).map(
+                    ({ service }) => (
+                      <ServiceRow
+                        key={service.id}
+                        service={service}
+                        hours={service.hours}
+                        kind={service.equipmentKind}
+                        detail={[
+                          showYacht ? service.yachtName : "",
+                          service.equipmentName,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                        href={`/yachts/${service.yachtId}/maintenance/${service.equipmentId}`}
+                      />
+                    ),
+                  )}
                 </Rows>
               </Card>
             ) : null}

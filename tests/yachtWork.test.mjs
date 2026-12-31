@@ -136,13 +136,14 @@ async function ask(method, address, { as, body, query, on = yacht() } = {}) {
 
 test("everybody on board sees the same work; for others there is no yacht", async () => {
   for (const [as, isCaptain, me] of [
-    [captain, true, { profileId: captainProfile, department: "" }],
-    [deckhand, false, { profileId: deckhandProfile, department: "Deck" }],
+    [captain, true, { profileId: captainProfile }],
+    [deckhand, false, { profileId: deckhandProfile }],
   ]) {
     const { status, answer } = await ask("GET", "list", { as });
     assert.equal(status, 200);
     assert.equal(answer.isCaptain, isCaptain);
     assert.deepEqual(answer.me, me);
+    assert.equal(answer.department, isCaptain ? "" : "Deck");
     assert.deepEqual(
       answer.people.map(({ name }) => name),
       ["Kaan Demir", "Elif Kaya"],
@@ -242,12 +243,12 @@ test("what does not make sense is not written down", async () => {
   for (const [change, code] of [
     [{ title: "  " }, "invalid_title"],
     [{ title: "x".repeat(161) }, "invalid_title"],
-    [{ kind: "party" }, "invalid_request"],
-    [{ priority: "asap" }, "invalid_request"],
-    [{ department: "Sails" }, "invalid_request"],
-    [{ details: "x".repeat(4001) }, "text_too_long"],
-    [{ dueDate: "2027-02-30" }, "invalid_date"],
-    [{ personId: "Elif" }, "invalid_request"],
+    [{ kind: "party" }, "invalid_kind"],
+    [{ priority: "asap" }, "invalid_priority"],
+    [{ department: "Sails" }, "invalid_department"],
+    [{ details: "x".repeat(4001) }, "invalid_details"],
+    [{ dueDate: "2027-02-30" }, "invalid_dueDate"],
+    [{ personId: "Elif" }, "invalid_personId"],
     [{ id: "1" }, "invalid_request"],
   ]) {
     const {
@@ -293,7 +294,7 @@ test("why something was refused is said in words", async (t) => {
   assert.deepEqual(await refused("not_allowed"), [403, "not_allowed"]);
   assert.deepEqual(await refused("person_left"), [409, "person_left"]);
   assert.deepEqual(await refused("limit"), [409, "limit"]);
-  assert.deepEqual(await refused("not_found"), [404, "work_not_found"]);
+  assert.deepEqual(await refused("not_found"), [404, "record_not_found"]);
 
   const broken = await ask("PATCH", "one", {
     as: deckhand,
@@ -343,7 +344,8 @@ async function photoForm(change = {}) {
   const file = await picture(40, 30).jpeg().toBuffer();
   for (const [name, value] of Object.entries({
     id: newId,
-    workId: pump,
+    kind: "work",
+    recordId: pump,
     stage: "after",
     photo: new File([file], "pump.jpg", { type: "image/jpeg" }),
     ...change,
@@ -367,13 +369,15 @@ test("a photo is stored with the yacht and shown where it belongs", async () => 
   );
   assert.deepEqual(database.rpcs[0].args, {
     p_user_id: deckhand,
+    p_yacht_id: yachtId,
     p_id: newId,
-    p_work_order_id: pump,
+    p_kind: "work",
+    p_record_id: pump,
     p_stage: "after",
   });
   for (const change of [
     { id: "1" },
-    { workId: null },
+    { recordId: null },
     { photo: "no file" },
     { photo: new File(["text"], "a.jpg", { type: "image/jpeg" }) },
   ]) {

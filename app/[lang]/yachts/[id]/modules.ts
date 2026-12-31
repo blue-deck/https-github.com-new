@@ -1,8 +1,14 @@
 import {
+  BedDouble,
+  ChartNoAxesColumn,
   ClipboardCheck,
+  Cog,
+  Compass,
   FileText,
   FolderOpen,
   LayoutGrid,
+  Package,
+  ReceiptText,
   Users,
   Wrench,
   type LucideIcon,
@@ -28,11 +34,41 @@ export const yachtModules = {
     en: "Defects and work",
     tr: "Arızalar ve işler",
   },
+  maintenance: {
+    path: "/maintenance",
+    icon: Cog,
+    en: "Maintenance",
+    tr: "Bakım",
+  },
   checklists: {
     path: "/checklists",
     icon: ClipboardCheck,
     en: "Checklists",
     tr: "Kontrol listeleri",
+  },
+  logbook: {
+    path: "/logbook",
+    icon: Compass,
+    en: "Logbook",
+    tr: "Seyir defteri",
+  },
+  inventory: {
+    path: "/inventory",
+    icon: Package,
+    en: "Inventory",
+    tr: "Envanter",
+  },
+  expenses: {
+    path: "/expenses",
+    icon: ReceiptText,
+    en: "Expenses",
+    tr: "Masraflar",
+  },
+  rest: {
+    path: "/rest",
+    icon: BedDouble,
+    en: "Hours of rest",
+    tr: "Dinlenme saatleri",
   },
   crew: { path: "/crew", icon: Users, en: "Crew", tr: "Mürettebat" },
   documents: {
@@ -40,6 +76,12 @@ export const yachtModules = {
     icon: FolderOpen,
     en: "Documents",
     tr: "Belgeler",
+  },
+  report: {
+    path: "/report",
+    icon: ChartNoAxesColumn,
+    en: "Monthly report",
+    tr: "Aylık rapor",
   },
   crewList: {
     path: "/imo-crew-list",
@@ -53,14 +95,11 @@ export type YachtModule = keyof typeof yachtModules;
 
 /** Every part this member can open, in the order of the menu. */
 export function modulesFor(place: YachtPlace): YachtModule[] {
-  return [
-    "overview",
-    "work",
-    "checklists",
-    "crew",
-    "documents",
-    ...(place === "captain" ? (["crewList"] as const) : []),
-  ];
+  const names = Object.keys(yachtModules) as YachtModule[];
+  // The crew list holds the papers of everybody, the report every expense.
+  return place === "captain"
+    ? names
+    : names.filter((name) => name !== "crewList" && name !== "report");
 }
 
 /** How much is open in a part, and whether that is urgent. */
@@ -75,6 +114,15 @@ export function moduleCount(
         count: summary.openWork,
         tone: summary.urgentWork || summary.lateWork ? "danger" : "info",
       };
+    case "maintenance":
+      return {
+        count: summary.maintenance.late || summary.maintenance.soon,
+        tone: summary.maintenance.late ? "danger" : "info",
+      };
+    case "inventory":
+      return { count: summary.stock.missing, tone: "info" };
+    case "rest":
+      return { count: summary.rest.broken, tone: "danger" };
     case "checklists":
       return captain
         ? {

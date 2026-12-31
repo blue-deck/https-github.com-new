@@ -44,7 +44,6 @@ import { departmentLabel } from "../../../../../lib/yachtLabels";
 import { placeLabel } from "../../../../../lib/yachtPlaces";
 import {
   isWorkLate,
-  maximumWorkPhotos,
   workStatuses,
   type WorkOrderPage as WorkOrderData,
   type WorkStatus,
@@ -112,7 +111,7 @@ export function WorkOrderPage() {
   const [window, setWindow] = useState<"edit" | "finish" | null>(null);
   const [saving, setSaving] = useState(false);
 
-  if (!data || error?.code === "work_not_found") {
+  if (!data || error?.code === "record_not_found") {
     return (
       <Page width="narrow" busy={!error}>
         {!error ? (
@@ -120,7 +119,7 @@ export function WorkOrderPage() {
             <PageHeader title={c.list} back={{ href: list, label: c.list }} />
             <Loading />
           </>
-        ) : error.code === "work_not_found" ? (
+        ) : error.code === "record_not_found" ? (
           <EmptyState
             icon={Wrench}
             level={1}
@@ -304,10 +303,9 @@ export function WorkOrderPage() {
 
         <RecordPhotos
           yachtId={yachtId}
-          workId={workId}
+          owner={{ kind: "work", id: workId }}
           stage={work.status === "done" ? "after" : "before"}
           photos={work.photos}
-          most={maximumWorkPhotos}
           onChanged={renew}
         />
 

@@ -1,4 +1,5 @@
 import { isCalendarDay, localDay } from "./checklists";
+import type { RecordPhoto, YachtPerson, YachtPlaceOf } from "./yachtRecords";
 
 /** Defects and work on a yacht, as everybody on board shares them. */
 
@@ -15,9 +16,6 @@ export const maximumWorkTitle = 160;
 export const maximumWorkDetails = 4000;
 export const maximumWorkPlace = 80;
 export const maximumWorkNote = 2000;
-export const maximumWorkPhotos = 12;
-/** So many can be added to a new entry right away. */
-export const newWorkPhotos = 4;
 
 /** What a list shows of one entry. */
 export type WorkOrder = {
@@ -41,31 +39,15 @@ export type WorkOrder = {
   photo: string;
 };
 
-/** Somebody work can be given to. */
-export type YachtPerson = {
-  profileId: string;
-  name: string;
-  position: string;
-};
-
-export type YachtWorkList = {
-  yacht: { id: string; name: string };
-  /** The own crew profile and department. */
-  me: { profileId: string; department: string };
-  isCaptain: boolean;
+export type YachtWorkList = YachtPlaceOf & {
+  /** The own department stands there for something new. */
+  department: string;
   people: YachtPerson[];
   /** Places that were named before, the usual ones first. */
   places: string[];
   open: WorkOrder[];
   /** How many are finished; they are loaded when somebody looks at them. */
   finished: number;
-};
-
-export type WorkPhoto = {
-  id: string;
-  link: string;
-  stage: "before" | "after";
-  mayDelete: boolean;
 };
 
 /** One step in the history of an entry. */
@@ -84,16 +66,13 @@ export type WorkOrderDetail = WorkOrder & {
   outcome: string;
   createdBy: string;
   doneBy: string;
-  photos: WorkPhoto[];
+  photos: RecordPhoto[];
   notes: WorkNote[];
   /** Whoever wrote it, and the captain. */
   mayEdit: boolean;
 };
 
-export type WorkOrderPage = {
-  yacht: { id: string; name: string };
-  me: { profileId: string };
-  isCaptain: boolean;
+export type WorkOrderPage = YachtPlaceOf & {
   people: YachtPerson[];
   places: string[];
   work: WorkOrderDetail;

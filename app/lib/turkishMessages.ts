@@ -122,8 +122,6 @@ export const turkishMessages: Readonly<Record<string, string>> = {
   // Yachts
   "Yacht not found.": "Yat bulunamadı.",
   "Write a short reason first.": "Önce kısa bir neden yazın.",
-  "Say in a few words what it is.": "Ne olduğunu birkaç kelimeyle yazın.",
-  "This text is too long.": "Bu metin çok uzun.",
   "Only the captain or whoever wrote this can change it.":
     "Bunu yalnızca kaptan ya da yazan kişi değiştirebilir.",
   "Only the captain or whoever added this photo can delete it.":
@@ -131,8 +129,8 @@ export const turkishMessages: Readonly<Record<string, string>> = {
   "There is no room for more. Delete something first.":
     "Daha fazlasına yer yok. Önce bir şey silin.",
   "This entry no longer exists.": "Bu kayıt artık yok.",
-  "The work could not be loaded. Please try again.":
-    "İşler yüklenemedi. Lütfen yeniden deneyin.",
+  "This could not be loaded. Please try again.":
+    "Bu bölüm yüklenemedi. Lütfen yeniden deneyin.",
   "This could not be saved. Please try again.":
     "Kaydedilemedi. Lütfen yeniden deneyin.",
   "The document could not be saved. Please try again.":

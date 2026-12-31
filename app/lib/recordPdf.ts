@@ -78,7 +78,7 @@ export async function saveRecordPdf({
   )(width - 130);
   const band = words.height + 48;
   doc.setFillColor(recordColors.band).rect(0, 0, wide, band, "F");
-  doc.addImage(logo, "JPEG", wide - margin - 98, 27, 98, 16.9);
+  if (logo) doc.addImage(logo, "JPEG", wide - margin - 98, 27, 98, 16.9);
   words.draw(margin, 24);
 
   tools.fill(blocks(tools), {

@@ -16,6 +16,8 @@ export type NotificationKind =
   | "work_noted"
   | "work_done"
   | "work_due"
+  | "maintenance_due"
+  | "stock_expiring"
   | "document_expiring"
   | "report_received"
   | "support_message";

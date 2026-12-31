@@ -462,8 +462,8 @@ begin
   perform pg_temp.expect(
     jsonb_array_length(copied -> 'work') = 3
       and copied #>> '{work,2,title}' = 'Bilge pump is leaking'
-      and jsonb_array_length(copied -> 'workPhotos') = 12
-      and copied #>> '{workPhotos,0,file,bucket}' = 'yacht-records'
+      and jsonb_array_length(copied -> 'yachtPhotos') = 12
+      and copied #>> '{yachtPhotos,0,file,bucket}' = 'yacht-records'
       and public.bluedeck_export_account(mate) #>> '{workNotes,0,message}'
         = 'Seal is ordered',
     'The copy of the own data leaves out the work: ' || copied::text

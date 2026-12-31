@@ -1,0 +1,141 @@
+.stock {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 22px 10px 12px;
+}
+.item + .item {
+  border-top: 1px solid var(--bluedeck-hairline);
+}
+/* The name opens the window about it. */
+.about {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.about:hover {
+  background: #f6fafc;
+}
+.words {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.words strong {
+  color: var(--ocean-ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.words small {
+  color: var(--bluedeck-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.words small:empty,
+.pills:empty {
+  display: none;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+/* − 4 pieces + */
+.steps {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: 44px minmax(56px, auto) 44px;
+  align-items: center;
+  border: 1px solid var(--bluedeck-hairline);
+  border-radius: 12px;
+  background: #fff;
+}
+.steps button {
+  display: grid;
+  width: 44px;
+  height: 48px;
+  place-items: center;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--bluedeck-accent-on-light);
+  cursor: pointer;
+}
+.steps button:hover:not(:disabled) {
+  background: var(--bluedeck-tint);
+}
+.steps button:disabled {
+  color: #b3c0cc;
+  cursor: default;
+}
+.steps button svg {
+  width: 19px;
+  height: 19px;
+}
+.steps output {
+  display: grid;
+  justify-items: center;
+  line-height: 1.2;
+}
+.steps output strong {
+  color: var(--ocean-ink);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.steps output span {
+  color: var(--bluedeck-muted);
+  font-size: 11.5px;
+}
+.steps output[data-waiting] strong {
+  color: var(--bluedeck-accent-on-light);
+}
+
+.history {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #40566f;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.history time {
+  flex-shrink: 0;
+  color: var(--bluedeck-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .item {
+    gap: 6px;
+    padding: 8px 14px 8px 8px;
+  }
+  .about {
+    gap: 12px;
+  }
+}

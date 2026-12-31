@@ -22,11 +22,11 @@ const copy = {
       },
       {
         title: "The captain or owner of the yacht you join",
-        text: "Your contact details, the names and expiry dates of the documents you show on your CV, and what the official crew list needs. This ends when you leave the yacht.",
+        text: "Your contact details, the names and expiry dates of the documents you show on your CV, what the official crew list needs, and your hours of work and rest there. When you leave the yacht, only the hours stay.",
       },
       {
         title: "Everybody else on that yacht",
-        text: "Your name, your position, and what you write and do about its defects and work.",
+        text: "Your name, your position, and what you write and do in the records of the yacht.",
       },
       {
         title: "People you write with",
@@ -42,7 +42,7 @@ const copy = {
       "An account opens once its email address is confirmed. On a shared computer you are logged out after two hours without activity.",
     yacht: "Every yacht for itself",
     yachtText:
-      "Only whoever runs a yacht sees all of its records. Crew see its defects and work, the checklists they were given and the documents shared with them.",
+      "Only whoever runs a yacht sees all of its records. Crew share the daily work, and see the checklists they were given, the documents shared with them, and their own hours and expenses.",
     report: "Report and block",
     reportText:
       "You can report people and conversations, and block people. We do not tell them that it was you.",
@@ -66,11 +66,11 @@ const copy = {
       },
       {
         title: "Katıldığınız yatın kaptanı veya sahibi",
-        text: "İletişim bilgilerinizi, CV’nizde gösterdiğiniz belgelerin adını ve geçerlilik tarihini, resmi mürettebat listesi için gerekenleri. Yattan ayrıldığınızda bu erişim sona erer.",
+        text: "İletişim bilgilerinizi, CV’nizde gösterdiğiniz belgelerin adını ve geçerlilik tarihini, resmi mürettebat listesi için gerekenleri ve oradaki çalışma saatlerinizi. Yattan ayrıldığınızda yalnızca saatler kalır.",
       },
       {
         title: "O yattaki diğer kişiler",
-        text: "Adınızı, pozisyonunuzu, yatın arızaları ve işleri hakkında yazdıklarınızı ve yaptıklarınızı.",
+        text: "Adınızı, pozisyonunuzu, yatın kayıtlarında yazdıklarınızı ve yaptıklarınızı.",
       },
       {
         title: "Yazıştığınız kişiler",
@@ -86,7 +86,7 @@ const copy = {
       "Hesap, e-posta adresi onaylandığında açılır. Ortak bir bilgisayarda iki saat işlem yapılmazsa oturum kendiliğinden kapanır.",
     yacht: "Her yat kendi içinde",
     yachtText:
-      "Bir yatın bütün kayıtlarını yalnızca o yatı yöneten görür. Mürettebat yatın arızalarını ve işlerini, kendisine verilen kontrol listelerini ve kendisiyle paylaşılan belgeleri görür.",
+      "Bir yatın bütün kayıtlarını yalnızca o yatı yöneten görür. Mürettebat günlük işleri birlikte yürütür; kendisine verilen kontrol listelerini, kendisiyle paylaşılan belgeleri, kendi saatlerini ve masraflarını görür.",
     report: "Şikâyet ve engelleme",
     reportText:
       "Kişileri ve yazışmaları şikâyet edebilir, kişileri engelleyebilirsiniz. Karşı tarafa bunu sizin yaptığınız söylenmez.",

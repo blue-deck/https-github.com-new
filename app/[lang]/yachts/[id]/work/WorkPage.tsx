@@ -223,7 +223,7 @@ export function WorkPage() {
         <WorkDialog
           help={{ ...data, yachtId }}
           kind={adding}
-          department={data.me.department}
+          department={data.department}
           onClose={() => setAdding(null)}
           onSaved={(id) => {
             refreshMemberData(`/api/yachts/${yachtId}`);

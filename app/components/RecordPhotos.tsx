@@ -7,10 +7,15 @@ import { confirmAction, notify } from "../lib/feedback";
 import { memberApi } from "../lib/memberApi";
 import { photoFileLimit } from "../lib/photoFiles";
 import { sendRecordPhotos } from "../lib/recordPhotos";
-import type { WorkPhoto } from "../lib/yachtWork";
+import {
+  maximumRecordPhotos as most,
+  type PhotoOwner,
+  type RecordPhoto,
+} from "../lib/yachtRecords";
 import { useLanguage } from "./LanguageProvider";
 import { TextButton } from "./ui/Button";
 import { Card, CardBody } from "./ui/Card";
+import { FieldGroup } from "./ui/Form";
 import type { NewPhoto } from "./ui/NewPhotos";
 import { Photo } from "./ui/Photo";
 import { PhotoViewer } from "./ui/Photos";
@@ -60,17 +65,18 @@ const copy = {
 /** The photos of a record. Everybody on board adds some. */
 export function RecordPhotos({
   yachtId,
-  workId,
-  stage,
+  owner,
+  stage = "before",
   photos,
-  most,
+  inWindow = false,
   onChanged,
 }: {
   yachtId: string;
-  workId: string;
-  stage: "before" | "after";
-  photos: readonly WorkPhoto[];
-  most: number;
+  owner: PhotoOwner;
+  stage?: "before" | "after";
+  photos: readonly RecordPhoto[];
+  /** Among the other things of a window instead of on a card of its own. */
+  inWindow?: boolean;
   onChanged: () => void;
 }) {
   const { language } = useLanguage();
@@ -94,7 +100,7 @@ export function RecordPhotos({
     setSending(true);
     try {
       while (left.length) {
-        await sendRecordPhotos(yachtId, workId, left.slice(0, 1), stage);
+        await sendRecordPhotos(yachtId, owner, left.slice(0, 1), stage);
         left = left.slice(1);
         setWaiting(left);
       }
@@ -106,7 +112,7 @@ export function RecordPhotos({
     }
   }
 
-  async function remove(photo: WorkPhoto) {
+  async function remove(photo: RecordPhoto) {
     const confirmed = await confirmAction({
       title: c.remove,
       message: c.removeText,
@@ -127,67 +133,76 @@ export function RecordPhotos({
   }
 
   const busy = sending || picker.preparing;
-  return (
-    <Card title={c.title}>
-      <CardBody>
-        {picker.input}
-        <ul className={styles.grid}>
-          {photos.map((photo, index) => (
-            <li key={photo.id}>
-              <button
-                type="button"
-                className={styles.photo}
-                aria-label={c.open(index + 1)}
-                aria-haspopup="dialog"
-                onClick={() => setOpen(index)}
-              >
-                <Photo link={photo.link} size="medium" lazy>
-                  <ImageOff aria-hidden />
-                </Photo>
-                {photo.stage === "after" ? (
-                  <span className={styles.badge}>{c.after}</span>
-                ) : null}
-              </button>
-            </li>
-          ))}
-          {photos.length < most ? (
-            <li>
-              <button
-                type="button"
-                className={styles.addToGrid}
-                disabled={busy || waiting.length > 0}
-                aria-busy={busy || undefined}
-                onClick={picker.open}
-              >
-                {busy ? (
-                  <LoaderCircle className={uiStyles.spinner} aria-hidden />
-                ) : (
-                  <Camera aria-hidden />
-                )}
-                {busy ? c.sending : c.add}
-              </button>
-            </li>
-          ) : null}
-        </ul>
-        {waiting.length && !sending ? (
-          <div className={styles.unsent}>
-            <Note
-              tone="warning"
-              title={c.failed(waiting.length)}
-              actions={
-                <>
-                  <TextButton onClick={() => void send(waiting)}>
-                    {c.again}
-                  </TextButton>
-                  <TextButton tone="quiet" onClick={() => setWaiting([])}>
-                    {c.giveUp}
-                  </TextButton>
-                </>
-              }
-            />
-          </div>
+  const grid = (
+    <>
+      {picker.input}
+      <ul className={styles.grid}>
+        {photos.map((photo, index) => (
+          <li key={photo.id}>
+            <button
+              type="button"
+              className={styles.photo}
+              aria-label={c.open(index + 1)}
+              aria-haspopup="dialog"
+              onClick={() => setOpen(index)}
+            >
+              <Photo link={photo.link} size="medium" lazy>
+                <ImageOff aria-hidden />
+              </Photo>
+              {photo.stage === "after" ? (
+                <span className={styles.badge}>{c.after}</span>
+              ) : null}
+            </button>
+          </li>
+        ))}
+        {photos.length < most ? (
+          <li>
+            <button
+              type="button"
+              className={styles.addToGrid}
+              disabled={busy || waiting.length > 0}
+              aria-busy={busy || undefined}
+              onClick={picker.open}
+            >
+              {busy ? (
+                <LoaderCircle className={uiStyles.spinner} aria-hidden />
+              ) : (
+                <Camera aria-hidden />
+              )}
+              {busy ? c.sending : c.add}
+            </button>
+          </li>
         ) : null}
-      </CardBody>
+      </ul>
+      {waiting.length && !sending ? (
+        <div className={styles.unsent}>
+          <Note
+            tone="warning"
+            title={c.failed(waiting.length)}
+            actions={
+              <>
+                <TextButton onClick={() => void send(waiting)}>
+                  {c.again}
+                </TextButton>
+                <TextButton tone="quiet" onClick={() => setWaiting([])}>
+                  {c.giveUp}
+                </TextButton>
+              </>
+            }
+          />
+        </div>
+      ) : null}
+    </>
+  );
+  return (
+    <>
+      {inWindow ? (
+        <FieldGroup label={c.title}>{grid}</FieldGroup>
+      ) : (
+        <Card title={c.title}>
+          <CardBody>{grid}</CardBody>
+        </Card>
+      )}
       {open !== null && photos.length ? (
         <PhotoViewer
           photos={photos.map((photo) => ({
@@ -199,6 +214,6 @@ export function RecordPhotos({
           onClose={() => setOpen(null)}
         />
       ) : null}
-    </Card>
+    </>
   );
 }

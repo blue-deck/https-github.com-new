@@ -3,10 +3,16 @@ import "server-only";
 import { checklistProgress } from "./checklists";
 import { loadAccountNames, loadOpenChecklists } from "./checklistsServer";
 import { expiryState, worstExpiryState } from "./expiryAlerts";
+import { loadRestStanding } from "./restHoursServer";
 import type { YachtMember } from "./yachtAccessServer";
+import { isServiceDue, serviceState, type StandingService } from "./yachtCare";
+import { loadStandingServices } from "./yachtCareServer";
 import { loadYachtCrew } from "./yachtCrewServer";
+import { countLogMonth } from "./yachtLogServer";
 import type { YachtOverview } from "./yachtOverview";
-import { loadOwnWork, loadYachtPeople } from "./yachtWorkServer";
+import { loadYachtPeople } from "./yachtPeopleServer";
+import { countStock } from "./yachtStockServer";
+import { loadOwnWork } from "./yachtWorkServer";
 import { yachtCards } from "./yachtCards";
 
 const dayMilliseconds = 24 * 60 * 60 * 1000;
@@ -18,9 +24,24 @@ export async function loadYachtOverview(
 ): Promise<YachtOverview> {
   const { service, yacht, place, membership } = member;
   const isCaptain = place === "captain";
-  const [mine, work, shared, captain, people, names] = await Promise.all([
+  const [
+    mine,
+    work,
+    services,
+    stock,
+    log,
+    rest,
+    shared,
+    captain,
+    people,
+    names,
+  ] = await Promise.all([
     loadMine(member),
     countWork(member, today),
+    loadStandingServices(service, { yachtId: yacht.id }),
+    countStock(member, today),
+    countLogMonth(member, today.slice(0, 7)),
+    loadRestStanding(member, today),
     isCaptain ? 0 : countSharedDocuments(member),
     isCaptain ? loadCaptainSummary(member, today) : null,
     isCaptain ? null : loadYachtPeople(service, yacht),
@@ -38,10 +59,22 @@ export async function loadYachtOverview(
           since: membership.since,
         }
       : null,
-    mine,
+    mine: {
+      ...mine,
+      services: services.filter(
+        (entry) =>
+          entry.personId &&
+          entry.personId === member.profileId &&
+          isServiceDue(entry, today),
+      ),
+    },
     summary: {
       crew: captain ? captain.crew : people?.length || 0,
       ...work,
+      maintenance: countServices(services, today),
+      stock,
+      log,
+      rest,
       documents: captain ? captain.documents : shared,
       captain: captain?.waits || null,
     },
@@ -77,6 +110,17 @@ const counted = ({ done, total }: { done: number; total: number }) => ({
   done,
   total,
 });
+
+function countServices(services: readonly StandingService[], today: string) {
+  const states = services.map((entry) =>
+    serviceState(entry, entry.hours, today),
+  );
+  return {
+    services: services.length,
+    late: states.filter((state) => state === "late").length,
+    soon: states.filter((state) => state === "soon").length,
+  };
+}
 
 async function countWork({ service, yacht }: YachtMember, today: string) {
   const { data, error } = await service

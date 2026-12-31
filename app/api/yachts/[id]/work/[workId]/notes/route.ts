@@ -11,9 +11,9 @@ import { hasRefusedWords } from "../../../../../../lib/refusedWords";
 import {
   authenticateYachtMember,
   logYachtFailure,
+  recordFailure,
 } from "../../../../../../lib/yachtAccessServer";
 import { maximumWorkNote } from "../../../../../../lib/yachtWork";
-import { workFailure } from "../../../../../../lib/yachtWorkServer";
 
 type RouteContext = { params: Promise<{ id: string; workId: string }> };
 
@@ -39,7 +39,7 @@ export async function POST(request: Request, context: RouteContext) {
     return apiFailure("The request is not valid.", 400, "invalid_request");
   }
   const work = workId.trim().toLowerCase();
-  if (!isCanonicalUuid(work)) return workFailure("not_found");
+  if (!isCanonicalUuid(work)) return recordFailure("not_found");
 
   const { data, error } = await service.rpc("bluedeck_write_work_note", {
     p_user_id: user.id,
@@ -52,7 +52,7 @@ export async function POST(request: Request, context: RouteContext) {
     logYachtFailure("work_note_failed", error, yacht.id);
     return apiFailure("This could not be saved. Please try again.", 500);
   }
-  if (data?.ok !== true) return workFailure(data?.reason);
+  if (data?.ok !== true) return recordFailure(data?.reason);
   deliverSoon(service);
   return privateNextResponse.json({ ok: true }, { status: 201 });
 }

@@ -10,8 +10,8 @@ import { readLimitedForm } from "../../../../lib/requestBodyServer";
 import {
   authenticateYachtMember,
   logYachtFailure,
+  recordFailure,
 } from "../../../../lib/yachtAccessServer";
-import { workFailure } from "../../../../lib/yachtWorkServer";
 
 export const runtime = "nodejs";
 
@@ -40,13 +40,14 @@ export async function POST(request: Request, context: RouteContext) {
       : apiFailure("The request is not valid.", 400, "invalid_request");
   }
   const id = read.form.get("id");
-  const workId = read.form.get("workId");
+  // A page from before other records had photos only names the work.
+  const recordId = read.form.get("recordId") || read.form.get("workId");
   const file = read.form.get("photo");
   if (
     typeof id !== "string" ||
     !isCanonicalUuid(id) ||
-    typeof workId !== "string" ||
-    !isCanonicalUuid(workId) ||
+    typeof recordId !== "string" ||
+    !isCanonicalUuid(recordId) ||
     !(file instanceof File)
   ) {
     return apiFailure("The request is not valid.", 400, "invalid_request");
@@ -74,10 +75,12 @@ export async function POST(request: Request, context: RouteContext) {
     );
   }
 
-  const { data, error } = await service.rpc("bluedeck_add_record_photo", {
+  const { data, error } = await service.rpc("bluedeck_attach_photo", {
     p_user_id: user.id,
+    p_yacht_id: yacht.id,
     p_id: id,
-    p_work_order_id: workId,
+    p_kind: read.form.get("kind") || "work",
+    p_record_id: recordId,
     p_stage: read.form.get("stage") === "after" ? "after" : "before",
   });
   if (error || data?.ok !== true) {
@@ -90,7 +93,7 @@ export async function POST(request: Request, context: RouteContext) {
     }
     return error
       ? apiFailure("The photo could not be saved. Please try again.", 500)
-      : workFailure(data?.reason);
+      : recordFailure(data?.reason);
   }
   return privateNextResponse.json({ ok: true }, { status: 201 });
 }

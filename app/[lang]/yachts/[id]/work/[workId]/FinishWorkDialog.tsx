@@ -9,7 +9,8 @@ import {
 } from "../../../../../components/ui/NewPhotos";
 import { memberApi } from "../../../../../lib/memberApi";
 import { sendRecordPhotos } from "../../../../../lib/recordPhotos";
-import { maximumWorkNote, newWorkPhotos } from "../../../../../lib/yachtWork";
+import { newRecordPhotos } from "../../../../../lib/yachtRecords";
+import { maximumWorkNote } from "../../../../../lib/yachtWork";
 
 const copy = {
   en: {
@@ -49,7 +50,8 @@ export function FinishWorkDialog({
       start={{ outcome: "", photos: [] }}
       send={async ({ outcome, photos }) => {
         // Whoever has no connection for the photos has not finished yet.
-        await sendRecordPhotos(yachtId, workId, photos, "after");
+        const owner = { kind: "work", id: workId } as const;
+        await sendRecordPhotos(yachtId, owner, photos, "after");
         await memberApi(`/api/yachts/${yachtId}/work/${workId}`, {
           method: "PATCH",
           body: { status: "done", outcome },
@@ -79,7 +81,7 @@ export function FinishWorkDialog({
           <NewPhotos
             label={c.photos}
             photos={form.photos}
-            most={newWorkPhotos}
+            most={newRecordPhotos}
             disabled={disabled}
             onChange={(photos) => set("photos", photos)}
             onPreparing={onPreparing}

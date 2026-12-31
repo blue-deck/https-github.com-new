@@ -115,7 +115,7 @@ function nameFiles(data: Record<string, unknown>, language: Language) {
         value,
         section === "documents"
           ? text.documents
-          : section === "yachts" || section === "workPhotos"
+          : section === "yachts" || section === "yachtPhotos"
             ? text.yachts
             : text.photos,
         "",

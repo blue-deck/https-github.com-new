@@ -1,3 +1,4 @@
+import { serviceLabel } from "./careTexts";
 import { formatDay } from "./dates";
 import { translatePhrase } from "./i18n";
 import type { Language } from "./languages";
@@ -127,7 +128,44 @@ const texts: Record<NotificationKind, Record<Language, Words>> = {
   },
   work_due: {
     en: ({ title, yacht }) => ["Work due today", `${title}, ${yacht}`],
-    tr: ({ title, yacht }) => ["Bugün bitmesi gereken iş", `${title}, ${yacht}`],
+    tr: ({ title, yacht }) => [
+      "Bugün bitmesi gereken iş",
+      `${title}, ${yacht}`,
+    ],
+  },
+  maintenance_due: {
+    en: ({ title, equipment, count, late, yacht }) => {
+      const first = `${equipment}: ${serviceLabel(title, "en")}`;
+      return Number(count) > 1
+        ? ["Maintenance is due", `${yacht}, ${count} services. ${first}`]
+        : [
+            Number(late) ? "A service is late" : "A service is due soon",
+            `${first}, ${yacht}`,
+          ];
+    },
+    tr: ({ title, equipment, count, late, yacht }) => {
+      const first = `${equipment}: ${serviceLabel(title, "tr")}`;
+      return Number(count) > 1
+        ? ["Bakım zamanı geldi", `${yacht}, ${count} bakım. ${first}`]
+        : [
+            Number(late) ? "Bir bakım gecikti" : "Bakım zamanı yaklaşıyor",
+            `${first}, ${yacht}`,
+          ];
+    },
+  },
+  stock_expiring: {
+    en: ({ item, count, day, yacht }) => [
+      "Use-by date is near",
+      Number(count) > 1
+        ? `${yacht}: ${item} and ${Number(count) - 1} more, the first by ${day}.`
+        : `${yacht}: ${item}, by ${day}.`,
+    ],
+    tr: ({ item, count, day, yacht }) => [
+      "Son kullanma tarihi yaklaşıyor",
+      Number(count) > 1
+        ? `${yacht}: ${item} ve ${Number(count) - 1} kalem daha; ilki ${day}.`
+        : `${yacht}: ${item}, son gün ${day}.`,
+    ],
   },
   document_expiring: {
     en: ({ document, yacht, day, stage }) => [

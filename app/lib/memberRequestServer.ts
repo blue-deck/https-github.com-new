@@ -45,6 +45,11 @@ export function refusedWordsFailure() {
   return apiFailure(refusedWordsMessage, 400, "refused_words");
 }
 
+/** The answer when one field of a form is not what it can be. */
+export function wrongField(name: string) {
+  return apiFailure("Please check what you entered.", 400, `invalid_${name}`);
+}
+
 export async function authenticateMember(
   request: Request,
 ): Promise<MemberRequest | Refusal> {

@@ -1,62 +1,10 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { jsPDF } from "jspdf";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { loadModule } from "./helpers/loadModule.mjs";
-
-const root = new URL("../", import.meta.url);
+import { expectTexts, pdfPage } from "./helpers/pdf.mjs";
 
 /** Runs one of the PDF functions and returns the text of its first page. */
 async function pdfText(context, create, path = "app/lib/operationsPdf.ts") {
   return (await pdfPage(context, create, path)).text;
-}
-
-/** The first page: its text, its width and where every piece of text ends. */
-async function pdfPage(context, create, path) {
-  context.mock.method(globalThis, "fetch", async (source) => {
-    if (!String(source).startsWith("/fonts/")) {
-      return new Response(null, { status: 404 });
-    }
-    return new Response(
-      await readFile(new URL(`public${source}`, root)),
-    );
-  });
-  let saved = null;
-  let fileName = "";
-  await create(
-    loadModule(path, {
-      jspdf: { jsPDF },
-      "app/lib/saveFile.ts": {
-        saveFile: (file, name) => {
-          saved = file;
-          fileName = name;
-        },
-      },
-    }),
-  );
-  assert.equal(saved?.type, "application/pdf", "the PDF must be saved");
-  const pdf = await getDocument({
-    data: new Uint8Array(await saved.arrayBuffer()),
-    verbosity: 0,
-  }).promise;
-  const page = await pdf.getPage(1);
-  const { items } = await page.getTextContent();
-  return {
-    fileName,
-    text: items.map((item) => item.str).join(" "),
-    width: page.getViewport({ scale: 1 }).width,
-    ends: items.map((item) => ({
-      text: item.str,
-      right: item.transform[4] + item.width,
-    })),
-  };
-}
-
-function expectTexts(text, expected) {
-  for (const part of expected) {
-    assert.ok(text.includes(part), `${part} missing from: ${text}`);
-  }
 }
 
 const checklist = {

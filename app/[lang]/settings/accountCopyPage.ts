@@ -1,12 +1,15 @@
 import { isAccountRole } from "../../lib/accountRoles";
 import { accountType } from "../../lib/accountTypes";
+import { serviceLabel } from "../../lib/careTexts";
 import { CONTACT_TOPIC_LABELS } from "../../lib/contactForm";
 import {
   countryNameForLanguage,
   countryOptionFromNationalityValue,
 } from "../../lib/countries";
+import { expenseCategoryLabels } from "../../lib/expenseTexts";
 import { translatePhrase } from "../../lib/i18n";
 import type { Language } from "../../lib/languages";
+import { logKindLabels } from "../../lib/logTexts";
 import type { ReportReason, SubjectKind } from "../../lib/memberSubjects";
 import type {
   NotificationFacts,
@@ -14,7 +17,10 @@ import type {
 } from "../../lib/notifications";
 import { notificationText } from "../../lib/notificationTexts";
 import { reportReasonLabel, reportSubjectLabel } from "../../lib/reportLabels";
+import { workText } from "../../lib/restTexts";
+import type { ExpenseCategory } from "../../lib/yachtExpenses";
 import { departmentLabel, positionLabel } from "../../lib/yachtLabels";
+import type { LogKind } from "../../lib/yachtLog";
 import { placeLabel } from "../../lib/yachtPlaces";
 import { isYachtType, yachtTypeLabel } from "../../lib/yachtTypes";
 
@@ -38,7 +44,21 @@ const sections: Texts = {
   finishedTasks: ["Tasks you finished", "Tamamladığınız görevler"],
   work: ["Defects and work you added", "Eklediğiniz arızalar ve işler"],
   workNotes: ["Your notes about them", "Bunlara yazdığınız notlar"],
-  workPhotos: ["Your photos of them", "Bunlara eklediğiniz fotoğraflar"],
+  maintenance: ["Maintenance you wrote down", "Yazdığınız bakımlar"],
+  logEntries: [
+    "Logbook entries by you or with you",
+    "Yazdığınız ya da katıldığınız seyir defteri kayıtları",
+  ],
+  expenses: ["Expenses you wrote down", "Yazdığınız masraflar"],
+  stockChanges: [
+    "What you took from the stock and added",
+    "Envanterden aldıklarınız ve ekledikleriniz",
+  ],
+  hoursOfRest: ["Your hours of work", "Çalışma saatleriniz"],
+  yachtPhotos: [
+    "Your photos of yacht records",
+    "Yat kayıtlarına eklediğiniz fotoğraflar",
+  ],
   yachts: ["Your yachts", "Yatlarınız"],
   conversations: ["Conversations", "Mesajlaşmalar"],
   blockedPeople: ["People you blocked", "Engellediğiniz kişiler"],
@@ -68,7 +88,12 @@ const facts: Texts = {
   task: ["Task", "Görev"],
   checklist: ["Checklist", "Kontrol listesi"],
   yacht: ["Yacht", "Yat"],
+  equipment: ["Equipment", "Ekipman"],
   place: ["Place", "Yer"],
+  fromPlace: ["From", "Nereden"],
+  toPlace: ["To", "Nereye"],
+  amount: ["Amount", "Miktar"],
+  work: ["Worked", "Çalışma"],
   workplace: ["Workplace", "İş yeri"],
   role: ["Role", "Görevi"],
   topic: ["Subject", "Konu"],
@@ -147,6 +172,9 @@ const words: Texts = {
   doing: ["In progress", "Yapılıyor"],
   waiting: ["Waiting", "Bekliyor"],
   done: ["Done", "Bitti"],
+  used: ["Taken", "Alındı"],
+  added: ["Added", "Eklendi"],
+  counted: ["Counted", "Sayıldı"],
   completed: ["Finished", "Tamamlandı"],
   closed: ["Closed", "Kapalı"],
   en: ["English", "İngilizce"],
@@ -209,6 +237,23 @@ const worded: Record<string, (entry: Entry, language: Language) => Entry> = {
   documents: (entry, language) => ({
     ...entry,
     name: translatePhrase(String(entry.name), language),
+  }),
+  maintenance: (entry, language) => ({
+    ...entry,
+    title: serviceLabel(String(entry.title), language),
+  }),
+  logEntries: (entry, language) => ({
+    ...entry,
+    type: logKindLabels[entry.type as LogKind]?.[language],
+  }),
+  expenses: (entry, language) => ({
+    ...entry,
+    category:
+      expenseCategoryLabels[entry.category as ExpenseCategory]?.[language],
+  }),
+  hoursOfRest: (entry, language) => ({
+    ...entry,
+    work: workText(String(entry.work), language),
   }),
   notifications: ({ kind, facts, at, readAt }, language) => {
     const { title, body } = notificationText(
