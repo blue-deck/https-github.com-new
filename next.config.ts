@@ -54,7 +54,11 @@ const build =
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  env: { BLUEDECK_BUILD: build },
+  env: {
+    BLUEDECK_BUILD: build,
+    // A browser has to begin with the year that stands in the page.
+    BLUEDECK_YEAR: String(new Date().getFullYear()),
+  },
   // Sharp loads libvips dynamically; include its native libraries in the
   // serverless bundles that read and write photos.
   outputFileTracingIncludes: {

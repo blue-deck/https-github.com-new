@@ -103,14 +103,15 @@ test("what has to be done first stands first", () => {
   );
 });
 
-test("when a service is due is said in the few words of a mark", () => {
+test("when a service is due is said in the few words of a mark", (t) => {
+  const today = "2027-01-01";
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(`${today}T09:00`) });
   const said = (change, hours, language = "en") => {
     const entry = service("Oil", change);
-    const today = "2027-01-01";
     const state = serviceState(entry, hours, today);
     return texts.dueText(entry, hours, state, language, today);
   };
-  assert.equal(said({ nextDueOn: "2026-12-20" }, null), "Late · 20 Dec");
+  assert.equal(said({ nextDueOn: "2026-12-20" }, null), "Late · 20 Dec 2026");
   assert.equal(said({ nextDueHours: 1200 }, 1206, "tr"), "6 saat geçti");
   assert.equal(said({ nextDueHours: 1200 }, 1200, "tr"), "Saati geldi");
   assert.equal(said({ nextDueHours: 1250 }, 1240.5), "9.5 hours left");

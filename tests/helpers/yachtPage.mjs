@@ -1,7 +1,11 @@
+import { mock } from "node:test";
 import { buttons, drawing, links, readable, signedIn } from "./drawing.mjs";
 import { loadModule } from "./loadModule.mjs";
 
 export const folder = "app/[lang]/yachts/[id]";
+
+// A short date names its year as soon as that is over.
+mock.timers.enable({ apis: ["Date"], now: new Date(2026, 11, 31, 9) });
 
 /**
  * Draws one of the pages below a yacht for its captain, on the last day of

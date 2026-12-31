@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 import { useLanguage } from "../LanguageProvider";
 import { areas, type AreaName } from "./areas";
 import { LanguageChoice } from "./LanguageChoice";
@@ -30,8 +31,15 @@ const copy = {
   },
 };
 
+/** As long as a page is open, the year stays the same. */
+const neverChanges = () => () => {};
+const thisYear = () => new Date().getFullYear();
+/** The page may have been made in another year, see next.config.ts. */
+const yearOfThePage = () => Number(process.env.BLUEDECK_YEAR) || thisYear();
+
 export function SiteFooter() {
   const { language } = useLanguage();
+  const year = useSyncExternalStore(neverChanges, thisYear, yearOfThePage);
   const c = copy[language];
   const named = (names: AreaName[]) =>
     names.map((name) => ({
@@ -62,7 +70,7 @@ export function SiteFooter() {
       </div>
       <div className={styles.footerEnd}>
         <p>
-          © {new Date().getFullYear()} BlueDeck. {c.rights}
+          © {year} BlueDeck. {c.rights}
         </p>
         <LanguageChoice />
       </div>
