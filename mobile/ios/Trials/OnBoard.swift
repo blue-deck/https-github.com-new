@@ -1,8 +1,8 @@
 import XCTest
 
-/// Uses the app the way somebody on board would, with the stand-in for the
-/// site behind it (mobile/trial/site.mjs). Every step leaves a picture. The
-/// site may already have seen a day before this one.
+/// A day of somebody on board, in the order of the numbers, with the stand-in
+/// for the site behind the app (mobile/trial/site.mjs). Every step leaves a
+/// picture. What fails is tried once more, so the site may know it already.
 @MainActor
 final class OnBoard: XCTestCase {
   private let app = XCUIApplication()
@@ -12,6 +12,8 @@ final class OnBoard: XCTestCase {
   private var pictures = 0
 
   private var page: XCUIElement { app.webViews.firstMatch }
+  private var captain: XCUIElement { page.staticTexts["Kaan Demir"] }
+  private var asPDF: XCUIElement { page.buttons["Listeyi PDF olarak kaydet"] }
   /// The picture of the start, or the words for a missing connection.
   private var cover: XCUIElement { app.otherElements["cover"] }
 
@@ -22,8 +24,12 @@ final class OnBoard: XCTestCase {
     try await trial("online")
   }
 
+  override func tearDown() async throws {
+    XCUIDevice.shared.orientation = .portrait
+  }
+
   /// The very first start: nothing is on this device yet.
-  func test1TheFirstStart() async throws {
+  func test01TheFirstStart() async throws {
     try await trial("offline")
     app.launch()
     see(app.staticTexts["Bağlantı yok"], "first-start-offline")
@@ -34,16 +40,16 @@ final class OnBoard: XCTestCase {
     app.terminate()
   }
 
-  func test2ADayOnBoard() async throws {
+  /// The login stays when the app was closed.
+  func test02TheLoginStays() async throws {
     start()
     let email = page.textFields["E-posta adresi"]
-    let name = page.staticTexts["Kaan Demir"]
     let before = try await logins()
     try await until("the login") {
       // What somebody would do whose connection has got stuck.
       let again = self.app.buttons["Yeniden dene"].firstMatch
       if again.exists, again.isHittable { again.tap() }
-      return email.exists || name.exists
+      return email.exists || self.captain.exists
     }
     if email.exists {
       write("captain@local.test", in: email)
@@ -52,69 +58,49 @@ final class OnBoard: XCTestCase {
       // The return key sends it. On a small screen the keyboard hides the button.
       password.typeText("\n")
     }
-    see(name, "dashboard")
-
-    // The login stays when the app was closed.
+    see(captain, "dashboard")
     app.terminate()
     start()
-    see(name, "dashboard-again")
+    see(captain, "dashboard-again")
     let after = try await logins()
     XCTAssertLessThanOrEqual(after, before + 1)
+  }
 
-    // On its side nothing may hide behind the camera.
+  /// Nothing hides behind the camera, and a finger from the edge beside it goes
+  /// back all the same.
+  func test03OnItsSide() async throws {
+    launch(at: "/dashboard")
+    XCTAssertTrue(captain.waitForExistence(timeout: 30))
     XCUIDevice.shared.orientation = .landscapeLeft
     try await Task.sleep(for: .seconds(2))
     keep("on-its-side")
-    XCUIDevice.shared.orientation = .portrait
-
-    try await notifications()
-    try await workOnBoard()
-    try await papers()
-    try await withoutConnection()
-    let errors = try await seen()["errors"] as? [Any]
-    XCTAssertEqual(errors?.count, 0, "\(errors ?? [])")
+    tap(called("M/Y Deniz Yıldızı", among: page.links))
+    let work = page.staticTexts["Arızalar ve işler"].firstMatch
+    see(work, "yacht-on-its-side")
+    try await Task.sleep(for: .seconds(2))
+    goBack()
+    XCTAssertTrue(work.waitForNonExistence(timeout: 20))
+    see(captain, "back-on-its-side")
   }
 
-  func test3AnInvitation() {
-    launch(at: "/invitations/0123456789abcdef0123456789abcdef")
-    see(page.staticTexts["S/Y Poyraz"], "invitation")
-  }
-
-  /// In these sizes the store takes the pictures as they are.
-  func test4PicturesForTheStore() async throws {
-    for (language, place, headlines) in [
-      ("tr", "tr_TR", ["Arızalar ve işler", "Bakım", "Envanter", "Seyir defteri"]),
-      ("en", "en_GB", ["Defects and work", "Maintenance", "Inventory", "Logbook"]),
-    ] {
-      app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", place]
-      let pages = ["": "M/Y Deniz Yıldızı"].merging(
-        zip(["/work", "/maintenance", "/inventory", "/logbook"], headlines)) { own, _ in own }
-      for (path, headline) in pages.sorted(by: { $0.key < $1.key }) {
-        launch(at: yacht + path)
-        XCTAssertTrue(page.staticTexts[headline].firstMatch.waitForExistence(timeout: 30), headline)
-        // Until the photos have come as well.
-        try await Task.sleep(for: .seconds(2))
-        keep("store-\(language)\(path.replacingOccurrences(of: "/", with: "-"))")
-      }
-    }
-  }
-
-  // MARK: Parts of the day
-
-  private func notifications() async throws {
+  func test04Notifications() async throws {
     launch(at: "/settings/notifications")
     let here = called("Bu cihazda", among: page.switches)
     XCTAssertTrue(here.waitForExistence(timeout: 60), app.debugDescription)
     // The page asks iOS first what has been decided.
     XCTAssertTrue(here.wait(for: \.isEnabled, toEqual: true, timeout: 90))
-    if !called("bildirim gelir.", among: page.staticTexts).exists {
+    let isOn = called("bildirim gelir.", among: page.staticTexts)
+    if !isOn.exists {
       here.tap()
+      // A device that has just been switched on takes more than a minute for
+      // its question. One that has asked before does not ask again.
       let allow = home.alerts.buttons.element(boundBy: 1)
-      if allow.waitForExistence(timeout: 60) {
+      try await until("iOS asks", most: .seconds(300)) { allow.exists || isOn.exists }
+      if allow.exists {
         keep("permission")
         allow.tap()
       }
-      see(page.staticTexts["Yenilikler artık bu cihaza bildirilecek."], "notifications-on")
+      see(isOn, "notifications-on")
     }
     let devices = try await seen()["devices"] as? [[String: Any]]
     let address = devices?.last?["address"] as? String
@@ -139,31 +125,18 @@ final class OnBoard: XCTestCase {
       "opened-from-notification")
   }
 
-  /// A file opens in the viewer of iOS, above the page.
-  private func readAndClose(_ name: String) async throws {
-    // Its button has another place and name in every version of iOS. The page
-    // behind it may have one of the same name.
-    let names = [
-      "QLOverlayDoneButtonAccessibilityIdentifier", "Bitti", "Kapat", "kapat", "Done", "Close",
-    ]
-    let closes = NSPredicate(format: "label IN %@ OR identifier IN %@", names, names)
-    let all = app.buttons.matching(closes)
-    try await until("the viewer") { all.count > self.page.buttons.matching(closes).count }
-    try await Task.sleep(for: .seconds(2))
-    keep(name)
-    all.element(boundBy: all.count - 1).tap()
-  }
-
-  private func workOnBoard() async throws {
+  func test05AListAsPDF() async throws {
     launch(at: yacht + "/work")
-    let asPDF = page.buttons["Listeyi PDF olarak kaydet"]
     XCTAssertTrue(asPDF.waitForExistence(timeout: 30))
     tap(asPDF)
     try await readAndClose("pdf")
+  }
 
+  func test06APhoto() async throws {
+    launch(at: yacht + "/work")
     let before = try await photos()
     let row = called("Sintine pompası damlatıyor", among: page.links)
-    XCTAssertTrue(row.waitForExistence(timeout: 20))
+    XCTAssertTrue(row.waitForExistence(timeout: 30))
     tap(row)
     let add = called("Fotoğraf ekle", among: page.buttons)
     XCTAssertTrue(add.waitForExistence(timeout: 20), app.debugDescription)
@@ -188,15 +161,11 @@ final class OnBoard: XCTestCase {
     try await until("the photo has arrived") { try await self.photos() == before + 1 }
     try await Task.sleep(for: .seconds(2))
     keep("photo-added")
-
-    // Back with a finger from the edge, as everywhere on an iPhone.
-    let edge = app.coordinate(withNormalizedOffset: .init(dx: 0, dy: 0.5))
-    edge.press(
-      forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.85, dy: 0.5)))
+    goBack()
     XCTAssertTrue(asPDF.waitForExistence(timeout: 15))
   }
 
-  private func papers() async throws {
+  func test07APaper() async throws {
     launch(at: yacht + "/documents")
     let paper = called(
       "Bayrak sertifikası", among: page.descendants(matching: .any))
@@ -208,21 +177,61 @@ final class OnBoard: XCTestCase {
     try await readAndClose("document")
   }
 
-  private func withoutConnection() async throws {
+  func test08WithoutConnection() async throws {
     launch(at: "/dashboard")
-    XCTAssertTrue(page.staticTexts["Kaan Demir"].waitForExistence(timeout: 30))
+    XCTAssertTrue(captain.waitForExistence(timeout: 30))
     // The site keeps a page some seconds after it was opened.
     try await Task.sleep(for: .seconds(8))
     try await trial("offline")
     app.terminate()
     start()
-    see(page.staticTexts["Kaan Demir"], "offline-dashboard")
+    see(captain, "offline-dashboard")
     try await Task.sleep(for: .seconds(7))
     keep("offline-note")
-    try await trial("online")
+  }
+
+  func test09AnInvitation() async throws {
+    launch(at: "/invitations/0123456789abcdef0123456789abcdef")
+    see(page.staticTexts["S/Y Poyraz"], "invitation")
+    let errors = try await seen()["errors"] as? [Any]
+    XCTAssertEqual(errors?.count, 0, "no page has complained: \(errors ?? [])")
+  }
+
+  /// In these sizes the store takes the pictures as they are.
+  func test10PicturesForTheStore() async throws {
+    for (language, place, headlines) in [
+      ("tr", "tr_TR", ["Arızalar ve işler", "Bakım", "Envanter", "Seyir defteri"]),
+      ("en", "en_GB", ["Defects and work", "Maintenance", "Inventory", "Logbook"]),
+    ] {
+      app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", place]
+      let pages = ["": "M/Y Deniz Yıldızı"].merging(
+        zip(["/work", "/maintenance", "/inventory", "/logbook"], headlines)) { own, _ in own }
+      for (path, headline) in pages.sorted(by: { $0.key < $1.key }) {
+        launch(at: yacht + path)
+        XCTAssertTrue(page.staticTexts[headline].firstMatch.waitForExistence(timeout: 30), headline)
+        // Until the photos have come as well.
+        try await Task.sleep(for: .seconds(2))
+        keep("store-\(language)\(path.replacingOccurrences(of: "/", with: "-"))")
+      }
+    }
   }
 
   // MARK: Hands and eyes
+
+  /// A file opens in the viewer of iOS, above the page.
+  private func readAndClose(_ name: String) async throws {
+    // Its button has another place and name in every version of iOS. The page
+    // behind it may have one of the same name.
+    let names = [
+      "QLOverlayDoneButtonAccessibilityIdentifier", "Bitti", "Kapat", "kapat", "Done", "Close",
+    ]
+    let closes = NSPredicate(format: "label IN %@ OR identifier IN %@", names, names)
+    let all = app.buttons.matching(closes)
+    try await until("the viewer") { all.count > self.page.buttons.matching(closes).count }
+    try await Task.sleep(for: .seconds(2))
+    keep(name)
+    all.element(boundBy: all.count - 1).tap()
+  }
 
   /// Opens the app and waits until the page stands without its cover.
   private func start() {
@@ -261,6 +270,13 @@ final class OnBoard: XCTestCase {
     part.tap()
   }
 
+  /// With a finger from the edge, as everywhere on an iPhone.
+  private func goBack() {
+    let edge = app.coordinate(withNormalizedOffset: .init(dx: 0, dy: 0.5))
+    edge.press(
+      forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.85, dy: 0.5)))
+  }
+
   /// A slow machine loses letters while its keyboard is still coming.
   private func write(_ text: String, in field: XCUIElement) {
     XCTAssertTrue(field.waitForExistence(timeout: 20))
@@ -296,8 +312,11 @@ final class OnBoard: XCTestCase {
     add(picture)
   }
 
-  private func until(_ what: String, _ isTrue: () async throws -> Bool) async throws {
-    for _ in 0..<120 {
+  private func until(
+    _ what: String, most: Duration = .seconds(120), _ isTrue: () async throws -> Bool
+  ) async throws {
+    let end = ContinuousClock.now + most
+    while ContinuousClock.now < end {
       if try await isTrue() { return }
       try await Task.sleep(for: .milliseconds(500))
     }
