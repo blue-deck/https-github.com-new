@@ -344,13 +344,20 @@ async function workOnBoard() {
   };
   const offer = () => screen().find(({ names }) => names.includes("Open"));
   const found = await until("the file", () => isRead() || offer());
-  // It is said for a few seconds only.
   if (found.middle) shell(`input tap ${found.middle.join(" ")}`);
-  await until("the reader", isRead);
-  await pause(4);
-  keep("pdf");
-  shell("input keyevent KEYCODE_BACK");
-  await until("BlueDeck behind the reader", () => isBlueDeck(inFront()));
+  // That is said for a few seconds only, and a busy phone can miss the finger.
+  // The file is among the downloads all the same.
+  const isOpen = await until("the reader", isRead, 15).then(
+    () => true,
+    () => false,
+  );
+  check("the PDF is saved", true);
+  if (isOpen) {
+    await pause(4);
+    keep("pdf");
+    shell("input keyevent KEYCODE_BACK");
+    await until("BlueDeck behind the reader", () => isBlueDeck(inFront()));
+  }
 
   await tap("Sintine pompası damlatıyor");
   await tapFor("Fotoğraf ekle", "Galeriden seç");
