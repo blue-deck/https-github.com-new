@@ -37,7 +37,6 @@ final class OnBoard: XCTestCase {
     app.buttons["Yeniden dene"].tap()
     see(page.staticTexts["Giriş yapın"], "login")
     XCTAssertTrue(cover.waitForNonExistence(timeout: 30))
-    app.terminate()
   }
 
   /// The login stays when the app was closed.
@@ -59,7 +58,6 @@ final class OnBoard: XCTestCase {
       password.typeText("\n")
     }
     see(captain, "dashboard")
-    app.terminate()
     start()
     see(captain, "dashboard-again")
     let after = try await logins()
@@ -181,7 +179,6 @@ final class OnBoard: XCTestCase {
     // The site keeps a page some seconds after it was opened.
     try await Task.sleep(for: .seconds(8))
     try await trial("offline")
-    app.terminate()
     start()
     see(captain, "offline-dashboard")
     try await Task.sleep(for: .seconds(7))
@@ -257,14 +254,14 @@ final class OnBoard: XCTestCase {
     all.element(boundBy: all.count - 1).tap()
   }
 
-  /// Opens the app and waits until the page stands without its cover.
+  /// Opens the app, also one that is open already, and waits until the page
+  /// stands without its cover.
   private func start() {
     app.launch()
     _ = cover.waitForNonExistence(timeout: 60)
   }
 
   private func launch(at path: String) {
-    app.terminate()
     app.launchEnvironment["BLUEDECK_LINK"] = site + path
     start()
     app.launchEnvironment["BLUEDECK_LINK"] = nil

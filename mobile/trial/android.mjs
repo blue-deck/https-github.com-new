@@ -275,8 +275,8 @@ async function login() {
   await read("Kaan Demir");
   await pause(2);
   keep("dashboard");
-  // Chrome takes some seconds until it has written down who is logged in.
-  await pause(10);
+  // Chrome writes down what a page has kept once a minute at most.
+  await pause(65);
   await close();
   start();
   await openLine();
@@ -363,6 +363,9 @@ async function workOnBoard() {
     keep("pdf");
     shell("input keyevent KEYCODE_BACK");
     await until("BlueDeck behind the reader", () => isBlueDeck(inFront()));
+  } else {
+    // The finger may have met what Chrome has said next in the same place.
+    await go(`${yacht}/work`);
   }
 
   await tap("Sintine pompası damlatıyor");
@@ -482,6 +485,8 @@ shell(
   `echo '_ --disable-fre --no-first-run --disable-features=Translate --disable-digital-asset-link-verification-for-url=${site}' > /data/local/tmp/chrome-command-line`,
 );
 shell(`am set-debug-app --persistent ${chrome}`);
+// Whoever reads both languages is not offered a translation.
+shell(`cmd locale set-app-locales ${chrome} --user 0 --locales en-US,tr-TR`);
 shell(`pm set-app-links-allowed --user 0 --package ${app} true`);
 shell(
   `pm set-app-links-user-selection --user 0 --package ${app} true localhost`,
