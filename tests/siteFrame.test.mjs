@@ -8,7 +8,7 @@ import {
   readable,
   signedIn,
 } from "./helpers/drawing.mjs";
-import { stage } from "./helpers/hooks.mjs";
+import { partsOf, stage } from "./helpers/hooks.mjs";
 import { loadModule } from "./helpers/loadModule.mjs";
 import { pageExists } from "./helpers/pages.mjs";
 
@@ -333,4 +333,31 @@ test("the footer leads to everything that must be found", () => {
     assert.ok(places.includes(href), href);
   }
   assert.match(text, /© \d{4} BlueDeck\. Tüm hakları saklıdır\./);
+});
+
+test("a page from last year does not surprise the browser, and shows the year of today", (t) => {
+  const { env } = loadModule("next.config.ts").default;
+  assert.equal(env.BLUEDECK_YEAR, String(new Date().getFullYear()));
+
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2027, 0, 1, 1) });
+  const known = process.env.BLUEDECK_YEAR;
+  t.after(() => {
+    if (known === undefined) delete process.env.BLUEDECK_YEAR;
+    else process.env.BLUEDECK_YEAR = known;
+  });
+  process.env.BLUEDECK_YEAR = "2026";
+  // What the server has drawn, and the browser has to draw first.
+  assert.match(frame("SiteFooter").text, /© 2026 BlueDeck\./);
+  // Then the device says what it knows.
+  const page = stage();
+  const { SiteFooter } = loadModule("app/components/site/SiteFooter.tsx", {
+    react: page.react,
+    "app/components/LanguageProvider.tsx": {
+      useLanguage: () => ({ language: "en" }),
+    },
+  });
+  const lines = partsOf(page.show(SiteFooter).now)
+    .filter(({ type }) => type === "p")
+    .map(({ props }) => [props.children].flat().join(""));
+  assert.ok(lines.includes("© 2027 BlueDeck. All rights reserved."), lines);
 });
