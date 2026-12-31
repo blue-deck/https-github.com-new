@@ -914,20 +914,34 @@ a.tile:hover {
   border-radius: 0;
 }
 .emptyIcon {
+  position: relative;
   display: grid;
   width: 66px;
   height: 66px;
-  margin-bottom: 20px;
+  margin: 8px 0 26px;
   place-items: center;
-  border-radius: 20px;
+  border-radius: 50%;
   background: #eff7fa;
   color: #3d839a;
+}
+/* The card of a compass: a mark every ten degrees. */
+.emptyIcon::before {
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from -0.9deg,
+    #a9cbd8 0 1.8deg,
+    transparent 1.8deg 10deg
+  );
+  content: "";
+  -webkit-mask: radial-gradient(closest-side, transparent 87%, #000 88%);
+  mask: radial-gradient(closest-side, transparent 87%, #000 88%);
 }
 .card .emptyIcon {
   width: 54px;
   height: 54px;
-  margin-bottom: 16px;
-  border-radius: 16px;
+  margin-bottom: 22px;
 }
 .empty h1,
 .empty h2 {

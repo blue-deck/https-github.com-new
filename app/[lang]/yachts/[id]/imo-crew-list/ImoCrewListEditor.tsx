@@ -1,10 +1,18 @@
 "use client";
 
-import { Download, Eye, Plus, RefreshCw, Undo2 } from "lucide-react";
+import {
+  Download,
+  Eye,
+  PencilLine,
+  Plus,
+  RefreshCw,
+  Ship,
+  Undo2,
+} from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../../../../components/LanguageProvider";
 import { Button, TextButton } from "../../../../components/ui/Button";
-import { Row, Rows } from "../../../../components/ui/Card";
+import { Card, initialsOf, Row, Rows } from "../../../../components/ui/Card";
 import { Dialog } from "../../../../components/ui/Dialog";
 import { FormError } from "../../../../components/ui/Form";
 import { Page, PageHeader, Stack } from "../../../../components/ui/Page";
@@ -31,6 +39,7 @@ import {
   rowActions,
   sheetCells,
   type RowAction,
+  type SheetCell,
 } from "./ImoCrewSheet";
 import styles from "./imoCrewList.module.css";
 import { useSavedCrewList, type LoadedCrewList } from "./useSavedCrewList";
@@ -59,6 +68,11 @@ const copy = {
       `The BlueDeck profile has details that are still blank here: ${names}.`,
     fillIn: "Fill in the blanks",
     crewMember: "Crew member",
+    fill: "Tap to fill in",
+    voyage: "Vessel and voyage",
+    complete: "Nothing missing",
+    empty: (n: number) => (n === 1 ? "1 empty field" : `${n} empty fields`),
+    details: "Fill in the details",
     undo: "Undo last removal",
     leaveTitle: "Leave this page?",
     leaveText: "Your last changes could not be saved yet and would be lost.",
@@ -93,17 +107,21 @@ const copy = {
       `Burada boş duran bazı bilgiler BlueDeck profilinde var: ${names}.`,
     fillIn: "Boşlukları doldur",
     crewMember: "Mürettebat",
+    fill: "Dokunup doldurun",
+    voyage: "Gemi ve sefer",
+    complete: "Eksik yok",
+    empty: (n: number) => `${n} boş alan`,
+    details: "Bilgileri doldur",
     undo: "Son çıkarmayı geri al",
     leaveTitle: "Bu sayfadan çıkılsın mı?",
-    leaveText: "Son değişiklikleriniz henüz kaydedilemedi, çıkarsanız kaybolur.",
+    leaveText:
+      "Son değişiklikleriniz henüz kaydedilemedi, çıkarsanız kaybolur.",
     leave: "Sayfadan çık",
     stay: "Kal",
     letters:
       "Bazı karakterler yazdırılamıyor. Seyahat belgesindeki Latin harfli yazımı kullanın.",
-    tooLong:
-      "Bazı sefer bilgileri sayfaya sığmıyor. Kısaltıp yeniden deneyin.",
-    pdfFailed:
-      "PDF hazırlanamadı. Bağlantınızı kontrol edip yeniden deneyin.",
+    tooLong: "Bazı sefer bilgileri sayfaya sığmıyor. Kısaltıp yeniden deneyin.",
+    pdfFailed: "PDF hazırlanamadı. Bağlantınızı kontrol edip yeniden deneyin.",
   },
 } as const;
 
@@ -190,6 +208,12 @@ export default function ImoCrewListEditor({
     }, 0);
   }
 
+  /** Begins with what is still empty. */
+  function fillIn(own: SheetCell[]) {
+    setOpenRow(null);
+    setOpenCell((own.find(({ value }) => !value) || own[0]).id);
+  }
+
   function saveCell(value: string, direction: -1 | 0 | 1) {
     if (cell && value !== cell.value) {
       change((current) => changeCell(current, cell, value));
@@ -254,9 +278,8 @@ export default function ImoCrewListEditor({
     setBusy(purpose);
     setError("");
     try {
-      const { createImoCrewListPdf } = await import(
-        "../../../../lib/imoCrewListPdf"
-      );
+      const { createImoCrewListPdf } =
+        await import("../../../../lib/imoCrewListPdf");
       const pdf = await createImoCrewListPdf(draft);
       if (purpose === "preview") setPreview(pdf);
       else {
@@ -278,6 +301,12 @@ export default function ImoCrewListEditor({
   }
 
   const full = draft.crew.length >= IMO_CREW_LIST_MAX_ROWS;
+  const cellsOf = (rowId?: string) =>
+    cells.filter((item) => item.rowId === rowId);
+  const emptyCells = (own: SheetCell[]) => {
+    const empty = own.filter(({ value }) => !value).length;
+    return empty ? c.empty(empty) : c.complete;
+  };
   const status = list.unsaved
     ? c.saving
     : list.neverSaved
@@ -288,9 +317,7 @@ export default function ImoCrewListEditor({
     <Page width="full">
       <PageHeader
         title={c.title}
-        description={
-          list.problem ? null : <span role="status">{status}</span>
-        }
+        description={list.problem ? null : <span role="status">{status}</span>}
         back={{
           href: `/yachts/${yachtId}`,
           label: today.voyage.shipName || c.yacht,
@@ -397,6 +424,32 @@ export default function ImoCrewListEditor({
             )}
           </Note>
         ) : null}
+        {scale < 0.7 ? (
+          // The cells of the small sheet are hard to hit with a finger.
+          <Card title={c.fill}>
+            <Rows>
+              <Row
+                icon={Ship}
+                title={c.voyage}
+                detail={emptyCells(cellsOf())}
+                onClick={() => fillIn(cellsOf())}
+              />
+              {draft.crew.map((member, index) => (
+                <Row
+                  key={member.id}
+                  initials={
+                    member.fullName
+                      ? initialsOf(member.fullName)
+                      : String(index + 1)
+                  }
+                  title={member.fullName || `${c.crewMember} ${index + 1}`}
+                  detail={emptyCells(cellsOf(member.id))}
+                  onClick={() => setOpenRow(member.id)}
+                />
+              ))}
+            </Rows>
+          </Card>
+        ) : null}
         <div ref={frameRef}>
           <ImoCrewSheet
             formRef={formRef}
@@ -443,6 +496,11 @@ export default function ImoCrewListEditor({
           onClose={() => setOpenRow(null)}
         >
           <Rows>
+            <Row
+              icon={PencilLine}
+              title={c.details}
+              onClick={() => fillIn(cellsOf(row.id))}
+            />
             {rowActions(
               {
                 index: rowIndex,

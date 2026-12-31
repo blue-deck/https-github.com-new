@@ -2,19 +2,14 @@
 
 import {
   ArrowRight,
-  ClipboardCheck,
-  FileText,
-  FolderLock,
-  IdCard,
   LockKeyhole,
-  MessageCircle,
   ShieldCheck,
   UserRoundCheck,
-  UsersRound,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { yachtModules } from "../../[lang]/yachts/[id]/modules";
 import { BlogCards } from "../../[lang]/blog/BlogCards";
 import { useAccountAccess } from "../../lib/accountAccess";
 import type { ArticleSummary } from "../../lib/blog";
@@ -32,35 +27,47 @@ const copy = {
   en: {
     yacht: {
       title: "Open your yacht and know where things stand.",
-      text: "Who is on board, what still has to be done and which papers expire soon: all of it on the page of your yacht, on the phone as well as on the computer.",
+      text: "What is broken, which service is due, what has to be bought and which papers expire soon: all of it on the page of your yacht, on the phone as well as on the computer.",
       open: "See the features",
     },
     parts: "What your day on board needs",
     allParts: "All features",
     features: [
       {
+        title: "Defects and work",
+        text: "Take a photo, say where it is. Everybody sees who takes care of it and when it is done.",
+      },
+      {
+        title: "Maintenance",
+        text: "Service plans by date and running hours. BlueDeck reminds you and keeps the history.",
+      },
+      {
         title: "Checklists",
         text: "Hand out the tasks and follow them with photos. A list comes back by itself every day, week or month.",
+      },
+      {
+        title: "Inventory",
+        text: "Spares, provisions and safety equipment. What runs low is on the shopping list.",
+      },
+      {
+        title: "Logbook",
+        text: "Voyages, fuel, drills and incidents, ready as a PDF every month.",
+      },
+      {
+        title: "Hours of rest",
+        text: "Checked against the Maritime Labour Convention, on one page to sign.",
+      },
+      {
+        title: "Expenses",
+        text: "Photograph the receipt, write down the amount. The owner gets one PDF a month.",
       },
       {
         title: "Documents",
         text: "Ship’s papers, insurance and certificates in one place. You hear about it before one of them expires.",
       },
       {
-        title: "Crew",
-        text: "Everybody on board with their position, their contact details and the state of their papers.",
-      },
-      {
-        title: "IMO crew list",
-        text: "It opens filled in with your crew. Add the port, check it and download the PDF.",
-      },
-      {
-        title: "Messages",
-        text: "Captain and crew write to each other directly, and the phone tells them at once.",
-      },
-      {
-        title: "CV and certificates",
-        text: "Crew keep their certificates and turn their experience into a professional CV.",
+        title: "Crew and IMO list",
+        text: "Everybody on board with their papers. The IMO crew list opens filled in with them.",
       },
     ],
     lead: {
@@ -73,7 +80,7 @@ const copy = {
     },
     crew: {
       title: "For the crew on board",
-      text: "Your tasks and the papers of the yacht are in your pocket. Keep your certificates here and get your CV ready.",
+      text: "Your tasks, your hours of rest and the papers of the yacht are in your pocket, and you write to your captain directly. Keep your certificates here and get your CV ready.",
       picture:
         "Five professional yacht crew members together on deck in white and navy uniforms",
       create: "Create a crew account",
@@ -119,35 +126,47 @@ const copy = {
   tr: {
     yacht: {
       title: "Yatınızı açın, durumu bir bakışta görün.",
-      text: "Yatta kimler var, hangi iş bekliyor, hangi belgenin süresi doluyor? Hepsi yatınızın sayfasında; telefonda da, bilgisayarda da.",
+      text: "Ne arızalı, hangi bakımın zamanı geldi, ne alınacak, hangi belgenin süresi doluyor? Hepsi yatınızın sayfasında; telefonda da, bilgisayarda da.",
       open: "Özellikleri gör",
     },
     parts: "Teknedeki gününüz için ne gerekiyorsa",
     allParts: "Bütün özellikler",
     features: [
       {
+        title: "Arızalar ve işler",
+        text: "Fotoğrafını çekin, yerini yazın. Kimin ilgilendiğini ve ne zaman bittiğini herkes görür.",
+      },
+      {
+        title: "Bakım",
+        text: "Tarihe ve çalışma saatine göre bakım planı. BlueDeck hatırlatır, geçmişi saklar.",
+      },
+      {
         title: "Kontrol listeleri",
         text: "Görevleri dağıtın, fotoğraflarıyla takip edin. Liste her gün, hafta veya ay kendiliğinden yenilenir.",
+      },
+      {
+        title: "Envanter",
+        text: "Yedek parça, kumanya, güvenlik malzemesi. Azalan, alışveriş listesinde görünür.",
+      },
+      {
+        title: "Seyir defteri",
+        text: "Seyirler, yakıt, tatbikatlar ve olaylar; her ay PDF olarak hazır.",
+      },
+      {
+        title: "Dinlenme saatleri",
+        text: "Denizcilik Çalışma Sözleşmesi’ne göre denetlenir, imzaya tek sayfada hazırlanır.",
+      },
+      {
+        title: "Masraflar",
+        text: "Fişin fotoğrafını çekin, tutarı yazın. Yat sahibi ayda bir tek PDF alır.",
       },
       {
         title: "Belgeler",
         text: "Yat evrakı, sigorta ve sertifikalar tek yerde. Birinin süresi dolmadan önce haber alırsınız.",
       },
       {
-        title: "Mürettebat",
-        text: "Yattaki herkes; pozisyonu, iletişim bilgileri ve belgelerinin durumuyla tek listede.",
-      },
-      {
-        title: "IMO mürettebat listesi",
-        text: "Ekibinizin bilgileriyle dolu açılır. Limanı ekleyin, kontrol edin, PDF olarak indirin.",
-      },
-      {
-        title: "Mesajlar",
-        text: "Kaptan ve mürettebat doğrudan yazışır, telefona anında bildirim gelir.",
-      },
-      {
-        title: "CV ve sertifikalar",
-        text: "Mürettebat sertifikalarını saklar, deneyimini profesyonel bir CV’ye dönüştürür.",
+        title: "Mürettebat ve IMO listesi",
+        text: "Yattaki herkes, belgeleriyle. IMO mürettebat listesi bu bilgilerle dolu açılır.",
       },
     ],
     lead: {
@@ -160,7 +179,7 @@ const copy = {
     },
     crew: {
       title: "Yattaki mürettebat",
-      text: "Görevleriniz ve yatın belgeleri cebinizde. Sertifikalarınızı burada saklayın, CV’nizi hazırlayın.",
+      text: "Görevleriniz, dinlenme saatleriniz ve yatın belgeleri cebinizde; kaptanınıza doğrudan yazarsınız. Sertifikalarınızı burada saklayın, CV’nizi hazırlayın.",
       picture:
         "Beyaz ve lacivert üniformalarıyla güvertede bir araya gelen beş profesyonel yat çalışanı",
       create: "Mürettebat hesabı aç",
@@ -206,12 +225,15 @@ const copy = {
 };
 
 const featureIcons = [
-  ClipboardCheck,
-  FolderLock,
-  UsersRound,
-  FileText,
-  MessageCircle,
-  IdCard,
+  yachtModules.work.icon,
+  yachtModules.maintenance.icon,
+  yachtModules.checklists.icon,
+  yachtModules.inventory.icon,
+  yachtModules.logbook.icon,
+  yachtModules.rest.icon,
+  yachtModules.expenses.icon,
+  yachtModules.documents.icon,
+  yachtModules.crew.icon,
 ];
 const trustIcons = [ShieldCheck, LockKeyhole, UserRoundCheck];
 
