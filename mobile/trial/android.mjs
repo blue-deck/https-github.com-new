@@ -336,7 +336,8 @@ async function notifications() {
   await press(/Sintine pompası/);
   await pause(3);
   await openLine();
-  await read("Arızalar ve işler");
+  await read("Sintine pompası damlatıyor");
+  await pause(3);
   keep("opened-from-notification");
   const path = await run("return location.pathname;");
   check("a tap leads to what it is about", path === `${yacht}/work`, path);
@@ -417,7 +418,8 @@ async function withoutConnection() {
   start();
   await openLine();
   await read("Kaan Demir");
-  await pause(2);
+  // A slow machine paints later than it knows.
+  await pause(5);
   keep("offline");
   check("without a connection the page is still there", true);
   await trial("online");
