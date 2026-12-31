@@ -25,6 +25,13 @@ npm run safari
 npm run safari -- http://localhost:3000 /features /support
 ```
 
+## Apps
+
+The apps for iPhone, iPad and Android are windows for this site and live in
+`mobile/`; `mobile/README.md` explains how they work, how they are tried on
+GitHub's machines and how a version gets into a store. What the owner has to do
+for that is written down in Turkish in `docs/uygulama.md`.
+
 ## Required Environment
 
 The app expects these values in `.env.local` locally and in the production
@@ -39,6 +46,8 @@ NEXT_PUBLIC_TURNSTILE_SITE_KEY=...
 TURNSTILE_SECRET_KEY=...
 AUTH_RECOVERY_STATE_SECRET=...
 CRON_SECRET=...
+APPLE_PUSH_KEY_ID=...
+APPLE_PUSH_KEY=...
 ```
 
 Use `NEXT_PUBLIC_SITE_URL=https://www.bluedeck.app` in production. The configured
@@ -59,7 +68,9 @@ purpose is derived from `SUPABASE_SERVICE_ROLE_KEY`. `CRON_SECRET` is a dedicate
 random secret of at least 32 characters; Vercel sends it as the retention
 worker's bearer token. Recurring checklist renewal has no public HTTP endpoint or
 application secret; its single hourly production schedule runs entirely inside
-Postgres through `pg_cron`.
+Postgres through `pg_cron`. `APPLE_PUSH_KEY` is the text of the `.p8` file from
+the Apple account and `APPLE_PUSH_KEY_ID` its number: they send notifications to
+the app for iPhone and iPad, and nothing else needs them.
 
 Production authentication also requires coordinated provider configuration:
 

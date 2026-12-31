@@ -51,7 +51,7 @@ final class OnBoard: XCTestCase {
 
     try await notifications()
     try await workOnBoard()
-    papers()
+    try await papers()
     try await withoutConnection()
     let errors = try await seen()["errors"] as? [Any]
     XCTAssertEqual(errors?.count, 0, "\(errors ?? [])")
@@ -89,15 +89,20 @@ final class OnBoard: XCTestCase {
     see(page.staticTexts["Sintine pompası damlatıyor"], "opened-from-notification")
   }
 
-  private func workOnBoard() async throws {
-    page.buttons["Listeyi PDF olarak kaydet"].tap()
+  /// A file opens in the viewer of iOS, above the page.
+  private func readAndClose(_ name: String) async throws {
     let close = app.buttons.matching(
       NSPredicate(format: "label IN {'Bitti', 'Kapat', 'Done', 'Close'}")
     ).firstMatch
     XCTAssertTrue(close.waitForExistence(timeout: 40), app.debugDescription)
     try await Task.sleep(for: .seconds(2))
-    keep("pdf")
+    keep(name)
     close.tap()
+  }
+
+  private func workOnBoard() async throws {
+    page.buttons["Listeyi PDF olarak kaydet"].tap()
+    try await readAndClose("pdf")
 
     page.staticTexts["Sintine pompası damlatıyor"].tap()
     let add = page.buttons["Fotoğraf ekle"]
@@ -129,10 +134,15 @@ final class OnBoard: XCTestCase {
     XCTAssertTrue(page.buttons["Listeyi PDF olarak kaydet"].waitForExistence(timeout: 15))
   }
 
-  private func papers() {
+  private func papers() async throws {
     launch(at: "/yachts/d121f2fa-2e2e-4b96-8f39-6ef7b4210ebf/documents")
     let paper = page.staticTexts["Bayrak sertifikası"].firstMatch
     see(paper, "documents")
+    paper.tap()
+    let open = page.links["Dosyayı aç"].firstMatch
+    XCTAssertTrue(open.waitForExistence(timeout: 15))
+    open.tap()
+    try await readAndClose("document")
   }
 
   private func withoutConnection() async throws {

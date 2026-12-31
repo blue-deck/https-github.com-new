@@ -1,0 +1,129 @@
+import assert from "node:assert/strict";
+import { existsSync, globSync, readFileSync } from "node:fs";
+import test from "node:test";
+import { loadModule } from "./helpers/loadModule.mjs";
+
+// The apps in mobile/ are built on other machines, but what they share with
+// the site is checked here, with every change of either.
+
+const root = new URL("../", import.meta.url);
+const read = (path) => readFileSync(new URL(path, root), "utf8");
+const { appId, appPages } = loadModule("app/lib/storeApps.ts");
+const project = read("mobile/ios/BlueDeck.xcodeproj/project.pbxproj");
+const plist = read("mobile/ios/BlueDeck/Info.plist");
+const manifest = read("mobile/android/app/src/main/AndroidManifest.xml");
+const gradle = read("mobile/android/app/build.gradle.kts");
+const all = (text, pattern) =>
+  [...text.matchAll(pattern)].map(([, one]) => one);
+
+test("both apps have the name the site knows them by", () => {
+  const names = new Set(all(project, /PRODUCT_BUNDLE_IDENTIFIER = ([\w.]+);/g));
+  assert.deepEqual([...names], [appId, `${appId}.news`, `${appId}.trials`]);
+  assert.match(gradle, new RegExp(`applicationId = "${appId}"`));
+  // And the same number: whoever writes to us says which one they have.
+  const [version, ...others] = new Set([
+    ...all(project, /MARKETING_VERSION = ([\d.]+);/g),
+    ...all(gradle, /versionName = "([\d.]+)"/g),
+  ]);
+  assert.ok(version);
+  assert.deepEqual(others, []);
+});
+
+test("both apps take over the same links as the site says", () => {
+  assert.deepEqual(
+    all(manifest, /android:pathPrefix="([^"]+)"/g).sort(),
+    [...appPages].sort(),
+  );
+  assert.match(manifest, /android:host="www\.bluedeck\.app"/);
+  assert.match(manifest, /android:autoVerify="true"/);
+  const rights = read("mobile/ios/BlueDeck/BlueDeck.entitlements");
+  for (const service of ["applinks", "webcredentials"]) {
+    assert.ok(rights.includes(`<string>${service}:www.bluedeck.app</string>`));
+  }
+});
+
+test("the app for iPhone answers everything a page can ask", () => {
+  const page = read("app/lib/appShell.ts");
+  const asked = all(
+    page.slice(page.indexOf("type Answers"), page.indexOf("export type")),
+    /^ {2}(\w+): \{ with/gm,
+  );
+  assert.ok(asked.length >= 7, asked.join());
+  const answered = all(
+    read("mobile/ios/BlueDeck/Questions.swift"),
+    /case "(\w+)":/g,
+  );
+  assert.deepEqual(answered.sort(), asked.sort());
+});
+
+test("without this setting an iPhone keeps nothing for later", () => {
+  // Pages without a connection, and a login that is not cleared after a week.
+  assert.match(
+    plist,
+    /<key>WKAppBoundDomains<\/key>\s*<array>\s*<string>bluedeck\.app<\/string>/,
+  );
+  assert.match(
+    read("mobile/ios/BlueDeck/SiteViewController.swift"),
+    /limitsNavigationsToAppBoundDomains = true/,
+  );
+});
+
+test("what an app asks for is explained in both languages", () => {
+  const texts = JSON.parse(read("mobile/ios/BlueDeck/InfoPlist.xcstrings"));
+  const asked = all(plist, /<key>(NS\w+UsageDescription)<\/key>/g);
+  assert.ok(asked.includes("NSCameraUsageDescription"));
+  const wanted = [
+    ...asked,
+    ...all(
+      plist,
+      /<key>UIApplicationShortcutItemTitle<\/key>\s*<string>(\w+)</g,
+    ),
+  ];
+  for (const name of wanted) {
+    for (const language of ["en", "tr"]) {
+      assert.ok(
+        texts.strings[name]?.localizations[language]?.stringUnit.value,
+        `${name} ${language}`,
+      );
+    }
+  }
+
+  const said = JSON.parse(read("mobile/ios/BlueDeck/Localizable.xcstrings"));
+  const code = globSync("mobile/ios/BlueDeck/*.swift", { cwd: root })
+    .map(read)
+    .join("\n");
+  const used = all(code, /String\(\s*localized: "([^"]+)"/g);
+  assert.ok(used.length > 5);
+  for (const text of used) {
+    assert.ok(said.strings[text]?.localizations.tr, text);
+  }
+  assert.deepEqual(
+    Object.keys(said.strings).filter((text) => !used.includes(text)),
+    [],
+  );
+});
+
+test("the apps bring no secret and no real person along", () => {
+  const files = globSync("mobile/**/*", {
+    cwd: root,
+    exclude: (path) => /(^|\/)(build|\.gradle|node_modules)$/.test(path),
+  }).filter((path) =>
+    /\.(?:swift|java|xml|kts|plist|json|mjs|properties|entitlements|xcstrings|md)$/.test(
+      path,
+    ),
+  );
+  assert.ok(files.length > 30);
+  for (const path of files) {
+    const text = read(path);
+    assert.doesNotMatch(text, /BEGIN [A-Z ]*PRIVATE KEY/, path);
+    assert.doesNotMatch(text, /service_role|eyJ[\w-]{20,}\.eyJ/, path);
+    for (const address of all(text, /([\w.+-]+@[\w-]+\.[\w.]+)/g)) {
+      assert.match(
+        address,
+        /@(?:local\.test|example\.(?:com|invalid)|[\dx.]+\w*)$/,
+        `${path}: ${address}`,
+      );
+    }
+  }
+  assert.ok(!existsSync(new URL("mobile/android/local.properties", root)));
+});
