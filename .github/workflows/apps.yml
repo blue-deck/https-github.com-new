@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+# So that a failure is one, also when its words go through something else.
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: apps-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
@@ -82,14 +87,21 @@ jobs:
             -destination "id=$SIMULATOR" \
             -derivedDataPath "$RUNNER_TEMP/build" \
             -resultBundlePath "$RUNNER_TEMP/day.xcresult" \
-            | grep -vE "^\s+t = "
+            | grep -E "error:|warning:|Test (Case|Suite)|Executed|\*\*"
 
       - name: Keep the pictures
         if: ${{ !cancelled() }}
+        timeout-minutes: 5
         run: |
           mkdir -p "$RUNNER_TEMP/pictures"
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/day.xcresult" --output-path "$RUNNER_TEMP/pictures" || true
           tail -20 "$RUNNER_TEMP/stand-in.txt" || true
+
+      - name: Look at the first moments
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
           # What is seen between the tap on the icon and the first page.
           export SIMCTL_CHILD_BLUEDECK_SITE=http://localhost:3000
           xcrun simctl launch --terminate-running-process "$SIMULATOR" app.bluedeck || true
@@ -154,8 +166,10 @@ jobs:
 
       - name: What the phone wrote down
         if: failure()
+        timeout-minutes: 3
         run: |
-          "$ANDROID_HOME/platform-tools/adb" logcat -d -t 4000 | grep -iE "bluedeck|TWA|customtabs|FATAL|AndroidRuntime" | tail -80
+          timeout 60 "$ANDROID_HOME/platform-tools/adb" logcat -d -t 4000 \
+            | grep -iE "bluedeck|TWA|customtabs|FATAL|AndroidRuntime" | tail -80 || true
           tail -20 "$RUNNER_TEMP/stand-in.txt"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
