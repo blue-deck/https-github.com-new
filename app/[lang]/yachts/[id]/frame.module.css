@@ -8,10 +8,10 @@
 @media (min-width: 1080px) {
   .frame:has(> .side) {
     display: grid;
-    max-width: 1168px;
+    max-width: calc(1120px + var(--page-left) + var(--page-right));
     grid-template-columns: 236px minmax(0, 1fr);
     margin: 0 auto;
-    padding: 0 24px;
+    padding: 0 var(--page-right) 0 var(--page-left);
   }
   .side {
     display: block;
@@ -30,6 +30,9 @@
     scrollbar-width: thin;
   }
   .side + .page > :global(main) {
+    /* The frame around it keeps clear of the camera already. */
+    --page-left: var(--page-gutter);
+    --page-right: var(--page-gutter);
     padding-right: 0;
     padding-left: 30px;
   }
@@ -49,7 +52,8 @@
     display: none;
   }
   .frame:has([data-width="full"]) .page > :global(main) {
-    padding-inline: 24px;
+    padding-right: calc(var(--page-gutter) + var(--safe-area-right));
+    padding-left: calc(var(--page-gutter) + var(--safe-area-left));
   }
 }
 

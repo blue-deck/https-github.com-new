@@ -44,6 +44,7 @@
 
 .page {
   min-height: var(--page-height);
+  padding: 0 var(--safe-area-right) 0 var(--safe-area-left);
   overflow-anchor: none;
   color: var(--bluedeck-text);
 }

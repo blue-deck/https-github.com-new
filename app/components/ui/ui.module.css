@@ -2,9 +2,8 @@
    touch targets, and the same spacing everywhere. */
 
 .page {
-  --page-gutter: 24px;
   min-height: var(--page-height);
-  padding: 34px var(--page-gutter) 80px;
+  padding: 34px var(--page-right) 80px var(--page-left);
   background: var(--bluedeck-canvas);
   color: var(--bluedeck-text);
 }
@@ -1562,8 +1561,9 @@ a.tile:hover {
 .filterChips {
   display: flex;
   gap: 8px;
-  margin-inline: calc(var(--page-gutter) * -1);
-  padding: 2px var(--page-gutter);
+  margin-right: calc(var(--page-right) * -1);
+  margin-left: calc(var(--page-left) * -1);
+  padding: 2px var(--page-right) 2px var(--page-left);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -1765,9 +1765,11 @@ form:has(> .formActions[data-bottom-bar])
 /* Dialog ------------------------------------------------------------------- */
 
 .dialog {
+  /* The room at both sides, so that the window stays in the middle. */
+  --dialog-side: max(16px, var(--safe-area-left), var(--safe-area-right));
   position: fixed;
   inset: 0;
-  width: min(560px, calc(100% - 32px));
+  width: min(560px, calc(100% - 2 * var(--dialog-side)));
   max-width: none;
   max-height: min(760px, calc(100svh - 48px));
   margin: auto;
@@ -1781,7 +1783,7 @@ form:has(> .formActions[data-bottom-bar])
   outline: none;
 }
 .dialog[data-size="small"] {
-  width: min(440px, calc(100% - 32px));
+  width: min(440px, calc(100% - 2 * var(--dialog-side)));
 }
 /* A menu that comes from the side. */
 .dialog[data-placement="side"] {
@@ -1803,6 +1805,8 @@ form:has(> .formActions[data-bottom-bar])
   height: 100%;
   max-height: none;
   margin: 0;
+  /* Its parts keep clear of the camera; the photos may pass below it. */
+  padding: 0;
   border-width: 0;
   border-radius: 0;
   background: var(--bluedeck-header-surface);
@@ -1810,7 +1814,8 @@ form:has(> .formActions[data-bottom-bar])
 }
 .dialog[data-size="photos"] > .dialogHeader {
   align-items: center;
-  padding: calc(8px + var(--safe-area-top)) 14px 8px 20px;
+  padding: calc(8px + var(--safe-area-top)) calc(14px + var(--safe-area-right))
+    8px calc(20px + var(--safe-area-left));
 }
 .dialog[data-size="photos"] > .dialogHeader h2 {
   color: inherit;
@@ -1954,8 +1959,7 @@ form:has(> .formActions[data-bottom-bar])
 
 @media (max-width: 767px) {
   .page {
-    --page-gutter: 16px;
-    padding: 18px var(--page-gutter) 56px;
+    padding: 18px var(--page-right) 56px var(--page-left);
   }
   .header {
     flex-wrap: wrap;
@@ -2078,6 +2082,7 @@ form:has(> .formActions[data-bottom-bar])
     width: 100%;
     max-height: calc(100svh - 28px);
     margin: auto 0 0;
+    padding: 0 var(--safe-area-right) 0 var(--safe-area-left);
     border-width: 1px 0 0;
     border-radius: 20px 20px 0 0;
   }

@@ -52,3 +52,70 @@ test("a text field begins as tall as its rows", () => {
     assert.doesNotMatch(text, /attr\([^)]*type\(/, path);
   }
 });
+
+test("on its side a phone shows nothing to read beside its camera", () => {
+  const sheet = (name) => styles.find(({ path }) => path.endsWith(name)).text;
+  const globals = sheet("globals.css");
+  /** "34px var(--page-right)" in pixels, with these strips at the sides. */
+  const pixels = (lengths, strips = {}) => {
+    const call = /([\w-]*)\(([^()]*)\)/;
+    let text = lengths;
+    while (call.test(text)) {
+      text = text.replace(call, (_, name, inside) => {
+        if (name === "var") {
+          return `(${globals.match(new RegExp(`${inside}:\\s*([^;]+);`))[1]})`;
+        }
+        if (name === "env") {
+          return `${strips[inside.match(/left|right/)] || 0}px`;
+        }
+        const sums = inside
+          .split(",")
+          .map((sum) => Function(`return ${sum.replaceAll("px", "")}`)());
+        return `${name in Math ? Math[name](...sums) : sums[0]}px`;
+      });
+    }
+    return text.trim().split(/\s+/).map(parseFloat);
+  };
+
+  for (const [name, part] of [
+    ["site.module.css", ".header"],
+    ["site.module.css", ".tabs"],
+    ["site.module.css", ".footer"],
+    ["ui.module.css", ".page"],
+    ["ui.module.css", ".filterChips"],
+    ["ui.module.css", '.dialog[data-size="photos"] > .dialogHeader'],
+    ["Photos.module.css", ".slide"],
+    ["home.module.css", ".heroContent"],
+    ["home.module.css", ".sections"],
+    ["messages.module.css", ".page"],
+    ["frame.module.css", ".frame:has(> .side)"],
+    ["ImoCrewListPreview.module.css", ".viewport"],
+  ]) {
+    const paddings = [...sheet(name).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, words]) => words.trim().endsWith(part))
+      .flatMap(([, , rule]) => rule.match(/\spadding:\s*([^;]+);/)?.[1] ?? [])
+      // On paper the page itself has none.
+      .filter((padding) => padding !== "0");
+    assert.ok(paddings.length, `${name} ${part}`);
+    for (const padding of paddings) {
+      const sides = (strips) => {
+        const [top, right = top, , left = right] = pixels(padding, strips);
+        return { left, right };
+      };
+      const plain = sides();
+      const where = `${name} ${part}: ${padding}`;
+      const left = sides({ left: 62 });
+      assert.ok(left.left >= 62 && left.right === plain.right, where);
+      const right = sides({ right: 62 });
+      assert.ok(right.right >= 62 && right.left === plain.left, where);
+    }
+  }
+
+  // Where there is no camera, pages keep the distance they have always had.
+  assert.deepEqual(pixels("var(--page-left) var(--page-right)"), [24, 24]);
+  assert.match(globals, /767px\) \{\s*:root \{\s*--page-gutter: 16px;/);
+  // A row that goes out to the edges of the screen takes back all of it.
+  const [row] = kit.match(/^\.filterChips \{[^}]*\}/m);
+  assert.match(row, /margin-right: calc\(var\(--page-right\) \* -1\);/);
+  assert.match(row, /margin-left: calc\(var\(--page-left\) \* -1\);/);
+});

@@ -52,6 +52,11 @@
     100svh - var(--public-header-height) - var(--safe-area-top) -
       var(--site-tabs-height)
   );
+  /* What a page leaves free at its sides: the usual distance, and on a phone
+     that lies on its side the strip with the camera as well. */
+  --page-gutter: 24px;
+  --page-left: calc(var(--page-gutter) + var(--safe-area-left));
+  --page-right: calc(var(--page-gutter) + var(--safe-area-right));
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-right: env(safe-area-inset-right, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
@@ -108,6 +113,9 @@ html[data-display-mode="standalone"] body {
 }
 
 @media (max-width: 767px) {
+  :root {
+    --page-gutter: 16px;
+  }
   html[data-member]:has([data-site-tabs]) {
     --site-tabs-height: calc(58px + var(--safe-area-bottom));
   }
